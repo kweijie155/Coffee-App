@@ -1,0 +1,608 @@
+{
+  "version": "1.1",
+  "units": {
+    "grind_step": "0.1 on the Sculptor 064S dial",
+    "temp": "celsius",
+    "time": "seconds from first pour (store total_time_s); m:ss strings in recipes are display only"
+  },
+  "water_temp_by_roast_c": {
+    "very_light": 100,
+    "light": 99,
+    "medium_light": 96,
+    "medium": 94,
+    "medium_dark": 91,
+    "dark": 89,
+    "tag": "sourced_direction_heuristic_values"
+  },
+  "water_temp_modifiers_c": {
+    "natural": -1,
+    "experimental": -4,
+    "decaf": -3,
+    "floor": 88,
+    "tag": "sourced_direction"
+  },
+  "grind_offsets_steps": {
+    "roast": {
+      "very_light": -6,
+      "light": -5,
+      "medium_light": -3,
+      "medium": 0,
+      "medium_dark": 3,
+      "dark": 5
+    },
+    "process": {
+      "washed": 0,
+      "natural": 2,
+      "honey": 1,
+      "experimental": 3,
+      "wet_hulled": 2
+    },
+    "altitude_band": {
+      "low": 2,
+      "medium": 0,
+      "high": -2
+    },
+    "tag": "heuristic"
+  },
+  "rpm": {
+    "default": 850,
+    "range": [
+      800,
+      900
+    ],
+    "tag": "sourced"
+  },
+  "recipes": [
+    {
+      "id": "hoffmann_1cup_v60",
+      "name": "Hoffmann, A Better 1 Cup V60",
+      "brewer": "v60",
+      "dose_g": 15,
+      "water_g": 250,
+      "ratio": 16.7,
+      "grind": "medium-fine, a little finer than you think",
+      "temp_c": "freshly boiled for light roasts; see water_temp_by_roast_c",
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour",
+          "to_g": 50,
+          "note": "bloom"
+        },
+        {
+          "t": "0:10",
+          "action": "gentle swirl"
+        },
+        {
+          "t": "0:45",
+          "action": "pour",
+          "to_g": 100,
+          "until": "1:00"
+        },
+        {
+          "t": "1:10",
+          "action": "pour",
+          "to_g": 150,
+          "until": "1:20"
+        },
+        {
+          "t": "1:30",
+          "action": "pour",
+          "to_g": 200,
+          "until": "1:40"
+        },
+        {
+          "t": "1:50",
+          "action": "pour",
+          "to_g": 250,
+          "until": "2:00"
+        },
+        {
+          "t": "2:00",
+          "action": "gentle swirl, drain"
+        }
+      ],
+      "target_total": "3:00",
+      "adjust": {
+        "fast_or_acidic": "finer",
+        "slow_or_bitter": "coarser"
+      },
+      "tag": "sourced"
+    },
+    {
+      "id": "hoffmann_ultimate_v60",
+      "name": "Hoffmann, Ultimate V60",
+      "brewer": "v60",
+      "dose_g": 30,
+      "water_g": 500,
+      "ratio": 16.7,
+      "grind": "medium-fine",
+      "temp_c": "as hot as possible, especially light roasts",
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour",
+          "to_g": 60,
+          "note": "bloom at 2x dose, swirl"
+        },
+        {
+          "t": "0:45",
+          "action": "pour",
+          "to_g": 300,
+          "until": "1:15"
+        },
+        {
+          "t": "1:15",
+          "action": "pour",
+          "to_g": 500,
+          "until": "1:45"
+        },
+        {
+          "t": "1:45",
+          "action": "gentle stir then swirl"
+        }
+      ],
+      "target_total": "3:30",
+      "tag": "sourced"
+    },
+    {
+      "id": "kasuya_4_6",
+      "name": "Tetsu Kasuya, 4:6 method",
+      "brewer": "v60_ceramic_02",
+      "dose_g": 20,
+      "water_g": 300,
+      "ratio": 15,
+      "grind": "coarse",
+      "temp_c": 92,
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour",
+          "to_g": 50
+        },
+        {
+          "t": "0:45",
+          "action": "pour",
+          "to_g": 120
+        },
+        {
+          "t": "1:30",
+          "action": "pour",
+          "to_g": 180
+        },
+        {
+          "t": "2:10",
+          "action": "pour",
+          "to_g": 240
+        },
+        {
+          "t": "2:40",
+          "action": "pour",
+          "to_g": 300
+        },
+        {
+          "t": "3:30",
+          "action": "remove dripper"
+        }
+      ],
+      "target_total": "3:30",
+      "tuning": {
+        "first_40_percent": "smaller first pour = sweeter (50/70 default); larger first pour = brighter (e.g. 70/50)",
+        "last_60_percent": "split into equal pours; more pours for stronger, fewer for lighter (secondary sources)"
+      },
+      "grind_reference": "Comandante C40, about 30 clicks (secondary)",
+      "tag": "sourced"
+    },
+    {
+      "id": "rao_v60",
+      "name": "Scott Rao, V60",
+      "brewer": "v60_plastic_02",
+      "dose_g": 20,
+      "water_g": 330,
+      "ratio": 16.5,
+      "temp_c": 97,
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour",
+          "to_g": 60,
+          "note": "make a well first; spin the bloom hard"
+        },
+        {
+          "t": "0:40",
+          "action": "pour",
+          "to_g": 200,
+          "note": "then a very gentle spin under 1 s"
+        },
+        {
+          "t": "when slurry about 70% drained",
+          "action": "pour",
+          "to_g": 330,
+          "note": "then a gentle spin"
+        }
+      ],
+      "pour_style": "low, steady, near-vertical stream; constant kettle height",
+      "target_total": "4:00-4:30",
+      "tag": "sourced"
+    },
+    {
+      "id": "hoffmann_switch",
+      "name": "Hoffmann, Hario Switch",
+      "brewer": "hario_switch",
+      "dose_g": 15,
+      "water_g": 250,
+      "ratio": 16.7,
+      "grind": "medium",
+      "temp_c": 95,
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "valve closed, pour",
+          "to_g_range": [
+            30,
+            45
+          ],
+          "note": "bloom, swirl"
+        },
+        {
+          "t": "after bloom",
+          "action": "pour",
+          "to_g": 250
+        },
+        {
+          "t": "2:00",
+          "action": "stir both directions"
+        },
+        {
+          "t": "2:15",
+          "action": "open valve, drain"
+        }
+      ],
+      "paper": "Sibarist or V60 02",
+      "tag": "sourced"
+    },
+    {
+      "id": "kasuya_switch_hybrid",
+      "name": "Tetsu Kasuya, Switch hybrid",
+      "brewer": "hario_switch",
+      "dose_g": 20,
+      "water_g": 280,
+      "ratio": 14,
+      "grind": "medium-fine",
+      "steps": [
+        {
+          "action": "valve open, pour",
+          "to_g": 60,
+          "temp_c": 93,
+          "note": "bloom"
+        },
+        {
+          "action": "valve open, pour",
+          "to_g": 120,
+          "temp_c": 93,
+          "note": "meanwhile cool kettle to 70 C"
+        },
+        {
+          "action": "close valve, pour",
+          "to_g": 280,
+          "temp_c": 70
+        },
+        {
+          "action": "wait",
+          "seconds": 10
+        },
+        {
+          "action": "open valve, drain",
+          "note": "drawdown ends about 3:00; close valve at 3:00 if still dripping"
+        }
+      ],
+      "target_total": "3:05",
+      "tag": "sourced"
+    },
+    {
+      "id": "batch_brewer",
+      "name": "Automatic drip, SCA style",
+      "brewer": "batch_brewer",
+      "dose_g_per_l": [
+        55,
+        60
+      ],
+      "grind": "medium",
+      "machine_requirements": {
+        "temp_c": [
+          92,
+          96
+        ],
+        "full_batch_minutes": [
+          4,
+          8
+        ]
+      },
+      "tag": "sourced"
+    },
+    {
+      "id": "iced_v60_app_default",
+      "name": "Iced pour-over (flash brew), app default",
+      "brewer": "v60_or_switch_open",
+      "dose_g": 25,
+      "hot_water_g": 225,
+      "ice_g": 150,
+      "total_ratio": 15,
+      "grind_offset_steps_from_filter_anchor": -5,
+      "temp_c": "roast-based filter temperature",
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour",
+          "to_g": 50,
+          "note": "bloom"
+        },
+        {
+          "t": "0:40",
+          "action": "pour",
+          "to_g": 140
+        },
+        {
+          "t": "1:10",
+          "action": "pour",
+          "to_g": 225
+        },
+        {
+          "t": "end",
+          "action": "swirl server to melt ice, serve over fresh ice"
+        }
+      ],
+      "target_total": "2:00-2:45",
+      "tag": "heuristic, within sourced ranges (CoffeeGeek, Blue Bottle)"
+    },
+    {
+      "id": "coffeegeek_japanese_iced",
+      "name": "CoffeeGeek Japanese iced coffee",
+      "dose_g": 35,
+      "hot_water_g": 250,
+      "ice_g": 250,
+      "total_ratio": 14,
+      "temp_c": 96,
+      "pour_rate_g_per_s_max": 5,
+      "grind": "one step finer than the usual paper-filter grind",
+      "tag": "sourced"
+    },
+    {
+      "id": "hoffmann_iced_aeropress",
+      "name": "Hoffmann, iced AeroPress",
+      "brewer": "aeropress",
+      "dose_g": 22,
+      "hot_water_g": 240,
+      "ice_g": 160,
+      "temp_c": 100,
+      "grind": "finer than pour-over",
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour all water, insert plunger a few mm"
+        },
+        {
+          "t": "4:00",
+          "action": "gentle swirl"
+        },
+        {
+          "t": "4:30",
+          "action": "press gently to the bottom; swirl server to melt ice"
+        }
+      ],
+      "tag": "sourced, secondary transcription"
+    },
+    {
+      "id": "hoffmann_aeropress",
+      "name": "Hoffmann, Ultimate AeroPress",
+      "brewer": "aeropress",
+      "dose_g": 11,
+      "water_g": 200,
+      "temp_c": 99,
+      "grind": "finer end of medium",
+      "steps": [
+        {
+          "t": "0:00",
+          "action": "pour all water, insert plunger about 1 cm"
+        },
+        {
+          "t": "2:00",
+          "action": "gentle swirl"
+        },
+        {
+          "t": "2:30",
+          "action": "press gently over about 30 s"
+        }
+      ],
+      "tag": "sourced, secondary transcription"
+    },
+    {
+      "id": "cold_brew",
+      "name": "Cold brew concentrate",
+      "dose_g_per_l": 83,
+      "ratio": 12,
+      "grind": "coarse, 0.8-1.2 mm (064S about 14-16)",
+      "steep_hours": [
+        8,
+        12
+      ],
+      "steep_location": "fridge",
+      "filter": "paper",
+      "tag": "sourced (Sample Coffee); fridge rule heuristic"
+    }
+  ],
+  "targets": {
+    "golden_cup": {
+      "tds_pct": [
+        1.15,
+        1.35
+      ],
+      "ey_pct": [
+        18,
+        22
+      ],
+      "dose_g_per_l": 55,
+      "tag": "sourced"
+    },
+    "bloom_multiplier": [
+      2,
+      3
+    ],
+    "bloom_seconds": [
+      30,
+      45
+    ]
+  },
+  "feedback_rules": [
+    {
+      "id": "fast_sour",
+      "if": {
+        "drawdown": "fast",
+        "extraction_le": -1
+      },
+      "then": {
+        "grind_steps": -5,
+        "if_total_time_short_by_s_gt": 45,
+        "then_grind_steps": -10
+      }
+    },
+    {
+      "id": "slow_bitter",
+      "if": {
+        "drawdown": "slow",
+        "extraction_ge": 1
+      },
+      "then": {
+        "grind_steps": 5,
+        "if_total_time_long_by_s_gt": 45,
+        "then_grind_steps": 10
+      }
+    },
+    {
+      "id": "sour_intense",
+      "if": {
+        "extraction_le": -1,
+        "strength_ge": 1
+      },
+      "then": {
+        "ratio": 1
+      },
+      "explain": "Sourness rises with strength in filter; lengthen the ratio first."
+    },
+    {
+      "id": "uneven",
+      "if": {
+        "flags_any": [
+          "sour_and_bitter"
+        ]
+      },
+      "then": {
+        "technique": "lower, gentler pours; swirl after the last pour; check the paper is seated"
+      }
+    },
+    {
+      "id": "hollow",
+      "if": {
+        "extraction_le": -1,
+        "drawdown": "normal"
+      },
+      "then": {
+        "grind_steps": -5,
+        "next_if_still": "temp_c +2"
+      }
+    },
+    {
+      "id": "drying",
+      "if": {
+        "flags_any": [
+          "drying"
+        ]
+      },
+      "then": {
+        "grind_steps": 5,
+        "note": "Rao: use the finest grind that doesn't taste astringent"
+      }
+    },
+    {
+      "id": "weak_clean",
+      "if": {
+        "extraction": 0,
+        "strength_le": -1
+      },
+      "then": {
+        "ratio": -1
+      }
+    },
+    {
+      "id": "heavy_slow",
+      "if": {
+        "strength_ge": 1,
+        "drawdown": "slow"
+      },
+      "then": {
+        "grind_steps": 5
+      }
+    },
+    {
+      "id": "past_peak",
+      "if": {
+        "flags_any": [
+          "drying"
+        ],
+        "previous_change": "finer"
+      },
+      "then": {
+        "grind_steps": "revert_last"
+      }
+    },
+    {
+      "id": "natural_stall",
+      "if": {
+        "process_any": [
+          "natural",
+          "experimental"
+        ],
+        "drawdown": "stalled"
+      },
+      "then": {
+        "grind_steps": 5,
+        "next_if_still": "temp_c -2"
+      }
+    }
+  ],
+  "papers": {
+    "relative_total_time_vs_hario_tabbed": {
+      "hario_tabbed": 1.0,
+      "cafec_traditional": 1.01,
+      "cafec_abaca_brown": 1.01,
+      "cafec_t90": 0.97,
+      "cafec_abaca_white": 0.93,
+      "sibarist_fast": 0.84
+    },
+    "note": "Averaged from one roaster's test (up to three grinders per paper; Sibarist in two, T-90 and Cafec Traditional in one). Use only as a prior after a paper change, then re-anchor.",
+    "paper_change_is_reanchor_event": true,
+    "tag": "sourced_single_test"
+  },
+  "grind_step_defaults": {
+    "default_change_steps": 5,
+    "large_miss_change_steps": 10,
+    "large_miss_threshold_s": 45,
+    "tag": "heuristic"
+  },
+  "temperature_policy": "Change grind first; use temperature for defects or for roast class. With TDS and EY matched, 87-93 C drip brews tasted the same (Batali 2020).",
+  "pouring": {
+    "default_pour_rate_g_per_s": [
+      4,
+      6
+    ],
+    "bloom_multiplier": [
+      2,
+      3
+    ],
+    "bloom_s": [
+      30,
+      45
+    ],
+    "kettle_temps_are_setpoints": true
+  }
+}

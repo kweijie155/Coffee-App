@@ -1,0 +1,722 @@
+{
+  "version": "1.1",
+  "units": {
+    "grind_step": "0.1 on the Sculptor 064S dial (about 5 um)",
+    "time": "seconds from lever up, including E61 pre-infusion. Correct first-drip timers (guardrails.timer_source_correction).",
+    "temp": "celsius"
+  },
+  "default_recipe": {
+    "dose_g": 18,
+    "ratio": 2.0,
+    "time_s": [
+      25,
+      30
+    ],
+    "temp_c": 93,
+    "tag": "consensus"
+  },
+  "roast_baselines": {
+    "very_light": {
+      "ratio": 2.8,
+      "ratio_range": [
+        2.5,
+        3.2
+      ],
+      "time_s": [
+        27,
+        35
+      ],
+      "temp_c": 96,
+      "grind_steps": -3,
+      "tag": "heuristic"
+    },
+    "light": {
+      "ratio": 2.5,
+      "ratio_range": [
+        2.5,
+        3.0
+      ],
+      "time_s": [
+        27,
+        35
+      ],
+      "temp_c": 95,
+      "grind_steps": -2,
+      "tag": "consensus_direction"
+    },
+    "medium_light": {
+      "ratio": 2.3,
+      "ratio_range": [
+        2.2,
+        2.5
+      ],
+      "time_s": [
+        26,
+        32
+      ],
+      "temp_c": 94,
+      "grind_steps": -1,
+      "tag": "heuristic"
+    },
+    "medium": {
+      "ratio": 2.0,
+      "ratio_range": [
+        2.0,
+        2.2
+      ],
+      "time_s": [
+        25,
+        30
+      ],
+      "temp_c": 93,
+      "grind_steps": 0,
+      "tag": "consensus"
+    },
+    "medium_dark": {
+      "ratio": 1.9,
+      "ratio_range": [
+        1.8,
+        2.0
+      ],
+      "time_s": [
+        25,
+        30
+      ],
+      "temp_c": 91.5,
+      "grind_steps": 1,
+      "tag": "heuristic"
+    },
+    "dark": {
+      "ratio": 1.7,
+      "ratio_range": [
+        1.5,
+        1.8
+      ],
+      "time_s": [
+        24,
+        29
+      ],
+      "temp_c": 90.5,
+      "grind_steps": 2,
+      "tag": "sourced_ratio"
+    }
+  },
+  "fast_flow_mode": {
+    "applies_to": [
+      "very_light",
+      "light"
+    ],
+    "ratio_range": [
+      2.8,
+      3.0
+    ],
+    "time_s": [
+      15,
+      22
+    ],
+    "grind_steps_from_anchor": 6,
+    "note": "Hedrick-style coarse, fast shots at the TCA's fixed ~9 bar.",
+    "tag": "sourced_concept_heuristic_values (expert review: +6 prior)",
+    "grind_steps_range": [
+      4,
+      10
+    ]
+  },
+  "modifiers": [
+    {
+      "id": "washed",
+      "when": {
+        "process": "washed"
+      },
+      "grind_steps": 0,
+      "temp_c": 0,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "washed_high_altitude",
+      "when": {
+        "process": "washed",
+        "altitude_band": "high"
+      },
+      "grind_steps": 0,
+      "temp_c": 0.5,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "heuristic"
+    },
+    {
+      "id": "natural",
+      "when": {
+        "process": "natural"
+      },
+      "grind_steps": 1,
+      "temp_c": -1,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "honey",
+      "when": {
+        "process": "honey"
+      },
+      "grind_steps": 0.5,
+      "temp_c": -0.5,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "heuristic"
+    },
+    {
+      "id": "experimental",
+      "when": {
+        "process": "experimental"
+      },
+      "grind_steps": 1,
+      "temp_c": -2,
+      "ratio": -0.2,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "wet_hulled",
+      "when": {
+        "process": "wet_hulled"
+      },
+      "grind_steps": 1,
+      "temp_c": -1,
+      "ratio": -0.1,
+      "dose_g": 0,
+      "tag": "heuristic"
+    },
+    {
+      "id": "altitude_high",
+      "when": {
+        "altitude_band": "high"
+      },
+      "grind_steps": -1,
+      "temp_c": 0,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "altitude_low",
+      "when": {
+        "altitude_band": "low"
+      },
+      "grind_steps": 1,
+      "temp_c": 0,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "decaf",
+      "when": {
+        "decaf": true
+      },
+      "grind_steps": 0,
+      "temp_c": -1.5,
+      "ratio": -0.1,
+      "dose_g": 0.5,
+      "note": "First shot decides grind direction; sources conflict.",
+      "tag": "sourced_direction"
+    },
+    {
+      "id": "robusta_or_liberica",
+      "when": {
+        "species_includes": [
+          "robusta",
+          "liberica",
+          "excelsa"
+        ]
+      },
+      "grind_steps": 1,
+      "temp_c": -1,
+      "ratio": -0.2,
+      "dose_g": 0,
+      "tag": "heuristic"
+    },
+    {
+      "id": "frozen",
+      "when": {
+        "frozen": true
+      },
+      "grind_steps": 2,
+      "temp_c": 0,
+      "ratio": 0,
+      "dose_g": 0,
+      "tag": "sourced_direction"
+    }
+  ],
+  "grind_offset_cap_steps": 5,
+  "altitude_bands_masl": {
+    "low": [
+      0,
+      1199
+    ],
+    "medium": [
+      1200,
+      1800
+    ],
+    "high": [
+      1801,
+      9999
+    ],
+    "tag": "heuristic"
+  },
+  "min_rest_days": {
+    "very_light": 14,
+    "light": 7,
+    "medium_light": 6,
+    "medium": 5,
+    "medium_dark": 3,
+    "dark": 2,
+    "tag": "consensus",
+    "note": "Oily dark roasts may peak within 1-3 days (Rao). Ultra-light 3-4 week figures are roaster advice, not a class default."
+  },
+  "tca_mapping": {
+    "preset_temps_c_nominal": {
+      "1": 91.0,
+      "2": 93.3,
+      "3": 94.4,
+      "4": 97.8
+    },
+    "nominal_means": "standard flush level; WLL chart values; Kaffeemacher found presets below target",
+    "auto_select_presets": [
+      1,
+      2,
+      3
+    ],
+    "preset_4_allowed_when": "very_light and extraction <= -1 at preset 3 hot level and warmup_minutes >= 40; use with cool level",
+    "flush_levels": {
+      "hot": {
+        "extra_s": 0
+      },
+      "standard": {
+        "extra_s": 3
+      },
+      "cool": {
+        "extra_s": 6
+      }
+    },
+    "deg_c_per_extra_s": 0.5,
+    "level_from_delta": "extra_s = clamp(3 - (target_c - preset_c) / 0.5, 0, 6), then nearest level",
+    "flush_endpoint_after_idle": "until sputtering stops and the stream runs steady",
+    "idle_threshold_min": 10,
+    "recent_shot_window_min": 5,
+    "recent_shot_flush": "about a quarter of the idle flush",
+    "after_steaming": "treat as idle",
+    "rebound_wait_s": 30,
+    "rebound_wait_range_s": [
+      30,
+      45
+    ],
+    "temperature_step_order": [
+      "1-cool",
+      "1-standard",
+      "1-hot",
+      "2-cool",
+      "2-standard",
+      "2-hot",
+      "3-cool",
+      "3-standard",
+      "3-hot",
+      "4-cool",
+      "4-standard",
+      "4-hot"
+    ],
+    "warmup_warning_below_min": 30,
+    "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic"
+  },
+  "feedback_rules": [
+    {
+      "id": "choked",
+      "order": 1,
+      "if": {
+        "yield_lt_fraction_of_target": 0.5,
+        "time_s_gt": 45
+      },
+      "then": {
+        "grind_steps": 5,
+        "check": [
+          "feed_method",
+          "dose_vs_basket",
+          "headspace"
+        ]
+      },
+      "explain": "Choked: much coarser, then check feeding and dose."
+    },
+    {
+      "id": "channeling",
+      "order": 2,
+      "if": {
+        "flags_any": [
+          "sour_and_bitter",
+          "harsh"
+        ],
+        "or_any": [
+          "channeling_seen",
+          "spurts",
+          "first_drip_s_lt_5"
+        ]
+      },
+      "then": {
+        "grind_steps": 0,
+        "show": "puck_prep_checklist"
+      },
+      "explain": "Signs of channeling. Fix prep before touching grind."
+    },
+    {
+      "id": "roast_defect",
+      "order": 3,
+      "if": {
+        "flag": "vegetal",
+        "consecutive_shots_ge": 2,
+        "after_extraction_increase": true
+      },
+      "then": {
+        "grind_steps": 0,
+        "mark": "roast_defect_suspected",
+        "suggest": [
+          "ratio -0.2",
+          "temperature one step cooler"
+        ]
+      },
+      "explain": "Green or vegetal notes didn't fade with more extraction. Likely the roast, not the grind."
+    },
+    {
+      "id": "fast_sour",
+      "order": 4,
+      "if": {
+        "time": "below_window",
+        "extraction_le": -1
+      },
+      "then": {
+        "grind_steps": "-clamp(abs(steps_to_target), 1, 4)"
+      },
+      "explain": "Fast and sour: grind finer."
+    },
+    {
+      "id": "slow_bitter",
+      "order": 5,
+      "if": {
+        "time": "above_window",
+        "extraction_ge": 1
+      },
+      "then": {
+        "grind_steps": "+clamp(abs(steps_to_target), 1, 4)"
+      },
+      "explain": "Slow and bitter: grind coarser."
+    },
+    {
+      "id": "slow_sour",
+      "order": 6,
+      "if": {
+        "time": "above_window",
+        "extraction_le": -1
+      },
+      "then": {
+        "check": [
+          "dose_vs_basket",
+          "headspace"
+        ],
+        "grind_steps": 2,
+        "next_if_still": "temperature one step hotter"
+      },
+      "explain": "Slow but sour: likely past the point where flow stays even. Check dose, then go coarser."
+    },
+    {
+      "id": "fast_bitter",
+      "order": 7,
+      "if": {
+        "time": "below_window",
+        "extraction_ge": 1,
+        "or_flags_any": [
+          "drying"
+        ]
+      },
+      "then": {
+        "show": "puck_prep_checklist",
+        "next_if_still": [
+          "temperature one step cooler",
+          "ratio -0.2"
+        ]
+      },
+      "explain": "Fast and bitter usually means a channel or a hot shot."
+    },
+    {
+      "id": "in_window_sour",
+      "order": 8,
+      "if": {
+        "time": "in_window",
+        "extraction_le": -1
+      },
+      "then": {
+        "ratio": 0.25,
+        "next_if_still": [
+          "temperature one step hotter",
+          "grind_steps -1"
+        ]
+      },
+      "explain": "In time but sour: longer ratio, then hotter, then finer."
+    },
+    {
+      "id": "in_window_bitter",
+      "order": 9,
+      "if": {
+        "time": "in_window",
+        "extraction_ge": 1
+      },
+      "then": {
+        "ratio": -0.25,
+        "next_if_still": [
+          "temperature one step cooler",
+          "grind_steps +1"
+        ]
+      },
+      "explain": "In time but bitter: shorter ratio, then cooler, then coarser."
+    },
+    {
+      "id": "weak",
+      "order": 10,
+      "if": {
+        "extraction": 0,
+        "strength_le": -1
+      },
+      "then": {
+        "ratio": -0.2
+      },
+      "explain": "Balanced but weak: shorter ratio."
+    },
+    {
+      "id": "intense",
+      "order": 11,
+      "if": {
+        "extraction": 0,
+        "strength_ge": 1
+      },
+      "then": {
+        "ratio": 0.2
+      },
+      "explain": "Balanced but intense: longer ratio."
+    },
+    {
+      "id": "dialed",
+      "order": 12,
+      "if": {
+        "extraction": 0
+      },
+      "then": {
+        "save": "dialed_recipe",
+        "learn_window_centre_from": "time_s"
+      },
+      "explain": "Dialed in. Saved for this bag, whatever the time."
+    }
+  ],
+  "puck_prep_checklist": [
+    "Weigh dose to 0.1 g and match it to the basket size",
+    "WDT with fine needles, reaching the bottom of the basket",
+    "Level, consistent tamp; don't tap the portafilter after tamping",
+    "Check headspace: puck should not touch the shower screen",
+    "Optional: puck screen or a paper filter under the puck",
+    "Optional: RDT on the beans to cut static",
+    "Clean the shower screen and gasket area"
+  ],
+  "anchor_context": {
+    "fields": [
+      "roast_class",
+      "process",
+      "altitude_band",
+      "decaf",
+      "species",
+      "bean_state",
+      "effective_age_days",
+      "feed_method",
+      "rpm",
+      "basket_id",
+      "dose_g",
+      "preset",
+      "flush_level",
+      "flow_control",
+      "puck_screen"
+    ],
+    "formula": "grind_offset_steps = baseline[new.roast_class] - baseline[anchor.roast_class] + sum(modifiers(new)) - sum(modifiers(anchor))",
+    "tag": "heuristic"
+  },
+  "time_window_model": {
+    "base_window_s_at_ratio_2": [
+      25,
+      30
+    ],
+    "late_flow_g_per_s": 2.0,
+    "formula": "window_s = base_window_s_at_ratio_2 + (yield_g - 2 * dose_g) / late_flow_g_per_s",
+    "use_actual_yield_for_feedback": true,
+    "upper_cap_s": 36,
+    "applies_to_mode": "classic",
+    "tag": "heuristic"
+  },
+  "sensitivity_model": {
+    "flow_time": "t_flow_s = time_s - first_drip_s (use 7 if first_drip_s is null)",
+    "form": "ln(t_flow_s) = a - b * setting_steps",
+    "b_prior_per_step": 0.13,
+    "fit_scope": [
+      "bag_id",
+      "feed_method",
+      "rpm"
+    ],
+    "fit_method": "median of pairwise slopes where only grind changed, shrunk toward prior with weight n / (n + 3)",
+    "steps_to_target": "round((ln(t_flow_actual) - ln(t_flow_target)) / b)",
+    "fast_flow_offset_steps_prior": 6,
+    "fast_flow_offset_range_steps": [
+      4,
+      10
+    ],
+    "tag": "heuristic"
+  },
+  "aging_model": {
+    "effective_age_days": "sum of days at room temperature since roast (frozen days count 0) multiplied by climate_factor",
+    "climate_factor": "1.5 ^ ((storage_temp_c - 21) / 10)",
+    "storage_temp_c_default": 30,
+    "grind_drift": "0 until effective day 21, then -1 step per 14 effective days, cap -4",
+    "dose_drift": "+0.5 g after effective day 42, within basket limits",
+    "learned_override": "after 3+ shots of one bag spanning 7+ days, use that bag's fitted slope",
+    "rest_warning": "unchanged by climate_factor",
+    "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)"
+  },
+  "overlap_rules": {
+    "altitude_grind_multiplier_if_roast_from_label_conf_ge": {
+      "threshold": 0.7,
+      "multiplier": 0.5
+    },
+    "process_temp_and_ratio_multiplier": 0.5,
+    "tag": "heuristic, direction from Rao 2024"
+  },
+  "fines_choke_rule": {
+    "when": {
+      "origin_any": [
+        "Ethiopia"
+      ],
+      "or_decaf": true,
+      "choked_shots_in_bag_ge": 2
+    },
+    "then": {
+      "dose_g": -1
+    },
+    "tag": "sourced: Rao 2024"
+  },
+  "guardrails": {
+    "min_setting": "chirp_point + 0.3 when chirp_point is known",
+    "max_grind_change_steps_per_shot": 4,
+    "dose_limits_vs_basket_g": [
+      -1,
+      1
+    ],
+    "one_variable_per_suggestion": true,
+    "no_learning_after_change_of": [
+      "water_profile",
+      "basket_id",
+      "burrs",
+      "feed_method",
+      "rpm",
+      "flow_control",
+      "puck_screen"
+    ],
+    "no_sensitivity_update_if_time_s_outside": [
+      12,
+      60
+    ],
+    "repeatability_check": "two shots with identical inputs more than 4 s apart: pause learning, show prep checklist",
+    "first_shot_of_session_weight": 0.5,
+    "milk_or_iced_taste_weight": 0.5,
+    "post_maintenance_shots_excluded": 2,
+    "timer_source_correction": "if timer_source == first_drip: time_s += first_drip_s or 7",
+    "tag": "heuristic"
+  },
+  "drink_presets": {
+    "flat_white": {
+      "ratio_range": [
+        1.6,
+        2.0
+      ],
+      "milk_g": [
+        100,
+        130
+      ],
+      "milk_temp_c": [
+        55,
+        60
+      ]
+    },
+    "latte": {
+      "ratio_range": [
+        1.8,
+        2.2
+      ],
+      "milk_g": [
+        180,
+        240
+      ],
+      "milk_temp_c": [
+        55,
+        62
+      ]
+    },
+    "cappuccino": {
+      "ratio_range": [
+        1.8,
+        2.2
+      ],
+      "milk_g": [
+        100,
+        130
+      ],
+      "milk_temp_c": [
+        55,
+        60
+      ],
+      "foam": "thicker"
+    },
+    "iced_latte": {
+      "ratio_range": [
+        1.5,
+        2.0
+      ],
+      "ice_g": [
+        100,
+        150
+      ],
+      "cold_milk_g": [
+        150,
+        200
+      ]
+    },
+    "iced_americano": {
+      "ratio_range": [
+        2.0,
+        2.5
+      ],
+      "ice_g": [
+        100,
+        150
+      ],
+      "cold_water_g": [
+        120,
+        180
+      ]
+    },
+    "milk_temp_source": "Barista Hustle: serve 55-60 C, above 70 C scalds",
+    "tag": "heuristic except milk temperature"
+  },
+  "roast_baselines_note": "time_s is for display. Feedback compares against time_window_model computed from the actual yield.",
+  "dose_rules": {
+    "default_dose": "basket rating (stamped or coin-test max)",
+    "limits_vs_rating_g": [
+      -1,
+      1
+    ],
+    "tag": "sourced: Clive, Rao"
+  }
+}

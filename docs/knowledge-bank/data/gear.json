@@ -1,0 +1,351 @@
+{
+  "version": "1.1",
+  "updated": "2026-12-21",
+  "machine": {
+    "id": "rocket_appartamento_tca",
+    "name": "Rocket Appartamento TCA",
+    "type": "heat_exchanger",
+    "boiler_l": 1.8,
+    "group": "E61_lever_dual_preinfusion",
+    "pump": "vibratory",
+    "portafilter_mm": 58,
+    "brew_pressure_bar": {
+      "value": 9,
+      "adjustable": "internal_only",
+      "tag": "sourced"
+    },
+    "has_shot_timer": false,
+    "has_brew_pressure_gauge": false,
+    "temperature_presets": [
+      {
+        "preset": 1,
+        "boiler_bar": 1.0,
+        "brew_temp_c": 91.0,
+        "brew_temp_f": 196,
+        "use": "dark",
+        "tag": "sourced_chart_values"
+      },
+      {
+        "preset": 2,
+        "boiler_bar": 1.1,
+        "brew_temp_c": 93.3,
+        "brew_temp_f": 200,
+        "use": "medium",
+        "default": true,
+        "tag": "sourced_chart_values"
+      },
+      {
+        "preset": 3,
+        "boiler_bar": 1.2,
+        "brew_temp_c": 94.4,
+        "brew_temp_f": 202,
+        "use": "light",
+        "tag": "sourced_chart_values"
+      },
+      {
+        "preset": 4,
+        "boiler_bar": null,
+        "brew_temp_c": 97.8,
+        "brew_temp_f": 208,
+        "use": "steam_boost_not_for_brewing",
+        "tag": "sourced_chart_values"
+      }
+    ],
+    "temperature_notes": [
+      "Measured by Whole Latte Love; official range 0.9-1.2 bar, measured about 1.0-1.35 bar.",
+      "Kaffeemacher found all presets below target and a heat-up of about 42 minutes on their unit."
+    ],
+    "preset_change_method": "Raise E61 lever fully before powering on to enter programming mode; LED colour and flash pattern show the setting. Confirm with the manual.",
+    "warmup_minutes": {
+      "min": 20,
+      "recommended": 30,
+      "warn_below": 30,
+      "kaffeemacher_observed": 42,
+      "tag": "sourced"
+    },
+    "cooling_flush": {
+      "see": "espresso_rules.json tca_mapping (flush levels, endpoint, rebound wait)"
+    },
+    "baskets": {
+      "included": [
+        "single",
+        "double",
+        "blind"
+      ],
+      "stock_double_rated_g": null,
+      "stock_double_note": "Unpublished. One buyer reports the stock double is tapered and smaller than Rocket's 18 g basket.",
+      "user_baskets": [
+        {
+          "id": "stock_double",
+          "rated_g": null,
+          "max_dose_passing_coin_test_g": null,
+          "precision": false
+        }
+      ],
+      "dose_limits_vs_rating_g": [
+        -1,
+        1
+      ],
+      "headspace_test_required_before_first_recommendation": true,
+      "tag": "sourced_anecdote_heuristic"
+    },
+    "shot_timing_convention": "Start at lever up (pump on). Includes E61 pre-infusion. First drips typically 7-8 s.",
+    "temperature_presets_note": "brew_temp_c values are Whole Latte Love chart values at the standard flush level; method not stated. Kaffeemacher found all presets below target.",
+    "flow_control": {
+      "fitted": "none",
+      "options": [
+        "none",
+        "paddle"
+      ],
+      "note": "WLL sells a TCA variant with a flow paddle. A paddle is a new anchor."
+    },
+    "preinfusion_mode": {
+      "value": "stock",
+      "note": "Mid-lever gives little on a tank-fed vibe pump machine; don't offer it as a variable."
+    },
+    "maintenance": {
+      "water_backflush": "after every session, 2-3 cycles of 10 s",
+      "detergent_backflush_days_default": 28,
+      "detergent_backflush_sources": "Clive: every 1-2 months on E61; SCG: weekly",
+      "shower_screen_soak_days": 30,
+      "descale": "never (Rocket advises against descaling)",
+      "post_maintenance_shots_excluded_from_learning": 2,
+      "tag": "sourced intervals, heuristic default"
+    }
+  },
+  "grinder": {
+    "id": "timemore_sculptor_064s",
+    "name": "Timemore Sculptor 064S",
+    "burrs": {
+      "type": "flat",
+      "diameter_mm": 64,
+      "stock": "Timemore 064S",
+      "upgrades": [
+        "SSP Multipurpose",
+        "SSP High Uniformity",
+        "SSP Brew",
+        "SSP Lab Sweet"
+      ],
+      "upgrade_fit_note": "SSP and Lebrew at 63.9-64.0 mm fit; SSP MP Red Speed at 64.2 mm did not; pre-2020 SSPs probably not (Coffee Chronicler). Any burr swap = full re-anchor."
+    },
+    "adjustment": "stepless",
+    "dial": {
+      "min": 0,
+      "max": 16,
+      "subdivisions_per_number": 10,
+      "espresso_zone_marked": [
+        1,
+        4
+      ],
+      "step_unit": 0.1,
+      "recommended_resolution": 0.05
+    },
+    "burr_gap_model": {
+      "range_um": [
+        235,
+        1035
+      ],
+      "um_per_number": 50,
+      "um_per_step": 5,
+      "confidence": "low",
+      "note": "Derived from Honest Coffee Guide range and a secondhand Timemore quote. Relative scale only; zero differs per unit."
+    },
+    "rpm": {
+      "min": 800,
+      "max": 1200,
+      "espresso_default": null,
+      "espresso_note": "No sourced default. Log RPM; offer a 900 vs 1200 test on one bag.",
+      "filter_default": 850,
+      "filter_range": [
+        800,
+        900
+      ]
+    },
+    "retention_g": {
+      "typical": 0.1,
+      "range": [
+        0.1,
+        0.2
+      ],
+      "note": "More when beans stick or popcorn; check if output is >0.3 g short on 3 shots running."
+    },
+    "feed_methods": [
+      "slow",
+      "dump"
+    ],
+    "feed_note": "Dumping the full dose can choke at a setting that works with slow feeding. Owner reports Timemore advises starting the motor before adding beans. Anchors are per feed method.",
+    "published_settings": {
+      "espresso": {
+        "range": [
+          1.0,
+          2.0
+        ],
+        "start": 1.5,
+        "source": "Coffee Chronicler via Complete Home Barista",
+        "tag": "sourced"
+      },
+      "espresso_owner_report": {
+        "range": [
+          2.0,
+          3.0
+        ],
+        "source": "home-barista.com owner",
+        "tag": "sourced"
+      },
+      "espresso_chart": {
+        "range": [
+          0.0,
+          2.9
+        ],
+        "source": "Honest Coffee Guide",
+        "tag": "sourced"
+      },
+      "pour_over": {
+        "range": [
+          8.0,
+          10.0
+        ],
+        "rpm": [
+          800,
+          900
+        ],
+        "source": "Coffee Chronicler",
+        "tag": "sourced"
+      },
+      "v60_chart": {
+        "range": [
+          3.3,
+          9.3
+        ],
+        "source": "Honest Coffee Guide"
+      },
+      "filter_machine_chart": {
+        "range": [
+          1.3,
+          13.3
+        ],
+        "source": "Honest Coffee Guide"
+      },
+      "aeropress_chart": {
+        "range": [
+          1.7,
+          14.5
+        ],
+        "source": "Honest Coffee Guide"
+      },
+      "french_press_chart": {
+        "range": [
+          9.1,
+          16.0
+        ],
+        "source": "Honest Coffee Guide"
+      },
+      "cold_brew_chart": {
+        "range": [
+          11.3,
+          16.0
+        ],
+        "source": "Honest Coffee Guide"
+      }
+    },
+    "default_anchors": {
+      "espresso_anchor": 1.8,
+      "espresso_anchor_definition": "medium roast, washed, 18 g in, 36 g out, 26-30 s from lever up, TCA preset 2, 2-3 s flush",
+      "filter_anchor": 9.0,
+      "filter_anchor_definition": "medium roast, Hoffmann 1-cup V60, 15 g / 250 g, ~3:00",
+      "tag": "heuristic",
+      "anchor_context_note": "Store the full anchor_context (espresso_rules.json) when the user calibrates; offsets are computed relative to it."
+    },
+    "brewer_offsets_steps_from_filter_anchor": {
+      "v60_1cup": 0,
+      "v60_ultimate_30g": 2,
+      "hario_switch": 5,
+      "batch_brewer": 10,
+      "kasuya_4_6": 20,
+      "tag": "heuristic",
+      "iced_v60": -5,
+      "cold_brew_note": "use dial 14-16 directly"
+    },
+    "sensitivity_prior": {
+      "espresso_seconds_per_step": 3,
+      "tag": "heuristic"
+    },
+    "calibration": {
+      "zero_reset": "Magnetic dial indicator pops off to reset zero. Reset after cleaning or reassembly.",
+      "methods": [
+        "anchor_shot",
+        "chirp_point_optional"
+      ],
+      "chirp_caution": "Move finer slowly with grinder running and empty; back off at first faint chirp. Optional."
+    },
+    "do_not_use_settings_from": [
+      "Timemore Sculptor 064 (non-S, turbo burrs, filter only)"
+    ],
+    "seasoning": {
+      "typical_kg": [
+        0.45,
+        2.25
+      ],
+      "rao_kg": 6,
+      "app_rule": "track kg_through_burrs; below 3 kg expect drift finer and prompt an anchor check every 500 g",
+      "tag": "sourced ranges, heuristic rule"
+    }
+  },
+  "filter_brewer": {
+    "id": null,
+    "note": "Not chosen yet. Set to one of: v60_02, v60_01, hario_switch, origami, kalita_wave, chemex, batch_brewer.",
+    "recommendation": "Hario Switch 02 with V60 02 papers (reviewer judgment). Store brewer + paper as one anchor.",
+    "paper": null
+  },
+  "water": {
+    "default_profile": "singapore_tap_carbon_filtered",
+    "pub_report_period": "2025-01 to 2025-12",
+    "pub_avg": {
+      "total_alkalinity_mg_l_caco3": 35,
+      "total_hardness_mg_l_caco3": 42.7,
+      "calcium_mg_l": 15.5,
+      "magnesium_mg_l": 0.423,
+      "sodium_mg_l": 12.6,
+      "chloride_mg_l": 30,
+      "ph": 8.0,
+      "tds_mg_l": 116,
+      "total_chlorine_mg_l": 2.27,
+      "monochloramine_mg_l": 2.1
+    },
+    "pub_range": {
+      "total_alkalinity_mg_l_caco3": [
+        7,
+        68
+      ],
+      "total_hardness_mg_l_caco3": [
+        7.24,
+        191
+      ],
+      "ph": [
+        7.5,
+        8.9
+      ],
+      "tds_mg_l": [
+        63,
+        542
+      ]
+    },
+    "disinfectant": "chloramine",
+    "machine_water_rules": {
+      "allow_distilled_or_ro_in_machine": false,
+      "reason": "Rocket warns distilled water may lack conductivity for the electronics (auto-fill)."
+    },
+    "user_measured": {
+      "gh_ppm": null,
+      "kh_ppm": null,
+      "measured_on": null
+    },
+    "tag": "sourced"
+  },
+  "storage": {
+    "storage_temp_c": null,
+    "default_if_unknown": 30,
+    "aircon_default": 25,
+    "ask_in_onboarding": true
+  }
+}

@@ -1,0 +1,754 @@
+{
+  "$comment": "JSON Schemas (draft 2020-12) for the coffee app. Each field in BeanProfile is wrapped as {value, confidence, evidence}. v1.1: two-axis Taste object replaces taste tags; extra ShotLog/BrewLog fields from expert review.",
+  "$defs": {
+    "Field": {
+      "type": "object",
+      "properties": {
+        "value": {},
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "confidence"
+      ]
+    },
+    "RoastClass": {
+      "enum": [
+        "very_light",
+        "light",
+        "medium_light",
+        "medium",
+        "medium_dark",
+        "dark",
+        null
+      ]
+    },
+    "Process": {
+      "enum": [
+        "washed",
+        "natural",
+        "honey",
+        "experimental",
+        "wet_hulled",
+        "unknown",
+        null
+      ]
+    },
+    "TasteTag": {
+      "enum": [
+        "sour",
+        "bitter",
+        "balanced",
+        "sour_and_bitter",
+        "weak",
+        "strong",
+        "astringent",
+        "flat",
+        "sweet",
+        "harsh"
+      ],
+      "description": "Legacy v1 tags; kept for migration. Use Taste."
+    },
+    "Taste": {
+      "type": "object",
+      "properties": {
+        "extraction": {
+          "type": "integer",
+          "minimum": -2,
+          "maximum": 2,
+          "description": "-2 very sour, 0 balanced, +2 very bitter"
+        },
+        "strength": {
+          "type": "integer",
+          "minimum": -2,
+          "maximum": 2,
+          "description": "-2 weak, +2 intense"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "sour_and_bitter",
+              "drying",
+              "vegetal",
+              "harsh",
+              "salty",
+              "stale"
+            ]
+          }
+        },
+        "sweetness": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 3
+        },
+        "tasted_in": {
+          "enum": [
+            "straight",
+            "milk",
+            "iced"
+          ]
+        },
+        "calibrated_user": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "extraction",
+        "strength"
+      ]
+    }
+  },
+  "BeanProfile": {
+    "type": "object",
+    "properties": {
+      "roaster": {
+        "$ref": "#/$defs/Field"
+      },
+      "coffee_name": {
+        "$ref": "#/$defs/Field"
+      },
+      "origin_country": {
+        "$ref": "#/$defs/Field"
+      },
+      "region": {
+        "$ref": "#/$defs/Field"
+      },
+      "producer_or_farm": {
+        "$ref": "#/$defs/Field"
+      },
+      "variety": {
+        "$ref": "#/$defs/Field"
+      },
+      "species": {
+        "$ref": "#/$defs/Field"
+      },
+      "process": {
+        "$ref": "#/$defs/Field"
+      },
+      "process_normalised": {
+        "$ref": "#/$defs/Process"
+      },
+      "altitude_masl": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaulted_from_origin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "roast_level_text": {
+        "$ref": "#/$defs/Field"
+      },
+      "agtron": {
+        "$ref": "#/$defs/Field"
+      },
+      "intended_use": {
+        "$ref": "#/$defs/Field"
+      },
+      "tasting_notes": {
+        "$ref": "#/$defs/Field"
+      },
+      "roast_date": {
+        "$ref": "#/$defs/Field"
+      },
+      "best_before": {
+        "$ref": "#/$defs/Field"
+      },
+      "decaf": {
+        "$ref": "#/$defs/Field"
+      },
+      "blend_components": {
+        "$ref": "#/$defs/Field"
+      },
+      "roaster_recipe": {
+        "$ref": "#/$defs/Field"
+      },
+      "net_weight_g": {
+        "$ref": "#/$defs/Field"
+      },
+      "bean_photo": {
+        "type": "object",
+        "properties": {
+          "roast_band": {
+            "enum": [
+              "light",
+              "medium",
+              "medium_dark",
+              "dark",
+              null
+            ]
+          },
+          "oil_visible": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "colour_uneven": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 0.5
+          }
+        }
+      },
+      "roast_class_resolved": {
+        "$ref": "#/$defs/RoastClass"
+      },
+      "roast_class_confidence": {
+        "type": "number"
+      },
+      "flags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "roast_class_resolved",
+      "roast_class_confidence"
+    ]
+  },
+  "Recommendation": {
+    "type": "object",
+    "properties": {
+      "bean_id": {
+        "type": "string"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "days_off_roast": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "rest_warning": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "espresso": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "classic",
+              "fast_flow"
+            ]
+          },
+          "dose_g": {
+            "type": "number"
+          },
+          "yield_g": {
+            "type": "number"
+          },
+          "yield_range_g": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "time_window_s": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "target_temp_c": {
+            "type": "number"
+          },
+          "tca_preset": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "flush_s": {
+            "type": "number"
+          },
+          "grind_setting": {
+            "type": "number"
+          },
+          "grind_rpm": {
+            "type": "number"
+          },
+          "feed_method": {
+            "enum": [
+              "slow",
+              "dump"
+            ]
+          },
+          "if_fast": {
+            "type": "string"
+          },
+          "if_slow": {
+            "type": "string"
+          },
+          "expected_taste": {
+            "type": "string"
+          }
+        }
+      },
+      "filter": {
+        "type": "object",
+        "properties": {
+          "recipe_id": {
+            "type": "string"
+          },
+          "dose_g": {
+            "type": "number"
+          },
+          "water_g": {
+            "type": "number"
+          },
+          "water_temp_c": {
+            "type": "number"
+          },
+          "grind_setting": {
+            "type": "number"
+          },
+          "grind_rpm": {
+            "type": "number"
+          },
+          "target_total": {
+            "type": "string"
+          }
+        }
+      },
+      "confidence": {
+        "type": "number"
+      },
+      "uncalibrated": {
+        "type": "boolean"
+      },
+      "rule_trace": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "rule_id": {
+              "type": "string"
+            },
+            "effect": {
+              "type": "string"
+            },
+            "tag": {
+              "enum": [
+                "sourced",
+                "consensus",
+                "heuristic",
+                "sourced_direction",
+                "learned"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "ShotLog": {
+    "type": "object",
+    "properties": {
+      "bean_id": {
+        "type": "string"
+      },
+      "bag_id": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "days_off_roast": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "frozen": {
+        "type": "boolean"
+      },
+      "dose_g": {
+        "type": "number"
+      },
+      "yield_g": {
+        "type": "number"
+      },
+      "time_s": {
+        "type": "number"
+      },
+      "first_drip_s": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "grind_setting": {
+        "type": "number"
+      },
+      "grind_rpm": {
+        "type": "number"
+      },
+      "feed_method": {
+        "enum": [
+          "slow",
+          "dump"
+        ]
+      },
+      "rdt": {
+        "type": "boolean"
+      },
+      "basket": {
+        "type": "string"
+      },
+      "tca_preset": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "flush_s": {
+        "type": "number"
+      },
+      "warmup_minutes": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "idle_minutes_before_shot": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "milk_drinks_before_shot": {
+        "type": "integer"
+      },
+      "puck_prep": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "wdt",
+            "puck_screen",
+            "paper_bottom",
+            "level_tamp",
+            "distributor"
+          ]
+        }
+      },
+      "taste": {
+        "$ref": "#/$defs/Taste"
+      },
+      "channeling_seen": {
+        "type": "boolean"
+      },
+      "rating_1_5": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1,
+        "maximum": 5
+      },
+      "notes": {
+        "type": "string"
+      },
+      "timer_source": {
+        "enum": [
+          "lever_up",
+          "first_drip",
+          "app"
+        ]
+      },
+      "basket_id": {
+        "type": "string"
+      },
+      "basket_rated_g": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "headspace_ok": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "bean_state": {
+        "enum": [
+          "room",
+          "frozen",
+          "thawed"
+        ]
+      },
+      "storage_temp_c": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "open_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date"
+      },
+      "flush_level": {
+        "enum": [
+          "hot",
+          "standard",
+          "cool"
+        ]
+      },
+      "wait_after_flush_s": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "group_temp_c": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "session_shot_index": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "drink_type": {
+        "enum": [
+          "straight",
+          "flat_white",
+          "latte",
+          "cappuccino",
+          "iced_latte",
+          "iced_americano"
+        ]
+      },
+      "spurts": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "uneven_side": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "early_blond_s": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "flow_control": {
+        "enum": [
+          "none",
+          "paddle"
+        ]
+      },
+      "preinfusion_mode": {
+        "enum": [
+          "stock",
+          "paddle_low_flow"
+        ]
+      },
+      "kg_through_burrs": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "water_profile_id": {
+        "type": "string"
+      },
+      "tds_pct": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ey_pct": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "tds_pct * yield_g / dose_g"
+      },
+      "post_maintenance": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "bean_id",
+      "dose_g",
+      "yield_g",
+      "time_s",
+      "grind_setting",
+      "taste"
+    ]
+  },
+  "BrewLog": {
+    "type": "object",
+    "properties": {
+      "bean_id": {
+        "type": "string"
+      },
+      "recipe_id": {
+        "type": "string"
+      },
+      "dose_g": {
+        "type": "number"
+      },
+      "water_g": {
+        "type": "number"
+      },
+      "water_temp_c": {
+        "type": "number"
+      },
+      "grind_setting": {
+        "type": "number"
+      },
+      "grind_rpm": {
+        "type": "number"
+      },
+      "drawdown": {
+        "enum": [
+          "fast",
+          "normal",
+          "slow",
+          "stalled"
+        ]
+      },
+      "taste": {
+        "$ref": "#/$defs/Taste"
+      },
+      "rating_1_5": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "notes": {
+        "type": "string"
+      },
+      "brewer": {
+        "type": "string"
+      },
+      "filter_paper": {
+        "type": "string"
+      },
+      "kettle_temp_c": {
+        "type": "number"
+      },
+      "bloom_g": {
+        "type": "number"
+      },
+      "bloom_s": {
+        "type": "number"
+      },
+      "pour_count": {
+        "type": "integer"
+      },
+      "pour_rate_g_per_s": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "total_time_s": {
+        "type": "number",
+        "description": "replace the m:ss string with seconds"
+      },
+      "ice_g": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "bypass_g": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "tds_pct": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ey_pct": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "tds_pct * beverage_g / dose_g"
+      }
+    },
+    "required": [
+      "bean_id",
+      "dose_g",
+      "water_g",
+      "grind_setting",
+      "taste"
+    ]
+  }
+}

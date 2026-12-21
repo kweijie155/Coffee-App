@@ -1,0 +1,22 @@
+# Secrets: never commit API keys
+.env
+.env.*
+!.env.example
+*.pem
+.dev.vars
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS and editor
+.DS_Store
+.vscode/
+.idea/

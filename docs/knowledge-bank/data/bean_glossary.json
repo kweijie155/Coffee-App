@@ -1,0 +1,595 @@
+{
+  "version": "1.1",
+  "note": "Normalisation tables for the label parser. Non-English and origin-default entries are tagged heuristic; verify against real labels.",
+  "process": {
+    "washed": [
+      "washed",
+      "fully washed",
+      "full washed",
+      "wet process",
+      "wet processed",
+      "lavado",
+      "水洗",
+      "chế biến ướt",
+      "proses washed"
+    ],
+    "natural": [
+      "natural",
+      "dry process",
+      "sun dried",
+      "sun-dried",
+      "unwashed",
+      "日晒",
+      "phơi tự nhiên",
+      "chế biến khô",
+      "proses natural"
+    ],
+    "honey": [
+      "honey",
+      "pulped natural",
+      "yellow honey",
+      "red honey",
+      "black honey",
+      "white honey",
+      "miel",
+      "蜜处理",
+      "mật ong"
+    ],
+    "experimental": [
+      "anaerobic",
+      "anaerobic natural",
+      "anaerobic washed",
+      "carbonic maceration",
+      "thermal shock",
+      "co-ferment",
+      "co-fermented",
+      "infused",
+      "yeast",
+      "double fermentation",
+      "extended fermentation",
+      "lactic",
+      "厌氧",
+      "厭氧"
+    ],
+    "wet_hulled": [
+      "wet hulled",
+      "wet-hulled",
+      "giling basah",
+      "semi-washed",
+      "semi washed"
+    ],
+    "decaf_methods": [
+      "swiss water",
+      "mountain water",
+      "sugarcane",
+      "ethyl acetate",
+      "ea",
+      "co2",
+      "decaf",
+      "decaffeinated"
+    ]
+  },
+  "roast_words": {
+    "very_light": [
+      "nordic",
+      "ultra light",
+      "ultralight",
+      "extra light",
+      "cinnamon"
+    ],
+    "light": [
+      "light",
+      "light roast",
+      "浅煎り",
+      "浅焙",
+      "rang sáng",
+      "rang nhạt",
+      "คั่วอ่อน",
+      "sangrai ringan",
+      "light city"
+    ],
+    "medium_light": [
+      "medium light",
+      "medium-light",
+      "light-medium",
+      "city"
+    ],
+    "medium": [
+      "medium",
+      "medium roast",
+      "city+",
+      "city plus",
+      "中煎り",
+      "中焙",
+      "rang vừa",
+      "คั่วกลาง",
+      "sangrai sedang"
+    ],
+    "medium_dark": [
+      "medium dark",
+      "medium-dark",
+      "full city",
+      "full city+",
+      "中深煎り",
+      "中深焙"
+    ],
+    "dark": [
+      "dark",
+      "dark roast",
+      "vienna",
+      "french",
+      "italian",
+      "spanish",
+      "深煎り",
+      "深焙",
+      "rang đậm",
+      "คั่วเข้ม",
+      "sangrai gelap"
+    ],
+    "tag": "heuristic"
+  },
+  "intended_use_hint": {
+    "filter": {
+      "nudge": "lighter",
+      "words": [
+        "filter",
+        "pour over",
+        "pourover",
+        "brew"
+      ]
+    },
+    "espresso": {
+      "nudge": "darker",
+      "words": [
+        "espresso",
+        "espresso roast",
+        "for espresso"
+      ]
+    },
+    "omni": {
+      "nudge": "none",
+      "words": [
+        "omni",
+        "omniroast",
+        "all methods"
+      ]
+    }
+  },
+  "field_labels": {
+    "roast_date": [
+      "roasted on",
+      "roast date",
+      "roasted",
+      "r:",
+      "焙煎日",
+      "烘焙日期",
+      "tanggal sangrai",
+      "ngày rang",
+      "วันที่คั่ว",
+      "วันคั่ว"
+    ],
+    "altitude": [
+      "altitude",
+      "elevation",
+      "masl",
+      "m.a.s.l.",
+      "metres",
+      "meters",
+      "ft",
+      "標高",
+      "海拔",
+      "ketinggian",
+      "độ cao",
+      "ความสูง"
+    ],
+    "process": [
+      "process",
+      "processing",
+      "精製",
+      "处理法",
+      "proses",
+      "sơ chế",
+      "phương pháp sơ chế",
+      "กระบวนการ"
+    ],
+    "variety": [
+      "variety",
+      "varietal",
+      "cultivar",
+      "品種",
+      "品种",
+      "varietas",
+      "giống"
+    ],
+    "roast_level": [
+      "roast",
+      "roast level",
+      "焙煎度",
+      "烘焙度",
+      "tingkat sangrai",
+      "mức độ rang",
+      "ระดับการคั่ว"
+    ]
+  },
+  "tasting_note_priors": {
+    "light": [
+      "jasmine",
+      "bergamot",
+      "floral",
+      "rose",
+      "lavender",
+      "lemon",
+      "lime",
+      "grapefruit",
+      "citrus",
+      "black tea",
+      "earl grey",
+      "peach",
+      "apricot",
+      "nectarine",
+      "stone fruit",
+      "blueberry",
+      "raspberry",
+      "strawberry",
+      "blackcurrant",
+      "passionfruit",
+      "lychee",
+      "mango",
+      "pineapple",
+      "tropical",
+      "white grape",
+      "honeysuckle"
+    ],
+    "medium": [
+      "red apple",
+      "green apple",
+      "pear",
+      "caramel",
+      "milk chocolate",
+      "almond",
+      "hazelnut",
+      "brown sugar",
+      "honey",
+      "toffee",
+      "cherry",
+      "plum",
+      "orange",
+      "red grape"
+    ],
+    "medium_dark": [
+      "dark chocolate",
+      "cocoa",
+      "molasses",
+      "toasted nut",
+      "walnut",
+      "spice",
+      "cinnamon spice",
+      "clove",
+      "dried fruit",
+      "raisin",
+      "fig",
+      "date"
+    ],
+    "dark": [
+      "smoky",
+      "smoke",
+      "roasty",
+      "bittersweet",
+      "tobacco",
+      "burnt sugar",
+      "charred",
+      "leather",
+      "cedar",
+      "ash"
+    ],
+    "tag": "heuristic"
+  },
+  "origin_altitude_defaults_masl": {
+    "note": "Typical arabica ranges when the label gives no altitude. Lots vary widely.",
+    "Ethiopia": [
+      1800,
+      2200
+    ],
+    "Kenya": [
+      1500,
+      2100
+    ],
+    "Rwanda": [
+      1500,
+      2000
+    ],
+    "Burundi": [
+      1500,
+      2000
+    ],
+    "Uganda": [
+      1300,
+      2100
+    ],
+    "Tanzania": [
+      1200,
+      1800
+    ],
+    "Yemen": [
+      1500,
+      2400
+    ],
+    "Colombia": [
+      1400,
+      2000
+    ],
+    "Peru": [
+      1400,
+      2000
+    ],
+    "Bolivia": [
+      1500,
+      2200
+    ],
+    "Ecuador": [
+      1300,
+      2000
+    ],
+    "Panama": [
+      1400,
+      1900
+    ],
+    "Costa Rica": [
+      1200,
+      1800
+    ],
+    "Guatemala": [
+      1300,
+      1900
+    ],
+    "Honduras": [
+      1200,
+      1700
+    ],
+    "El Salvador": [
+      1000,
+      1600
+    ],
+    "Nicaragua": [
+      1000,
+      1600
+    ],
+    "Mexico": [
+      900,
+      1600
+    ],
+    "Brazil": [
+      800,
+      1300
+    ],
+    "Indonesia (Sumatra)": [
+      1100,
+      1600
+    ],
+    "Indonesia (Java)": [
+      1000,
+      1600
+    ],
+    "Indonesia (Sulawesi)": [
+      1200,
+      1800
+    ],
+    "Papua New Guinea": [
+      1300,
+      1900
+    ],
+    "India": [
+      900,
+      1500
+    ],
+    "China (Yunnan)": [
+      1000,
+      1800
+    ],
+    "Thailand": [
+      1000,
+      1600
+    ],
+    "Vietnam (arabica)": [
+      1200,
+      1600
+    ],
+    "Vietnam (robusta)": [
+      400,
+      800
+    ],
+    "Laos": [
+      1000,
+      1300
+    ],
+    "Myanmar": [
+      1000,
+      1500
+    ],
+    "Philippines": [
+      1000,
+      1600
+    ],
+    "tag": "heuristic"
+  },
+  "species_flags": {
+    "robusta": [
+      "robusta",
+      "canephora"
+    ],
+    "liberica": [
+      "liberica",
+      "kopi liberika"
+    ],
+    "excelsa": [
+      "excelsa"
+    ],
+    "tag": "heuristic"
+  },
+  "special_cases": {
+    "nanyang_kopi_roast": {
+      "words": [
+        "kopi",
+        "butter roast",
+        "margarine",
+        "sugar roasted",
+        "nanyang",
+        "traditional kopi"
+      ],
+      "action": "flag: coating may gum burrs; not suited to this dial-in model",
+      "tag": "heuristic"
+    }
+  },
+  "agtron_bands_whole_bean": {
+    "light": [
+      71,
+      200
+    ],
+    "medium_light": [
+      61,
+      70
+    ],
+    "medium": [
+      51,
+      60
+    ],
+    "medium_dark": [
+      41,
+      50
+    ],
+    "dark": [
+      0,
+      40
+    ],
+    "source": "Coffee Review (M-Basic gourmet scale, whole bean)",
+    "tag": "sourced"
+  },
+  "roast_words_ja_katakana": {
+    "ライト": "very_light",
+    "シナモン": "very_light",
+    "ミディアム": "medium_light",
+    "ハイ": "medium_light",
+    "シティ": "medium",
+    "フルシティ": "medium_dark",
+    "フレンチ": "dark",
+    "イタリアン": "dark",
+    "中浅煎り": "medium_light",
+    "極深煎り": "dark",
+    "confidence": 0.4,
+    "note": "Japanese roasters map the 8-level names to light/medium/dark inconsistently. Prefer kanji terms when printed.",
+    "tag": "sourced_mapping_low_confidence"
+  },
+  "roast_words_zh_additions": {
+    "light": [
+      "浅烘",
+      "浅烘焙",
+      "淺烘",
+      "淺烘焙"
+    ],
+    "medium_light": [
+      "中浅烘",
+      "中淺烘"
+    ],
+    "medium": [
+      "中烘",
+      "中烘焙"
+    ],
+    "medium_dark": [
+      "中深烘",
+      "中深烘焙"
+    ],
+    "dark": [
+      "深烘",
+      "深烘焙"
+    ],
+    "tag": "heuristic"
+  },
+  "matching_rules": {
+    "whole_word_only": true,
+    "roast_context_words": [
+      "roast",
+      "roasted",
+      "roast level",
+      "焙煎",
+      "焙煎度",
+      "烘焙",
+      "烘焙度",
+      "คั่ว",
+      "sangrai",
+      "rang"
+    ],
+    "context_window_chars": 25,
+    "stoplist_phrases": [
+      "cool dark place",
+      "cool, dark place",
+      "dark place",
+      "away from light",
+      "away from sunlight",
+      "light body",
+      "light-bodied",
+      "french press",
+      "italian espresso",
+      "cold brew",
+      "brew guide",
+      "brew ratio",
+      "natural sweetness",
+      "naturally sweet",
+      "one-way valve",
+      "co2 valve",
+      "degassing valve",
+      "city of",
+      "ho chi minh city"
+    ],
+    "require_nearby_for_decaf": {
+      "tokens": [
+        "ea",
+        "co2",
+        "sugarcane"
+      ],
+      "needs_one_of": [
+        "decaf",
+        "decaffeinated",
+        "decaffeination"
+      ]
+    },
+    "honey_process_requires": [
+      "process",
+      "processed",
+      "processing",
+      "honey process"
+    ],
+    "cinnamon_roast_requires_next_word": "roast",
+    "tag": "heuristic"
+  },
+  "date_rules": {
+    "default_order_by_market": {
+      "SG": "DMY",
+      "MY": "DMY",
+      "ID": "DMY",
+      "TH": "DMY",
+      "VN": "DMY",
+      "PH": "MDY",
+      "US": "MDY",
+      "JP": "YMD",
+      "CN": "YMD",
+      "TW": "YMD",
+      "KR": "YMD"
+    },
+    "ask_if_both_parts_le_12_and_order_uncertain": true,
+    "thai_buddhist_era_offset": 543,
+    "thai_be_year_range": [
+      2560,
+      2600
+    ],
+    "taiwan_minguo_offset": 1911,
+    "taiwan_minguo_year_range": [
+      100,
+      130
+    ],
+    "reject_if_future": true,
+    "reject_if_older_than_days": 365,
+    "tag": "heuristic"
+  },
+  "decaf_methods_note": "Tokens ea, co2, sugarcane count as decaf only near the word decaf (see matching_rules).",
+  "peaberry_note": "PB is peaberry (bean shape), AA/AB are screen sizes."
+}

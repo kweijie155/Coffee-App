@@ -1,0 +1,741 @@
+{
+  "generated_by": "reference/reference_engine.py",
+  "engine_version": "1.1",
+  "tolerance": {
+    "grind_setting": 0.05,
+    "target_temp_c": 0.1,
+    "time_window_s": 0.5
+  },
+  "cases": [
+    {
+      "id": "eth_washed_light",
+      "input": {
+        "id": "eth_washed_light",
+        "roast_class": "light",
+        "roast_confidence": 0.9,
+        "process": "washed",
+        "altitude_min": 1950,
+        "altitude_max": 2200,
+        "days_off_roast": 13,
+        "days_room": 13,
+        "storage_temp_c": 30
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.5,
+          "yield_g": 45,
+          "yield_range_g": [
+            43,
+            47
+          ],
+          "time_window_s": [
+            29.5,
+            34.5
+          ],
+          "target_temp_c": 95.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, then 0 s more, wait 30 s",
+          "grind_setting": 1.55,
+          "grind_offset_steps": -2.5,
+          "effective_age_days": 18.7,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction"
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": {
+          "mode": "fast_flow",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.9,
+          "yield_g": 52,
+          "yield_range_g": [
+            50,
+            54
+          ],
+          "time_window_s": [
+            15,
+            22
+          ],
+          "target_temp_c": 95.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, then 0 s more, wait 30 s",
+          "grind_setting": 2.4,
+          "grind_offset_steps": 6,
+          "effective_age_days": 18.7,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction"
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "fast_flow_mode",
+              "tag": "sourced_concept_heuristic_values (expert review: +6 prior)"
+            }
+          ]
+        },
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 99,
+          "grind_setting": 8.3,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 99,
+          "grind_setting": 7.8,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    },
+    {
+      "id": "brazil_natural_medium",
+      "input": {
+        "id": "brazil_natural_medium",
+        "roast_class": "medium",
+        "roast_confidence": 0.9,
+        "process": "natural",
+        "altitude_min": 900,
+        "altitude_max": 1100,
+        "days_off_roast": 9,
+        "days_room": 9,
+        "storage_temp_c": 30
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.0,
+          "yield_g": 36,
+          "yield_range_g": [
+            34,
+            38
+          ],
+          "time_window_s": [
+            25.0,
+            30.0
+          ],
+          "target_temp_c": 92.5,
+          "tca_preset": 2,
+          "flush_level": "cool",
+          "flush_instruction": "flush until the stream runs steady, then 6 s more, wait 30 s",
+          "grind_setting": 1.95,
+          "grind_offset_steps": 1.5,
+          "effective_age_days": 13.0,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus"
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "altitude_low",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": null,
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 93,
+          "grind_setting": 9.4,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 93,
+          "grind_setting": 8.9,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    },
+    {
+      "id": "blend_dark_robusta",
+      "input": {
+        "id": "blend_dark_robusta",
+        "roast_class": "dark",
+        "roast_confidence": 0.5,
+        "process": "natural",
+        "species": [
+          "arabica",
+          "robusta"
+        ],
+        "days_off_roast": 20,
+        "days_room": 20,
+        "storage_temp_c": 30
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 1.5,
+          "yield_g": 27,
+          "yield_range_g": [
+            25,
+            29
+          ],
+          "time_window_s": [
+            20.5,
+            25.5
+          ],
+          "target_temp_c": 88.5,
+          "tca_preset": 1,
+          "flush_level": "cool",
+          "flush_instruction": "flush until the stream runs steady, then 6 s more, wait 30 s",
+          "grind_setting": 2.15,
+          "grind_offset_steps": 3.44,
+          "effective_age_days": 28.8,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_dark",
+              "tag": "sourced_ratio"
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "robusta_or_liberica",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "aging_model",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": null,
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 88,
+          "grind_setting": 9.7,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 88,
+          "grind_setting": 9.2,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    },
+    {
+      "id": "colombia_decaf_medium_aged",
+      "input": {
+        "id": "colombia_decaf_medium_aged",
+        "roast_class": "medium",
+        "roast_confidence": 0.9,
+        "process": "washed",
+        "decaf": true,
+        "altitude_min": 1600,
+        "altitude_max": 1900,
+        "days_off_roast": 35,
+        "days_room": 35,
+        "storage_temp_c": 30
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 19,
+          "dose_note": null,
+          "ratio": 1.9,
+          "yield_g": 36,
+          "yield_range_g": [
+            34,
+            38
+          ],
+          "time_window_s": [
+            24.0,
+            29.0
+          ],
+          "target_temp_c": 91.5,
+          "tca_preset": 1,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, wait 30 s",
+          "grind_setting": 1.6,
+          "grind_offset_steps": -2.1,
+          "effective_age_days": 50.4,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus"
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "decaf",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "aging_model",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": null,
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 91,
+          "grind_setting": 9.0,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 91,
+          "grind_setting": 8.5,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    },
+    {
+      "id": "panama_anaerobic_light_fresh",
+      "input": {
+        "id": "panama_anaerobic_light_fresh",
+        "roast_class": "light",
+        "roast_confidence": 0.9,
+        "process": "experimental",
+        "altitude_min": 1600,
+        "altitude_max": 1800,
+        "days_off_roast": 4,
+        "days_room": 4,
+        "storage_temp_c": 25
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.4,
+          "yield_g": 43,
+          "yield_range_g": [
+            41,
+            45
+          ],
+          "time_window_s": [
+            28.5,
+            33.5
+          ],
+          "target_temp_c": 94.0,
+          "tca_preset": 3,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, wait 30 s",
+          "grind_setting": 1.7,
+          "grind_offset_steps": -1,
+          "effective_age_days": 4.7,
+          "rest_warning": "4 days off roast; minimum 7 for this roast as espresso",
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction"
+            },
+            {
+              "rule_id": "experimental",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": {
+          "mode": "fast_flow",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.9,
+          "yield_g": 52,
+          "yield_range_g": [
+            50,
+            54
+          ],
+          "time_window_s": [
+            15,
+            22
+          ],
+          "target_temp_c": 94.0,
+          "tca_preset": 3,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, wait 30 s",
+          "grind_setting": 2.4,
+          "grind_offset_steps": 6,
+          "effective_age_days": 4.7,
+          "rest_warning": "4 days off roast; minimum 7 for this roast as espresso",
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction"
+            },
+            {
+              "rule_id": "experimental",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "fast_flow_mode",
+              "tag": "sourced_concept_heuristic_values (expert review: +6 prior)"
+            }
+          ]
+        },
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 95,
+          "grind_setting": 8.8,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 95,
+          "grind_setting": 8.3,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    },
+    {
+      "id": "kenya_washed_very_light_frozen",
+      "input": {
+        "id": "kenya_washed_very_light_frozen",
+        "roast_class": "very_light",
+        "roast_confidence": 0.9,
+        "process": "washed",
+        "altitude_min": 1700,
+        "altitude_max": 2000,
+        "days_off_roast": 30,
+        "days_room": 12,
+        "frozen": true,
+        "storage_temp_c": 25
+      },
+      "assumptions": {
+        "espresso_anchor": 1.8,
+        "anchor_context": {
+          "roast_class": "medium",
+          "process": "washed",
+          "altitude_band": "medium",
+          "decaf": false,
+          "species": [
+            "arabica"
+          ],
+          "frozen": false,
+          "effective_age_days": 10,
+          "roast_confidence": 0.9
+        },
+        "filter_anchor": 9.0,
+        "basket_rated_g": 18
+      },
+      "expected": {
+        "espresso": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.8,
+          "yield_g": 50,
+          "yield_range_g": [
+            48,
+            52
+          ],
+          "time_window_s": [
+            32.0,
+            36
+          ],
+          "target_temp_c": 96.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, then 0 s more, wait 30 s",
+          "grind_setting": 1.65,
+          "grind_offset_steps": -1.5,
+          "effective_age_days": 14.1,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_very_light",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "frozen",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            }
+          ]
+        },
+        "espresso_fast_flow": {
+          "mode": "fast_flow",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 2.9,
+          "yield_g": 52,
+          "yield_range_g": [
+            50,
+            54
+          ],
+          "time_window_s": [
+            15,
+            22
+          ],
+          "target_temp_c": 96.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, then 0 s more, wait 30 s",
+          "grind_setting": 2.4,
+          "grind_offset_steps": 6,
+          "effective_age_days": 14.1,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_very_light",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "frozen",
+              "tag": "sourced_direction"
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic"
+            },
+            {
+              "rule_id": "fast_flow_mode",
+              "tag": "sourced_concept_heuristic_values (expert review: +6 prior)"
+            }
+          ]
+        },
+        "filter_v60_1cup": {
+          "recipe_id": "hoffmann_1cup_v60",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 100,
+          "grind_setting": 8.2,
+          "grind_rpm": 850,
+          "target_total": "3:00"
+        },
+        "iced_v60": {
+          "recipe_id": "iced_v60_app_default",
+          "dose_g": 25,
+          "water_g": 225,
+          "ice_g": 150,
+          "water_temp_c": 100,
+          "grind_setting": 7.7,
+          "grind_rpm": 850,
+          "target_total": "2:00-2:45"
+        }
+      }
+    }
+  ]
+}
