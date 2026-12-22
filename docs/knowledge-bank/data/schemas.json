@@ -110,6 +110,43 @@
         "extraction",
         "strength"
       ]
+    },
+    "ShotPlan": {
+      "type": "object",
+      "description": "The settings the app asked for on this shot",
+      "properties": {
+        "dose_g": {
+          "type": "number"
+        },
+        "yield_g": {
+          "type": "number"
+        },
+        "grind_setting": {
+          "type": "number"
+        },
+        "tca_preset": {
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "flush_level": {
+          "enum": [
+            "hot",
+            "standard",
+            "cool"
+          ]
+        }
+      },
+      "required": [
+        "dose_g",
+        "yield_g",
+        "grind_setting",
+        "tca_preset",
+        "flush_level"
+      ]
     }
   },
   "BeanProfile": {
@@ -751,6 +788,12 @@
       },
       "post_maintenance": {
         "type": "boolean"
+      },
+      "recommendation_id": {
+        "type": "string"
+      },
+      "plan": {
+        "$ref": "#/$defs/ShotPlan"
       }
     },
     "required": [

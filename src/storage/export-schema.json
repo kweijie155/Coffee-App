@@ -1,0 +1,155 @@
+{
+  "$comment": "The backup file. Shots and recommendations reuse docs/knowledge-bank/data/schemas.json.",
+  "type": "object",
+  "properties": {
+    "app": { "const": "coffee-app" },
+    "app_version": { "type": "string" },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "knowledge_bank_version": { "type": "string" },
+    "exported_at": { "type": "string" },
+    "stores": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "const": "main" },
+              "basket_rated_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "feed_method": { "enum": ["slow", "dump"] },
+              "espresso_rpm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "puck_screen": { "type": "boolean" },
+              "chirp_point": { "type": ["number", "null"], "minimum": 0 },
+              "storage_temp_c": { "type": "number" },
+              "filter_recipe_id": { "type": "string" }
+            },
+            "required": ["id", "basket_rated_g", "feed_method", "espresso_rpm", "puck_screen", "chirp_point", "storage_temp_c", "filter_recipe_id"]
+          }
+        },
+        "roasters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "id": { "$ref": "#/$defs/Id" }, "name": { "type": "string", "minLength": 1 }, "market": { "type": "string" } },
+            "required": ["id", "name", "market"]
+          }
+        },
+        "beans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "created_at": { "type": "string" },
+              "roaster_id": { "type": ["string", "null"] },
+              "coffee_name": { "type": "string" },
+              "origin_country": { "type": ["string", "null"] },
+              "region": { "type": "string" },
+              "producer_or_farm": { "type": "string" },
+              "variety": { "type": "string" },
+              "species": { "type": "array", "items": { "enum": ["arabica", "robusta", "liberica", "excelsa"] }, "minItems": 1 },
+              "process_normalised": { "enum": ["washed", "natural", "honey", "experimental", "wet_hulled"] },
+              "altitude_masl": {
+                "type": "object",
+                "properties": { "min": { "type": ["number", "null"] }, "max": { "type": ["number", "null"] }, "defaulted_from_origin": { "type": "boolean" } },
+                "required": ["min", "max", "defaulted_from_origin"]
+              },
+              "roast_class_resolved": { "enum": ["very_light", "light", "medium_light", "medium", "medium_dark", "dark"] },
+              "roast_class_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "agtron": { "type": ["number", "null"] },
+              "intended_use": { "type": ["string", "null"] },
+              "tasting_notes": { "type": "string" },
+              "decaf": { "type": "boolean" },
+              "roaster_recipe": { "type": "string" },
+              "notes": { "type": "string" },
+              "from_label": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": { "confidence": { "type": "number", "minimum": 0, "maximum": 1 }, "evidence": { "type": "string" } },
+                  "required": ["confidence", "evidence"]
+                }
+              }
+            },
+            "required": ["id", "created_at", "roaster_id", "coffee_name", "origin_country", "region", "producer_or_farm", "variety", "species", "process_normalised", "altitude_masl", "roast_class_resolved", "roast_class_confidence", "agtron", "intended_use", "tasting_notes", "decaf", "roaster_recipe", "notes", "from_label"]
+          }
+        },
+        "bags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "bean_id": { "$ref": "#/$defs/Id" },
+              "created_at": { "type": "string" },
+              "status": { "enum": ["active", "frozen", "finished"] },
+              "roast_date": { "$ref": "#/$defs/Day" },
+              "open_date": { "anyOf": [{ "$ref": "#/$defs/Day" }, { "type": "null" }] },
+              "finished_date": { "anyOf": [{ "$ref": "#/$defs/Day" }, { "type": "null" }] },
+              "net_weight_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "best_before": { "type": "string" },
+              "freezer": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": { "in": { "$ref": "#/$defs/Day" }, "out": { "anyOf": [{ "$ref": "#/$defs/Day" }, { "type": "null" }] } },
+                  "required": ["in", "out"]
+                }
+              }
+            },
+            "required": ["id", "bean_id", "created_at", "status", "roast_date", "open_date", "finished_date", "net_weight_g", "best_before", "freezer"]
+          }
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              { "$ref": "schemas.json#/ShotLog" },
+              {
+                "type": "object",
+                "properties": {
+                  "id": { "$ref": "#/$defs/Id" },
+                  "dose_g": { "exclusiveMinimum": 0 },
+                  "yield_g": { "minimum": 0 },
+                  "time_s": { "exclusiveMinimum": 0 }
+                },
+                "required": ["id", "bag_id", "recommendation_id", "timestamp", "plan", "tca_preset", "flush_level", "drink_type", "first_drip_s"]
+              }
+            ]
+          }
+        },
+        "brews": { "type": "array", "items": { "type": "object", "required": ["id"] } },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "bag_id": { "$ref": "#/$defs/Id" },
+              "created_at": { "type": "string" },
+              "recommendation": { "$ref": "schemas.json#/Recommendation" }
+            },
+            "required": ["id", "bag_id", "created_at", "recommendation"]
+          }
+        },
+        "anchors": { "type": "array", "items": { "type": "object", "required": ["id"] } },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "id": { "$ref": "#/$defs/Id" }, "type": { "enum": ["machine_on", "machine_off", "gear_changed"] }, "at": { "type": "string" } },
+            "required": ["id", "type", "at"]
+          }
+        }
+      },
+      "required": ["settings", "roasters", "beans", "bags", "shots", "brews", "recommendations", "anchors", "events"]
+    }
+  },
+  "required": ["app", "app_version", "schema_version", "knowledge_bank_version", "exported_at", "stores"],
+  "$defs": {
+    "Id": { "type": "string", "minLength": 1 },
+    "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  }
+}

@@ -35,6 +35,7 @@ export interface RoastBaseline {
 
 // Only the parts of espresso_rules.json the engine reads. The JSON has more.
 export interface EspressoRules {
+  version: string;
   default_recipe: { dose_g: number; ratio: number };
   roast_baselines: Record<RoastClass, RoastBaseline>;
   fast_flow_mode: {

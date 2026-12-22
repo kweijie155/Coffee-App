@@ -42,6 +42,7 @@ export interface FeedbackShot {
   channeling_seen?: boolean;
   spurts?: boolean | null;
   warmup_minutes?: number | null;
+  drink_type?: string;
   plan: ShotPlan; // what the app had asked for
 }
 
@@ -279,8 +280,13 @@ function wasApplied(last: Suggestion, lastShot: FeedbackShot, shot: FeedbackShot
   switch (last.variable) {
     case 'grind':
       return nearer(shot.grind_setting, last.next.grind_setting, lastShot.grind_setting);
-    case 'yield':
-      return nearer(shot.yield_g, last.next.yield_g, lastShot.yield_g);
+    case 'yield': {
+      if (shot.drink_type === lastShot.drink_type) return nearer(shot.yield_g, last.next.yield_g, lastShot.yield_g);
+      // Another drink has its own usual yield, so compare with this shot's plan,
+      // which already includes the change.
+      const change = last.next.yield_g - lastShot.yield_g;
+      return nearer(shot.yield_g, shot.plan.yield_g, shot.plan.yield_g - change);
+    }
     case 'dose':
       return nearer(shot.dose_g, last.next.dose_g, lastShot.dose_g);
     case 'temperature':

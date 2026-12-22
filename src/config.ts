@@ -1,0 +1,15 @@
+// App behaviour that isn't coffee. Coffee numbers live in
+// docs/knowledge-bank/data/*.json (CLAUDE.md).
+
+// Remind K to export after this many days.
+export const BACKUP_REMINDER_DAYS = 7;
+
+// Forget "Machine on" after this long, in case K never tapped "Machine off".
+export const MACHINE_ON_FORGET_HOURS = 8;
+
+// The shape of the export file. Raise it, and add a step to migrate() in
+// src/storage/backup.ts, whenever a store changes shape.
+export const SCHEMA_VERSION = 1;
+
+declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
+export const APP_VERSION = __APP_VERSION__;
