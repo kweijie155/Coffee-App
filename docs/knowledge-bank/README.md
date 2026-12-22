@@ -30,12 +30,13 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `12-maintenance.md` | Backflushing, cleaning, no descaling, and which events reset learning |
 | `09-sources.md` | Sources, the review, and known gaps |
 | `data/gear.json` | Machine, grinder, basket, water and storage profiles |
-| `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, drink presets |
+| `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, learning, drink presets |
 | `data/filter_rules.json` | Recipes (incl. iced, AeroPress, cold brew), papers, temperatures, feedback rules |
 | `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults |
+| `data/tasting.json` | Taste labels, help table, reference cups, the two practice exercises, taste reliability check |
 | `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog |
 | `reference/reference_engine.py` | Executable reference of `07` |
-| `tests/golden_cases.json` | Expected outputs for six sample beans; the app must reproduce them |
+| `tests/golden_cases.json` | Expected outputs for six sample beans, each before and after calibration; the app must reproduce them |
 
 ## Confidence tags
 

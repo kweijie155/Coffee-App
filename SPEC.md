@@ -200,7 +200,7 @@ A collapsed **Paste label text** box at the top of the form.
 
 - A **Roaster** record holds a name, a market (default SG, used for date order) and, from M5, roast corrections.
 - Typing a known roaster's name shows **Their coffees**: name, origin, process, roast and last bought date.
-  - **Pick a coffee**: the app creates a new Bag of that Bean. Every bean field is copied; only roast date and bag weight are asked. Until M5 the bag shows the previous bag's dialed grind as a hint. From M5 the recipe starts from it (section 6.4).
+  - **Pick a coffee**: the app creates a new Bag of that Bean. Every bean field is copied; only roast date and bag weight are asked. Until M5 the bag shows the previous bag's dialed grind as a hint. From M5 the recipe starts from it (section 6.5).
   - **New coffee**: keeps the roaster and starts a blank bean.
 - Roast corrections (M5):
   - If K changes a bag's roast level after dialing it, and the original was "printed on bag", the roaster stores it, for example "this roaster's Medium behaves like Medium-light".
@@ -270,16 +270,17 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
 
 ### 6.5 Learning (M5)
 
-Learned values are worked out from the logs each time they're needed, never stored as separate numbers. A re-anchor or gear change therefore resets the learned layer without deleting any logs: it simply marks where counting starts. With a few hundred shots this is instant.
+Learned values are worked out from the logs each time they're needed, never stored as separate numbers. A re-anchor or gear change therefore resets the learned layer without deleting any logs: it simply marks where counting starts. With a few hundred shots this is instant. The starting values stay in `espresso_rules.json`, so after a reset the app is back to exactly those.
 
 In v1:
 
 - **Anchors.**
-  - Espresso: one anchor per feed method, saved with the full `anchor_context`.
-  - Filter: one anchor per brewer and paper. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
-- **Per-bag dialed offset.** The dialed setting minus the predicted setting, used for the rest of that bag.
+  - Espresso: one anchor per feed method, saved with the full `anchor_context`. Any balanced straight shot can become the anchor, and a newer one replaces it.
+  - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it.
+  - Filter (built with M4's brew log): one anchor per brewer and paper. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
+- **Per-bag dialed offset.** The dialed setting minus the predicted setting, averaged over the bag's balanced shots and used for the rest of that bag.
 - **Grinder sensitivity.** The log-scale model in `sensitivity_model`, fitted per bag, feed method and RPM, shrunk toward the prior.
-- **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ shots spanning 7+ days.
+- **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ balanced shots spanning 7+ days. When a dialed recipe is repeated, the grind and dose move by what the beans aged since that shot, and the card says so.
 - **Similar-coffee start.** A new bag starts from the dialed offset of the closest past bag (rules in section 9). The same coffee bought again is the closest possible match.
 - **Preferred ratio per roast level.** From balanced shots with drink type Straight, clamped to that roast level's `ratio_range` (section 9).
 - **Time window per bag.** The centre moves to the time of the bag's dialed shot (`learn_window_centre_from` in the dialed rule, `07` step 4). Until then a bag that is dialed in outside the usual window can still be called slow or fast on the next shot.
@@ -288,9 +289,9 @@ In v1:
   - chirp point limit, if K enters one
   - at most 4 steps per suggestion
   - dose within the basket rating ±1 g
-  - no learning from the first shot after a gear change
+  - no learning from the first shot after a gear change (water, basket, burrs, feed method, RPM, flow control, puck screen), nor from the first 2 after a detergent backflush or shower-screen soak
   - no sensitivity update outside 12-60 s
-  - repeatability check
+  - repeatability check: two shots pulled the same way more than 4 s apart teach nothing until a repeat agrees with one of them, and the prep checklist is shown
   - half weight for the first shot of a session and for milk or iced tastes
   - warm-up warning
 - **Sessions.** A session starts at Machine on, or after a gap of more than `session_gap_min` since the last shot (section 9).
@@ -300,7 +301,9 @@ Re-anchor prompts:
 - Basket change (and re-run the coin test).
 - Puck screen added or removed (re-run the coin test).
 - Burrs cleaned, reassembled or swapped, or the dial zero reset. This is a hard step, as `12` says.
-- Filter paper change.
+- Filter paper change (with the filter anchor, M4).
+
+A basket, puck screen, burr or flow-control change resets the learned layer for both feed methods. Settings has **Start calibrating again** for anything else, and a **Did something change?** list to record burr work, a machine clean and new water.
 
 Switching feed method uses that method's anchor, or shows Uncalibrated if there isn't one yet. Old anchors stay in history.
 
@@ -317,13 +320,14 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 3. **Basket (required).**
    - Is a size stamped on your basket? If yes, enter it.
    - If not, the coin test guide runs at 16, 17 and 18 g (from `02`): tamp, put a coin of the thickness in `coin_test` on the puck, lock in without brewing, remove, then pick Slight imprint, Deep imprint or No mark.
-   - A deep imprint fails. The largest dose that passes is stored as `max_dose_passing_coin_test_g`.
+   - A deep imprint fails. The largest dose that passes is stored as `max_dose_passing_coin_test_g`. If 16 g already fails, the test goes down 1 g at a time.
+   - If the basket has both a stamped size and a coin test, the coin test decides, because it was done in K's machine.
 4. **Storage temperature (skippable).** Air-conditioned room (`aircon_default`), no air-con (`default_if_unknown`), or type a temperature. Skipping uses `default_if_unknown`.
 5. **Taste calibration, exercise B (skippable, about 5 min).**
    - Instructions for the three reference cups from `10`. Number the cups underneath so they can be tasted blind.
    - K labels each one; the app scores the result.
    - Sour and bitter swapped turns on the help table for every taste prompt. Once done, `calibrated_user` is set on new tastes.
-   - Can be redone from Settings.
+   - Can be redone from Settings, which suggests it again after 2 months; Today reminds K after 3. Exercises A and C are there too, as guides without a score.
 6. **First bag**, then Today.
 7. **Anchor, later.**
    - The first balanced straight shot for a feed method with no anchor opens a prompt: "Save 1.75 as your grinder anchor?", listing the context it will store. The same happens for the first balanced filter brew.
@@ -375,8 +379,13 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |
 | M5 | `espresso_rules.json` | `learning.similar_coffee`: must match roast level, process, decaf, bean state and species group (arabica only, or includes robusta, liberica or excelsa). Ranked by same coffee, then same roaster, then same altitude band, then most recent. Use the match's dialed offset | heuristic |
 | M5 | `espresso_rules.json` | `learning.preferred_ratio`: mean ratio of the last 10 balanced shots with drink type Straight for that roast level, used once there are at least 3, clamped to `ratio_range` | heuristic |
-| M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`) | sourced (coin), heuristic (doses) |
-| M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), and the taste reliability check from `10` | as in `10` |
+| M5 | `espresso_rules.json` | `learning.re_anchor_on`, `dialed_offset`, `window_centre`: what resets learning, and how the offset and time window are averaged | heuristic |
+| M5 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `sensitivity_model.shrink_n`, `aging_model.learned_min_shots` and `learned_min_span_days`, `guardrails.repeatability_max_gap_s` | as the rule they belong to |
+| M5 | `espresso_rules.json` | New limits the fits needed: `sensitivity_model.pair_min_steps` and `b_limits_per_step` (an odd pair of shots can't give a useless slope), and `same_inputs` (how close two shots must be to count as the same recipe) | heuristic |
+| M5 | `espresso_rules.json` | `anchor_context.fields`: `frozen` and `roast_confidence`, the names both engines read | heuristic |
+| M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`). `storage.valid_range_c` catches typing mistakes | sourced (coin), heuristic (doses, range) |
+| M5 | `tests/golden_cases.json` | New `espresso_calibrated` output for every case: the same bean with a calibrated anchor. Existing outputs don't change. The learning fits are covered by unit tests | none (generated) |
+| M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
 
 Filter rule gaps to note, not fix, in v1: no rule covers bitter with normal or fast drawdown, or a balanced but intense cup. These fall through to "No rule covers this combination yet".
 
@@ -401,7 +410,8 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 
 - **M1** is done.
 - **M2 was built with all of M3 and the filter recipe card from M4**, at K's request. The filter card shows the recipe only.
-- **Still to build:** the brew timer, brew form and filter feedback (rest of M4), then onboarding, anchors and learning (M5). Until M5 every recipe is marked Uncalibrated.
+- **M5 is done for espresso.** `docs/PROMPTS.md` calls it milestone 3.
+- **Still to build:** the brew timer, brew form and filter feedback (rest of M4). The filter anchor needs a balanced brew, so it comes with them. Until then the filter card is marked Uncalibrated.
 
 ### M2. Bean entry, paste box, roasters, storage
 
@@ -468,7 +478,7 @@ Carried over from the M1 reviews (done in M2):
 - This is the largest milestone. If the PR gets hard to review, split it into M5a (onboarding and anchors) and M5b (learning and guardrails).
 - Prompt: "Build M5 from SPEC.md."
 
-Carried over from the M1 reviews:
+Carried over from the M1 reviews (all done):
 
 - Add `tasting.json` to the list of data files in the tag test in `recommend.test.ts`.
 - `anchor_context.fields` in `espresso_rules.json` lists `bean_state` and leaves out `roast_confidence`, but the engines read `frozen` and `roast_confidence`. Correct the list before anchors are saved.
@@ -479,10 +489,10 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 ## 11. Out of scope for v1
 
 - **Label photos.** Photo reading of bag labels, the Claude API, the serverless key proxy, bean-photo roast estimates (`08`; knowledge bank build steps 4 and 5).
-- **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. Only the "burrs cleaned, reassembled or swapped" re-anchor event is in v1.
+- **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. v1 only has buttons to record burr work, a machine clean and new water, because the learning guardrails need them.
 - **Recipe modes.** Fast-flow mode and allongé.
 - **Instruments.** Refractometer TDS and extraction yield, and logging a group thermometer reading.
-- **Taste exercises.** Calibration exercises A (three-shot ladder) and C (strength ladder).
+- **Taste exercises.** Scoring exercises A (three-shot ladder) and C (strength ladder). They are written guides in Settings.
 - **Learning.** Modifier re-weighting (ridge regression after 8+ bags), and burr seasoning tracking (`kg_through_burrs` prompts).
 - **Other filter recipes.** Kasuya Switch hybrid, V60 recipes in the app UI, iced flash brew, AeroPress, cold brew, batch brewer. The engine still computes V60 1-cup and iced V60 so the golden cases pass.
 - **Other gear.** A flow-control paddle (fixed at none), water profiles other than Singapore tap, carbon-filtered.

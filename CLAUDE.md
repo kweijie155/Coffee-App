@@ -20,7 +20,7 @@ Read these before writing or changing any recipe logic. They are referenced in b
 - `docs/knowledge-bank/10-tasting-and-feedback.md`: the two-axis taste input and calibration
 - `docs/knowledge-bank/06-my-gear.md`: TCA flush routine, baskets, 064S calibration
 - `docs/review/expert-review.md`: the independent review behind v1.1 (background only)
-- `docs/knowledge-bank/data/*.json`: every number the engine uses, plus JSON Schemas
+- `docs/knowledge-bank/data/*.json`: every number the engine uses, the taste words and exercises (`tasting.json`), plus JSON Schemas
 - `docs/knowledge-bank/reference/reference_engine.py`: a small executable reference of the engine
 - `docs/knowledge-bank/tests/golden_cases.json`: expected outputs for sample beans
 

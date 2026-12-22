@@ -204,7 +204,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
           </Field>
           {corrected && (
             <Banner>
-              <span>{roaster!.name}'s "{ROAST[d.roast_class as RoastClass].toLowerCase()}" turned out to be {ROAST[corrected].toLowerCase()} in your last bags.</span>
+              <span>{roaster!.name}'s "{ROAST[d.roast_class as RoastClass].toLowerCase()}" turned out to be {ROAST[corrected].toLowerCase()} last time.</span>
               <button type="button" className="button small" onClick={() => set('roast_class')(corrected)}>Use {ROAST[corrected].toLowerCase()}</button>
             </Banner>
           )}

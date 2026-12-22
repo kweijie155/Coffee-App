@@ -34,6 +34,8 @@ Why this matters: in O'Mahony et al. (1979), 13.3% of responses to citric acid c
 
 ## Calibration exercises (onboarding, then every 2-3 months)
 
+The words the app shows are in `data/tasting.json`. Exercise B is the one the app scores.
+
 A. Three-shot ladder, 15 minutes `[heuristic, adapted from Barista Hustle]`
 
 1. One coffee, same dose and grind. Stop shots at 1:1.5, 1:2.5 and 1:3.5 (27, 45 and 63 g for 18 g).

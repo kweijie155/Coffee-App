@@ -173,11 +173,11 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 | What to learn | How | Starting value |
 |---|---|---|
 | Grinder sensitivity | Model `ln(time_s - first_drip_s) = a - b * setting_steps` per bag, feed method and RPM. Fit `b` as the median of pairwise slopes where only grind changed, shrunk toward the prior with weight n / (n + 3). `steps = round((ln(t_actual) - ln(t_target)) / b)` | b = 0.13 per step (about 3 s per step around a 21 s flow phase) `[heuristic]` |
-| Per-bag dialed offset | dialed setting minus predicted setting, once a shot is rated balanced | 0 |
+| Per-bag dialed offset | dialed setting minus predicted setting, averaged over the bag's balanced shots | 0 |
 | Modifier weights | Once ≥ 8 dialed bags, ridge regression of dialed offset on bean features, blended with priors | Tables above |
-| Similar-coffee lookup | Nearest neighbour on roast class, process, altitude band, roaster, decaf, bean state; start from its dialed setting if close | home-barista advice `[sourced]` |
-| Aging drift | Within-bag slope of setting vs effective age once 3+ shots span 7+ days | Model above |
-| Preferred ratio per roast class | Moving average of ratios on balanced shots | Tables above |
+| Similar-coffee lookup | Must match roast class, process, decaf, bean state and species group. Then the same coffee, the same roaster, the same altitude band and the most recent win, in that order. Start from its dialed offset (`learning.similar_coffee`) | home-barista advice `[sourced]` |
+| Aging drift | Within-bag slope of setting vs effective age once 3+ balanced shots span 7+ days | Model above |
+| Preferred ratio per roast class | Average of the last 10 balanced straight shots, once there are 3, within `ratio_range` (`learning.preferred_ratio`) | Tables above |
 | Per-roaster priors | Roast-level calibration and rest advice from the user's corrections | None |
 
 ### Guardrails `[heuristic]`
@@ -185,12 +185,12 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 - Never finer than `chirp_point + 0.3` when known. Max 4 steps per suggestion. Dose within basket rating ±1 g.
 - No learning from the first shot after a change of water, basket, burrs, feed method, RPM, flow control or puck screen. Exclude 2 shots after maintenance.
 - No sensitivity update from shots under 12 s or over 60 s.
-- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist.
+- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist. `same_inputs` says how close counts as identical. Neither shot counts until a repeat lands within 4 s of one of them.
 - Weight the first shot of a session, and tastes judged through milk or ice, at 0.5.
 - If `timer_source == first_drip`, add `first_drip_s` (default 7) before comparing.
 - Warn when warm-up is under 30 minutes.
 
-Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs.
+Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs. `learning.re_anchor_on` lists the changes that do. The other gear changes only skip the next shot.
 
 ## Worked example (golden case `eth_washed_light`)
 
