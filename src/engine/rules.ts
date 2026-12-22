@@ -26,8 +26,8 @@ export interface Modifier {
 
 export interface RoastBaseline {
   ratio: number;
-  ratio_range: [number, number];
-  time_s: [number, number];
+  ratio_range: number[];
+  time_s: number[];
   temp_c: number;
   grind_steps: number;
   tag: string;
@@ -39,8 +39,8 @@ export interface EspressoRules {
   roast_baselines: Record<RoastClass, RoastBaseline>;
   fast_flow_mode: {
     applies_to: RoastClass[];
-    ratio_range: [number, number];
-    time_s: [number, number];
+    ratio_range: number[];
+    time_s: number[];
     grind_steps_from_anchor: number;
     tag: string;
   };
@@ -48,7 +48,7 @@ export interface EspressoRules {
   grind_offset_cap_steps: number;
   anchor_context: { tag: string };
   yield_tolerance_g: { value: number; tag: string };
-  altitude_bands_masl: Record<AltitudeBand, [number, number]>;
+  altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number>;
   tca_mapping: {
     preset_temps_c_nominal: Record<string, number>;
@@ -59,7 +59,7 @@ export interface EspressoRules {
   };
   time_window_model: {
     base_ratio: number;
-    base_window_s_at_ratio_2: [number, number];
+    base_window_s_at_ratio_2: number[];
     late_flow_g_per_s: number;
     upper_cap_s: number;
   };
@@ -76,7 +76,7 @@ export interface EspressoRules {
     altitude_grind_multiplier_if_roast_from_label_conf_ge: { threshold: number; multiplier: number };
     process_temp_and_ratio_multiplier: number;
   };
-  dose_rules: { limits_vs_rating_g: [number, number] };
+  dose_rules: { limits_vs_rating_g: number[] };
 }
 
 export interface FilterRecipeRule {
@@ -129,8 +129,12 @@ export interface Rules {
   gear: GearRules;
 }
 
+// A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
+// with its interface: a renamed key or a number that became a string is a
+// type error. That is also why ranges are number[]: JSON arrays have no
+// fixed length.
 export const defaultRules: Rules = {
-  esp: espressoJson as unknown as EspressoRules,
-  fil: filterJson as unknown as FilterRules,
-  gear: gearJson as unknown as GearRules,
+  esp: espressoJson as EspressoRules,
+  fil: filterJson as FilterRules,
+  gear: gearJson as GearRules,
 };
