@@ -87,17 +87,17 @@ grind_drift_steps  = 0 if effective_age <= 21 else max(-4, -(effective_age - 21)
 dose_drift_g       = +0.5 if effective_age > 42 (within basket limits)
 ```
 
-The Q10 of 1.5 for whole-bean degassing comes from Labuza (2001) via the SCA staling review. `storage_temp_c` defaults to 30 (no air conditioning) or 25 (air conditioned). Once a bag has 3+ shots spread over 7+ days, use its fitted slope instead. Rest warnings use real days off roast, unscaled. `[heuristic]`
+The Q10 of 1.5 for whole-bean degassing comes from Labuza (2001) via the SCA staling review. `storage_temp_c` defaults to 30 (no air conditioning) or 25 (air conditioned). Once a bag has 3+ shots spread over 7+ days, use its fitted slope instead. Rest warnings use real days at room temperature, unscaled: days in the freezer don't count as rest. `[heuristic]`
 
 ### Dose
 
-Dose = basket rating (stamped, or the largest dose that passes the coin test) + dose modifiers, clamped to rating ±1 g. If the rating is unknown, use 18 g and show "run the coin test first". `[sourced: Clive, Rao]`
+Dose = basket rating (stamped, or the largest dose that passes the coin test) + dose modifiers, clamped to rating ±1 g. With both, use the smaller. If the rating is unknown, use 18 g and show "run the coin test first". `[sourced: Clive, Rao]`
 
 ### Time window from yield
 
 ```
 yield_g  = round(dose * ratio)
-window_s = [25, 30] + (yield_g - 2 * dose) / 2.0      // upper bound capped at 36
+window_s = [25, 30] + (yield_g - 2 * dose) / 2.0      // upper bound capped at 36; the lower bound then stays at least 4 s below it
 ```
 
 At 18 g: light 45 g → 29.5-34.5 s; dark 1:1.7 (31 g) → 22.5-27.5 s. Feedback always uses the shot's actual yield. Fast-flow mode uses a fixed 15-22 s. `[heuristic; Rao: avoid shots over ~35 s]`
@@ -147,17 +147,22 @@ Only the extraction axis feeds grind, ratio and temperature rules. The strength 
 Espresso rules run in this order; first match wins (full JSON in `espresso_rules.json`):
 
 1. choked
-2. channeling (sour_and_bitter or harsh flag, spurts, channeling_seen, first drip < 5 s): prep checklist, no grind change
-3. roast defect (vegetal twice after raising extraction)
+2. channeling (sour_and_bitter or harsh flag, spurts, uneven_side, channeling_seen, first drip < 5 s): prep checklist, no grind change. An early first drip can also mean a far too coarse grind (`02`), so it counts only until the checklist has been shown for it
+3. roast defect (vegetal twice after raising extraction): ratio -0.2, then one step cooler, then stop adjusting. It stays in force for the whole run of vegetal shots
 4. fast and sour → finer
 5. slow and bitter → coarser
 6. slow and sour → check dose/headspace, then 2 steps coarser, then hotter
 7. fast and bitter → prep checklist, then cooler, then ratio -0.2
-8. in window, sour → ratio +0.25, then hotter, then finer
-9. in window, bitter → ratio -0.25, then cooler, then coarser
-10. balanced, weak → ratio -0.2
-11. balanced, intense → ratio +0.2
-12. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
+8. in window, drying → prep checklist once, then on to rule 9 or 10 by taste
+9. in window, sour → ratio +0.25, then hotter, then finer
+10. in window, bitter → ratio -0.25, then cooler, then coarser
+11. balanced, weak → ratio -0.2
+12. balanced, intense → ratio +0.2
+13. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
+
+A balanced score with the salty flag counts as sour in rules 4, 6 and 9, and with the drying flag as bitter in rules 5, 7 and 10 (`10`).
+
+A ratio change starts from the ratio the shot really had, but "longer" never lands below the planned yield and "shorter" never above it. The result stays within the lowest and highest `ratio_range` of any roast level. `[heuristic]`
 
 Grind step size for rules 4-5 comes from the sensitivity model, clamped to 1-4 steps. One variable per suggestion, with the reason shown ("ran 9 s fast and sour: 3 steps finer").
 
@@ -168,11 +173,11 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 | What to learn | How | Starting value |
 |---|---|---|
 | Grinder sensitivity | Model `ln(time_s - first_drip_s) = a - b * setting_steps` per bag, feed method and RPM. Fit `b` as the median of pairwise slopes where only grind changed, shrunk toward the prior with weight n / (n + 3). `steps = round((ln(t_actual) - ln(t_target)) / b)` | b = 0.13 per step (about 3 s per step around a 21 s flow phase) `[heuristic]` |
-| Per-bag dialed offset | dialed setting minus predicted setting, once a shot is rated balanced | 0 |
+| Per-bag dialed offset | dialed setting minus predicted setting, averaged over the bag's balanced shots | 0 |
 | Modifier weights | Once ≥ 8 dialed bags, ridge regression of dialed offset on bean features, blended with priors | Tables above |
-| Similar-coffee lookup | Nearest neighbour on roast class, process, altitude band, roaster, decaf, bean state; start from its dialed setting if close | home-barista advice `[sourced]` |
-| Aging drift | Within-bag slope of setting vs effective age once 3+ shots span 7+ days | Model above |
-| Preferred ratio per roast class | Moving average of ratios on balanced shots | Tables above |
+| Similar-coffee lookup | Must match roast class, process, decaf, bean state and species group. Then the same coffee, the same roaster, the same altitude band and the most recent win, in that order. Start from its dialed offset (`learning.similar_coffee`) | home-barista advice `[sourced]` |
+| Aging drift | Within-bag slope of setting vs effective age once 3+ balanced shots span 7+ days | Model above |
+| Preferred ratio per roast class | Average of the last 10 balanced straight shots, once there are 3, within `ratio_range` (`learning.preferred_ratio`) | Tables above |
 | Per-roaster priors | Roast-level calibration and rest advice from the user's corrections | None |
 
 ### Guardrails `[heuristic]`
@@ -180,12 +185,12 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 - Never finer than `chirp_point + 0.3` when known. Max 4 steps per suggestion. Dose within basket rating ±1 g.
 - No learning from the first shot after a change of water, basket, burrs, feed method, RPM, flow control or puck screen. Exclude 2 shots after maintenance.
 - No sensitivity update from shots under 12 s or over 60 s.
-- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist.
+- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist. `same_inputs` says how close counts as identical. Neither shot counts until a repeat lands within 4 s of one of them. A shot whose own taste or signs ask for the prep checklist isn't compared, and its time never feeds the sensitivity.
 - Weight the first shot of a session, and tastes judged through milk or ice, at 0.5.
 - If `timer_source == first_drip`, add `first_drip_s` (default 7) before comparing.
 - Warn when warm-up is under 30 minutes.
 
-Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs.
+Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs. `learning.re_anchor_on` lists the changes that do. The other gear changes only skip the next shot. Burr work also clears `chirp_point`, because the dial's zero moves. Beans going into or out of the freezer shift the grind by the `frozen` modifier, on top of any suggestion.
 
 ## Worked example (golden case `eth_washed_light`)
 

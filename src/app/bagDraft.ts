@@ -1,0 +1,205 @@
+// The bean form's state and rules, without any React: filling fields from a
+// pasted label, the typical altitude for an origin, checks, and saving.
+import type { Process, RoastClass } from '../engine';
+import { localDate } from '../lib/dates';
+import { roastDateProblem } from '../parser/date';
+import { glossary, originAltitudes, speciesForOrigin, type Market } from '../parser/glossary';
+import type { ParsedLabel } from '../parser/label';
+import type { Bag, Bean, LabelEvidence, Roaster } from '../storage/types';
+import { readNumber } from './numbers';
+
+// Every field as the form holds it. Numbers stay text until they are checked.
+export interface BagDraft {
+  roaster_name: string;
+  market: Market;
+  coffee_name: string;
+  origin: string;
+  altitude_min: string;
+  altitude_max: string;
+  altitude_defaulted: boolean;
+  roast_class: RoastClass | '';
+  guessing: boolean;
+  process: Process | '';
+  roast_date: string;
+  decaf: boolean;
+  species: string[];
+  tasting_notes: string;
+  weight_g: string;
+  region: string;
+  producer: string;
+  variety: string;
+  agtron: string;
+  intended_use: string;
+  roaster_recipe: string;
+  best_before: string;
+  notes: string;
+}
+export type DraftField = keyof BagDraft;
+
+export interface FormState {
+  draft: BagDraft;
+  typed: DraftField[]; // fields K filled in, which a pasted label must not change
+  fromLabel: Partial<Record<DraftField, LabelEvidence>>;
+}
+
+export const emptyDraft: BagDraft = {
+  roaster_name: '', market: 'SG', coffee_name: '', origin: '', altitude_min: '', altitude_max: '', altitude_defaulted: false,
+  roast_class: '', guessing: false, process: '', roast_date: '', decaf: false, species: ['arabica'], tasting_notes: '', weight_g: '',
+  region: '', producer: '', variety: '', agtron: '', intended_use: '', roaster_recipe: '', best_before: '', notes: '',
+};
+export const emptyForm: FormState = { draft: emptyDraft, typed: [], fromLabel: {} };
+
+// What picking an origin fills in: its typical altitude, unless there already
+// is a real one, and its species.
+function withOrigin(state: FormState, origin: string): BagDraft {
+  const d = { ...state.draft, origin };
+  if (d.altitude_defaulted || (d.altitude_min === '' && d.altitude_max === '')) {
+    const typical = originAltitudes()[origin];
+    d.altitude_min = typical ? String(typical[0]) : '';
+    d.altitude_max = typical ? String(typical[1]) : '';
+    d.altitude_defaulted = typical !== undefined;
+  }
+  if (!state.typed.includes('species') && !state.fromLabel.species) {
+    d.species = speciesForOrigin(origin) ?? ['arabica'];
+  }
+  return d;
+}
+
+// K changed a field.
+export function typeField<K extends DraftField>(state: FormState, field: K, value: BagDraft[K]): FormState {
+  const fromLabel = { ...state.fromLabel };
+  delete fromLabel[field];
+  let draft: BagDraft = { ...state.draft, [field]: value };
+  if (field === 'origin') draft = withOrigin(state, value as string);
+  if (field === 'altitude_min' || field === 'altitude_max') {
+    draft.altitude_defaulted = false;
+    delete fromLabel.altitude_min;
+    delete fromLabel.altitude_max;
+  }
+  // An emptied field counts as untouched, so a label may fill it.
+  const typed = state.typed.filter((f) => f !== field);
+  if (value !== '') typed.push(field);
+  return { draft, typed, fromLabel };
+}
+
+// Fill in what the label says, except where K has typed something.
+export function applyLabel(state: FormState, { fields }: ParsedLabel): FormState {
+  const typed = (f: DraftField) => state.typed.includes(f);
+  let next: FormState = { ...state, draft: { ...state.draft }, fromLabel: { ...state.fromLabel } };
+  const fill = <K extends DraftField>(field: K, value: BagDraft[K], from: LabelEvidence) => {
+    if (typed(field)) return;
+    next.draft[field] = value;
+    next.fromLabel[field] = { confidence: from.confidence, evidence: from.evidence };
+  };
+  if (fields.species) fill('species', fields.species.value, fields.species);
+  if (fields.altitude && !typed('altitude_min') && !typed('altitude_max')) {
+    fill('altitude_min', String(fields.altitude.value.min), fields.altitude);
+    fill('altitude_max', String(fields.altitude.value.max), fields.altitude);
+    next.draft.altitude_defaulted = false;
+  }
+  if (fields.origin && !typed('origin')) {
+    next = { ...next, draft: withOrigin(next, fields.origin.value) };
+    fill('origin', fields.origin.value, fields.origin);
+  }
+  if (fields.roast_class && !typed('roast_class')) {
+    fill('roast_class', fields.roast_class.value, fields.roast_class);
+    if (!typed('guessing')) next.draft.guessing = fields.roast_class.guessing;
+  }
+  if (fields.process) fill('process', fields.process.value, fields.process);
+  if (fields.roast_date) fill('roast_date', fields.roast_date.value, fields.roast_date);
+  if (fields.decaf) fill('decaf', fields.decaf.value, fields.decaf);
+  if (fields.tasting_notes) fill('tasting_notes', fields.tasting_notes.value, fields.tasting_notes);
+  if (fields.weight_g) fill('weight_g', String(fields.weight_g.value), fields.weight_g);
+  if (fields.variety) fill('variety', fields.variety.value, fields.variety);
+  if (fields.agtron) fill('agtron', String(fields.agtron.value), fields.agtron);
+  if (fields.intended_use) fill('intended_use', fields.intended_use.value, fields.intended_use);
+  if (fields.best_before) fill('best_before', fields.best_before.value, fields.best_before);
+  return next;
+}
+
+export type DraftProblems = Partial<Record<DraftField, string>>;
+
+export function checkDraft(d: BagDraft, today: string, original?: BagDraft): DraftProblems {
+  const p: DraftProblems = {};
+  if (!d.roast_class) p.roast_class = 'Pick a roast level. If the bag doesn\'t say, pick your best guess and tick "I\'m guessing".';
+  if (!d.process) p.process = 'Pick a process.';
+  if (!d.roast_date) p.roast_date = 'Enter the roast date.';
+  // An old bag may be edited later, so only a date K has changed is checked.
+  else if (d.roast_date !== original?.roast_date) p.roast_date = roastDateProblem(d.roast_date, today) ?? undefined;
+  if (d.species.length === 0) p.species = 'Pick at least one species.';
+  const number = (field: 'altitude_min' | 'altitude_max' | 'weight_g' | 'agtron', message: string) => {
+    const n = readNumber(d[field]);
+    if (n !== null && !(n > 0)) p[field] = message;
+  };
+  number('altitude_min', 'Enter metres, for example 1800.');
+  number('altitude_max', 'Enter metres, for example 2100.');
+  number('weight_g', 'Enter grams, for example 250.');
+  number('agtron', 'Enter a number, for example 65.');
+  const [min, max] = [readNumber(d.altitude_min), readNumber(d.altitude_max)];
+  if (!p.altitude_min && !p.altitude_max && min !== null && max !== null && min > max) {
+    p.altitude_max = 'The highest altitude is below the lowest.';
+  }
+  for (const key of Object.keys(p) as DraftField[]) if (p[key] === undefined) delete p[key];
+  return p;
+}
+
+const LABEL_NAMES: Partial<Record<DraftField, string>> = {
+  roast_class: 'roast_class_resolved', process: 'process_normalised', origin: 'origin_country', altitude_min: 'altitude_masl',
+  species: 'species', decaf: 'decaf', tasting_notes: 'tasting_notes', variety: 'variety', agtron: 'agtron', intended_use: 'intended_use',
+};
+
+// The coffee described by a checked draft.
+export function draftToBean({ draft: d, fromLabel }: FormState, keep: Pick<Bean, 'id' | 'created_at' | 'roaster_id'>): Bean {
+  const evidence: Bean['from_label'] = {};
+  for (const [field, name] of Object.entries(LABEL_NAMES) as [DraftField, string][]) {
+    const found = fromLabel[field];
+    if (found) evidence[name] = found;
+  }
+  const confidence = glossary.manual_entry.roast_confidence;
+  return {
+    ...keep,
+    coffee_name: d.coffee_name.trim(),
+    origin_country: d.origin || null,
+    region: d.region.trim(),
+    producer_or_farm: d.producer.trim(),
+    variety: d.variety.trim(),
+    species: d.species,
+    process_normalised: d.process as Process,
+    altitude_masl: { min: readNumber(d.altitude_min), max: readNumber(d.altitude_max), defaulted_from_origin: d.altitude_defaulted },
+    roast_class_resolved: d.roast_class as RoastClass,
+    roast_class_confidence: d.guessing ? confidence.guessing : confidence.printed,
+    agtron: readNumber(d.agtron),
+    intended_use: d.intended_use || null,
+    tasting_notes: d.tasting_notes.trim(),
+    decaf: d.decaf,
+    roaster_recipe: d.roaster_recipe.trim(),
+    notes: d.notes.trim(),
+    from_label: evidence,
+  };
+}
+
+export function newBag(id: string, beanId: string, d: Pick<BagDraft, 'roast_date' | 'weight_g' | 'best_before'>, now: Date): Bag {
+  return {
+    id, bean_id: beanId, created_at: now.toISOString(), status: 'active', roast_date: d.roast_date, open_date: localDate(now),
+    finished_date: null, net_weight_g: readNumber(d.weight_g), best_before: d.best_before.trim(), freezer: [],
+  };
+}
+
+// The form for a saved bag. Every field counts as typed.
+export function draftFrom(bean: Bean, bag: Bag, roaster: Roaster | undefined): FormState {
+  const text = (n: number | null) => (n === null ? '' : String(n));
+  const draft: BagDraft = {
+    roaster_name: roaster?.name ?? '', market: roaster?.market ?? 'SG', coffee_name: bean.coffee_name, origin: bean.origin_country ?? '',
+    altitude_min: text(bean.altitude_masl.min), altitude_max: text(bean.altitude_masl.max), altitude_defaulted: bean.altitude_masl.defaulted_from_origin,
+    roast_class: bean.roast_class_resolved, guessing: bean.roast_class_confidence === glossary.manual_entry.roast_confidence.guessing,
+    process: bean.process_normalised, roast_date: bag.roast_date, decaf: bean.decaf, species: bean.species, tasting_notes: bean.tasting_notes,
+    weight_g: text(bag.net_weight_g), region: bean.region, producer: bean.producer_or_farm, variety: bean.variety, agtron: text(bean.agtron),
+    intended_use: bean.intended_use ?? '', roaster_recipe: bean.roaster_recipe, best_before: bag.best_before, notes: bean.notes,
+  };
+  const fromLabel: FormState['fromLabel'] = {};
+  for (const [field, name] of Object.entries(LABEL_NAMES) as [DraftField, string][]) {
+    if (bean.from_label[name]) fromLabel[field] = bean.from_label[name];
+  }
+  const typed = (Object.keys(draft) as DraftField[]).filter((f) => draft[f] !== '' && !fromLabel[f]);
+  return { draft, typed, fromLabel };
+}

@@ -1,0 +1,532 @@
+# Coffee app: v1 spec
+
+Version 1.0, 21 Dec 2026. Written from an interview with K. Builds on `CLAUDE.md` and knowledge bank v1.1 (`docs/knowledge-bank/`).
+
+Where this spec and the knowledge bank disagree on a coffee rule, the knowledge bank and its JSON files win, except where section 9 lists a deliberate change to them.
+
+## 1. What v1 does
+
+An installable iPhone web app for K's home espresso and filter coffee.
+
+1. K adds a bag by typing its details (dropdowns for roast level, process and origin), or by pasting the label text, which the app reads with `data/bean_glossary.json`.
+2. The app shows a starting espresso recipe for the Rocket Appartamento TCA and Sculptor 064S, and a filter recipe for the Hario Switch 02.
+3. K pulls a shot with the app's timer, logs the taste on two axes, and gets one suggested change for the next shot, with the reason.
+4. Over time the app learns K's grinder: an anchor setting, how many seconds each grind step moves a shot, and how bags drift as they age.
+
+v1 makes no network calls and has no photo reading and no Claude API. All data stays on the phone.
+
+## 2. Decisions from the interview
+
+| Topic | Decision |
+|---|---|
+| Phone | iPhone only (Safari, installed to the Home Screen) |
+| UI framework | React, TypeScript, Vite |
+| Hosting | GitHub Pages from the public repo `kweijie155/coffee-app`. No secrets exist in v1, and shot data never goes in the repo |
+| Home screen | Active bag plus the next shot to pull |
+| Open bags | Usually two or three at once; switching between them must be quick |
+| Shot timing | The app's own timer: tap at lever up, at first drip, at lever down |
+| Filter | Hario Switch 02 with Hario V60 tabbed papers. Recipe and brew log with feedback. One recipe: Hoffmann Switch |
+| Required bean fields | Roast level, process, roast date. Strict: no "not on bag" option |
+| Roast certainty | An "I'm guessing" tick box next to roast level |
+| Repeat bags | Typing a known roaster lists that roaster's past coffees; picking one copies everything except the roast date |
+| Paste box | Fills only empty fields, shows the words it matched, lists what it ignored |
+| Backups | JSON export, with a reminder banner when the last export is over 7 days old |
+| Devices | iPhone only. Import replaces everything, after a safety export |
+| Onboarding | Basket step required; storage temperature and taste calibration skippable |
+| Taste calibration | Exercise B (reference cups) only |
+| Anchor | The app asks to confirm before saving a balanced shot as the grinder anchor |
+| Feed method | Slow feed with the motor running (default; dump is still selectable) |
+| Extras in v1 | Milk and iced drink tag. Not in v1: maintenance log, fast-flow mode, refractometer |
+| Learning in v1 | Basics (anchor, per-bag dialed setting, grinder sensitivity, aging, guardrails), plus similar-coffee start and preferred ratio per roast level. Not in v1: modifier re-weighting |
+| Milestones | Five small ones (section 10) |
+
+## 3. Platform and stack
+
+| Piece | Choice | Why |
+|---|---|---|
+| App type | PWA (installable web app) | One codebase, no App Store, works offline once installed |
+| Language and build | TypeScript, Vite | Types catch mistakes early; Vite is the standard fast dev server and bundler |
+| UI | React with plain CSS (one stylesheet, CSS variables) | React has the most help online. No component library: native `<select>` and date inputs give the iPhone's own wheel pickers for free |
+| Navigation | React Router with `HashRouter` | GitHub Pages can't route clean URLs, so `/#/bags` style links avoid 404s on refresh |
+| Local storage | IndexedDB through Dexie | Raw IndexedDB is awkward to use; Dexie is the best-known wrapper and handles schema upgrades |
+| Offline and install | `vite-plugin-pwa` | Generates the manifest and service worker from config |
+| Validation | Ajv against `docs/knowledge-bank/data/schemas.json` | Checks imports and engine outputs against the existing schemas |
+| Tests | Vitest, `fake-indexeddb` for storage tests, Playwright for screenshots | Vitest shares Vite's config; Playwright is already installed in Claude Code sessions |
+| Deploy | GitHub Actions: test, build, publish to Pages on every merge to `main` | Free, and a failing test blocks the deploy |
+
+### How the engine reads the rules
+
+- The engine is a set of pure TypeScript functions in `src/engine/` with no React or storage code inside.
+- It imports the JSON files straight from `docs/knowledge-bank/data/`. Vite bundles them at build time, so there is one source of truth and the app works offline.
+- Every engine function takes the rules as an argument, so tests can pass in modified rules.
+- Coffee numbers live only in those JSON files (`CLAUDE.md`). App behaviour that is not coffee, such as the 7-day backup reminder, lives in `src/config.ts`.
+
+### iPhone specifics
+
+- On iPhone, a Safari tab and the Home Screen app keep separate data. The app detects when it isn't installed (`display-mode: standalone`) and shows Add to Home Screen steps before onboarding.
+- Safari doesn't apply its 7-day storage limit to Home Screen apps. Data is still lost if K deletes the app icon, clears Safari website data, or the phone runs very low on storage. That is why backups matter (section 8).
+- The app calls `navigator.storage.persist()` once, after install.
+- The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
+- Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
+
+## 4. Screens and user flow
+
+### 4.1 Navigation
+
+A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**. Onboarding runs before the tabs on first launch.
+
+### 4.2 Daily espresso flow
+
+1. Open the app. **Today** shows the active bag, with a chip at the top to switch to another active bag.
+2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached.
+3. Read the recipe card: grind, dose, yield, time window, preset and flush instruction.
+4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
+5. Tap **Pull shot**. Timer screen: tap at lever up, at first drip, at lever down.
+6. The shot form opens, pre-filled with the recipe. K types the yield from the scale, corrects anything done differently, and rates the taste.
+7. The suggestion screen shows one change and why, the puck prep checklist, or "Dialed in".
+8. Back on **Today**, the recipe card now shows the next shot.
+
+If the phone closes the app between steps 5 and 6, **Today** offers to go back to the unsaved shot or discard it.
+
+### 4.3 Filter flow
+
+The same as espresso, from an Espresso / Filter toggle on **Today**. The brew timer shows the Hoffmann Switch steps as it runs (valve closed, bloom, pour to 250 g, stir at 2:00, open the valve at 2:15) and stops when K taps **Drained**. The brew form asks for drawdown (fast, normal, slow, stalled) and the two-axis taste.
+
+### 4.4 Screens
+
+| Screen | Contents | Milestone |
+|---|---|---|
+| Today | Active bag chip, Espresso/Filter toggle, recipe card, banners (section 6.3), Machine on, Pull shot or Start brew, backup reminder | M3, filter M4 |
+| Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
+| Shot timer | Full screen. Big button cycling Lever up, First drip, Lever down. Live seconds, target window, target yield. "Type the time instead" link | M3 |
+| Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes | M3 |
+| Suggestion | One change with its reason, or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
+| Brew timer and brew form | Switch steps with a timer; drawdown, total time, taste, flags, notes | M4 |
+| Bags | Active bags, frozen bags, finished bags. Add bag | M2 |
+| Add or edit bag | Paste box, roaster, bean fields (section 5) | M2 |
+| Bag details | Bean fields, days off roast, effective age, rest status, dialed settings, this bag's shots and brews. Finish bag, move to freezer, take out of freezer | M2, history M3 |
+| History | All shots and brews, newest first; tap to view or edit one | M3 |
+| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
+| Onboarding | Section 7 | M5 |
+
+### 4.5 The shot form in detail
+
+- **Taste** (from `10-tasting-and-feedback.md`):
+  - Extraction, five buttons: Very sour, A bit sour, Balanced, A bit bitter, Very bitter (-2 to +2).
+  - Strength, five buttons: Weak to Intense (-2 to +2).
+- **Flags**, as chips: sour and bitter, drying, vegetal, harsh, salty, stale.
+- **Cues**: spurts, one side runs faster, channeling seen. First drip time comes from the timer.
+- **How did you taste it?** Straight spoonful, in the milk drink, or iced. This maps to `Taste.tasted_in`; milk and iced count half in learning. The form reminds K to taste a spoonful straight before adding milk.
+- A **What do these mean?** link opens the help table from `10`. If taste calibration found sour and bitter swapped, the table shows on every taste prompt.
+- UI text is plain English and uses hyphens for ranges ("43-47 g").
+
+## 5. Bean entry
+
+A coffee (**Bean**) is separate from a purchase (**Bag**). Buying the same coffee again creates a new Bag of the existing Bean.
+
+### 5.1 Fields
+
+Required (strict; the form won't save without them):
+
+| Field | Input |
+|---|---|
+| Roast level | Dropdown: Very light, Light, Medium-light, Medium, Medium-dark, Dark. Next to it, an **I'm guessing** tick box (section 5.2) |
+| Process | Dropdown: Washed, Natural, Honey, Experimental (anaerobic, carbonic, co-ferment...), Wet-hulled |
+| Roast date | Date picker. Rejected if in the future or more than 365 days old (`date_rules`), with a message saying why |
+
+Shown by default (optional):
+
+- **Roaster**: autocomplete from saved roasters (section 5.4).
+- **Coffee name**.
+- **Origin**: dropdown listing every country in `origin_altitude_defaults_masl`, plus "Blend / several origins" and "Other".
+- **Altitude**: min and max in masl. Picking an origin fills its default range, marked "typical for this origin" until K edits it. The bean then stores `defaulted_from_origin: true`. "Blend" and "Other" leave altitude empty, so no altitude modifier applies.
+- **Decaf**: toggle.
+- **Species**: Arabica by default, multi-select of Arabica, Robusta, Liberica, Excelsa. Picking "Vietnam (robusta)" pre-ticks Robusta (section 9).
+- **Tasting notes**: free text.
+- **Bag weight**: grams.
+
+Under **More details**: region, producer or farm, variety, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
+
+### 5.2 How sure is the roast level?
+
+- Default: printed on the bag, `roast_confidence` 0.9. With confidence at or above the 0.7 threshold, the engine halves the altitude and process nudges (overlap damping in `07`).
+- **I'm guessing** ticked: `roast_confidence` 0.5, no damping, and the recipe shows a low-confidence banner.
+- Both values come from the JSON (section 9). They match the golden cases, which use 0.9 and 0.5.
+- While roast level is empty, or the box is ticked, the form shows a hint from `tasting_note_priors`, for example "Your tasting notes suggest Light". The hint never fills the field by itself.
+- Intended use is stored but doesn't change the roast level, because K picks it directly.
+
+### 5.3 Paste label text
+
+A collapsed **Paste label text** box at the top of the form.
+
+- Tip shown in the box: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste here. This gets text off the bag without the Claude API.
+- The parser is a pure module (`src/parser/`) driven by `bean_glossary.json` and its `matching_rules`:
+  - whole-word matches only
+  - stoplist phrases removed first ("cool, dark place", "light body", "French press", "Ho Chi Minh City"...)
+  - roast and process words count only inside a labelled field or within `context_window_chars` of a context word
+  - `ea`, `co2` and `sugarcane` mean decaf only near "decaf"
+  - honey counts as a process only next to a process word
+  - "cinnamon" counts as a roast word only before "roast"
+- Fields it reads:
+
+  | Field | How |
+  |---|---|
+  | Roast level | Glossary, Agtron bands, katakana table |
+  | Process | Glossary |
+  | Roast date | `field_labels.roast_date` and `date_rules` |
+  | Altitude | `field_labels.altitude`; feet converted to metres; ranges kept as min and max |
+  | Origin | Country names from the origin list |
+  | Variety | `field_labels.variety` |
+  | Decaf, species | Glossary, with the nearby-word rules above |
+  | Intended use | `intended_use_hint` words |
+  | Agtron | "Agtron 72" forms |
+  | Tasting notes | A new `field_labels.tasting_notes` (section 9) |
+  | Bag weight | "250 g", "1 kg" |
+  | Best before | Stored as printed |
+
+- Each parsed field carries `value`, `confidence` and `evidence`, as in `$defs.Field`.
+- It fills only fields K hasn't typed. Each filled field gets a "from label" mark; tapping the mark shows the matched words.
+- Below the box, an **Ignored** list shows stoplist hits and words outside context, for example "'dark' in 'cool, dark place': not a roast level".
+- Japanese katakana roast words (confidence 0.4) fill roast level with **I'm guessing** ticked.
+- Dates:
+  - Day-month order comes from the roaster's market, Singapore (DMY) by default.
+  - Thai Buddhist Era and Taiwan Minguo years are converted.
+  - When both numbers are 12 or less, the app asks with two buttons ("3 April 2026" or "4 March 2026"), the DMY reading first.
+  - Best-before is never used as a roast date.
+- Words from `special_cases.nanyang_kopi_roast` add a warning: the coating may gum the burrs, and this dial-in model doesn't fit these beans.
+- Nothing is saved until K taps Save.
+
+### 5.4 Roasters and repeat bags
+
+- A **Roaster** record holds a name, a market (default SG, used for date order) and, from M5, roast corrections.
+- Typing a known roaster's name shows **Their coffees**: name, origin, process, roast and last bought date.
+  - **Pick a coffee**: the app creates a new Bag of that Bean. Every bean field is copied; only roast date and bag weight are asked. Until M5 the bag shows the previous bag's dialed grind as a hint. From M5 the recipe starts from it (section 6.5).
+  - **New coffee**: keeps the roaster and starts a blank bean.
+- Roast corrections (M5):
+  - If K changes a bag's roast level after dialing it, and the original was "printed on bag", the roaster stores it, for example "this roaster's Medium behaves like Medium-light".
+  - The coffee keeps its printed level as well as the corrected one, so a later correction lands on the right level.
+  - The next time K picks that printed level for that roaster, the app offers the corrected level in one tap, with the reason.
+
+### 5.5 Bags
+
+- Status is Active, Frozen or Finished. Any number can be active; Today switches between active bags.
+- Open date defaults to the day the bag first becomes active.
+- Freezer: moving a bag in and out records dates, so frozen days count zero toward effective age. Shots pulled while the bag is in the freezer are logged with `bean_state: frozen`, which applies the frozen modifier.
+
+## 6. Recipes, feedback and learning
+
+The algorithm is `07-recommendation-engine.md`. This section only says how it appears in the app and what v1 includes.
+
+### 6.1 Espresso recipe card
+
+- Grind setting (to 0.05), dose, yield with range, and time window. Example: "18 g in, 45 g out (43-47 g), 29.5-34.5 s, grind 1.55".
+- TCA preset and flush instruction.
+  - The flush depends on idle time: the full flush after `idle_threshold_min`, about a quarter after a shot within `recent_shot_window_min`. After a milk drink, the next shot is treated as idle (`after_steaming`).
+  - No decimal degrees are shown for espresso. The app names the preset but doesn't show preset programming steps, because `06` says to confirm them against the manual first.
+- RPM and feed method.
+- If faster than X s and sour, go finer by N; if slower than Y s and bitter, go coarser.
+- Banners and the rule trace (section 6.3).
+
+### 6.2 Filter recipe card (Hario Switch 02, Hoffmann Switch)
+
+- Dose and water from the `hoffmann_switch` recipe.
+- Water temperature from `water_temp_by_roast_c` and its modifiers, not the recipe's fixed 95 °C, as in `07` step 3.
+- Grind: filter anchor + 0.1 × (roast + process + altitude offsets + the `hario_switch` brewer offset). Example: a medium washed bean before calibration gets 9.0 + 0.5 = 9.5.
+- RPM from `filter_rules.rpm`, and the recipe steps.
+
+### 6.3 Banners and transparency
+
+Banners shown on the card:
+
+| Banner | When |
+|---|---|
+| Uncalibrated | No anchor for this feed method (espresso), or for this brewer and paper (filter) |
+| Low confidence | Roast level guessed |
+| Rest warning | Days at room temperature since roasting below `min_rest_days` for the roast level. Days in the freezer don't count |
+| Basket unknown | Run the coin test first (dose 18 g) |
+| Warm-up | Machine on for less than 30 min |
+| Taste not calibrated | Exercise B not done. Small, dismissible |
+
+**How this was worked out** lists every `rule_trace` entry with its tag (`sourced`, `consensus`, `heuristic`, `sourced_direction`, `learned`). Learned rules say what they learned from, for example "from 6 shots of this bag".
+
+The JSON's tags are richer than these five, for example `consensus_direction` or `sourced: Rao 2024`. The engine shows one of the five only when the tag starts with exactly that word and doesn't mention heuristic. Everything else shows as `heuristic`, so the app never claims more certainty than the JSON does. The original text is kept as `tag_detail`, which the details sheet shows. Each entry also says which recipe it belongs to (`espresso` or `filter`).
+
+### 6.4 Feedback
+
+- **Espresso**: the ordered `feedback_rules` in `espresso_rules.json`, first match wins.
+  - Time is compared with the window computed from the shot's actual yield.
+  - Each suggestion changes one variable and gives the reason, for example "Ran 6 s fast and sour: 2 steps finer".
+  - Rules with `next_if_still` remember their step. If the next shot matches the same rule after K applied the suggestion, the app moves to the next step.
+  - Temperature changes move one state at a time through `temperature_step_order`. Preset 4 is reached only under `preset_4_allowed_when`.
+  - The fines-choke rule lowers the dose once per bag. The roast-defect advice (shorter, then cooler, then stop) holds for the whole run of vegetal shots.
+  - Suggestions are worked out by replaying the bag's shots, never stored, so editing or deleting a shot corrects every later suggestion.
+  - If K skips a suggestion, the next one doesn't add to it.
+  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it, within the lowest and highest ratio in the JSON.
+  - A drink's own flush level (light roasts in milk) comes and goes with the drink, but never undoes a temperature step K was told to take.
+  - Preset 4 needs its warm-up time on every shot. Until then the card shows preset 3 and says why.
+- **Filter**: `feedback_rules` in `filter_rules.json`, with the order fix and the added dialed rule from section 9.
+  - Grind changes are 5 steps, or 10 on a large miss (`grind_step_defaults`); grind changes before temperature.
+  - If no rule matches, the app says so plainly ("No rule covers this combination yet; keep the recipe and log another brew") and records it.
+- **Dialed in**: a balanced shot or brew is saved as the bag's dialed recipe, whatever the time.
+
+### 6.5 Learning (M5)
+
+Learned values are worked out from the logs each time they're needed, never stored as separate numbers. A re-anchor or gear change therefore resets the learned layer without deleting any logs: it simply marks where counting starts. With a few hundred shots this is instant. The starting values stay in `espresso_rules.json`, so after a reset the app is back to exactly those.
+
+In v1:
+
+- **Anchors.**
+  - Espresso: one anchor per feed method, saved with the full `anchor_context`. Any balanced straight shot can become the anchor, and a newer one replaces it.
+  - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it. Nothing else removes it.
+  - Filter (built with M4's brew log): one anchor per brewer and paper. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
+- **Per-bag dialed offset.** The dialed setting minus the predicted setting, averaged over the bag's balanced shots and used for the rest of that bag.
+- **Grinder sensitivity.** The log-scale model in `sensitivity_model`, fitted per bag, feed method and RPM, shrunk toward the prior.
+- **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ balanced shots spanning 7+ days. When a dialed recipe is repeated, the grind and dose move by what the beans aged since that shot, and the card says so.
+- **Similar-coffee start.** A new bag starts from the dialed offset of the closest past bag (rules in section 9). The same coffee bought again is the closest possible match.
+- **Preferred ratio per roast level.** From balanced shots with drink type Straight, clamped to that roast level's `ratio_range` (section 9).
+- **Time window per bag.** The centre moves to the time of the bag's dialed shot (`learn_window_centre_from` in the dialed rule, `07` step 4). Until then a bag that is dialed in outside the usual window can still be called slow or fast on the next shot.
+- **Taste reliability check.** If the extraction score flips sign after a 1-2 step grind change with nothing else changed, the app suggests redoing exercise B and shows the help table.
+- **Every guardrail in `espresso_rules.json`**:
+  - chirp point limit, if K enters one
+  - at most 4 steps per suggestion
+  - dose within the basket rating ±1 g. If the last shot's dose is outside it (K dosed freely, or tested the basket again), only the dose changes and any other change waits for the next taste
+  - no learning from the first shot after a gear change (water, basket, burrs, feed method, RPM, flow control, puck screen), nor from the first 2 after a detergent backflush or shower-screen soak
+  - no sensitivity update outside 12-60 s
+  - repeatability check: two shots pulled the same way more than 4 s apart teach nothing until a repeat agrees with one of them, and the prep checklist is shown. Shots that already asked for the checklist by taste or signs, and shots the other guardrails leave out, aren't compared
+  - half weight for the first shot of a session and for milk or iced tastes
+  - warm-up warning
+- **Sessions.** A session starts at Machine on, or after a gap of more than `session_gap_min` since the last shot (section 9).
+
+Re-anchor prompts:
+
+- Basket change (and re-run the coin test).
+- Puck screen added or removed (re-run the coin test).
+- Burrs cleaned, reassembled or swapped, or the dial zero reset. This is a hard step, as `12` says.
+- Filter paper change (with the filter anchor, M4).
+
+A basket, puck screen, burr or flow-control change resets the learned layer for both feed methods. Settings has **Start calibrating again** for anything else, and a **Did something change?** list to record burr work, a machine clean and new water. Burr work also clears the chirp point, because it was measured from the old zero.
+
+Switching feed method uses that method's anchor, or shows Uncalibrated if there isn't one yet. Old anchors stay in history.
+
+## 7. Onboarding (M5)
+
+Runs on first launch. Existing data from M2 to M4 is kept; anything already entered is skipped.
+
+1. **Install check.** If not running from the Home Screen, show Add to Home Screen steps and explain why (section 3). A "Continue in Safari anyway" link exists for testing.
+2. **Gear.**
+   - Confirm the TCA, the Sculptor 064S, and the Switch 02 with Hario V60 tabbed papers.
+   - Feed method: slow feed with the motor running is preselected.
+   - Espresso RPM: required, 800-1200 range shown, no default (`gear.json` has no sourced one).
+   - Puck screen: yes or no.
+3. **Basket (required).**
+   - Is a size stamped on your basket? If yes, enter it.
+   - If not, the coin test guide runs at 16, 17 and 18 g (from `02`): tamp, put a coin of the thickness in `coin_test` on the puck, lock in without brewing, remove, then pick Slight imprint, Deep imprint or No mark.
+   - A deep imprint fails. The largest dose that passes is stored as `max_dose_passing_coin_test_g`. If 16 g already fails, the test goes down 1 g at a time.
+   - If the basket has both a stamped size and a coin test, the smaller one decides: a puck screen takes up room the stamp doesn't know about, and a test above the stamped size only shows there is room to spare.
+4. **Storage temperature (skippable).** Air-conditioned room (`aircon_default`), no air-con (`default_if_unknown`), or type a temperature. Skipping uses `default_if_unknown`.
+5. **Taste calibration, exercise B (skippable, about 5 min).**
+   - Instructions for the three reference cups from `10`. Number the cups underneath so they can be tasted blind.
+   - K labels each one; the app scores the result.
+   - Sour and bitter swapped turns on the help table for every taste prompt. Once done, `calibrated_user` is set on new tastes.
+   - Can be redone from Settings, which suggests it again after 2 months; Today reminds K after 3. Exercises A and C are there too, as guides without a score.
+6. **First bag**, then Today.
+7. **Anchor, later.**
+   - The first balanced straight shot for a feed method with no anchor opens a prompt: "Save 1.75 as your grinder anchor?", listing the context it will store. The same happens for the first balanced filter brew.
+   - If shots logged before M5 already include a balanced one, onboarding offers it as the anchor.
+
+## 8. Data storage, backup and export
+
+- **IndexedDB stores (Dexie):** `settings`, `roasters`, `beans`, `bags`, `shots`, `brews`, `recommendations`, `anchors`, `events`.
+  - Each shot and brew links to the recommendation it was pulled from.
+  - Events record gear changes, re-anchors and Machine on.
+- **Shapes:**
+  - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`.
+  - Bean fields follow `BeanProfile`. Typed fields are stored as plain values; pasted fields also keep their confidence and evidence.
+- **Export:** one JSON file, `coffee-backup-YYYY-MM-DD.json`, containing `app_version`, `schema_version`, `knowledge_bank_version`, `exported_at` and every store.
+  - The app saves it through the iPhone share sheet (Save to Files, iCloud Drive or AirDrop), falling back to a download.
+- **Backup reminder:** a banner on Today when the last export is more than 7 days old (in `src/config.ts`), or when nothing has ever been exported and at least one shot exists. One tap exports.
+- **Import:**
+  1. Pick a file.
+  2. Ajv validates it against the export schema (`src/storage/export-schema.json`), which reuses the `schemas.json` definitions.
+  3. The app shows counts ("212 shots, 9 bags...") and asks to confirm.
+  4. It saves a safety export of the current data first, then replaces everything.
+  5. Older `schema_version` files are migrated on import.
+- **Privacy:** no analytics, no accounts, no network requests beyond loading the app itself.
+
+## 9. Changes to the knowledge bank JSON
+
+`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total` if a sourced value is found. M1 adds one new output, `filter_switch`, to every case.
+
+| Milestone | File | Change | Tag |
+|---|---|---|---|
+| M1 | `gear.json` | Set `filter_brewer` to the Hario Switch 02 with Hario V60 tabbed paper. Update the gear list in `CLAUDE.md` to match | none (K's gear) |
+| M1 | `reference/reference_engine.py`, `tests/golden_cases.json` | Add a `filter_switch` output (Hoffmann Switch) to every case and regenerate the golden cases. Existing outputs must not change | none (generated) |
+| M1 | `espresso_rules.json`, `filter_rules.json`, `gear.json` | Numbers the reference engine had hardcoded, now read from the JSON: aging constants, time-window base ratio, yield tolerance ±2 g, water ceiling 100 °C, default anchor context | as the rule they belong to |
+| M1 | `reference/reference_engine.py` | Altitude midpoint taken in whole metres, so 1800.5 can't fall between the medium and high bands | heuristic |
+| M1 | `reference/reference_engine.py` | Fixes found in review: 0 °C storage counts as a real value; a null `days_room` falls back to `days_off_roast`; the default anchor is always compared with its own context; "1 day" wording; a zero grind offset is never written as -0.0 | none (fixes) |
+| M1 | `reference/reference_engine.py` | Stops with an error on a rule condition it doesn't know, as the app's engine does, and reads the anchor context's tag from the JSON | none (fixes) |
+| M2 | `bean_glossary.json` | `manual_entry.roast_confidence`: printed 0.9, guessing 0.5 | heuristic |
+| M2 | `bean_glossary.json` | `origin_species_hint`: "Vietnam (robusta)" pre-ticks robusta | heuristic |
+| M2 | `bean_glossary.json` | `field_labels.tasting_notes`: "tasting notes", "notes", "flavour notes", "flavor notes", "cup notes" | heuristic |
+| M2 | `bean_glossary.json` | `field_labels.best_before`, `field_labels_tags`, `paste_confidence`, and matching rules the parser needed: `not_origin_after`, `not_roast_after`, `bag_weight_min_g`, `no_context_needed` | heuristic |
+| M2 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `first_drip_default_s`, `chirp_margin`, `preset_4_rule`, `low_confidence`, and tags for the grind cap and feedback rules | as the rule they belong to |
+| M2 | `espresso_rules.json` | Feedback fixes from the review: one side running faster counts as channeling; drying and salty point the way `10` says; a `drying` rule for shots in time; an early first drip only counts until the checklist has been shown for it | heuristic |
+| M2 | `espresso_rules.json` | `time_window_model.min_width_s` 4. Above about 54 g out of 18 g, the 36 s cap turned the window inside out | heuristic |
+| M2 | `schemas.json` | `Recommendation` lists its required fields; `ShotLog` gains `plan` and `recommendation_id`, and `taste` may be null (choked) | none (shape) |
+| M2 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
+| M2 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
+| M4 | `filter_rules.json` | `hoffmann_switch.target_total`: add if a sourced value is found. Otherwise null, in which case the large-miss rule is skipped and drawdown alone drives feedback | sourced or null |
+| M4 | `filter_rules.json` | Add explicit `order` to `feedback_rules`: uneven, past_peak, drying, natural_stall, sour_intense, fast_sour, slow_bitter, hollow, heavy_slow, weak_clean, dialed. Today's listed order means past_peak can never fire, because drying catches it first | heuristic |
+| M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |
+| M5 | `espresso_rules.json` | `learning.similar_coffee`: must match roast level, process, decaf, bean state and species group (arabica only, or includes robusta, liberica or excelsa). Ranked by same coffee, then same roaster, then same altitude band, then most recent. Use the match's dialed offset | heuristic |
+| M5 | `espresso_rules.json` | `learning.preferred_ratio`: mean ratio of the last 10 balanced shots with drink type Straight for that roast level, used once there are at least 3, clamped to `ratio_range` | heuristic |
+| M5 | `espresso_rules.json` | `learning.re_anchor_on`, `dialed_offset`, `window_centre`: what resets learning, and how the offset and time window are averaged | heuristic |
+| M5 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `sensitivity_model.shrink_n`, `aging_model.learned_min_shots` and `learned_min_span_days`, `guardrails.repeatability_max_gap_s` | as the rule they belong to |
+| M5 | `espresso_rules.json` | New limits the fits needed: `sensitivity_model.pair_min_steps` and `b_limits_per_step` (an odd pair of shots can't give a useless slope), and `same_inputs` (how close two shots must be to count as the same recipe) | heuristic |
+| M5 | `espresso_rules.json`, `reference/reference_engine.py`, `tests/golden_cases.json` | `min_rest_days.frozen_days_note`: days in the freezer don't count as rest (K's decision). This is the one existing golden output that changes: the frozen Kenya case gains its rest warning | sourced (frozen beans age very slowly, `04`) |
+| M5 | `espresso_rules.json` | `anchor_context.fields`: `frozen` and `roast_confidence`, the names both engines read | heuristic |
+| M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`). `storage.valid_range_c` catches typing mistakes | sourced (coin), heuristic (doses, range) |
+| M5 | `tests/golden_cases.json` | New `espresso_calibrated` output for every case: the same bean with a calibrated anchor. Existing outputs don't change. The learning fits are covered by unit tests | none (generated) |
+| M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
+
+Filter rule gaps to note, not fix, in v1: no rule covers bitter with normal or fast drawdown, or a balanced but intense cup. These fall through to "No rule covers this combination yet".
+
+## 10. Milestones
+
+Each milestone is one branch and one PR. K reviews and merges it on GitHub, then the next one starts in a new session. Each PR description explains non-obvious choices in a few lines (`CLAUDE.md`).
+
+### M1. Engine
+
+- Scaffold Vite, React, TypeScript and Vitest. Add the GitHub Actions workflow that runs tests on every PR.
+- `src/engine/`: resolve inputs, `features`, anchor context, aging, dose, time window, TCA preset and flush level, rest warning, espresso recipe (classic only), filter recipe (V60 1-cup, iced V60, Hoffmann Switch).
+- Make the M1 JSON changes from section 9.
+- Tests:
+  - every golden case, including the new `filter_switch` outputs
+  - every recommendation validates against the `Recommendation` schema
+  - one test per modifier
+- Fill in the Commands section of `CLAUDE.md`.
+- Done when: `npm test` passes, with the output shown in the PR.
+- Prompt: "Build M1 from SPEC.md."
+
+### Status
+
+- **M1** is done.
+- **M2 was built with all of M3 and the filter recipe card from M4**, at K's request. The filter card shows the recipe only.
+- **M5 is done for espresso.** `docs/PROMPTS.md` calls it milestone 3.
+- **Still to build:** the brew timer, brew form and filter feedback (rest of M4). The filter anchor needs a balanced brew, so it comes with them. Until then the filter card is marked Uncalibrated.
+
+### M2. Bean entry, paste box, roasters, storage
+
+- Dexie database and stores. Bags, Add or edit bag, and Bag details screens.
+- Required-field rules, origin-to-altitude fill, I'm guessing box.
+- Paste parser module. Roasters and past coffees.
+- Settings with export, import and the backup reminder.
+- PWA manifest, service worker, install check, and GitHub Pages deploy.
+- Tests:
+  - the parser against every row of the false-match table in `08`
+  - date rules, including Buddhist Era, Minguo and ambiguous dates
+  - feet to metres
+  - storage round trip (export then import gives identical data)
+- Done when: tests pass, the deployed URL loads on the iPhone, and screenshots of each screen at an iPhone viewport are in the PR.
+- Prompt: "Build M2 from SPEC.md."
+
+Carried over from the M1 reviews (all done):
+
+- Tighten the `Recommendation` schema in `schemas.json` before the export format uses it. An empty object passes today. Add a `required` list and the fields it doesn't know yet: `uncalibrated` (per recipe), `ratio`, `flush_level`, `flush_instruction`, `dose_note`, `grind_offset_steps`, `effective_age_days`, `rest_warning` (the copy inside `espresso`), `ice_g`, and `recipe` and `tag_detail` in the trace.
+- Work out `days_off_roast` from the same `now` that is passed to `recommend()`, in local time, as a whole number.
+- On import, check that a basket size is above 0, that an empty number is stored as null and not 0, and that `filter_recipe_id` is a known recipe. An unknown one makes `recommend()` throw, which loses the espresso recipe too.
+
+### M3. Espresso: recipe, timer, shot log, feedback
+
+- Today screen with bag switching, the espresso recipe card, banners, rule trace sheet.
+- Machine on and warm-up, idle-based flush instruction, drink picker with milk and iced presets.
+- Shot timer with wake lock, shot form, ordered espresso feedback with `next_if_still` steps, temperature state stepping, prep checklist, Dialed in.
+- History. Gear fields in Settings (basket size, feed method, RPM, puck screen).
+- Tests:
+  - one per espresso feedback rule, including step sequences and the preset 4 condition
+  - time window from actual yield
+  - flush by idle time
+- Done when: tests pass and screenshots of each screen are in the PR.
+- Prompt: "Build M3 from SPEC.md."
+
+Carried over from the M1 reviews (all done):
+
+- **Rule trace.** Overlap damping, the time window, TCA mapping, dose limits, yield tolerance and grind cap change the recipe but aren't in `rule_trace` yet, and `grind_offset_cap_steps` has no tag. Add them, plus the effect of each rule, in the reference engine and the TypeScript engine together.
+- **Recipe card.** `recommend()` doesn't return the espresso RPM, feed method, `if_fast`, `if_slow` or the anchor in use yet.
+- **Banners.** Each card reads its own recipe's `uncalibrated` flag; the top-level one is true when either anchor is missing. `07` shows the low-confidence note below 0.5, but a guessed roast is stored as exactly 0.5, so use "at or below" and keep the cutoff in the JSON.
+- **Basket size.** Above 0, entered to 0.1 g; an empty field means unknown (null), not 0. Show the dose to one decimal.
+- **Flush wording.** The `hot` level means no extra flushing, so "hot flush" can be misread. Show the instruction, and reword "then 0 s more".
+- **Screens.** Call `recommend()` inside a component, not once when the file loads, so the bag's age stays current. Keep number ranges such as "29.5-34.5 s" on one line.
+- **Rest warning for frozen bags.** K decided on 22 December 2026 that days in the freezer don't count as rest. The warning compares `min_rest_days` with `days_room`, and says "not counting the freezer" when that makes a difference. The frozen Kenya golden case now carries the warning (12 of its 30 days were at room temperature, and a very light roast needs 14).
+
+### M4. Filter: Switch recipe, brew log, feedback
+
+- Filter mode on Today, the Switch recipe card, a brew timer with the recipe steps, the brew form, filter feedback with the section 9 order fix and dialed rule.
+- Tests: one per filter rule, including the no-match case.
+- Done when: tests pass and screenshots are in the PR.
+- Prompt: "Build M4 from SPEC.md."
+
+Carried over from the M1 reviews (done in M2):
+
+- The 88 °C floor raises the water temperature for some dark, medium-dark, decaf and experimental coffees without a trace entry (a dark washed decaf goes from 86 to 88 °C). Add the entry before the filter card shows its trace.
+
+### M5. Onboarding and learning
+
+- Onboarding (section 7) and anchor confirm prompts.
+- Re-anchor events.
+- All learning in section 6.5, every guardrail, similar-coffee start, preferred ratio, roast corrections, taste reliability check.
+- Tests: one per learning rule and guardrail, plus re-anchor resetting learning without deleting logs.
+- Done when: tests pass and screenshots are in the PR.
+- This is the largest milestone. If the PR gets hard to review, split it into M5a (onboarding and anchors) and M5b (learning and guardrails).
+- Prompt: "Build M5 from SPEC.md."
+
+Carried over from the M1 reviews (all done):
+
+- Add `tasting.json` to the list of data files in the tag test in `recommend.test.ts`.
+- `anchor_context.fields` in `espresso_rules.json` lists `bean_state` and leaves out `roast_confidence`, but the engines read `frozen` and `roast_confidence`. Correct the list before anchors are saved.
+- Before the preferred ratio uses `ratio_range`, add a test that both ends of every range in the rule files are numbers. A number typed as text there passes every check today.
+
+Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). Prompts 2-5 there predate this spec; for v1, use the prompts above.
+
+## 11. Out of scope for v1
+
+- **Label photos.** Photo reading of bag labels, the Claude API, the serverless key proxy, bean-photo roast estimates (`08`; knowledge bank build steps 4 and 5).
+- **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. v1 only has buttons to record burr work, a machine clean and new water, because the learning guardrails need them.
+- **Recipe modes.** Fast-flow mode and allongé.
+- **Instruments.** Refractometer TDS and extraction yield, and logging a group thermometer reading.
+- **Taste exercises.** Scoring exercises A (three-shot ladder) and C (strength ladder). They are written guides in Settings.
+- **Learning.** Modifier re-weighting (ridge regression after 8+ bags), and burr seasoning tracking (`kg_through_burrs` prompts).
+- **Other filter recipes.** Kasuya Switch hybrid, V60 recipes in the app UI, iced flash brew, AeroPress, cold brew, batch brewer. The engine still computes V60 1-cup and iced V60 so the golden cases pass.
+- **Other gear.** A flow-control paddle (fixed at none), water profiles other than Singapore tap, carbon-filtered.
+- **Bean details.** Blend component percentages, and pre-ground, capsule or instant coffee.
+- **Sync and devices.** Accounts, cloud sync, merge-on-import, use on more than one device.
+- **Notifications and other formats.** Push notifications (the backup reminder is an in-app banner), CSV export, shot photos, languages other than English, Android testing.
+
+Before another filter recipe or fast-flow mode is offered, fix what the M1 reviews found:
+
+- The recipe-to-brewer mapping sits in both engines' code. Move it into `filter_rules.json`.
+- Batch brewer misses its +10 steps, and cold brew needs its own 14-16 dial range. Both also have no fixed dose or water, which the `Recommendation` schema rejects.
+- Recipes with their own water temperature, such as `rao_v60` and `kasuya_4_6`, currently get the roast-based one. That is deliberate only for the Hoffmann Switch (section 6.2).
+- In fast-flow mode the trace lists rules whose grind effect isn't used.
+- For a roast fast-flow isn't defined for, the app's engine refuses, but the Python reference engine still mixes the two sets of numbers.
+- A missing recipe `id`, or an amount or range end typed as text, can pass every check in the recipes and modes v1 doesn't use. Add a test for them in `rules.test.ts`.
+
+## 12. Testing and definition of done
+
+For every milestone (from `CLAUDE.md`):
+
+- `npm test` passes, including every case in `docs/knowledge-bank/tests/golden_cases.json`.
+- `npm run build` succeeds, and the PR shows the commands run and their output.
+- Screenshots at an iPhone-sized viewport (Playwright, Chromium) for each new or changed screen.
+- If a JSON rule file changed, the golden cases still pass, or they were regenerated from `reference_engine.py` and the PR says why.
+- Search the code: no coffee numbers outside `docs/knowledge-bank/data/*.json` and learned data.
+- No en dash characters in UI text.
+
+## 13. Risks and known gaps
+
+- Most engine numbers are `[heuristic]` starting values. The rule trace and banners make this visible, and learning replaces them with K's own data.
+- Safari can still lose data in the cases in section 3; the backup reminder is the mitigation.
+- Chromium screenshots can differ from Safari. K's on-phone check after each deploy is the real test.
+- The TCA flush magnitudes are unverified on this machine (`06`). Learning by taste corrects for them.
+- There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
+- The Switch has no sourced target total time yet (section 9, M4).

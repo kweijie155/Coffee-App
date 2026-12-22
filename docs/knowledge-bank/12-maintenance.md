@@ -14,5 +14,5 @@
 
 - Detergent backflush reminder every 4 weeks for daily use (between the two sources).
 - Mark the first 2 shots after a detergent backflush or shower-screen soak as `post_maintenance` and don't learn from them.
-- A full burr clean or reassembly triggers a re-anchor prompt (a hard step, not a suggestion).
+- A full burr clean or reassembly triggers a re-anchor prompt (a hard step, not a suggestion). Measure the chirp point again too, because the zero may have moved.
 - Never suggest distilled or RO water in the TCA. Rocket warns distilled water may lack the conductivity the electronics need, which affects the boiler auto-fill. `[sourced: Rocket manual]`

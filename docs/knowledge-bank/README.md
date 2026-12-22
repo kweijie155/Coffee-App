@@ -11,7 +11,7 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | Espresso machine | Rocket Appartamento TCA | E61 heat exchanger, lever group, 4 temperature presets (no screen), vibratory pump, 58 mm portafilter, no shot timer, no brew gauge |
 | Grinder | Timemore Sculptor 064S | 64 mm flat burrs, stepless dial 0-16 with 10 marks per number, espresso zone marked 1-4, 800-1200 RPM, single dose |
 | Location | Singapore | Carbon-filtered tap water is a sound default; chloramine must be removed; warm storage ages beans faster (`05`) |
-| Filter gear | Not chosen yet | Reviewer suggests a Hario Switch 02. Add the brewer and paper to `data/gear.json` once bought |
+| Filter gear | Hario V60 Switch 02 (glass) with Hario V60 tabbed papers | A paper change is a re-anchor event. Stored under `filter_brewer` in `data/gear.json` |
 
 ## File map
 
@@ -30,12 +30,13 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `12-maintenance.md` | Backflushing, cleaning, no descaling, and which events reset learning |
 | `09-sources.md` | Sources, the review, and known gaps |
 | `data/gear.json` | Machine, grinder, basket, water and storage profiles |
-| `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, drink presets |
+| `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, learning, drink presets |
 | `data/filter_rules.json` | Recipes (incl. iced, AeroPress, cold brew), papers, temperatures, feedback rules |
 | `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults |
+| `data/tasting.json` | Taste labels, help table, reference cups, the two practice exercises, taste reliability check |
 | `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog |
 | `reference/reference_engine.py` | Executable reference of `07` |
-| `tests/golden_cases.json` | Expected outputs for six sample beans; the app must reproduce them |
+| `tests/golden_cases.json` | Expected outputs for six sample beans, each before and after calibration; the app must reproduce them |
 
 ## Confidence tags
 

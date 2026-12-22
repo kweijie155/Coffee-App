@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useData, useNow, type Data } from '../app/data';
+import { activeAnchor, anchorCandidate } from '../app/learning';
+import { monthsSince } from '../app/setup';
+import { basketWords, FEED, range } from '../app/words';
+import { APP_VERSION } from '../config';
+import { defaultRules, type FeedMethod } from '../engine';
+import { localDate, longDate } from '../lib/dates';
+import { changeSettings, logEvent } from '../storage/db';
+import type { AppEvent } from '../storage/types';
+import { AnchorCard, AnchorFacts, anchorSource } from '../ui/AnchorCard';
+import { Banner, Choice, Page, Tick } from '../ui/bits';
+import { RoomTemp } from '../ui/RoomTemp';
+import { SavedNumber } from '../ui/SavedNumber';
+import { BackupSection } from './BackupSection';
+
+const { rpm, dial } = defaultRules.gear.grinder;
+const RESTART = 'The app then starts learning your grinder again. Your shots stay in History.';
+
+export function Settings() {
+  const data = useData();
+  const { settings } = data;
+  const [screenChanged, setScreenChanged] = useState(false);
+  // Before the first shot there is nothing to start again.
+  const sure = (question: string) => data.shots.length === 0 || window.confirm(`${question} ${RESTART}`);
+
+  function changeScreen(puck_screen: boolean) {
+    if (!sure(puck_screen ? 'Add a puck screen? It takes up room above the coffee.' : 'Stop using the puck screen?')) return;
+    void changeSettings({ puck_screen });
+    setScreenChanged(true);
+  }
+
+  return (
+    <Page title="Settings">
+      <section className="card">
+        <h2>Espresso gear</h2>
+        <div className="setting-row"><div><strong>Basket</strong><span>{basketWords(settings)}</span></div><Link className="button small" to="/settings/basket">Change</Link></div>
+        <Choice label="How you feed the beans" options={Object.entries(FEED).map(([value, label]) => ({ value: value as FeedMethod, label }))} value={settings.feed_method} onChange={(feed_method) => void changeSettings({ feed_method })} />
+        <p className="hint">Each way of feeding has its own grinder anchor, because the same setting pours at a different speed.</p>
+        <SavedNumber key={`espresso_rpm ${settings.espresso_rpm}`} label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void changeSettings({ espresso_rpm })} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
+        <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={changeScreen} />
+        {screenChanged && <Banner tone="warn"><strong>Test your basket again.</strong><span>The space above the coffee has changed, so the largest dose may have too.</span><Link className="button small" to="/settings/basket">Do the coin test</Link></Banner>}
+        <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= dial.min && n <= dial.max} problem={`Enter a dial setting from ${dial.min} to ${dial.max}.`} onSave={(chirp_point) => void changeSettings({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
+        <details className="help">
+          <summary>How to find it</summary>
+          <p>Take the beans out and let the grinder run empty. Move the dial finer, slowly, until you hear the first faint chirp, then go coarser straight away. Never leave it running there. You can skip this: it's only a safety limit.</p>
+        </details>
+      </section>
+      <Anchors data={data} />
+      <Changes data={data} sure={sure} />
+      <TasteCheckRow data={data} />
+      <section className="card">
+        <h2>Where you keep your beans</h2>
+        <RoomTemp value={settings.storage_temp_c} />
+      </section>
+      <BackupSection />
+      <p className="hint versions">App version {APP_VERSION}. Knowledge bank version {defaultRules.esp.version}.</p>
+    </Page>
+  );
+}
+
+// One anchor per way of feeding, and the older ones as history.
+function Anchors({ data }: { data: Data }) {
+  const { log, anchors, settings } = data;
+  const feeds = (Object.keys(FEED) as FeedMethod[]).map((feed) => ({ feed, anchor: activeAnchor(log, feed), newer: anchorCandidate(log, feed) }));
+  const inUse = feeds.flatMap((f) => (f.anchor ? [f.anchor.id] : []));
+  const old = anchors.filter((a) => !inUse.includes(a.id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const mine = feeds.find((f) => f.feed === settings.feed_method)!;
+  const [offer, setOffer] = useState(false);
+
+  async function startAgain() {
+    if (window.confirm(`Start calibrating again? ${RESTART}`)) await logEvent('re_anchor');
+  }
+  return (
+    <section className="card">
+      <h2>Grinder anchors</h2>
+      <p>An anchor is the setting that gave you a balanced shot. The app works out other coffees from it.</p>
+      {feeds.map(({ feed, anchor }) => (
+        <details key={feed} className="anchor">
+          <summary><span>{FEED[feed]}</span><strong className="figure">{anchor ? anchor.setting : 'None yet'}</strong></summary>
+          {anchor ? <AnchorFacts anchor={anchor} data={data} /> : <p className="hint">The app offers to save one after your next balanced straight shot fed this way.</p>}
+        </details>
+      ))}
+      {mine.newer && !offer && <button type="button" className="button" onClick={() => setOffer(true)}>{mine.anchor ? 'Use a newer balanced shot' : 'Save a balanced shot as the anchor'}</button>}
+      {mine.newer && offer && <AnchorCard shot={mine.newer} data={data} onSaved={() => setOffer(false)}><button type="button" className="button" onClick={() => setOffer(false)}>Not now</button></AnchorCard>}
+      {old.length > 0 && (
+        <details>
+          <summary>Earlier anchors ({old.length})</summary>
+          <ul className="plain">{old.map((a) => <li key={a.id}>{a.setting}, {FEED[a.feed_method].toLowerCase()} ({anchorSource(a, data)})</li>)}</ul>
+        </details>
+      )}
+      {data.shots.length > 0 && <button type="button" className="link" onClick={() => void startAgain()}>Start calibrating again</button>}
+    </section>
+  );
+}
+
+// What the app can't see for itself. Each of these changes what shots can teach
+// (guardrails and learning.re_anchor_on in espresso_rules.json).
+function Changes({ data, sure }: { data: Data; sure: (question: string) => boolean }) {
+  const { post_maintenance_shots_excluded: skipped } = defaultRules.esp.guardrails;
+  const last = (is: (e: AppEvent) => boolean) => data.events.filter(is).map((e) => e.at).sort().at(-1);
+  const field = (name: string) => (e: AppEvent) => e.type === 'gear_changed' && e.detail?.field === name;
+  const rows = [
+    {
+      name: 'Burrs cleaned, swapped or put back, or the dial reset', note: 'Starts calibration again.', at: last(field('burrs')),
+      record: async () => {
+        const question = 'Did you clean, swap or put back the burrs, or reset the dial?';
+        // The chirp point was measured from the old zero, so it could be unsafe now.
+        const chirp = data.settings.chirp_point !== null;
+        if (chirp ? !window.confirm(`${question} ${RESTART} Your chirp point is cleared too, because the dial's zero may have moved.`) : !sure(question)) return;
+        if (chirp) await changeSettings({ chirp_point: null });
+        await logEvent('gear_changed', { field: 'burrs' });
+      },
+    },
+    {
+      name: 'Machine backflushed with detergent, or shower screen soaked', note: `The next ${skipped} shots don't teach the app anything.`, at: last((e) => e.type === 'maintenance'),
+      record: () => window.confirm(`Record that you cleaned the machine just now? The app won't learn from the next ${skipped} shots.`) && logEvent('maintenance'),
+    },
+    {
+      name: 'New water, or a new water filter', note: 'The next shot doesn\'t teach the app anything.', at: last(field('water_profile')),
+      record: () => window.confirm('Record that you changed your water just now? The app won\'t learn from the next shot.') && logEvent('gear_changed', { field: 'water_profile' }),
+    },
+  ];
+  return (
+    <section className="card">
+      <h2>Did something change?</h2>
+      <p>Record it before your next shot, so the app doesn't blame the coffee.</p>
+      {rows.map((r) => (
+        <div key={r.name} className="setting-row">
+          <div><strong>{r.name}</strong><span>{r.note}{r.at && ` Last recorded ${longDate(localDate(new Date(r.at)))}.`}</span></div>
+          <button type="button" className="button small" aria-label={`Record: ${r.name}`} onClick={() => void r.record()}>Record</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function TasteCheckRow({ data }: { data: Data }) {
+  const done = data.settings.taste_calibration;
+  const now = useNow(3_600_000);
+  const months = done && monthsSince(done.at, now);
+  return (
+    <section className="card">
+      <h2>Your taste</h2>
+      <div className="setting-row">
+        <div>
+          <strong>Reference cups</strong>
+          <span>{done ? `${done.score} of ${done.answers.length} right on ${longDate(localDate(new Date(done.at)))}${done.swapped ? ', with sour and bitter swapped' : ''}.` : 'Not done yet.'}{months !== null && months >= defaultRules.tasting.reference_cups.repeat_every_months[0] && ' Time to do it again.'}</span>
+        </div>
+        <Link className="button small" to="/settings/taste">{done ? 'Do it again' : 'Start'}</Link>
+      </div>
+    </section>
+  );
+}

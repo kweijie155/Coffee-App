@@ -1,0 +1,49 @@
+// The recommendation engine: pure functions, no React and no storage.
+export { altitudeBand, agingGrindDrift, climateFactor, effectiveAge, prepareBean } from './bean';
+export { DRINK_TYPES, drinkTarget, isSteamedMilk, type DrinkTarget, type DrinkType } from './drinks';
+export { doseLimits, espresso, finestSetting, predictedSetting, type EspressoOptions } from './espresso';
+export { features, modifierApplies } from './features';
+export {
+  limitYield,
+  replayFeedback,
+  type FeedbackBag,
+  type FeedbackShot,
+  type ShotPlan,
+  type Suggestion,
+  type Taste,
+  type TasteFlag,
+  yieldLimits,
+} from './feedback';
+export {
+  bagShift,
+  coinTest,
+  fitAging,
+  fitSensitivity,
+  onlyGrindChanged,
+  pauseUnrepeatable,
+  repeatGap,
+  tasteWeight,
+  timeFromLeverUp,
+  type AgedShot,
+  type AgingSlope,
+  type BagShift,
+  type CoinMark,
+  type Sensitivity,
+} from './learn';
+export { filterRecipe, type FilterOptions } from './filter';
+export {
+  nextMoves,
+  normaliseTag,
+  recommend,
+  TRACE_TAGS,
+  type EspressoCard,
+  type FeedMethod,
+  type Recommendation,
+  type TraceTag,
+  type UserProfile,
+} from './recommend';
+export { pyRound, roundTo } from './round';
+export { defaultRules, type Rules, type TasteWord } from './rules';
+export { allowedState, flushPlan, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
+export type * from './types';
+export { shiftWindow, timeWindow } from './window';

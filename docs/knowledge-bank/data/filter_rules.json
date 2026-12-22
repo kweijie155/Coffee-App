@@ -19,6 +19,7 @@
     "experimental": -4,
     "decaf": -3,
     "floor": 88,
+    "ceiling": 100,
     "tag": "sourced_direction"
   },
   "grind_offsets_steps": {
@@ -329,6 +330,7 @@
       "ice_g": 150,
       "total_ratio": 15,
       "grind_offset_steps_from_filter_anchor": -5,
+      "grind_offset_note": "grind_offset_steps_from_filter_anchor is a copy. The engines read gear.json grinder.brewer_offsets_steps_from_filter_anchor.iced_v60; change that one, then update this to match.",
       "temp_c": "roast-based filter temperature",
       "steps": [
         {

@@ -110,6 +110,43 @@
         "extraction",
         "strength"
       ]
+    },
+    "ShotPlan": {
+      "type": "object",
+      "description": "The settings the app asked for on this shot",
+      "properties": {
+        "dose_g": {
+          "type": "number"
+        },
+        "yield_g": {
+          "type": "number"
+        },
+        "grind_setting": {
+          "type": "number"
+        },
+        "tca_preset": {
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "flush_level": {
+          "enum": [
+            "hot",
+            "standard",
+            "cool"
+          ]
+        }
+      },
+      "required": [
+        "dose_g",
+        "yield_g",
+        "grind_setting",
+        "tca_preset",
+        "flush_level"
+      ]
     }
   },
   "BeanProfile": {
@@ -319,7 +356,10 @@
             "type": "number"
           },
           "grind_rpm": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "feed_method": {
             "enum": [
@@ -335,8 +375,69 @@
           },
           "expected_taste": {
             "type": "string"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "dose_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flush_level": {
+            "enum": [
+              "hot",
+              "standard",
+              "cool"
+            ]
+          },
+          "flush_instruction": {
+            "type": "string"
+          },
+          "grind_offset_steps": {
+            "type": "number"
+          },
+          "effective_age_days": {
+            "type": "number"
+          },
+          "rest_warning": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uncalibrated": {
+            "type": "boolean"
+          },
+          "anchor_setting": {
+            "type": "number"
           }
-        }
+        },
+        "required": [
+          "mode",
+          "dose_g",
+          "yield_g",
+          "yield_range_g",
+          "time_window_s",
+          "tca_preset",
+          "flush_level",
+          "flush_s",
+          "flush_instruction",
+          "ratio",
+          "grind_setting",
+          "grind_offset_steps",
+          "effective_age_days",
+          "anchor_setting",
+          "grind_rpm",
+          "feed_method",
+          "if_fast",
+          "if_slow",
+          "uncalibrated",
+          "dose_note",
+          "rest_warning",
+          "target_temp_c"
+        ]
       },
       "filter": {
         "type": "object",
@@ -361,8 +462,31 @@
           },
           "target_total": {
             "type": "string"
+          },
+          "ice_g": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "uncalibrated": {
+            "type": "boolean"
+          },
+          "anchor_setting": {
+            "type": "number"
           }
-        }
+        },
+        "required": [
+          "recipe_id",
+          "dose_g",
+          "water_g",
+          "water_temp_c",
+          "grind_setting",
+          "grind_rpm",
+          "anchor_setting",
+          "uncalibrated",
+          "ice_g"
+        ]
       },
       "confidence": {
         "type": "number"
@@ -389,11 +513,37 @@
                 "sourced_direction",
                 "learned"
               ]
+            },
+            "recipe": {
+              "enum": [
+                "espresso",
+                "filter"
+              ]
+            },
+            "tag_detail": {
+              "type": "string"
             }
-          }
+          },
+          "required": [
+            "recipe",
+            "rule_id",
+            "tag",
+            "tag_detail",
+            "effect"
+          ]
         }
       }
-    }
+    },
+    "required": [
+      "created_at",
+      "days_off_roast",
+      "rest_warning",
+      "espresso",
+      "filter",
+      "confidence",
+      "uncalibrated",
+      "rule_trace"
+    ]
   },
   "ShotLog": {
     "type": "object",
@@ -489,7 +639,15 @@
         }
       },
       "taste": {
-        "$ref": "#/$defs/Taste"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Taste"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "null only when the shot choked and there was nothing to taste"
       },
       "channeling_seen": {
         "type": "boolean"
@@ -634,6 +792,12 @@
       },
       "post_maintenance": {
         "type": "boolean"
+      },
+      "recommendation_id": {
+        "type": "string"
+      },
+      "plan": {
+        "$ref": "#/$defs/ShotPlan"
       }
     },
     "required": [

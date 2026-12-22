@@ -155,6 +155,10 @@
       ]
     }
   },
+  "field_labels_tags": {
+    "tasting_notes": "heuristic",
+    "best_before": "heuristic"
+  },
   "field_labels": {
     "roast_date": [
       "roasted on",
@@ -209,6 +213,29 @@
       "tingkat sangrai",
       "mức độ rang",
       "ระดับการคั่ว"
+    ],
+    "tasting_notes": [
+      "tasting notes",
+      "notes",
+      "flavour notes",
+      "flavor notes",
+      "cup notes"
+    ],
+    "best_before": [
+      "best before",
+      "best by",
+      "use by",
+      "expiry",
+      "expiry date",
+      "expires",
+      "exp",
+      "bb",
+      "bbd",
+      "賞味期限",
+      "保质期",
+      "baik digunakan sebelum",
+      "hạn sử dụng",
+      "ควรบริโภคก่อน"
     ]
   },
   "tasting_note_priors": {
@@ -516,7 +543,8 @@
       "烘焙度",
       "คั่ว",
       "sangrai",
-      "rang"
+      "rang",
+      "ロースト"
     ],
     "context_window_chars": 25,
     "stoplist_phrases": [
@@ -538,7 +566,19 @@
       "co2 valve",
       "degassing valve",
       "city of",
-      "ho chi minh city"
+      "ho chi minh city",
+      "medium body",
+      "medium-bodied",
+      "medium acidity",
+      "light acidity",
+      "roasted almond",
+      "roasted almonds",
+      "roasted hazelnut",
+      "roasted hazelnuts",
+      "roasted nut",
+      "roasted nuts",
+      "mexico city",
+      "quezon city"
     ],
     "require_nearby_for_decaf": {
       "tokens": [
@@ -559,7 +599,82 @@
       "honey process"
     ],
     "cinnamon_roast_requires_next_word": "roast",
-    "tag": "heuristic"
+    "tag": "heuristic",
+    "not_roast_after": [
+      "away from",
+      "protect from",
+      "protected from",
+      "avoid",
+      "keep out of",
+      "keep in",
+      "store in",
+      "stored in",
+      "exposure to",
+      "exposed to"
+    ],
+    "not_origin_after": [
+      "roasted in",
+      "packed in",
+      "made in",
+      "roasted by"
+    ],
+    "bag_weight_min_g": 50,
+    "no_context_needed": {
+      "roast": [
+        "浅煎り",
+        "中煎り",
+        "深煎り",
+        "中深煎り",
+        "中浅煎り",
+        "極深煎り",
+        "浅焙",
+        "中焙",
+        "深焙",
+        "中深焙",
+        "浅烘",
+        "浅烘焙",
+        "淺烘",
+        "淺烘焙",
+        "中浅烘",
+        "中淺烘",
+        "中烘",
+        "中烘焙",
+        "中深烘",
+        "中深烘焙",
+        "深烘",
+        "深烘焙"
+      ],
+      "process": [
+        "washed",
+        "fully washed",
+        "full washed",
+        "lavado",
+        "pulped natural",
+        "sun dried",
+        "sun-dried",
+        "anaerobic",
+        "anaerobic natural",
+        "anaerobic washed",
+        "carbonic maceration",
+        "thermal shock",
+        "co-ferment",
+        "co-fermented",
+        "double fermentation",
+        "extended fermentation",
+        "wet hulled",
+        "wet-hulled",
+        "giling basah",
+        "semi-washed",
+        "semi washed",
+        "水洗",
+        "日晒",
+        "蜜处理",
+        "厌氧",
+        "厭氧"
+      ],
+      "note": "Terms that mean only one thing on a coffee bag, so they count without a label or context word. Ambiguous ones such as natural, honey, light and dark are left out on purpose.",
+      "tag": "heuristic"
+    }
   },
   "date_rules": {
     "default_order_by_market": {
@@ -591,5 +706,26 @@
     "tag": "heuristic"
   },
   "decaf_methods_note": "Tokens ea, co2, sugarcane count as decaf only near the word decaf (see matching_rules).",
-  "peaberry_note": "PB is peaberry (bean shape), AA/AB are screen sizes."
+  "peaberry_note": "PB is peaberry (bean shape), AA/AB are screen sizes.",
+  "manual_entry": {
+    "roast_confidence": {
+      "printed": 0.9,
+      "guessing": 0.5
+    },
+    "note": "roast_confidence stored when K picks the roast level: printed on the bag, or the \"I'm guessing\" box ticked.",
+    "tag": "heuristic"
+  },
+  "origin_species_hint": {
+    "Vietnam (robusta)": [
+      "robusta"
+    ],
+    "tag": "heuristic"
+  },
+  "paste_confidence": {
+    "labelled_field": 0.9,
+    "near_context_word": 0.8,
+    "found_in_text": 0.7,
+    "note": "Confidence given to a field read from pasted label text, by how it was found. Katakana roast words use roast_words_ja_katakana.confidence instead.",
+    "tag": "heuristic"
+  }
 }
