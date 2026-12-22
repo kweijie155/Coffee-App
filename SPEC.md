@@ -67,6 +67,7 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 - Safari doesn't apply its 7-day storage limit to Home Screen apps. Data is still lost if K deletes the app icon, clears Safari website data, or the phone runs very low on storage. That is why backups matter (section 8).
 - The app calls `navigator.storage.persist()` once, after install.
 - The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
+- Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
 
 ## 4. Screens and user flow
@@ -120,6 +121,24 @@ The same as espresso, from an Espresso / Filter toggle on **Today**. The brew ti
 - **How did you taste it?** Straight spoonful, in the milk drink, or iced. This maps to `Taste.tasted_in`; milk and iced count half in learning. The form reminds K to taste a spoonful straight before adding milk.
 - A **What do these mean?** link opens the help table from `10`. If taste calibration found sour and bitter swapped, the table shows on every taste prompt.
 - UI text is plain English and uses hyphens for ranges ("43-47 g").
+
+### 4.6 Motion
+
+The screen moves the way the equipment does. Each movement answers a tap or shows what changed. Nothing waits for one to finish, and recipe numbers never move, so they can't be misread halfway.
+
+| Where | What moves |
+|---|---|
+| Grind dial, on Today and Next shot | Turns from the last setting shown to the new one, once |
+| Timer | Coffee rises up the screen and is full as the shot enters the time window |
+| Dialed in | The two halves of a bean join |
+| Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
+| Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across |
+
+- Plain CSS, no animation library. `src/app/move.ts` decides which way a screen comes in, and `styles.css` holds the rest under "Motion".
+- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels and the timer doesn't fill.
+- After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
+
+![Animations](docs/screenshots/motion.gif)
 
 ## 5. Bean entry
 

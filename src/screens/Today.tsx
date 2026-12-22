@@ -15,7 +15,8 @@ import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean } from '../storage/types';
 import { exportNow } from './exportNow';
-import { Banner, Choice, DialStrip, Stat, UndoStrip } from '../ui/bits';
+import { Banner, Choice, Stat, UndoStrip } from '../ui/bits';
+import { DialStrip } from '../ui/DialStrip';
 import { Icon } from '../ui/Icon';
 import { RecipeDetails } from '../ui/RecipeDetails';
 

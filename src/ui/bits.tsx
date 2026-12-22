@@ -1,7 +1,8 @@
 // Small building blocks shared by the screens.
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Undo } from '../app/data';
+import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { pyRound } from '../engine';
 import { Icon } from './Icon';
@@ -10,6 +11,7 @@ import { Icon } from './Icon';
 export function Page({ title, back, action, className, children }: { title: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
   function goBack() {
+    tapBack();
     if (typeof back === 'function') back();
     else if (typeof back === 'string') navigate(back);
     // Opened straight on this screen, there is nothing to go back to.
@@ -102,10 +104,12 @@ export function WeightField({ label, planned, value, onChange, hint, error }: { 
 // so the keyboard and VoiceOver treat it as one question.
 export function Choice<T extends string | number>({ label, hideLabel, options, value, onChange, error }: { label: string; hideLabel?: boolean; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void; error?: string }) {
   const name = useId();
+  const at = options.findIndex((o) => o.value === value);
   return (
     <fieldset className="choice" aria-invalid={error ? true : undefined}>
       <legend className={hideLabel ? 'visually-hidden' : undefined}>{label}</legend>
-      <div className="choice-row" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <div className="choice-row" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, '--of': options.length, '--at': at } as CSSProperties}>
+        {at >= 0 && <i className="thumb" aria-hidden="true" />}
         {options.map((o) => (
           <label key={o.value}>
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
@@ -182,35 +186,5 @@ export function Stat({ label, value, note }: { label: string; value: string; not
         {note && <span className="stat-note">{note}</span>}
       </dd>
     </div>
-  );
-}
-
-// The stretch of the grinder's dial around a setting, with the last shot's
-// setting marked when it changes. Only a picture of numbers shown as text.
-export function DialStrip({ value, previous }: { value: number; previous?: number }) {
-  const half = 0.6;
-  const x = (v: number) => 150 + ((v - value) / half) * 140;
-  const first = Math.ceil((value - half) * 10);
-  const marks = Array.from({ length: 13 }, (_, i) => (first + i) / 10).filter((v) => v >= 0 && Math.abs(v - value) <= half + 1e-9);
-  const moved = previous !== undefined && previous !== value && Math.abs(previous - value) <= half;
-  return (
-    <svg className="dial" viewBox="0 0 300 52" aria-hidden="true">
-      {marks.map((v) => {
-        const whole = Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
-        return (
-          <g key={v}>
-            <line x1={x(v)} x2={x(v)} y1="8" y2={whole ? 24 : 18} />
-            {whole && <text x={x(v)} y="48">{v.toFixed(1)}</text>}
-          </g>
-        );
-      })}
-      {moved && (
-        <>
-          <circle className="dial-old" cx={x(previous)} cy="5" r="3.5" />
-          <line className="dial-move" x1={x(previous)} x2="150" y1="5" y2="5" />
-        </>
-      )}
-      <path className="dial-now" d="M150 27 143 0h14z" />
-    </svg>
   );
 }

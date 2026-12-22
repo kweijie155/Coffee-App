@@ -1,7 +1,8 @@
-import { Component, useLayoutEffect, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useLayoutEffect, useRef, type ErrorInfo, type ReactNode } from 'react';
 import { HashRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
+import { moveBetween, takeBackTap } from './app/move';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
 import { BagDetails, Bags } from './screens/Bags';
@@ -35,7 +36,7 @@ export function App() {
     <ErrorBoundary>
       <DataProvider>
         <HashRouter>
-          <StartAtTop />
+          <ScreenChange />
           <Routes>
             <Route path="/setup" element={<>{update}<Setup /></>} />
             <Route path="/timer" element={<NeedsSetup><Timer /></NeedsSetup>} />
@@ -64,10 +65,18 @@ export function App() {
 
 // A new screen starts at its top. The browser would keep the last screen's
 // scroll position. Going back is left alone, so a long list stays where it was.
-function StartAtTop() {
+// It also slides in, from the side it belongs to (styles.css).
+function ScreenChange() {
   const { pathname } = useLocation();
   const how = useNavigationType();
-  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname, how]);
+  const last = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (last.current === pathname) return;
+    const tapped = takeBackTap();
+    document.documentElement.dataset.move = moveBetween(last.current, pathname, how === 'POP' && !tapped);
+    last.current = pathname;
+    if (how !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, how]);
   return null;
 }
 

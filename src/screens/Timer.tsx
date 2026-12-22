@@ -38,6 +38,9 @@ export function Timer() {
   const elapsed = draft.lever_up_at === null ? 0 : secondsSince(draft.lever_up_at, now);
   const [low, high] = draft.time_window_s;
   const phase = !running ? 'ready' : elapsed < low ? 'early' : elapsed <= high ? 'inside' : 'late';
+  // The screen fills like a cup: full as the shot enters the window, and full
+  // again as it leaves.
+  const level = phase === 'early' ? elapsed / low : phase === 'inside' ? (elapsed - low) / (high - low) : 0;
 
   // The big button only ever starts and stops the shot, so a missed first drip
   // can't cost the time.
@@ -55,6 +58,7 @@ export function Timer() {
 
   return (
     <main className={`timer ${phase}`}>
+      <div key={`${phase} level`} className="timer-level" aria-hidden="true" style={{ transform: `translateY(${100 - level * 100}%)` }} />
       <header>
         <h1 className="visually-hidden">Shot timer</h1>
         <Link to="/" className="link" onClick={() => (running ? dropDraft(draft) : saveDraft(null))}>Cancel</Link>
@@ -62,7 +66,7 @@ export function Timer() {
       </header>
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
-        <p className="timer-phase">{PHASE[phase]}</p>
+        <p key={phase} className="timer-phase">{PHASE[phase]}</p>
       </div>
       <dl className="stats">
         <div className="stat stop-at"><dt>Stop at</dt><dd><span className="figure">{draft.plan.yield_g} g</span><span className="stat-note">{range(draft.yield_range_g, 'g')}</span></dd></div>
