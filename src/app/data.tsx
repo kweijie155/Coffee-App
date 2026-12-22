@@ -4,21 +4,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { UNDO_MS } from '../config';
 import { db, getSettings } from '../storage/db';
-import type { BackupState } from '../storage/types';
-import { buildLog, byTime, type LearningLog, type LogData } from './learning';
+import type { Anchor, BackupState, FilterAnchor } from '../storage/types';
+import { buildLog, type LearningLog } from './learning';
+import { byTime, type LogData } from './log';
 
-// roasters by name, bags newest first, shots oldest first.
+// roasters by name, bags newest first, shots and brews oldest first.
 export interface Data extends LogData {
   backup: BackupState | undefined;
-  log: LearningLog; // everything the shots taught
+  log: LearningLog; // everything the shots and brews taught
 }
 
 const DataContext = createContext<Data | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const data = useLiveQuery(async (): Promise<Data> => {
-    const [settings, backup, roasters, beans, bags, shots, events, anchors] = await Promise.all([
-      getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.events.toArray(), db.anchors.toArray(),
+    const [settings, backup, roasters, beans, bags, shots, brews, events, anchors] = await Promise.all([
+      getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.brews.toArray(), db.events.toArray(), db.anchors.toArray(),
     ]);
     const rows: LogData = {
       settings,
@@ -26,8 +27,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       beans: new Map(beans.map((b) => [b.id, b])),
       bags: bags.sort((a, b) => b.created_at.localeCompare(a.created_at)),
       shots: shots.sort(byTime),
+      brews: brews.sort(byTime),
       events,
-      anchors,
+      anchors: anchors.filter((a): a is Anchor => a.kind !== 'filter'),
+      filterAnchors: anchors.filter((a): a is FilterAnchor => a.kind === 'filter'),
     };
     return { ...rows, backup: backup as BackupState | undefined, log: buildLog(rows) };
   }, []);

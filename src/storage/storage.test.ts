@@ -4,8 +4,9 @@ import { recommend } from '../engine';
 import { backupFileName, backupReminder, describeBackup, makeBackup, readBackup, restoreBackup, type Backup } from './backup';
 import { basketRating, beanInput, frozenDays, moveBag, userProfile } from './bags';
 import { changeSettings, CoffeeDb, defaultSettings, getSettings, STORES } from './db';
+import { filterAnchorFrom } from '../app/filterLearning';
 import { anchorFrom } from '../app/learning';
-import { bag, bean, logData, roaster, shot } from './testData';
+import { bag, bean, brew, logData, roaster, shot } from './testData';
 
 const now = new Date('2026-12-22T09:30:00');
 let d: CoffeeDb;
@@ -18,14 +19,15 @@ beforeEach(async () => {
   await d.roasters.put(roaster);
   await d.beans.put(bean());
   await d.bags.put(bag({ freezer: [{ in: '2026-12-12', out: '2026-12-15' }] }));
-  await d.recommendations.put({ id: 'rec1', bag_id: 'g1', created_at: now.toISOString(), recommendation });
+  await d.recommendations.bulkPut(['rec1', 'rec2'].map((id) => ({ id, bag_id: 'g1', created_at: now.toISOString(), recommendation })));
   await d.shots.bulkPut([shot(), shot({ id: 's2', taste: null, yield_g: 8, time_s: 50, notes: 'choked' })]);
+  await d.brews.put(brew());
   await d.events.bulkPut([
     { id: 'e1', type: 'machine_on', at: now.toISOString() },
     { id: 'e2', type: 're_anchor', at: '2026-12-01T00:00:00.000Z' },
     { id: 'e3', type: 'maintenance', at: '2026-12-02T00:00:00.000Z' },
   ]);
-  await d.anchors.put(anchorFrom(shot(), logData(), 'a1', now));
+  await d.anchors.bulkPut([anchorFrom(shot(), logData(), 'a1', now), filterAnchorFrom(brew(), logData(), 'a2', now)]);
 });
 
 const exported = async () => JSON.stringify(await makeBackup(now, d));
@@ -47,6 +49,12 @@ describe('changing a setting', () => {
     const logged = (await d.events.toArray()).filter((e) => e.type === 'gear_changed');
     expect(logged.map((e) => e.detail)).toEqual([{ field: 'basket_rated_g', from: 18, to: 20 }]);
   });
+  it('starts with the paper in gear.json, and logs another one', async () => {
+    expect((await getSettings(d)).filter_paper).toBe('hario_tabbed');
+    await changeSettings({ filter_paper: 'cafec_t90' }, {}, d);
+    const logged = (await d.events.toArray()).filter((e) => e.type === 'gear_changed');
+    expect(logged.map((e) => e.detail)).toEqual([{ field: 'filter_paper', from: 'hario_tabbed', to: 'cafec_t90' }]);
+  });
 });
 
 describe('export and import', () => {
@@ -66,7 +74,7 @@ describe('export and import', () => {
   });
   it('names the file and says what is in it', async () => {
     expect(backupFileName(now)).toBe('coffee-backup-2026-12-22.json');
-    expect(describeBackup(await makeBackup(now, d))).toBe('2 shots, 1 bag, 1 coffee, 1 roaster');
+    expect(describeBackup(await makeBackup(now, d))).toBe('2 shots, 1 brew, 1 bag, 1 coffee, 1 roaster');
   });
   it('keeps the old data when a restore fails half way', async () => {
     const backup = await makeBackup(now, d);
@@ -83,22 +91,39 @@ describe('a backup from before calibration (version 1)', () => {
     await d.settings.put(old as never);
     expect(await readBackup(await exported())).toMatchObject({ ok: true, backup: { stores: { settings: [{ setup_done: [], taste_calibration: null }] } } });
   });
-  const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done'];
+  const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done', 'filter_paper'];
   it('still imports, with every shot, and asks the setup questions', async () => {
     const read = await edit((b) => {
       b.schema_version = 1;
       for (const field of NEW) delete (b.stores.settings[0] as any)[field];
       b.stores.anchors = [];
+      b.stores.brews = [];
       b.stores.events.splice(1);
     });
     expect(read).toMatchObject({ ok: true });
     if (!read.ok) return;
-    expect(read.backup.schema_version).toBe(2);
+    expect(read.backup.schema_version).toBe(3);
     expect(read.backup.stores.shots).toHaveLength(2);
     expect(read.backup.stores.settings[0]).toEqual({ ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 });
   });
   it('does not fill gaps in a file of today\'s version', async () => {
     expect((await edit((b) => { delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
+  });
+});
+
+describe('a backup from before brews could be logged (version 2)', () => {
+  const old = (b: Backup & { stores: Record<string, any[]> }) => {
+    b.schema_version = 2;
+    b.stores.brews = [];
+    b.stores.anchors.splice(1);
+    delete (b.stores.settings[0] as any).filter_paper;
+  };
+  it('still imports, with the paper K uses', async () => {
+    const read = await edit(old);
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 3, stores: { settings: [{ filter_paper: 'hario_tabbed', basket_rated_g: 18 }], anchors: [{ id: 'a1' }] } } });
+  });
+  it('does not fill any other gap', async () => {
+    expect((await edit((b) => { old(b); delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
   });
 });
 
@@ -115,12 +140,23 @@ describe('import checks', () => {
     ['an unknown filter recipe', (b) => { b.stores.settings[0].filter_recipe_id = 'moon'; }, /"moon"/],
     ['a bag without its coffee', (b) => { b.stores.beans = []; }, /1 bags point/],
     ['a shot without its recipe', (b) => { b.stores.recommendations = []; }, /2 shots point/],
+    ['a brew K did not time, saved as text', (b) => { b.stores.brews[0].total_time_s = ''; }, /total_time_s/],
     ['a date that does not exist', (b) => { b.stores.bags[0].roast_date = '2026-02-31'; }, /date that does not exist/],
     ['a dose typed as text', (b) => { b.stores.shots[0].dose_g = '18'; }, /dose_g/],
     ['an empty recipe', (b) => { b.stores.recommendations[0].recommendation = {}; }, /recommendation/],
     ['a taste off the scale', (b) => { b.stores.shots[0].taste.extraction = 3; }, /taste/],
     ['a missing store', (b) => { delete b.stores.shots; }, /shots/],
     ['an anchor without its shot', (b) => { b.stores.anchors[0].shot_id = 'gone'; }, /1 grinder anchors point/],
+    ['a filter anchor without its brew', (b) => { b.stores.anchors[1].brew_id = 'gone'; }, /1 grinder anchors point/],
+    ['a filter anchor without its paper', (b) => { delete b.stores.anchors[1].filter_paper; }, /filter_paper/],
+    ['a filter anchor with no readable time', (b) => { b.stores.anchors[1].brew_at = 'soon'; }, /anchors have no readable time/],
+    ['a brew without its bag', (b) => { b.stores.brews[0].bag_id = 'gone'; }, /1 brews point/],
+    ['a brew without its recipe', (b) => { b.stores.recommendations.pop(); }, /1 brews point/],
+    ['a brew without a taste', (b) => { b.stores.brews[0].taste = null; }, /taste/],
+    ['a brew that drained in a way the app does not know', (b) => { b.stores.brews[0].drawdown = 'sideways'; }, /drawdown/],
+    ['a brew that took no time', (b) => { b.stores.brews[0].total_time_s = 0; }, /total_time_s/],
+    ['a brew with no readable time', (b) => { b.stores.brews[0].timestamp = 'soon'; }, /brews have no readable time/],
+    ['a paper it does not know', (b) => { b.stores.settings[0].filter_paper = 'kitchen_roll'; }, /"kitchen_roll"/],
     ['an anchor missing part of its context', (b) => { delete b.stores.anchors[0].context.rpm; }, /context/],
     ['an anchor with no readable time', (b) => { b.stores.anchors[0].shot_at = 'soon'; }, /anchors have no readable time/],
     ['an event with no readable time', (b) => { b.stores.events[0].at = ''; }, /events have no readable time/],
@@ -131,6 +167,10 @@ describe('import checks', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.problems.join(' ')).toMatch(problem);
   });
+});
+
+it('accepts a brew K did not time', async () => {
+  expect((await edit((b) => { (b.stores.brews[0] as any).total_time_s = null; })).ok).toBe(true);
 });
 
 describe('backup reminder', () => {

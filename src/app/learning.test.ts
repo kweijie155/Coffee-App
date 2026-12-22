@@ -4,7 +4,8 @@ import { defaultRules, type Rules } from '../engine';
 import { bag, bean, logData, roaster, shot } from '../storage/testData';
 import type { AppEvent, Bag, Bean, Shot } from '../storage/types';
 import { anchorsAfter, correctRoast, printedLevel } from './actions';
-import { activeAnchor, anchorCandidate, anchorFrom, buildLog, canAnchor, currentLog, learnFor, logOf, recipeFor, shotWeights, type LogData } from './learning';
+import { activeAnchor, anchorCandidate, anchorFrom, buildLog, canAnchor, currentLog, learnFor, logOf, recipeFor, shotWeights } from './learning';
+import type { LogData } from './log';
 
 const NOW = new Date('2026-12-22T09:30:00Z');
 const taste = (extraction: number, tasted_in: 'straight' | 'milk' | 'iced' = 'straight') => ({ extraction, strength: 0, flags: [], tasted_in });

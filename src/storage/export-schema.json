@@ -1,5 +1,5 @@
 {
-  "$comment": "The backup file. Shots and recommendations reuse docs/knowledge-bank/data/schemas.json.",
+  "$comment": "The backup file. Shots, brews and recommendations reuse docs/knowledge-bank/data/schemas.json.",
   "type": "object",
   "properties": {
     "app": { "const": "coffee-app" },
@@ -26,6 +26,7 @@
               "chirp_point": { "type": ["number", "null"], "minimum": 0 },
               "storage_temp_c": { "type": "number" },
               "filter_recipe_id": { "type": "string" },
+              "filter_paper": { "type": "string" },
               "taste_calibration": {
                 "anyOf": [
                   { "type": "null" },
@@ -46,7 +47,7 @@
               },
               "setup_done": { "type": "array", "items": { "enum": ["gear", "basket", "storage", "taste"] } }
             },
-            "required": ["id", "basket_id", "basket_rated_g", "max_dose_passing_coin_test_g", "feed_method", "espresso_rpm", "puck_screen", "chirp_point", "storage_temp_c", "filter_recipe_id", "taste_calibration", "setup_done"]
+            "required": ["id", "basket_id", "basket_rated_g", "max_dose_passing_coin_test_g", "feed_method", "espresso_rpm", "puck_screen", "chirp_point", "storage_temp_c", "filter_recipe_id", "filter_paper", "taste_calibration", "setup_done"]
           }
         },
         "roasters": {
@@ -147,7 +148,24 @@
             ]
           }
         },
-        "brews": { "type": "array", "items": { "type": "object", "required": ["id"] } },
+        "brews": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              { "$ref": "schemas.json#/BrewLog" },
+              {
+                "type": "object",
+                "properties": {
+                  "id": { "$ref": "#/$defs/Id" },
+                  "dose_g": { "exclusiveMinimum": 0 },
+                  "water_g": { "exclusiveMinimum": 0 },
+                  "total_time_s": { "exclusiveMinimum": 0 }
+                },
+                "required": ["id", "bag_id", "recommendation_id", "timestamp", "plan", "recipe_id", "brewer", "filter_paper", "water_temp_c", "total_time_s", "drawdown"]
+              }
+            ]
+          }
+        },
         "recommendations": {
           "type": "array",
           "items": {
@@ -164,39 +182,10 @@
         "anchors": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "id": { "$ref": "#/$defs/Id" },
-              "created_at": { "type": "string" },
-              "shot_id": { "$ref": "#/$defs/Id" },
-              "shot_at": { "type": "string" },
-              "bag_id": { "$ref": "#/$defs/Id" },
-              "feed_method": { "enum": ["slow", "dump"] },
-              "setting": { "type": "number", "minimum": 0 },
-              "context": {
-                "type": "object",
-                "properties": {
-                  "roast_class": { "$ref": "#/$defs/Roast" },
-                  "roast_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "process": { "enum": ["washed", "natural", "honey", "experimental", "wet_hulled", null] },
-                  "altitude_band": { "enum": ["low", "medium", "high", null] },
-                  "decaf": { "type": "boolean" },
-                  "species": { "type": "array", "items": { "enum": ["arabica", "robusta", "liberica", "excelsa"] }, "minItems": 1 },
-                  "frozen": { "type": "boolean" },
-                  "effective_age_days": { "type": "number", "minimum": 0 },
-                  "feed_method": { "enum": ["slow", "dump"] },
-                  "rpm": { "type": ["number", "null"] },
-                  "basket_id": { "type": ["string", "null"] },
-                  "dose_g": { "type": "number", "exclusiveMinimum": 0 },
-                  "preset": { "type": "integer" },
-                  "flush_level": { "enum": ["hot", "standard", "cool"] },
-                  "flow_control": { "const": "none" },
-                  "puck_screen": { "type": "boolean" }
-                },
-                "required": ["roast_class", "roast_confidence", "process", "altitude_band", "decaf", "species", "frozen", "effective_age_days", "feed_method", "rpm", "basket_id", "dose_g", "preset", "flush_level", "flow_control", "puck_screen"]
-              }
-            },
-            "required": ["id", "created_at", "shot_id", "shot_at", "bag_id", "feed_method", "setting", "context"]
+            "$comment": "Filter anchors have a kind. Espresso ones, which came first, don't.",
+            "if": { "type": "object", "required": ["kind"] },
+            "then": { "$ref": "#/$defs/FilterAnchor" },
+            "else": { "$ref": "#/$defs/EspressoAnchor" }
           }
         },
         "events": {
@@ -215,6 +204,73 @@
   "$defs": {
     "Id": { "type": "string", "minLength": 1 },
     "Roast": { "enum": ["very_light", "light", "medium_light", "medium", "medium_dark", "dark"] },
-    "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+    "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "Process": { "enum": ["washed", "natural", "honey", "experimental", "wet_hulled", null] },
+    "Band": { "enum": ["low", "medium", "high", null] },
+    "EspressoAnchor": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "created_at": { "type": "string" },
+        "shot_id": { "$ref": "#/$defs/Id" },
+        "shot_at": { "type": "string" },
+        "bag_id": { "$ref": "#/$defs/Id" },
+        "feed_method": { "enum": ["slow", "dump"] },
+        "setting": { "type": "number", "minimum": 0 },
+        "context": {
+          "type": "object",
+          "properties": {
+            "roast_class": { "$ref": "#/$defs/Roast" },
+            "roast_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "process": { "$ref": "#/$defs/Process" },
+            "altitude_band": { "$ref": "#/$defs/Band" },
+            "decaf": { "type": "boolean" },
+            "species": { "type": "array", "items": { "enum": ["arabica", "robusta", "liberica", "excelsa"] }, "minItems": 1 },
+            "frozen": { "type": "boolean" },
+            "effective_age_days": { "type": "number", "minimum": 0 },
+            "feed_method": { "enum": ["slow", "dump"] },
+            "rpm": { "type": ["number", "null"] },
+            "basket_id": { "type": ["string", "null"] },
+            "dose_g": { "type": "number", "exclusiveMinimum": 0 },
+            "preset": { "type": "integer" },
+            "flush_level": { "enum": ["hot", "standard", "cool"] },
+            "flow_control": { "const": "none" },
+            "puck_screen": { "type": "boolean" }
+          },
+          "required": ["roast_class", "roast_confidence", "process", "altitude_band", "decaf", "species", "frozen", "effective_age_days", "feed_method", "rpm", "basket_id", "dose_g", "preset", "flush_level", "flow_control", "puck_screen"]
+        }
+      },
+      "required": ["id", "created_at", "shot_id", "shot_at", "bag_id", "feed_method", "setting", "context"]
+    },
+    "FilterAnchor": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "kind": { "const": "filter" },
+        "created_at": { "type": "string" },
+        "brew_id": { "$ref": "#/$defs/Id" },
+        "brew_at": { "type": "string" },
+        "bag_id": { "$ref": "#/$defs/Id" },
+        "brewer": { "type": "string" },
+        "filter_paper": { "type": "string" },
+        "setting": { "type": "number", "minimum": 0 },
+        "context": {
+          "type": "object",
+          "properties": {
+            "roast_class": { "$ref": "#/$defs/Roast" },
+            "roast_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "process": { "$ref": "#/$defs/Process" },
+            "altitude_band": { "$ref": "#/$defs/Band" },
+            "recipe_id": { "type": "string" },
+            "rpm": { "type": ["number", "null"] },
+            "dose_g": { "type": "number", "exclusiveMinimum": 0 },
+            "water_g": { "type": "number", "exclusiveMinimum": 0 },
+            "water_temp_c": { "type": "number" }
+          },
+          "required": ["roast_class", "roast_confidence", "process", "altitude_band", "recipe_id", "rpm", "dose_g", "water_g", "water_temp_c"]
+        }
+      },
+      "required": ["id", "kind", "created_at", "brew_id", "brew_at", "bag_id", "brewer", "filter_paper", "setting", "context"]
+    }
   }
 }

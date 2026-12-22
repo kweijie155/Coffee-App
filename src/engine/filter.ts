@@ -21,7 +21,9 @@ export interface FilterOptions {
 
 // Grind steps from the filter anchor for one bag: roast, process, altitude and
 // brewer.
-function grindOffset(bean: PreparedBean, recipeId: string, { fil, gear }: Rules): { steps: number; trace: TraceEntry[] } {
+type Offsets = Pick<PreparedBean, 'roast_class' | 'process' | 'altitude_band'>;
+
+function grindOffset(bean: Offsets, recipeId: string, { fil, gear }: Rules): { steps: number; trace: TraceEntry[] } {
   const go = fil.grind_offsets_steps;
   const proc = bean.process ?? 'washed';
   let steps = go.roast[bean.roast_class];
@@ -48,7 +50,7 @@ function grindOffset(bean: PreparedBean, recipeId: string, { fil, gear }: Rules)
 
 // The filter anchor a dialed setting points at: the same setting with this bag's
 // offsets taken out, so the next coffee can add its own (SPEC 6.5).
-export function normaliseFilterAnchor(setting: number, bean: PreparedBean, recipeId: string, rules: Rules = defaultRules): number {
+export function normaliseFilterAnchor(setting: number, bean: Offsets, recipeId: string, rules: Rules = defaultRules): number {
   return pyRound(setting - rules.gear.grinder.dial.step_unit * grindOffset(bean, recipeId, rules).steps, 2);
 }
 
@@ -109,7 +111,7 @@ export function filterRecipe(
     water_g: waterG ?? null,
     ice_g: recipe.ice_g ?? null,
     water_temp_c: temp,
-    grind_setting: roundTo(anchor + dial.step_unit * steps, dial.recommended_resolution),
+    grind_setting: Math.min(dial.max, Math.max(dial.min, roundTo(anchor + dial.step_unit * steps, dial.recommended_resolution))),
     grind_rpm: fil.rpm.default,
     anchor_setting: anchor,
     target_total: recipe.target_total ?? null,

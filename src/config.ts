@@ -20,7 +20,7 @@ export const KEEP_TIMING_MS = 60_000;
 
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
 export const APP_VERSION = __APP_VERSION__;

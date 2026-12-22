@@ -4,8 +4,8 @@ import { APP_VERSION, BACKUP_REMINDER_DAYS, SCHEMA_VERSION } from '../config';
 import { defaultRules } from '../engine';
 import { daysBetween, localDate, makeDate } from '../lib/dates';
 import { glossary } from '../parser/glossary';
-import { db, defaultSettings, STORES, type CoffeeDb, type StoreName } from './db';
-import type { Anchor, AppEvent, BackupState, Bag, Bean, Roaster, SavedRecommendation, Settings, Shot } from './types';
+import { db, defaultSettings, PAPERS, STORES, type CoffeeDb, type StoreName } from './db';
+import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
 export interface Backup {
   app: 'coffee-app';
@@ -58,16 +58,23 @@ function getValidator(): Promise<ValidateFunction> {
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; problems: string[] };
 
-// Bring an older file up to today's shape, one version at a time.
-// Version 1, before calibration: the settings had no basket id, coin test,
-// taste check or setup steps. Those start empty, so K goes through setup.
+// What each older version's settings miss, to bring a file up to today's shape
+// one version at a time.
+const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>> = {
+  // Before calibration: no basket id, coin test, taste check or setup steps.
+  // Those start empty, so K goes through setup.
+  1: (row) => ({ ...defaultSettings, ...row }),
+  // Before brews could be logged: no filter paper.
+  2: (row) => ({ filter_paper: defaultSettings.filter_paper, ...row }),
+};
 function migrate(backup: Backup): Backup {
-  if (backup.schema_version !== 1 || !Array.isArray(backup.stores?.settings)) return backup;
-  return {
+  const step = MIGRATE[backup.schema_version];
+  if (!step || !Array.isArray(backup.stores?.settings)) return backup;
+  return migrate({
     ...backup,
-    schema_version: 2,
-    stores: { ...backup.stores, settings: backup.stores.settings.map((row) => ({ ...defaultSettings, ...row })) },
-  };
+    schema_version: backup.schema_version + 1,
+    stores: { ...backup.stores, settings: backup.stores.settings.map((row) => step(row as Partial<Settings>) as { id: string }) },
+  });
 }
 
 // Everything a schema can't say: links between rows, real dates, known names.
@@ -83,7 +90,10 @@ function checkLinks(b: Backup): string[] {
   missing('coffees point to a roaster that is not in the file', rows<Bean>('beans').filter((x) => x.roaster_id !== null && !roasters.has(x.roaster_id)).length);
   missing('bags point to a coffee that is not in the file', rows<Bag>('bags').filter((x) => !beans.has(x.bean_id)).length);
   missing('shots point to a bag, coffee or recipe that is not in the file', rows<Shot>('shots').filter((x) => !bags.has(x.bag_id) || !beans.has(x.bean_id) || !recommendations.has(x.recommendation_id)).length);
-  missing('grinder anchors point to a shot or bag that is not in the file', rows<Anchor>('anchors').filter((x) => !ids('shots').has(x.shot_id) || !bags.has(x.bag_id)).length);
+  missing('brews point to a bag, coffee or recipe that is not in the file', rows<Brew>('brews').filter((x) => !bags.has(x.bag_id) || !beans.has(x.bean_id) || !recommendations.has(x.recommendation_id)).length);
+  const [shots, brews] = [ids('shots'), ids('brews')];
+  const anchors = rows<Anchor | FilterAnchor>('anchors');
+  missing('grinder anchors point to a shot, brew or bag that is not in the file', anchors.filter((x) => !(x.kind === 'filter' ? brews.has(x.brew_id) : shots.has(x.shot_id)) || !bags.has(x.bag_id)).length);
   missing('recipes point to a bag that is not in the file', rows<SavedRecommendation>('recommendations').filter((x) => !bags.has(x.bag_id)).length);
 
   const realDay = (day: string | null) => {
@@ -98,13 +108,15 @@ function checkLinks(b: Backup): string[] {
   // The learning goes by these times, so an unreadable one would mix things up.
   const unreadable = (iso: string) => Number.isNaN(Date.parse(iso));
   missing('shots have no readable time', rows<Shot>('shots').filter((x) => unreadable(x.timestamp)).length);
+  missing('brews have no readable time', rows<Brew>('brews').filter((x) => unreadable(x.timestamp)).length);
   missing('events have no readable time', rows<AppEvent>('events').filter((x) => unreadable(x.at)).length);
-  missing('grinder anchors have no readable time', rows<Anchor>('anchors').filter((x) => unreadable(x.created_at) || unreadable(x.shot_at)).length);
+  missing('grinder anchors have no readable time', anchors.filter((x) => unreadable(x.created_at) || unreadable(x.kind === 'filter' ? x.brew_at : x.shot_at)).length);
 
   const settings = rows<Settings>('settings')[0];
   if (settings && !defaultRules.fil.recipes.some((r) => r.id === settings.filter_recipe_id)) {
     problems.push(`This app doesn't know the filter recipe "${settings.filter_recipe_id}".`);
   }
+  if (settings && !PAPERS.includes(settings.filter_paper)) problems.push(`This app doesn't know the filter paper "${settings.filter_paper}".`);
   for (const r of rows<Roaster>('roasters')) {
     if (!(r.market in glossary.date_rules.default_order_by_market)) problems.push(`${r.name} has an unknown country code "${r.market}".`);
   }
@@ -150,12 +162,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function describeBackup(b: Backup): string {
   const s = b.stores;
-  return [plural(s.shots.length, 'shot'), plural(s.bags.length, 'bag'), plural(s.beans.length, 'coffee'), plural(s.roasters.length, 'roaster')].join(', ');
+  return [plural(s.shots.length, 'shot'), plural(s.brews.length, 'brew'), plural(s.bags.length, 'bag'), plural(s.beans.length, 'coffee'), plural(s.roasters.length, 'roaster')].join(', ');
 }
 
 // Why K should export now, or null if there is no need.
-export function backupReminder(shotCount: number, state: BackupState | undefined, now: Date): string | null {
-  if (!state) return shotCount > 0 ? 'Your shots are only on this phone. Save a backup.' : null;
+export function backupReminder(logged: number, state: BackupState | undefined, now: Date): string | null {
+  if (!state) return logged > 0 ? 'Your log is only on this phone. Save a backup.' : null;
   const days = daysBetween(localDate(new Date(state.last_export_at)), localDate(now));
   return days > BACKUP_REMINDER_DAYS ? `Your last backup was ${days} days ago.` : null;
 }

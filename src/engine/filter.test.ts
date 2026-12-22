@@ -69,6 +69,13 @@ describe('filterRecipe', () => {
   });
 });
 
+it('never asks for a setting the grinder does not have', () => {
+  const dark = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'natural' });
+  expect(filterRecipe(dark, { ...sw, anchor: 15.8 }).grind_setting).toBe(16);
+  const light = prepareBean({ roast_class: 'very_light', roast_confidence: 0.9, process: 'washed' });
+  expect(filterRecipe(light, { ...sw, anchor: 0.1 }).grind_setting).toBe(0);
+});
+
 describe('normaliseFilterAnchor', () => {
   it('takes this bag\'s offsets out, back to a medium washed coffee in a V60', () => {
     expect(normaliseFilterAnchor(9.5, medium, 'hoffmann_switch')).toBe(9);

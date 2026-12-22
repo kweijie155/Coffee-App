@@ -3,9 +3,11 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
-import { currentLog, type LogData } from '../app/learning';
+import { currentBrewLog } from '../app/filterLearning';
+import { currentLog } from '../app/learning';
+import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
-import { dialedShot } from '../app/plan';
+import { dialedBrew, dialedShot } from '../app/plan';
 import { MARKET, PROCESS, PROCESS_SHORT, ROAST } from '../app/words';
 import type { Process, RoastClass } from '../engine';
 import { localDate, longDate, shortDate } from '../lib/dates';
@@ -62,6 +64,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const corrected = !editing && !printed && !d.guessing && d.roast_class ? roaster?.roast_corrections?.[d.roast_class] : undefined;
   const sharedBags = editing ? data.bags.filter((b) => b.bean_id === editing.bean.id).length : 0;
 
+  // The last balanced shot and brew of a bag.
+  const dialed = (id: string) => ({ shot: dialedShot(currentLog(data.log, id)), brew: dialedBrew(currentBrewLog(data.log.filter, id)) });
+
   function readLabel() {
     const result = parseLabel(text, { today, market });
     setParsed(result);
@@ -100,7 +105,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         await db.roasters.update(roaster.id, { market: d.market });
       }
       const level = draftToBean(form, { id: editing?.bean.id ?? newId(), created_at: editing?.bean.created_at ?? now.toISOString(), roaster_id: roasterId });
-      const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && dialedShot(currentLog(data.log, b.id)));
+      const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && Object.values(dialed(b.id)).some(Boolean));
       const onBag = printedLevel(
         editing && { bean: editing.bean, guessed: start.draft.guessing },
         { level: level.roast_class_resolved, guessed: d.guessing, dialedIn, offered: printed },
@@ -141,14 +146,20 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   if (again) {
     const lastBag = data.bags.find((b) => b.bean_id === again.id);
-    const dialed = lastBag ? dialedShot(currentLog(data.log, lastBag.id)) : null;
+    const { shot, brew } = lastBag ? dialed(lastBag.id) : { shot: null, brew: null };
     return (
       <Page title="Same coffee, new bag" back={true}>
         <form onSubmit={(e) => void save(e)} noValidate>
           <section className="card">
             <h2>{[roaster?.name, again.coffee_name || again.origin_country].filter(Boolean).join(', ')}</h2>
             <p>{ROAST[again.roast_class_resolved]}, {PROCESS_SHORT[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
-            {dialed && <Banner>Your last bag was dialed in at grind {dialed.grind_setting}, {dialed.dose_g} g in, {dialed.yield_g} g out.</Banner>}
+            {(shot || brew) && (
+              <Banner>
+                <strong>Your last bag was dialed in.</strong>
+                {shot && <span>Espresso: grind {shot.grind_setting}, {shot.dose_g} g in, {shot.yield_g} g out.</span>}
+                {brew && <span>Filter: grind {brew.grind_setting}, {brew.dose_g} g of coffee, {brew.water_g} g of water.</span>}
+              </Banner>
+            )}
             {roastDate}
             {weight}
             <button type="button" className="link" onClick={() => setAgain(null)}>Not this one, enter a new coffee</button>

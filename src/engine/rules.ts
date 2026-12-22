@@ -167,6 +167,7 @@ export interface FeedbackRule {
 export interface FilterRecipeRule {
   id: string;
   name: string;
+  brewer?: string;
   dose_g?: number;
   water_g?: number;
   hot_water_g?: number;

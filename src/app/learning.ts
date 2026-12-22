@@ -27,21 +27,11 @@ import {
 } from '../engine';
 import { shortDate } from '../lib/dates';
 import { basketRating, beanInput, userProfile } from '../storage/bags';
-import type { Anchor, AppEvent, Bag, Bean, Roaster, SavedAnchorContext, Settings, Shot } from '../storage/types';
+import type { Anchor, AppEvent, Bag, Bean, FilterAnchor, SavedAnchorContext, Settings, Shot } from '../storage/types';
+import { activeFilterAnchor, buildFilterLog, currentBrewLog, normalised, type BrewLog, type FilterLog } from './filterLearning';
+import { byTime, eraOf, ms, type LogData } from './log';
 import { bagTitle, ROAST } from './words';
 
-export interface LogData {
-  settings: Settings;
-  roasters: Roaster[];
-  beans: Map<string, Bean>;
-  bags: Bag[];
-  shots: Shot[];
-  events: AppEvent[];
-  anchors: Anchor[];
-}
-
-const ms = (iso: string) => Date.parse(iso);
-export const byTime = (a: Pick<Shot, 'timestamp'>, b: Pick<Shot, 'timestamp'>) => ms(a.timestamp) - ms(b.timestamp);
 const usesScreen = (s: Shot) => s.puck_prep.includes('puck_screen');
 
 // What each name in guardrails.no_learning_after_change_of means in the log.
@@ -121,6 +111,7 @@ export interface LearningLog {
   weights: Map<string, ShotWeight>;
   logs: Map<string, BagLog>;
   dialed: DialedShot[]; // oldest first, only since startedAt
+  filter: FilterLog; // the same for brews
 }
 
 export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
@@ -135,7 +126,6 @@ export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
 
 const restarts = (events: AppEvent[], rules: Rules) => events.filter((e) => isReAnchor(e, rules)).map((e) => ms(e.at));
 const logKey = (bagId: string, feed: FeedMethod, era: number) => `${bagId} ${feed} ${era}`;
-const eraOf = (at: number, starts: number[]) => starts.filter((t) => t <= at).length;
 
 export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLog {
   const starts = restarts(data.events, rules);
@@ -165,7 +155,7 @@ export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLo
     });
   }
   dialed.sort((a, b) => byTime(a.shot, b.shot));
-  return { data, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed };
+  return { data, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed, filter: buildFilterLog(data, rules) };
 }
 
 // The log a shot belongs to, also from before a re-anchor.
@@ -383,9 +373,16 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   };
 }
 
-// Today's recipe for a bag, with everything learned so far.
-export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning } {
+export interface FilterLearning {
+  anchor: FilterAnchor | null;
+  log: BrewLog; // what the next brew follows
+}
+
+// Today's recipes for a bag, with everything learned so far.
+export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
   const learning = learnFor(log, bag, bean, now, rules);
   const { settings } = log.data;
-  return { rec: recommend(beanInput(bean, bag, settings, now), userProfile(settings, learning.anchor, learning.learned), now, rules), learning };
+  const filter = { anchor: activeFilterAnchor(log.filter), log: currentBrewLog(log.filter, bag.id) };
+  const profile = userProfile(settings, learning.anchor, learning.learned, filter.anchor && normalised(filter.anchor, rules));
+  return { rec: recommend(beanInput(bean, bag, settings, now), profile, now, rules), learning, filter };
 }

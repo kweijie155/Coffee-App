@@ -12,6 +12,8 @@ import {
   roundTo,
   shiftWindow,
   timeWindow,
+  type BrewPlan,
+  type BrewSuggestion,
   type DrinkTarget,
   type DrinkType,
   type Recommendation,
@@ -20,7 +22,8 @@ import {
   type ShotPlan,
   type Suggestion,
 } from '../engine';
-import type { Shot } from '../storage/types';
+import type { Brew, Shot } from '../storage/types';
+import type { BrewLog } from './filterLearning';
 import { grindChange } from './grind';
 import type { BagLearning, BagLog } from './learning';
 import { range } from './words';
@@ -173,3 +176,25 @@ function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, di
 
 // The last balanced shot in a log, if there is one.
 export const dialedShot = (log: BagLog): Shot | null => log.shots[log.suggestions.findLastIndex((s) => s.kind === 'dialed')] ?? null;
+
+// --- Filter --------------------------------------------------------------------
+
+export interface NextBrew {
+  plan: BrewPlan;
+  after: BrewSuggestion | null; // the suggestion this plan follows; null on a new bag
+  headline: string | null;
+}
+
+// The settings for the next brew: the recipe to begin with, then whatever the
+// last brew's suggestion says.
+export function nextBrew(rec: Recommendation, log: BrewLog): NextBrew {
+  const after = log.suggestions.at(-1) ?? null;
+  const { dose_g, water_g, water_temp_c, grind_setting } = rec.filter;
+  return {
+    plan: after?.next ?? { dose_g: dose_g!, water_g: water_g!, water_temp_c, grind_setting },
+    after,
+    headline: after?.kind === 'dialed' ? 'Dialed in: repeat this' : (after?.title ?? null),
+  };
+}
+
+export const dialedBrew = (log: BrewLog): Brew | null => log.brews[log.suggestions.findLastIndex((s) => s.balanced)] ?? null;
