@@ -10,6 +10,8 @@ const PATHS = {
   down: 'M5 9l7 7 7-7',
   less: 'M5 12h14',
   more: 'M12 5v14M5 12h14',
+  espresso: 'M5 8h11v4.5a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 5 12.5V8Zm11 1.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.5M4 20.5h13',
+  filter: 'M4 5h16l-6 9v2h-4v-2L4 5Zm3.5 15.5h9M12 16v2',
 } as const;
 
 export type IconName = keyof typeof PATHS;

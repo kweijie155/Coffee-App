@@ -9,7 +9,8 @@ export interface BrewStep {
   valve: Valve;
 }
 
-const water = (s: FilterStep) => (s.to_g_range ? range(s.to_g_range, 'g') : s.to_g === undefined ? '' : `${s.to_g} g`);
+// The unit stays on the same line as its number.
+const water = (s: FilterStep) => (s.to_g_range ? range(s.to_g_range, 'g') : s.to_g === undefined ? '' : `${s.to_g} g`).replace(' ', '\u00a0');
 
 // Empty for a recipe whose steps have no times.
 export function brewSteps(recipeId: string, rules: Rules = defaultRules): BrewStep[] {

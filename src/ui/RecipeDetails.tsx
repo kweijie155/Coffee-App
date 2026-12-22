@@ -1,18 +1,18 @@
 import { defaultRules, type Recommendation } from '../engine';
 import { ROAST, ruleName, TAG } from '../app/words';
 import type { Data } from '../app/data';
-import type { Anchor, Bean } from '../storage/types';
+import type { Anchor, Bean, FilterAnchor } from '../storage/types';
 import { anchorSource } from './AnchorCard';
 import { Sheet } from './bits';
 
 // "How this was worked out": every rule behind a recipe, what it did, and how
 // well supported it is.
-export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, onClose, changed = false }: { recipe: 'espresso' | 'filter'; rec: Recommendation; bean: Bean; data: Data; anchor?: Anchor | null; open: boolean; onClose: () => void; changed?: boolean }) {
+export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, onClose, changed = false }: { recipe: 'espresso' | 'filter'; rec: Recommendation; bean: Bean; data: Data; anchor?: Anchor | FilterAnchor | null; open: boolean; onClose: () => void; changed?: boolean }) {
   const card = rec[recipe];
   const guessed = rec.confidence <= defaultRules.esp.low_confidence.roast_confidence_at_or_below;
   return (
     <Sheet title="How this was worked out" open={open} onClose={onClose}>
-      {changed && <p>These rules give a recipe from scratch. The card may differ a little, because it carries on from your last shot of this bag.</p>}
+      {changed && <p>These rules give a recipe from scratch. The card may differ a little, because it carries on from your last {recipe === 'espresso' ? 'shot' : 'brew'} of this bag.</p>}
       <dl className="facts">
         <div><dt>Starting point</dt><dd>{card.uncalibrated ? `Default setting ${card.anchor_setting}, not calibrated to your grinder` : `Your anchor, ${card.anchor_setting}${anchor ? ` (${anchorSource(anchor, data)}${anchor.context.rpm === null ? '' : `, at ${anchor.context.rpm} RPM`})` : ''}`}</dd></div>
         <div><dt>Roast level</dt><dd>{ROAST[bean.roast_class_resolved]}, {guessed ? 'your guess' : 'printed on the bag'} ({Math.round(rec.confidence * 100)}% sure)</dd></div>

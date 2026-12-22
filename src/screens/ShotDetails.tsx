@@ -4,7 +4,7 @@ import { deleteShot } from '../app/actions';
 import { useData } from '../app/data';
 import { activeAnchor, anchorCandidate, currentLog, logOf } from '../app/learning';
 import { fitBasket } from '../app/plan';
-import { bagTitle, DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords } from '../app/words';
+import { bagTitle, DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
@@ -15,8 +15,6 @@ import { BeanMark } from '../ui/BeanMark';
 import { Banner, Page } from '../ui/bits';
 import { DialStrip } from '../ui/DialStrip';
 import { TasteTable } from '../ui/TasteHelp';
-
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
 
 // One shot, and what to change after it. Opens right after saving a shot, and
 // from History.
@@ -52,7 +50,7 @@ export function ShotDetails() {
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {anchor.setting}. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
         <h2>This shot</h2>
-        <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(shot.timestamp)))}, {time(shot.timestamp)}</p>
+        <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
         <dl className="facts">
           <div><dt>In and out</dt><dd>{shot.dose_g} g in, {shot.yield_g} g out</dd></div>
           <div><dt>Time</dt><dd>{shot.time_s} s{shot.timer_source === 'first_drip' && ' from the first drip'}{shot.first_drip_s !== null && `, first drip at ${shot.first_drip_s} s`}. The window for this yield is {range(suggestion.time_window_s, 's')}</dd></div>

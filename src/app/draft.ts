@@ -2,8 +2,13 @@
 // closing the app or leaving the screen loses neither the recipe, the time nor
 // the answers.
 import { UNDO_MS } from '../config';
+import { pyRound } from '../engine';
 import type { Bag } from '../storage/types';
 import { readStored, writeStored } from './data';
+
+// A timer compares two times instead of counting ticks, so it stays right even if
+// the phone pauses the page.
+export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, now - start) / 1000, 1);
 
 export function draftStore<T extends { bag_id: string }>(key: string) {
   // The one K cancelled last, for the Undo button on Today.

@@ -1,15 +1,17 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useData, useNow, writeStored } from '../app/data';
 import { currentLog, recipeFor } from '../app/learning';
-import { dialedShot } from '../app/plan';
-import { bagTitle, PROCESS_SHORT, range, ROAST } from '../app/words';
+import { currentBrewLog } from '../app/filterLearning';
+import { newestFirst } from '../app/log';
+import { dialedBrew, dialedShot } from '../app/plan';
+import { bagTitle, clock, PROCESS_SHORT, range, ROAST } from '../app/words';
 import { daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { beanInput, frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Bag } from '../storage/types';
 import { Icon } from '../ui/Icon';
 import { Banner, Page } from '../ui/bits';
-import { ShotRow } from './History';
+import { LogList } from './History';
 
 export function Bags() {
   const { bags, beans, roasters } = useData();
@@ -58,8 +60,9 @@ export function BagDetails() {
   const today = localDate(now);
   const input = beanInput(bean, bag, data.settings, now);
   const { rec } = recipeFor(data.log, bag, bean, now);
-  const shots = data.shots.filter((s) => s.bag_id === bag.id);
-  const dialed = dialedShot(currentLog(data.log, bag.id));
+  const logged = newestFirst(data.shots, data.brews).filter((e) => e.bag_id === bag.id);
+  const shot = dialedShot(currentLog(data.log, bag.id));
+  const brew = dialedBrew(currentBrewLog(data.log.filter, bag.id));
   const frozen = frozenDays(bag, today);
   const alt = bean.altitude_masl;
   const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));
@@ -78,7 +81,8 @@ export function BagDetails() {
           {bag.finished_date && <div><dt>Finished</dt><dd>{longDate(bag.finished_date)}</dd></div>}
           {bag.net_weight_g !== null && <div><dt>Weight</dt><dd>{bag.net_weight_g} g</dd></div>}
           {bag.best_before && <div><dt>Best before</dt><dd>{bag.best_before}</dd></div>}
-          <div><dt>Dialed in</dt><dd>{dialed ? `Grind ${dialed.grind_setting}, ${dialed.dose_g} g in, ${dialed.yield_g} g out, ${dialed.time_s} s` : 'Not yet'}</dd></div>
+          <div><dt>Dialed espresso</dt><dd>{shot ? `Grind ${shot.grind_setting}, ${shot.dose_g} g in, ${shot.yield_g} g out, ${shot.time_s} s` : 'Not yet'}</dd></div>
+          <div><dt>Dialed filter</dt><dd>{brew ? `Grind ${brew.grind_setting}, ${brew.dose_g} g to ${brew.water_g} g at ${brew.water_temp_c} °C${brew.total_time_s === null ? '' : `, ${clock(brew.total_time_s)}`}` : 'Not yet'}</dd></div>
         </dl>
         <div className="buttons">
           {bag.status !== 'active' && <button type="button" className="button" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
@@ -98,10 +102,10 @@ export function BagDetails() {
           {[['Tasting notes', bean.tasting_notes], ["Roaster's recipe", bean.roaster_recipe], ['Notes', bean.notes]].map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
       </section>
-      {shots.length > 0 && (
+      {logged.length > 0 && (
         <section>
-          <h2 className="list-head">Shots of this bag</h2>
-          <ul className="list">{[...shots].reverse().map((s) => <li key={s.id}><ShotRow shot={s} title={shortDate(localDate(new Date(s.timestamp)))} /></li>)}</ul>
+          <h2 className="list-head">Shots and brews of this bag</h2>
+          <LogList entries={logged} title={(e) => shortDate(localDate(new Date(e.timestamp)))} />
         </section>
       )}
     </Page>

@@ -37,6 +37,7 @@ export const MARKET = MARKET_NAMES;
 
 export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
 
+export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
 // 212 as "3:32"
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 

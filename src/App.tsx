@@ -7,6 +7,9 @@ import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
 import { BagDetails, Bags } from './screens/Bags';
 import { BagForm } from './screens/BagForm';
+import { BrewDetails } from './screens/BrewDetails';
+import { BrewForm } from './screens/BrewForm';
+import { BrewTimer } from './screens/BrewTimer';
 import { exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
@@ -40,9 +43,12 @@ export function App() {
           <Routes>
             <Route path="/setup" element={<>{update}<Setup /></>} />
             <Route path="/timer" element={<NeedsSetup><Timer /></NeedsSetup>} />
+            <Route path="/brew" element={<NeedsSetup><BrewTimer /></NeedsSetup>} />
             {/* No tab bar while logging: it sat right under Save shot. */}
             <Route path="/shots/new" element={<NeedsSetup><ShotForm /></NeedsSetup>} />
             <Route path="/shots/:id/edit" element={<NeedsSetup><ShotForm /></NeedsSetup>} />
+            <Route path="/brews/new" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
+            <Route path="/brews/:id/edit" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
               <Route index element={<Today />} />
               <Route path="/bags" element={<Bags />} />
@@ -50,6 +56,7 @@ export function App() {
               <Route path="/bags/:id" element={<BagDetails />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
               <Route path="/shots/:id" element={<ShotDetails />} />
+              <Route path="/brews/:id" element={<BrewDetails />} />
               <Route path="/history" element={<History />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />

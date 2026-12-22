@@ -8,8 +8,8 @@ const at = (elapsed: number) => brewMoment(steps, [195, 255], elapsed);
 describe('the steps of a recipe', () => {
   it('say what to do in plain words, with the water from the recipe', () => {
     expect(steps).toEqual([
-      { at_s: 0, say: 'Pour 30-45 g, then swirl', valve: 'closed' },
-      { at_s: 30, say: 'Pour the rest, up to 250 g', valve: 'closed' },
+      { at_s: 0, say: 'Pour 30-45\u00a0g, then swirl', valve: 'closed' },
+      { at_s: 30, say: 'Pour the rest, up to 250\u00a0g', valve: 'closed' },
       { at_s: 120, say: 'Stir both ways', valve: 'closed' },
       { at_s: 135, say: 'Open the valve and let it drain', valve: 'open' },
     ]);

@@ -1,7 +1,7 @@
 // The shot being pulled, from Pull shot until it is saved.
-import { pyRound, type DrinkType, type FeedMethod, type FlushLevel, type Recommendation, type ShotPlan, type Taste, type TasteFlag } from '../engine';
+import type { DrinkType, FeedMethod, FlushLevel, Recommendation, ShotPlan, Taste, TasteFlag } from '../engine';
 import type { Settings, Shot } from '../storage/types';
-import { draftStore } from './draft';
+import { draftStore, secondsSince } from './draft';
 
 export type Cue = 'spurts' | 'uneven_side' | 'channeling_seen';
 export type TastedIn = NonNullable<Taste['tasted_in']>;
@@ -44,9 +44,7 @@ export interface ShotDraft {
 
 export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft');
 
-// The timer. It compares two times instead of counting ticks, so it stays right
-// even if the phone pauses the page.
-export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, now - start) / 1000, 1);
+// The timer.
 export const startShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, lever_up_at: now, first_drip_s: null, time_s: null, answers: undefined });
 export const markDrip = (d: ShotDraft, now: number): ShotDraft => ({ ...d, first_drip_s: secondsSince(d.lever_up_at!, now) });
 export const stopShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, time_s: secondsSince(d.lever_up_at!, now) });

@@ -25,10 +25,6 @@ export function grindChange(from: number, to: number, rules: Rules = defaultRule
   return moved === 0 ? null : `${Math.abs(moved)} ${Math.abs(moved) === 1 ? 'step' : 'steps'} ${moved > 0 ? 'coarser' : 'finer'}`;
 }
 
-// What to do with the grind next, in a few words: said next to the dial, always.
-export const grindAdvice = (last: number | null, next: number, rules: Rules = defaultRules): string =>
-  last === null ? 'start here' : (grindChange(last, next, rules) ?? 'keep it');
-
 // K's settings, one for each bag and way of brewing. Each counts until the next
 // shot of the bag is logged: the suggestion after that starts from what the shot
 // really used.

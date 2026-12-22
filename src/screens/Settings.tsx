@@ -1,32 +1,33 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useData, useNow, type Data } from '../app/data';
+import { activeFilterAnchor, filterAnchorCandidate } from '../app/filterLearning';
 import { activeAnchor, anchorCandidate } from '../app/learning';
 import { monthsSince } from '../app/setup';
-import { basketWords, FEED, range } from '../app/words';
+import { basketWords, FEED, PAPER, range } from '../app/words';
 import { APP_VERSION } from '../config';
 import { defaultRules, type FeedMethod } from '../engine';
 import { localDate, longDate } from '../lib/dates';
-import { changeSettings, logEvent } from '../storage/db';
-import type { AppEvent } from '../storage/types';
-import { AnchorCard, AnchorFacts, anchorSource } from '../ui/AnchorCard';
-import { Banner, Choice, Page, Tick } from '../ui/bits';
+import { changeSettings, logEvent, PAPERS } from '../storage/db';
+import type { Anchor, AppEvent, FilterAnchor } from '../storage/types';
+import { AnchorCard, AnchorFacts, anchorSource, FilterAnchorCard, FilterAnchorFacts } from '../ui/AnchorCard';
+import { Banner, Choice, Field, Page, Tick } from '../ui/bits';
 import { RoomTemp } from '../ui/RoomTemp';
 import { SavedNumber } from '../ui/SavedNumber';
 import { BackupSection } from './BackupSection';
 
-const { rpm, dial } = defaultRules.gear.grinder;
-const RESTART = 'The app then starts learning your grinder again. Your shots stay in History.';
+const { grinder: { rpm, dial }, filter_brewer: brewer } = defaultRules.gear;
+const RESTART = 'The app then starts learning your grinder again. Your log stays in History.';
 
 export function Settings() {
   const data = useData();
   const { settings } = data;
   const [screenChanged, setScreenChanged] = useState(false);
-  // Before the first shot there is nothing to start again.
-  const sure = (question: string) => data.shots.length === 0 || window.confirm(`${question} ${RESTART}`);
+  // Before anything is logged there is nothing to start again.
+  const sure = (question: string, logged: unknown[]) => logged.length === 0 || window.confirm(`${question} ${RESTART}`);
 
   function changeScreen(puck_screen: boolean) {
-    if (!sure(puck_screen ? 'Add a puck screen? It takes up room above the coffee.' : 'Stop using the puck screen?')) return;
+    if (!sure(puck_screen ? 'Add a puck screen? It takes up room above the coffee.' : 'Stop using the puck screen?', data.shots)) return;
     void changeSettings({ puck_screen });
     setScreenChanged(true);
   }
@@ -47,8 +48,15 @@ export function Settings() {
           <p>Take the beans out and let the grinder run empty. Move the dial finer, slowly, until you hear the first faint chirp, then go coarser straight away. Never leave it running there. You can skip this: it's only a safety limit.</p>
         </details>
       </section>
+      <section className="card">
+        <h2>Filter gear</h2>
+        <div className="setting-row"><div><strong>Brewer</strong><span>Hario V60 Switch {brewer.size}, {brewer.material}</span></div></div>
+        <Field label="Paper" hint="Papers drain at different speeds, so each has its own grinder anchor. Go back to an earlier paper and its anchor comes back too.">
+          {(p) => <select {...p} value={settings.filter_paper} onChange={(e) => void changeSettings({ filter_paper: e.target.value })}>{PAPERS.map((id) => <option key={id} value={id}>{PAPER[id]}</option>)}</select>}
+        </Field>
+      </section>
       <Anchors data={data} />
-      <Changes data={data} sure={sure} />
+      <Changes data={data} sure={(question) => sure(question, [...data.shots, ...data.brews])} />
       <TasteCheckRow data={data} />
       <section className="card">
         <h2>Where you keep your beans</h2>
@@ -60,14 +68,19 @@ export function Settings() {
   );
 }
 
-// One anchor per way of feeding, and the older ones as history.
+// One anchor per way of feeding, one for the paper in use, and the others as
+// history.
 function Anchors({ data }: { data: Data }) {
-  const { log, anchors, settings } = data;
+  const { log, settings } = data;
   const feeds = (Object.keys(FEED) as FeedMethod[]).map((feed) => ({ feed, anchor: activeAnchor(log, feed), newer: anchorCandidate(log, feed) }));
-  const inUse = feeds.flatMap((f) => (f.anchor ? [f.anchor.id] : []));
-  const old = anchors.filter((a) => !inUse.includes(a.id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const filter = activeFilterAnchor(log.filter);
+  const newerBrew = filterAnchorCandidate(log.filter);
+  const inUse = [...feeds.map((f) => f.anchor), filter].map((a) => a?.id);
+  const old = [...data.anchors, ...data.filterAnchors].filter((a) => !inUse.includes(a.id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const mine = feeds.find((f) => f.feed === settings.feed_method)!;
-  const [offer, setOffer] = useState(false);
+  const [offer, setOffer] = useState<'shot' | 'brew' | null>(null);
+  const notNow = <button type="button" className="button" onClick={() => setOffer(null)}>Not now</button>;
+  const usedFor = (a: Anchor | FilterAnchor) => (a.kind === 'filter' ? `filter with ${PAPER[a.filter_paper]}` : FEED[a.feed_method].toLowerCase());
 
   async function startAgain() {
     if (window.confirm(`Start calibrating again? ${RESTART}`)) await logEvent('re_anchor');
@@ -75,22 +88,28 @@ function Anchors({ data }: { data: Data }) {
   return (
     <section className="card">
       <h2>Grinder anchors</h2>
-      <p>An anchor is the setting that gave you a balanced shot. The app works out other coffees from it.</p>
+      <p>An anchor is the setting that gave you a balanced cup. The app works out other coffees from it.</p>
       {feeds.map(({ feed, anchor }) => (
         <details key={feed} className="anchor">
-          <summary><span>{FEED[feed]}</span><strong className="figure">{anchor ? anchor.setting : 'None yet'}</strong></summary>
+          <summary><span>Espresso: {FEED[feed].toLowerCase()}</span><strong className="figure">{anchor ? anchor.setting : 'None yet'}</strong></summary>
           {anchor ? <AnchorFacts anchor={anchor} data={data} /> : <p className="hint">The app offers to save one after your next balanced straight shot fed this way.</p>}
         </details>
       ))}
-      {mine.newer && !offer && <button type="button" className="button" onClick={() => setOffer(true)}>{mine.anchor ? 'Use a newer balanced shot' : 'Save a balanced shot as the anchor'}</button>}
-      {mine.newer && offer && <AnchorCard shot={mine.newer} data={data} onSaved={() => setOffer(false)}><button type="button" className="button" onClick={() => setOffer(false)}>Not now</button></AnchorCard>}
+      <details className="anchor">
+        <summary><span>Filter: {PAPER[settings.filter_paper]}</span><strong className="figure">{filter ? filter.setting : 'None yet'}</strong></summary>
+        {filter ? <FilterAnchorFacts anchor={filter} data={data} /> : <p className="hint">The app offers to save one after your next balanced brew with this paper.</p>}
+      </details>
+      {mine.newer && offer !== 'shot' && <button type="button" className="button" onClick={() => setOffer('shot')}>{mine.anchor ? 'Use a newer balanced shot' : 'Save a balanced shot as the anchor'}</button>}
+      {mine.newer && offer === 'shot' && <AnchorCard shot={mine.newer} data={data} onSaved={() => setOffer(null)}>{notNow}</AnchorCard>}
+      {newerBrew && offer !== 'brew' && <button type="button" className="button" onClick={() => setOffer('brew')}>{filter ? 'Use a newer balanced brew' : 'Save a balanced brew as the filter anchor'}</button>}
+      {newerBrew && offer === 'brew' && <FilterAnchorCard brew={newerBrew} data={data} onSaved={() => setOffer(null)}>{notNow}</FilterAnchorCard>}
       {old.length > 0 && (
         <details>
-          <summary>Earlier anchors ({old.length})</summary>
-          <ul className="plain">{old.map((a) => <li key={a.id}>{a.setting}, {FEED[a.feed_method].toLowerCase()} ({anchorSource(a, data)})</li>)}</ul>
+          <summary>Other anchors ({old.length})</summary>
+          <ul className="plain">{old.map((a) => <li key={a.id}>{a.setting}, {usedFor(a)} ({anchorSource(a, data)})</li>)}</ul>
         </details>
       )}
-      {data.shots.length > 0 && <button type="button" className="link" onClick={() => void startAgain()}>Start calibrating again</button>}
+      {data.shots.length + data.brews.length > 0 && <button type="button" className="link" onClick={() => void startAgain()}>Start calibrating again</button>}
     </section>
   );
 }

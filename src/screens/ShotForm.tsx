@@ -6,15 +6,14 @@ import { activeAnchor } from '../app/learning';
 import { isAbove, readNumber } from '../app/numbers';
 import { sessionState } from '../app/session';
 import { answersFromDraft, answersFromShot, keepTiming, readDraft, saveDraft, tastedInFor, type Cue, type ShotAnswers } from '../app/shotDraft';
-import { bagTitle, DRINK, EXTRACTION, EXTRACTION_ENDS, FEED, FLAG, FLUSH, range, STRENGTH, STRENGTH_ENDS, TASTED_IN } from '../app/words';
+import { bagTitle, DRINK, FEED, FLUSH, range, TASTED_IN } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
-import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel, type TasteFlag } from '../engine';
+import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel } from '../engine';
 import { basketRating, isFrozen } from '../storage/bags';
 import { db, newId } from '../storage/db';
 import type { Shot } from '../storage/types';
 import { Banner, Chips, Choice, Field, NumberField, Page, Tick, WeightField } from '../ui/bits';
-import { TasteHelp, TasteTable } from '../ui/TasteHelp';
-import { TasteScale } from '../ui/TasteScale';
+import { TasteQuestions } from '../ui/TasteQuestions';
 
 const CUES: { value: Cue; label: string }[] = [
   { value: 'spurts', label: 'Spurts' }, { value: 'uneven_side', label: 'One side runs faster' }, { value: 'channeling_seen', label: 'Channeling seen' },
@@ -37,18 +36,18 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   const plan = saved?.plan ?? draft!.plan;
   const [a, setA] = useState<ShotAnswers>(() => (saved ? answersFromShot(saved) : answersFromDraft(draft!, data.settings)));
   const change = (answers: Partial<ShotAnswers>) => setA((old) => ({ ...old, ...answers }));
-  const [help, setHelp] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'extraction' | 'strength', string>>>({});
   const [saving, setSaving] = useState(false);
   // A new shot's answers are kept as they are given, so a stray tap or a closed
   // app loses nothing. Not while saving, which would bring the draft back.
   useEffect(() => { if (draft && !saving) saveDraft({ ...draft, answers: a }); }, [draft, a, saving]);
 
-  const fixed = (key: keyof typeof problems) => setProblems(({ [key]: _fixed, ...rest }) => rest);
-  const set = (key: NumberKey) => (v: string) => {
-    change({ [key]: v });
-    fixed(key);
+  // An answer takes its own problem away.
+  const answer = (answers: Partial<ShotAnswers>) => {
+    change(answers);
+    setProblems((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !(key in answers))));
   };
+  const set = (key: NumberKey) => (v: string) => answer({ [key]: v });
   // The app's own timer starts at lever up. A typed time may come from a scale.
   const timed = saved ? (saved.timer_source === 'app' ? saved.time_s : null) : draft!.time_s;
   const typedTime = timed === null || readNumber(a.time_s) !== timed;
@@ -136,15 +135,12 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
         </section>
 
         {!a.choked && (
-          <section className="card taste">
-            <div className="section-head"><h2>Taste</h2><button type="button" className="link" onClick={() => setHelp(true)}>What do these mean?</button></div>
-            {isSteamedMilk(a.drink) && <p className="hint">Taste a spoonful straight before adding milk. Milk hides sourness.</p>}
-            {cups?.swapped && <TasteTable />}
-            <TasteScale kind="extraction" label="Sour or bitter?" options={EXTRACTION} ends={EXTRACTION_ENDS} value={a.extraction} onChange={(extraction) => { change({ extraction }); fixed('extraction'); }} error={problems.extraction} />
-            <TasteScale kind="strength" label="How strong?" options={STRENGTH} ends={STRENGTH_ENDS} value={a.strength} onChange={(strength) => { change({ strength }); fixed('strength'); }} error={problems.strength} />
-            <Chips label="Anything else? (optional)" options={Object.entries(FLAG).map(([value, label]) => ({ value: value as TasteFlag, label }))} value={a.flags} onChange={(flags) => change({ flags })} />
+          <TasteQuestions
+            drink="espresso" value={a} onChange={answer} problems={problems} swapped={cups?.swapped === true}
+            hint={isSteamedMilk(a.drink) && <p className="hint">Taste a spoonful straight before adding milk. Milk hides sourness.</p>}
+          >
             <Choice label="How did you taste it?" options={Object.entries(TASTED_IN).map(([value, label]) => ({ value: value as ShotAnswers['tasted_in'], label }))} value={a.tasted_in} onChange={(tasted_in) => change({ tasted_in })} />
-          </section>
+          </TasteQuestions>
         )}
 
         <section className="card">
@@ -174,7 +170,6 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
         {Object.keys(problems).length > 0 && <Banner tone="error">Some answers are missing. They're marked in red above.</Banner>}
         <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save shot'}</button></div>
       </form>
-      <TasteHelp open={help} onClose={() => setHelp(false)} />
     </Page>
   );
 }

@@ -231,7 +231,7 @@ export interface GearRules {
     };
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
-  filter_brewer: { id: string; paper: string };
+  filter_brewer: { id: string; size: string; material: string; paper: string };
   machine: { baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
   storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
 }
