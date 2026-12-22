@@ -282,12 +282,9 @@ function applyAction(
     // From the ratio this shot really had, because that is what K tasted. When
     // the shot missed its target by a lot, going back to the target is already
     // the change, so "longer" never lands below it and "shorter" never above.
-    const [lowest, highest] = yieldLimits(kept.dose_g, rules);
     const wanted = pyRound(kept.dose_g * (shot.yield_g / shot.dose_g + action.delta));
     const longer = action.delta > 0;
-    const yieldG = longer
-      ? Math.min(highest, Math.max(kept.yield_g, wanted))
-      : Math.max(lowest, Math.min(kept.yield_g, wanted));
+    const yieldG = limitYield(longer ? Math.max(kept.yield_g, wanted) : Math.min(kept.yield_g, wanted), kept.dose_g, rules);
     if (longer ? yieldG <= shot.yield_g : yieldG >= shot.yield_g) return null;
     return {
       title: `Pull a ${longer ? 'longer' : 'shorter'} shot: stop at ${yieldG} g`,

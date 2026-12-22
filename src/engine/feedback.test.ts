@@ -271,6 +271,10 @@ describe('guardrails', () => {
       expect(changed.length, s.rule_id).toBe(s.kind === 'change' ? 1 : 0);
     });
   });
+  it('never suggests a yield below any recipe, even after a tiny shot', () => {
+    const tiny = { ...plan, yield_g: 8 };
+    expect(after([shot({ plan: tiny, yield_g: 6, time_s: 17, s: 1 })])).toMatchObject({ rule_id: 'intense', title: 'Pull a longer shot: stop at 27 g' });
+  });
   it('still says to go back from the chirp point when no other change is possible', () => {
     const p = { ...plan, yield_g: 57, grind_setting: 1.6 };
     const s = after([shot({ plan: p, grind_setting: 1.6, yield_g: 57, time_s: 34, s: 2 })], { ...bag, chirp_point: 1.45 });
