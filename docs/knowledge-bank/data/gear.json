@@ -308,7 +308,7 @@
     "size": "02",
     "material": "glass",
     "paper": "hario_tabbed",
-    "note": "K's brewer since Dec 2026, as the reviewer suggested. Store brewer + paper as one anchor; a paper change is a re-anchor event.",
+    "note": "K's brewer, as the reviewer suggested. Store brewer + paper as one anchor; a paper change is a re-anchor event.",
     "options": [
       "v60_02",
       "v60_01",

@@ -334,6 +334,7 @@
       "4-hot"
     ],
     "warmup_warning_below_min": 30,
+    "note": "level_from_delta describes the rule in words. The engines read flush_levels, deg_c_per_extra_s and rebound_wait_s.",
     "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic"
   },
   "feedback_rules": [
@@ -562,6 +563,7 @@
     "use_actual_yield_for_feedback": true,
     "upper_cap_s": 36,
     "applies_to_mode": "classic",
+    "note": "base_window_s_at_ratio_2 is the window at base_ratio. Change the two together.",
     "tag": "heuristic"
   },
   "sensitivity_model": {
@@ -597,6 +599,7 @@
     "grind_drift_cap_steps": -4,
     "dose_drift_after_day": 42,
     "dose_drift_g": 0.5,
+    "note": "The strings above describe the model in words. The engines read the numeric keys (climate_q10, climate_reference_temp_c, grind_drift_*, dose_drift_*); change those, then update the strings to match.",
     "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)"
   },
   "overlap_rules": {
