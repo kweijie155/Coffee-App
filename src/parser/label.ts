@@ -5,6 +5,7 @@ import { longDate, MONTHS } from '../lib/dates';
 import { readDates, roastDateProblem } from './date';
 import { BLEND, glossary, originAltitudes, type Glossary, type Market } from './glossary';
 import { findWords, gap, labelledValues, mask, restOfLine, type Hit } from './match';
+import { findVarieties } from './variety';
 
 export interface Parsed<T> {
   value: T;
@@ -331,6 +332,9 @@ export function parseLabel(
   if (varieties.length) {
     const [{ value, start, end }] = varieties;
     fields.variety = { value, confidence: conf.labelled_field, evidence: quote(start, end) };
+  } else {
+    const { names, hits } = findVarieties(text, g);
+    if (names.length) fields.variety = { value: names.join(', '), confidence: conf.found_in_text, evidence: hits.map((h) => quote(h.start, h.end)).join(', ') };
   }
   const originText = varieties.reduce((t, v) => mask(t, v.start, v.end), text);
 

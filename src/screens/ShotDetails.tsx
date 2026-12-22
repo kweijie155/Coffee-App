@@ -11,7 +11,9 @@ import { db } from '../storage/db';
 import type { Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
+import { BeanMark } from '../ui/BeanMark';
 import { Banner, Page } from '../ui/bits';
+import { DialStrip } from '../ui/DialStrip';
 import { TasteTable } from '../ui/TasteHelp';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
@@ -77,7 +79,7 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast }: { suggestion: S
   return (
     <article className={`card suggestion ${s.kind}`}>
       <p className="reason">{s.reason}</p>
-      <h2>{s.title}</h2>
+      <h2>{s.kind === 'dialed' && <BeanMark />}{s.title}</h2>
       <p>{s.kind === 'dialed' ? 'Repeat these settings. They are saved for this bag, whatever the time was.' : s.explain}</p>
       {s.roast_defect_suspected && <Banner tone="warn">The green taste didn't fade with more extraction, so it's probably the roast. Stop chasing it with the grinder.</Banner>}
       {s.taste_unreliable && (
@@ -92,6 +94,7 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast }: { suggestion: S
       {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.note && <p className="hint">{s.note}</p>}
+      {isLast && changed === 'grind' && <DialStrip value={next.grind_setting} previous={shot.grind_setting} />}
       {isLast && (
         <dl className="next-settings">
           <div className={changed === 'grind' ? 'changed' : undefined}><dt>Grind</dt><dd>{next.grind_setting.toFixed(2)}{changed === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>

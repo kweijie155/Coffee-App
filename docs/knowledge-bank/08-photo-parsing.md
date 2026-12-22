@@ -21,7 +21,7 @@ Image handling for the Claude API: JPEG, PNG, GIF and WebP are accepted, up to 8
 | `roaster` | Logo, brand name | Per-roaster priors help later |
 | `coffee_name` | "Kochere", "House Espresso" | |
 | `origin_country`, `region`, `producer_or_farm` | "Ethiopia, Yirgacheffe, Kochere" | Blends list several origins |
-| `variety` | Heirloom, 74110, Gesha/Geisha, SL28, Bourbon, Caturra, Typica, Pacamara | |
+| `variety` | Heirloom, 74110, Gesha/Geisha, SL28, Bourbon, Caturra, Typica, Pacamara | Known names and other spellings are in `bean_glossary.json` under `varieties`. Heirloom is a trade word for mixed local Ethiopian types, so it is a variety, not a species |
 | `process` | Washed, natural, honey, anaerobic, carbonic maceration, thermal shock, co-ferment, wet-hulled | Normalise with the glossary |
 | `altitude_masl` | "1,950-2,200 masl", "2000m", "6,500 ft" | Feet × 0.3048. Store min and max |
 | `roast_level_text` | "Light", "Filter roast", "Omni", "City+", "浅煎り" | Normalise via glossary, inside a labelled field only |

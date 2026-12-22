@@ -67,6 +67,7 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 - Safari doesn't apply its 7-day storage limit to Home Screen apps. Data is still lost if K deletes the app icon, clears Safari website data, or the phone runs very low on storage. That is why backups matter (section 8).
 - The app calls `navigator.storage.persist()` once, after install.
 - The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
+- Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
 
 ## 4. Screens and user flow
@@ -121,6 +122,24 @@ The same as espresso, from an Espresso / Filter toggle on **Today**. The brew ti
 - A **What do these mean?** link opens the help table from `10`. If taste calibration found sour and bitter swapped, the table shows on every taste prompt.
 - UI text is plain English and uses hyphens for ranges ("43-47 g").
 
+### 4.6 Motion
+
+The screen moves the way the equipment does. Each movement answers a tap or shows what changed. Nothing waits for one to finish, and recipe numbers never move, so they can't be misread halfway.
+
+| Where | What moves |
+|---|---|
+| Grind dial, on Today and Next shot | Turns from the last setting shown to the new one, once |
+| Timer | Coffee rises up the screen and is full as the shot enters the time window |
+| Dialed in | The two halves of a bean join |
+| Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
+| Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across |
+
+- Plain CSS, no animation library. `src/app/move.ts` decides which way a screen comes in, and `styles.css` holds the rest under "Motion".
+- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels and the timer doesn't fill.
+- After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
+
+![Animations](docs/screenshots/motion.gif)
+
 ## 5. Bean entry
 
 A coffee (**Bean**) is separate from a purchase (**Bag**). Buying the same coffee again creates a new Bag of the existing Bean.
@@ -143,10 +162,11 @@ Shown by default (optional):
 - **Altitude**: min and max in masl. Picking an origin fills its default range, marked "typical for this origin" until K edits it. The bean then stores `defaulted_from_origin: true`. "Blend" and "Other" leave altitude empty, so no altitude modifier applies.
 - **Decaf**: toggle.
 - **Species**: Arabica by default, multi-select of Arabica, Robusta, Liberica, Excelsa. Picking "Vietnam (robusta)" pre-ticks Robusta (section 9).
+- **Variety**: heirloom, Gesha, SL28 and so on, from `bean_glossary.json`. The usual ones for the picked origin show as chips, a menu holds the rest, and one that isn't listed can be typed. Stored as one line of text. No recipe number depends on it, and the form says so.
 - **Tasting notes**: free text.
 - **Bag weight**: grams.
 
-Under **More details**: region, producer or farm, variety, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
+Under **More details**: region, producer or farm, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
 
 ### 5.2 How sure is the roast level?
 
@@ -177,7 +197,7 @@ A collapsed **Paste label text** box at the top of the form.
   | Roast date | `field_labels.roast_date` and `date_rules` |
   | Altitude | `field_labels.altitude`; feet converted to metres; ranges kept as min and max |
   | Origin | Country names from the origin list |
-  | Variety | `field_labels.variety` |
+  | Variety | `field_labels.variety`; without a label, any variety in the list except words that also mean something else (`needs_label`: bourbon, java...) |
   | Decaf, species | Glossary, with the nearby-word rules above |
   | Intended use | `intended_use_hint` words |
   | Agtron | "Agtron 72" forms |
@@ -376,6 +396,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M2 | `schemas.json` | `Recommendation` lists its required fields; `ShotLog` gains `plan` and `recommendation_id`, and `taste` may be null (choked) | none (shape) |
 | M2 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
 | M2 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
+| After M3 | `bean_glossary.json` | `varieties`: the list to pick from, other spellings, words that need a label, and the common ones per origin. No recipe number depends on them | heuristic |
 | M4 | `filter_rules.json` | `hoffmann_switch.target_total`: add if a sourced value is found. Otherwise null, in which case the large-miss rule is skipped and drawdown alone drives feedback | sourced or null |
 | M4 | `filter_rules.json` | Add explicit `order` to `feedback_rules`: uneven, past_peak, drying, natural_stall, sour_intense, fast_sour, slow_bitter, hollow, heavy_slow, weak_clean, dialed. Today's listed order means past_peak can never fire, because drying catches it first | heuristic |
 | M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |

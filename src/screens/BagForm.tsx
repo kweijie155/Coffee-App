@@ -15,6 +15,7 @@ import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
 import { Banner, Chips, Field, NumberField, Page, Tick } from '../ui/bits';
 import { Icon } from '../ui/Icon';
+import { Varieties } from '../ui/Varieties';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
 const SPECIES = ['arabica', 'robusta', 'liberica', 'excelsa'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
@@ -244,13 +245,15 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
           <Tick label="Decaf" checked={d.decaf} onChange={set('decaf')} />
           {mark('decaf')}
           <Chips label="Species" options={SPECIES} value={d.species} onChange={set('species')} error={problems.species} />
+          <Varieties origin={d.origin} picked={d.variety} typed={d.variety_other} onPick={set('variety')} onType={set('variety_other')} />
+          {mark('variety')}
           <Field label="Tasting notes" mark={mark('tasting_notes')}>{(p) => <textarea {...p} rows={2} value={d.tasting_notes} onChange={(e) => set('tasting_notes')(e.target.value)} />}</Field>
           {weight}
         </section>
 
         <details className="card">
           <summary>More details</summary>
-          {([['Region', 'region'], ['Producer or farm', 'producer'], ['Variety', 'variety']] as const).map(([label, field]) => (
+          {([['Region', 'region'], ['Producer or farm', 'producer']] as const).map(([label, field]) => (
             <Field key={field} label={label} mark={mark(field)}>{(p) => <input {...p} type="text" autoComplete="off" value={d[field]} onChange={(e) => set(field)(e.target.value)} />}</Field>
           ))}
           <NumberField label="Agtron" value={d.agtron} onChange={set('agtron')} error={problems.agtron} mark={mark('agtron')} hint="A roast colour number a few roasters print." />
