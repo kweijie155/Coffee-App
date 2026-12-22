@@ -9,6 +9,7 @@ import { readDraft, saveDraft } from '../app/shotDraft';
 import { bagTitle, DRINK, FEED, PROCESS_SHORT, range, ROAST } from '../app/words';
 import { DRINK_TYPES, defaultRules, flushPlan, nextMoves, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
+import { basketRating } from '../storage/bags';
 import { shortDate } from '../lib/dates';
 import { logEvent } from '../storage/db';
 import type { Bag, Bean } from '../storage/types';
@@ -72,7 +73,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
   const [drink, setDrink] = useStored<DrinkType>('drink', 'straight');
   const [details, setDetails] = useState(false);
   const session = sessionState(data.shots, data.events, now);
-  const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point);
+  const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point, basketRating(data.settings));
   const { plan, after, drink: target } = next;
   const flush = flushPlan(plan.flush_level, session);
   const moves = nextMoves(next.time_window_s);

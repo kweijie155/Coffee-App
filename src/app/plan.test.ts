@@ -10,9 +10,9 @@ import { sessionState } from './session';
 const now = new Date('2026-12-22T09:30:00');
 const settings = { ...defaultSettings, basket_rated_g: 18 };
 const logOf = (shots: Shot[], b: Bean = bean()) => buildLog(logData({ settings, shots, beans: [b] }));
-function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean(), warmup: number | null = 45, when = now, inBag = bag(), chirp: number | null = null) {
-  const { rec, learning } = recipeFor(buildLog(logData({ settings, shots, beans: [b], bags: [inBag] })), inBag, b, when);
-  return nextShot(rec, learning, drink, b.roast_class_resolved, warmup, chirp);
+function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean(), warmup: number | null = 45, when = now, inBag = bag(), chirp: number | null = null, basket = 18) {
+  const { rec, learning } = recipeFor(buildLog(logData({ settings: { ...settings, basket_rated_g: basket }, shots, beans: [b], bags: [inBag] })), inBag, b, when);
+  return nextShot(rec, learning, drink, b.roast_class_resolved, warmup, chirp, basket);
 }
 const taste = (extraction: number, strength = 0) => ({ extraction, strength, flags: [], tasted_in: 'straight' as const });
 const medium = bean({ roast_class_resolved: 'medium', origin_country: 'Brazil', altitude_masl: { min: 1300, max: 1500, defaulted_from_origin: false } });
@@ -129,6 +129,21 @@ describe('the same recipe later in the bag', () => {
     expect(after.drift).toBe('2 steps coarser than the suggestion, because the beans are frozen now.');
     expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen).plan.grind_setting).toBe(2);
   });
+  it('never blames the freezer for beans that were not in it', () => {
+    const light = bean(); // its offsets don't add up to round numbers
+    for (let day = 1; day <= 28; day++) {
+      const inBag = bag({ roast_date: `2026-11-${String(day).padStart(2, '0')}` });
+      expect(next([mediumShot({ timestamp: '2026-12-15T01:00:00Z' })], 'straight', light, 45, on('2026-12-22'), inBag).drift ?? '').not.toMatch(/frozen/);
+    }
+  });
+  it('names the freezer when that is what moved the recipe', () => {
+    const frozen = bag({ status: 'frozen', freezer: [{ in: '2026-12-16', out: null }] });
+    expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen).headline).toBe('Dialed in: adjusted for the freezer');
+  });
+  it('leaves a setting between two marks alone when nothing moved', () => {
+    expect(next([{ ...balanced, grind_setting: 1.72 }], 'straight', medium, 45, on('2026-12-15'))).toMatchObject({ plan: { grind_setting: 1.72 }, drift: null });
+    expect(next([{ ...balanced, grind_setting: 1.72, taste: taste(-1) }], 'straight', medium, 45, on('2026-12-15')).plan).toMatchObject({ grind_setting: 1.72, yield_g: 40 });
+  });
   it('does not go finer than the chirp point allows', () => {
     expect(next([balanced], 'straight', medium, 45, on('2026-12-29'), bag(), 1.42).plan.grind_setting).toBe(1.75);
   });
@@ -140,6 +155,29 @@ describe('the same recipe later in the bag', () => {
 
 // Hundreds of made-up bags, some with suggestions followed and some ignored. The
 // random numbers are the same on every run, so a failure can be repeated.
+describe('a dose outside the basket limits', () => {
+  const inBasket = (shots: Shot[], basket: number) => next(shots, 'straight', medium, 45, now, bag({ roast_date: '2026-12-15' }), null, basket);
+  it('comes down when the coin test gave a smaller size', () => {
+    const r = inBasket([mediumShot({})], 16);
+    expect(r).toMatchObject({ plan: { ...plan, dose_g: 17, yield_g: 34 }, headline: 'Use 17 g of coffee' });
+    expect(r.drift).toMatch(/^Your basket takes 15-17 g, and the last recipe had 18 g\./);
+  });
+  it('goes up when the basket turned out larger', () => {
+    expect(inBasket([mediumShot({})], 20).plan).toMatchObject({ dose_g: 19, yield_g: 38 });
+  });
+  it('changes only the dose, and leaves the suggestion for the next taste', () => {
+    const sour = mediumShot({ time_s: 22, taste: taste(-1) });
+    expect(inBasket([sour], 18).plan.grind_setting).toBe(1.6);
+    expect(inBasket([sour], 16).plan).toEqual({ ...plan, dose_g: 17, yield_g: 34 });
+  });
+  it('is not repeated when K dosed too much by hand', () => {
+    expect(inBasket([mediumShot({ dose_g: 20.5, yield_g: 41 })], 18).plan).toMatchObject({ dose_g: 19, yield_g: 38 });
+  });
+  it('is left alone inside them', () => {
+    expect(inBasket([mediumShot({ dose_g: 18.6, yield_g: 37 })], 18)).toMatchObject({ plan: { dose_g: 18.6, yield_g: 37 }, headline: 'Dialed in: repeat this' });
+  });
+});
+
 describe('any run of shots', () => {
   let seed = 1;
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;

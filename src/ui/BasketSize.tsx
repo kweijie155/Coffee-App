@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isAbove, readNumber } from '../app/numbers';
-import { coinTest, defaultRules, type CoinMark } from '../engine';
+import { coinTest, defaultRules, doseLimits, type CoinMark } from '../engine';
 import type { Settings } from '../storage/types';
 import { Choice, NumberField } from './bits';
 
@@ -38,8 +38,8 @@ export function BasketSize({ stamped, puckScreen, start = null, onSave }: { stam
 // around that size instead of the usual doses.
 function CoinTest({ stamped, puckScreen, onSave }: { stamped: number | null; puckScreen: boolean; onSave: (dose: number) => void }) {
   const [results, setResults] = useState<{ dose_g: number; mark: CoinMark }[]>([]);
-  const [low, high] = defaultRules.esp.dose_rules.limits_vs_rating_g;
-  const { next, largest } = coinTest(results, stamped === null ? coin_test.doses_g : [stamped + low, stamped, stamped + high]);
+  const { next, largest } = coinTest(results, stamped === null ? coin_test.doses_g : [doseLimits(stamped)[0], stamped, doseLimits(stamped)[1]]);
+  const roomy = stamped !== null && largest !== null && largest > stamped;
   return (
     <div className="guide" aria-live="polite">
       {next !== null && (
@@ -57,8 +57,10 @@ function CoinTest({ stamped, puckScreen, onSave }: { stamped: number | null; puc
       {next === null && largest !== null && (
         <>
           <h3>{largest} g fits your basket</h3>
-          <p>That's the largest dose that didn't leave a deep mark, so your recipes will be built around it.</p>
-          <button type="button" className="button primary" onClick={() => onSave(largest)}>Use {largest} g</button>
+          <p>{roomy
+            ? `So there's room to spare. Your recipes stay at ${stamped} g, the size stamped on it.`
+            : 'That\'s the largest dose that didn\'t leave a deep mark, so your recipes will be built around it.'}</p>
+          <button type="button" className="button primary" onClick={() => onSave(largest)}>{roomy ? 'Save the test' : `Use ${largest} g`}</button>
         </>
       )}
       {next === null && largest === null && <p>No dose fitted. Check that nothing is stuck under the shower screen, then start again.</p>}

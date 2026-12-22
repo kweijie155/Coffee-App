@@ -24,7 +24,8 @@ export async function makeBackup(now: Date, d: CoffeeDb = db): Promise<Backup> {
   await d.transaction('r', STORES.map((s) => d.table(s)), async () => {
     for (const name of STORES) stores[name] = await d.table(name).toArray();
   });
-  stores.settings = stores.settings.filter((row) => row.id !== 'backup');
+  // Settings saved by an older version of the app may miss newer fields.
+  stores.settings = stores.settings.filter((row) => row.id !== 'backup').map((row) => ({ ...defaultSettings, ...row }));
   return {
     app: 'coffee-app',
     app_version: APP_VERSION,

@@ -702,7 +702,7 @@
     "timer_source_correction": "if timer_source == first_drip: time_s += first_drip_s or 7",
     "ratio_limits_note": "A suggested ratio stays within the lowest and highest ratio_range in roast_baselines.",
     "repeatability_max_gap_s": 4,
-    "guardrails_note": "repeatability_max_gap_s is the 4 s in repeatability_check. Neither shot teaches the app until a repeat lands within it. post_maintenance_shots_excluded counts from a detergent backflush or shower-screen soak (12).",
+    "guardrails_note": "repeatability_max_gap_s is the 4 s in repeatability_check. Neither shot teaches the app until a repeat lands within it. Shots these guardrails leave out aren't compared. Neither are shots whose own taste or signs already asked for the puck prep checklist: their time is known to be off, so they teach nothing about the grinder and can't cancel a good repeat. post_maintenance_shots_excluded counts from a detergent backflush or shower-screen soak (12).",
     "tag": "heuristic"
   },
   "drink_presets": {
@@ -832,7 +832,7 @@
       "burrs",
       "flow_control"
     ],
-    "re_anchor_note": "A change of any of these starts the learned layer again (06, 12). Nothing is deleted: only shots after the change count. The priors stay in this file.",
+    "re_anchor_note": "A change of any of these starts the learned layer again (06, 12). Burr work also moves the dial's zero, so a stored chirp point is cleared and has to be measured again. Nothing is deleted: only shots after the change count. The priors stay in this file.",
     "dialed_offset": {
       "formula": "offset_steps = (dialed setting - setting predicted from the anchor) / step_unit",
       "note": "Averaged over the bag's balanced shots, using the shot weights in guardrails.",

@@ -34,6 +34,12 @@ export function finestSetting(chirpPoint: number | null | undefined, rules: Rule
   return ceilTo(finest, dial.recommended_resolution);
 }
 
+// The least and most coffee for a basket (guardrails, dose_limits_vs_basket_g).
+export function doseLimits(ratedG: number, rules: Rules = defaultRules): [number, number] {
+  const [low, high] = rules.esp.dose_rules.limits_vs_rating_g;
+  return [ratedG + low, ratedG + high];
+}
+
 // The espresso recipe for one bag (07, step 2). Mirrors espresso() in
 // reference_engine.py.
 export function espresso(
@@ -99,8 +105,8 @@ export function espresso(
 
   // Dose to the basket, within its limits.
   const rated = opts.basketRatedG ?? esp.default_recipe.dose_g;
-  const [lo, hi] = esp.dose_rules.limits_vs_rating_g;
-  const dose = pyRound(Math.max(rated + lo, Math.min(rated + hi, rated + next.dose)), 1);
+  const [lowest, highest] = doseLimits(rated, rules);
+  const dose = pyRound(Math.max(lowest, Math.min(highest, rated + next.dose)), 1);
   trace.push({ rule_id: 'dose_rules', tag: esp.dose_rules.tag, effect: { set_dose_g: dose } });
   const yieldG = pyRound(dose * ratio);
   const tolerance = esp.yield_tolerance_g.value;

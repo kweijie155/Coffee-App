@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultRules, type Rules } from '../engine';
 import { bag, bean, logData, roaster, shot } from '../storage/testData';
 import type { AppEvent, Bag, Bean, Shot } from '../storage/types';
-import { anchorsAfter, correctRoast } from './actions';
+import { anchorsAfter, correctRoast, printedLevel } from './actions';
 import { activeAnchor, anchorCandidate, anchorFrom, buildLog, canAnchor, currentLog, learnFor, logOf, recipeFor, shotWeights, type LogData } from './learning';
 
 const NOW = new Date('2026-12-22T09:30:00Z');
@@ -71,8 +71,25 @@ describe('how much a shot counts', () => {
     const log = buildLog(data({ shots: [good('a', 2), good('b', 1, { time_s: 32 })] }));
     expect(log.dialed).toEqual([]);
     expect(log.weights.get('b')?.why).toMatch(/very different time/);
-    // A third one that agrees brings that pair back.
-    expect(buildLog(data({ shots: [good('a', 2), good('b', 1, { time_s: 32 }), good('c', 0.5, { time_s: 28 })] })).dialed.map((d) => d.shot.id)).toEqual(['a', 'c']);
+    // A third one that agrees with one of them brings that pair back.
+    const third = (time_s: number) => buildLog(data({ shots: [good('a', 2), good('b', 1, { time_s: 32 }), good('c', 0.5, { time_s })] }));
+    expect(third(27).dialed.map((d) => d.shot.id)).toEqual(['a', 'c']);
+    // Also when that is the second one, though the app asked for prep after it.
+    expect(third(32).dialed.map((d) => d.shot.id)).toEqual(['b', 'c']);
+    expect(canAnchor(third(32), good('b', 1, { time_s: 32 }))).toBe(true);
+  });
+  it('dials a shot in once the puck prep is fixed', () => {
+    const uneven = good('a', 2, { time_s: 20, spurts: true, taste: { ...taste(0), flags: ['sour_and_bitter'] } });
+    const log = buildLog(data({ shots: [uneven, good('b', 1)] }));
+    expect(currentLog(log, 'g1').suggestions.map((s) => s.kind)).toEqual(['checklist', 'dialed']);
+    expect(log.dialed.map((d) => d.shot.id)).toEqual(['b']);
+    expect(anchorCandidate(log, 'slow')?.id).toBe('b');
+    expect(log.weights.get('a')).toMatchObject({ time: 0, why: expect.stringMatching(/points at the puck/) });
+  });
+  it('does not let a shot that is left out cancel a good one', () => {
+    const log = buildLog(data({ shots: [good('a', 2), good('b', 1, { time_s: 33 })], events: [changed('water_profile', 1.5)] }));
+    expect(log.dialed.map((d) => d.shot.id)).toEqual(['a']);
+    expect(currentLog(log, 'g1').suggestions[1].kind).toBe('dialed');
   });
 });
 
@@ -140,6 +157,14 @@ describe('anchors', () => {
     const darker = new Map([['b1', medium({ roast_class_resolved: 'medium_dark' })]]);
     expect(anchorsAfter({ ...d, beans: darker }, all).put[0].context.roast_class).toBe('medium_dark');
     expect(anchorsAfter({ ...d, shots: [] }, () => false)).toEqual({ put: [], remove: [] });
+  });
+  it('stays when its shot is still balanced but no longer teaches anything', () => {
+    const d = data({ shots: [good('a', 3), good('b', 2)] });
+    d.anchors = [anchorFrom(d.shots[1], d, 'anchor', NOW)];
+    const kept = (shots: Shot[]) => anchorsAfter({ ...d, shots }, () => true);
+    // A later repeat that ran 6 s longer, and an RPM K corrected.
+    expect(kept([...d.shots, good('c', 1, { time_s: 33.5 })])).toMatchObject({ put: [{ id: 'anchor' }], remove: [] });
+    expect(kept([d.shots[0], good('b', 2, { grind_rpm: 1100 })])).toMatchObject({ put: [{ context: { rpm: 1100 } }], remove: [] });
   });
 });
 
@@ -349,9 +374,23 @@ describe('sensitivity and time window of a bag', () => {
 describe('a roast level that turned out different', () => {
   it('is remembered under the printed level', () => {
     expect(correctRoast(undefined, 'light', 'medium_light')).toEqual({ light: 'medium_light' });
-    expect(correctRoast({ light: 'medium_light' }, 'medium_light', 'medium')).toEqual({ light: 'medium' });
-    expect(correctRoast({ light: 'medium_light' }, 'medium_light', 'light')).toEqual({});
+    expect(correctRoast({ light: 'medium_light' }, 'light', 'medium')).toEqual({ light: 'medium' });
+    expect(correctRoast({ light: 'medium_light' }, 'light', 'light')).toEqual({});
+    // A coffee printed medium-light says nothing about this roaster's light.
+    expect(correctRoast({ light: 'medium_light' }, 'medium_light', 'medium')).toEqual({ light: 'medium_light', medium_light: 'medium' });
     expect(correctRoast({ light: 'medium_light' }, 'dark', 'medium_dark')).toEqual({ light: 'medium_light', dark: 'medium_dark' });
+  });
+  it('keeps the printed level with the coffee', () => {
+    const before = (c: Partial<Bean>, guessed = false) => ({ bean: medium(c), guessed });
+    const now = { level: 'medium' as const, guessed: false, dialedIn: false, offered: null };
+    expect(printedLevel(null, now)).toBe('medium');
+    expect(printedLevel(null, { ...now, offered: 'light' })).toBe('light'); // K took the level the app offered
+    expect(printedLevel(null, { ...now, guessed: true })).toBeNull();
+    // Before the bag is dialed in, another level fixes a typing mistake.
+    expect(printedLevel(before({ roast_class_resolved: 'light' }), now)).toBe('medium');
+    expect(printedLevel(before({ roast_class_resolved: 'light' }), { ...now, dialedIn: true })).toBe('light');
+    expect(printedLevel(before({ roast_class_resolved: 'medium_light', roast_class_printed: 'light' }), now)).toBe('light');
+    expect(printedLevel(before({ roast_class_resolved: 'light' }, true), { ...now, dialedIn: true })).toBe('medium');
   });
   it('has a roaster to belong to', () => expect(roaster.roast_corrections).toBeUndefined());
 });

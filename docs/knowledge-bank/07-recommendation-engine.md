@@ -91,7 +91,7 @@ The Q10 of 1.5 for whole-bean degassing comes from Labuza (2001) via the SCA sta
 
 ### Dose
 
-Dose = basket rating (stamped, or the largest dose that passes the coin test) + dose modifiers, clamped to rating ±1 g. If the rating is unknown, use 18 g and show "run the coin test first". `[sourced: Clive, Rao]`
+Dose = basket rating (stamped, or the largest dose that passes the coin test) + dose modifiers, clamped to rating ±1 g. With both, use the smaller. If the rating is unknown, use 18 g and show "run the coin test first". `[sourced: Clive, Rao]`
 
 ### Time window from yield
 
@@ -185,12 +185,12 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 - Never finer than `chirp_point + 0.3` when known. Max 4 steps per suggestion. Dose within basket rating ±1 g.
 - No learning from the first shot after a change of water, basket, burrs, feed method, RPM, flow control or puck screen. Exclude 2 shots after maintenance.
 - No sensitivity update from shots under 12 s or over 60 s.
-- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist. `same_inputs` says how close counts as identical. Neither shot counts until a repeat lands within 4 s of one of them.
+- Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist. `same_inputs` says how close counts as identical. Neither shot counts until a repeat lands within 4 s of one of them. A shot whose own taste or signs ask for the prep checklist isn't compared, and its time never feeds the sensitivity.
 - Weight the first shot of a session, and tastes judged through milk or ice, at 0.5.
 - If `timer_source == first_drip`, add `first_drip_s` (default 7) before comparing.
 - Warn when warm-up is under 30 minutes.
 
-Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs. `learning.re_anchor_on` lists the changes that do. The other gear changes only skip the next shot.
+Keep every prior in config, so a re-anchor or burr change resets the learned layer without losing logs. `learning.re_anchor_on` lists the changes that do. The other gear changes only skip the next shot. Burr work also clears `chirp_point`, because the dial's zero moves. Beans going into or out of the freezer shift the grind by the `frozen` modifier, on top of any suggestion.
 
 ## Worked example (golden case `eth_washed_light`)
 

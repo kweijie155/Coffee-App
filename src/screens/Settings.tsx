@@ -104,7 +104,14 @@ function Changes({ data, sure }: { data: Data; sure: (question: string) => boole
   const rows = [
     {
       name: 'Burrs cleaned, swapped or put back, or the dial reset', note: 'Starts calibration again.', at: last(field('burrs')),
-      record: () => sure('Did you clean, swap or put back the burrs, or reset the dial?') && logEvent('gear_changed', { field: 'burrs' }),
+      record: async () => {
+        const question = 'Did you clean, swap or put back the burrs, or reset the dial?';
+        // The chirp point was measured from the old zero, so it could be unsafe now.
+        const chirp = data.settings.chirp_point !== null;
+        if (chirp ? !window.confirm(`${question} ${RESTART} Your chirp point is cleared too, because the dial's zero may have moved.`) : !sure(question)) return;
+        if (chirp) await changeSettings({ chirp_point: null });
+        await logEvent('gear_changed', { field: 'burrs' });
+      },
     },
     {
       name: 'Machine backflushed with detergent, or shower screen soaked', note: `The next ${skipped} shots don't teach the app anything.`, at: last((e) => e.type === 'maintenance'),

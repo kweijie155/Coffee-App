@@ -3,8 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { deleteShot } from '../app/actions';
 import { useData } from '../app/data';
 import { activeAnchor, anchorCandidate, currentLog, logOf } from '../app/learning';
+import { fitBasket } from '../app/plan';
 import { bagTitle, DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
+import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
@@ -43,7 +45,7 @@ export function ShotDetails() {
 
   return (
     <Page title={isLast ? 'Next shot' : 'Shot'} back="/history">
-      <SuggestionCard suggestion={suggestion} shot={shot} isLast={isLast} />
+      <SuggestionCard suggestion={suggestion} shot={shot} basket={isLast ? fitBasket(suggestion, basketRating(data.settings)) : null} isLast={isLast} />
       {offer && <AnchorCard shot={shot} data={data} />}
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {anchor.setting}. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
@@ -69,8 +71,9 @@ export function ShotDetails() {
   );
 }
 
-function SuggestionCard({ suggestion: s, shot, isLast }: { suggestion: Suggestion; shot: Shot; isLast: boolean }) {
-  const { next } = s;
+function SuggestionCard({ suggestion: s, shot, basket, isLast }: { suggestion: Suggestion; shot: Shot; basket: ReturnType<typeof fitBasket>; isLast: boolean }) {
+  const next = basket?.plan ?? s.next;
+  const changed = basket ? 'dose' : s.variable;
   return (
     <article className={`card suggestion ${s.kind}`}>
       <p className="reason">{s.reason}</p>
@@ -85,15 +88,16 @@ function SuggestionCard({ suggestion: s, shot, isLast }: { suggestion: Suggestio
           <Link className="button small" to="/settings/taste">Do the taste check</Link>
         </Banner>
       )}
+      {basket && <Banner tone="warn"><strong>{basket.title} first.</strong><span>{basket.why}</span></Banner>}
       {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.note && <p className="hint">{s.note}</p>}
       {isLast && (
         <dl className="next-settings">
-          <div className={s.variable === 'grind' ? 'changed' : undefined}><dt>Grind</dt><dd>{next.grind_setting.toFixed(2)}{s.variable === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>
-          <div className={s.variable === 'dose' ? 'changed' : undefined}><dt>Dose</dt><dd>{next.dose_g.toFixed(1)} g</dd></div>
-          <div className={s.variable === 'yield' ? 'changed' : undefined}><dt>Yield</dt><dd>{next.yield_g} g{s.variable === 'yield' && <small>was {shot.yield_g}</small>}</dd></div>
-          <div className={s.variable === 'temperature' ? 'changed' : undefined}><dt>Preset</dt><dd>{next.tca_preset}<small>{FLUSH[next.flush_level].toLowerCase()} flush level</small></dd></div>
+          <div className={changed === 'grind' ? 'changed' : undefined}><dt>Grind</dt><dd>{next.grind_setting.toFixed(2)}{changed === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>
+          <div className={changed === 'dose' ? 'changed' : undefined}><dt>Dose</dt><dd>{next.dose_g.toFixed(1)} g</dd></div>
+          <div className={changed === 'yield' ? 'changed' : undefined}><dt>Yield</dt><dd>{next.yield_g} g{changed === 'yield' && <small>was {shot.yield_g}</small>}</dd></div>
+          <div className={changed === 'temperature' ? 'changed' : undefined}><dt>Preset</dt><dd>{next.tca_preset}<small>{FLUSH[next.flush_level].toLowerCase()} flush level</small></dd></div>
         </dl>
       )}
     </article>

@@ -69,11 +69,13 @@ const sameInputs = (a: TimedShot, b: TimedShot, rules: Rules) => steps(a, b, rul
 
 // How far a shot's time is from the nearest shot pulled exactly the same way,
 // if that is more than the guardrail allows. Null when it has no twin, or when
-// at least one twin agrees with it.
+// at least one twin agrees with it. Shots that a guardrail leaves out aren't
+// compared: something else is known to have changed their time.
 export function repeatGap(shots: TimedShot[], i: number, rules: Rules = defaultRules): number | null {
+  if (timeWeight(shots[i]) === 0) return null;
   const time = (s: TimedShot) => timeFromLeverUp(s, rules);
   const gaps = shots
-    .filter((s, j) => j !== i && sameInputs(s, shots[i], rules))
+    .filter((s, j) => j !== i && timeWeight(s) > 0 && sameInputs(s, shots[i], rules))
     .map((s) => pyRound(Math.abs(time(s) - time(shots[i])), 1));
   if (gaps.length === 0) return null;
   const nearest = Math.min(...gaps);
@@ -180,7 +182,8 @@ export function bagShift(then: PreparedBean, now: PreparedBean, slope: AgingSlop
   const learned = slope && slope.steps_per_day * (now.effective_age_days - then.effective_age_days);
   return {
     aging_steps: learned === null ? drift : Math.max(-cap, Math.min(cap, learned)),
-    state_steps: after.grind - before.grind - drift,
+    // Rounded, so a difference of 0.0000000000000001 isn't taken for the freezer.
+    state_steps: pyRound(after.grind - before.grind - drift, 6),
     dose_g: after.dose - before.dose,
   };
 }

@@ -79,6 +79,9 @@ export interface Suggestion {
   time_window_s: [number, number]; // for the yield this shot actually had
   window_shift_s: number; // how far this bag's balanced shots have moved the window
   taste_unreliable: boolean; // sour turned to bitter, or back, on a small grind change
+  balanced: boolean; // K liked it, even if the repeat check asked for prep first
+  prep_fault: boolean; // its taste or signs point at the puck, so its time teaches nothing
+  hold: ShotPlan; // the settings without this change
   next: ShotPlan;
 }
 
@@ -206,7 +209,7 @@ function windowShift(shots: FeedbackShot[], suggestions: Suggestion[], rules: Ru
   let sum = 0;
   let total = 0;
   pauseUnrepeatable(shots, rules).forEach((s, i) => {
-    const weight = suggestions[i].kind === 'dialed' ? tasteWeight(s) : 0;
+    const weight = suggestions[i].balanced ? tasteWeight(s) : 0;
     const [low, high] = timeWindow(s.dose_g, s.yield_g, rules);
     sum += weight * (s.time_s - (low + high) / 2);
     total += weight;
@@ -485,6 +488,9 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
       time_window_s: window,
       window_shift_s: 0, // worked out below, once this shot is judged
       taste_unreliable: flippedTaste(lastShot, shot, rules),
+      balanced: actions[0].kind === 'dialed',
+      prep_fault: false,
+      hold: keep,
       next: keep,
     };
     lastIncreased = false;
@@ -505,9 +511,10 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
 
     // Two shots pulled the same way should take the same time. If they don't, no
     // recipe change can be judged, so prep comes first (guardrails). Asked once:
-    // after that the taste rules go on, though the shots still don't teach.
+    // after that the taste rules go on, though the shots still don't teach. A
+    // shot whose own rule already asks for prep keeps that reason.
     const gap = repeatGap(soFar, i, rules);
-    const fixPrep = gap !== null && rule.id !== 'choked' && last?.rule_id !== 'repeatability_check';
+    const fixPrep = gap !== null && rule.id !== 'choked' && actions[step]?.kind !== 'checklist' && last?.rule_id !== 'repeatability_check';
 
     if (fixPrep) {
       step = 0;
@@ -540,6 +547,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
         }
         if (action.kind === 'checklist') {
           suggestion.checklist = esp.puck_prep_checklist;
+          suggestion.prep_fault = true;
           break;
         }
         const change = applyAction(action, shot, window, keep, bag, () => fitSensitivity(soFar, shot.grind_rpm ?? null, rules).b, rules);
@@ -560,6 +568,8 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
       }
     }
     if (suggestion.checklist.length > 0) signs.forEach((s) => prepChecked.add(s));
+    // Its time says something about the puck, not about the grind.
+    if (suggestion.prep_fault) timed[i] = { ...shot, weight: { time: 0, taste: tasteWeight(shot) } };
     out.push(suggestion);
     suggestion.window_shift_s = windowShift(soFar, out, rules);
   });

@@ -84,6 +84,7 @@
               },
               "roast_class_resolved": { "$ref": "#/$defs/Roast" },
               "roast_class_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "roast_class_printed": { "$ref": "#/$defs/Roast" },
               "agtron": { "type": ["number", "null"] },
               "intended_use": { "type": ["string", "null"] },
               "tasting_notes": { "type": "string" },

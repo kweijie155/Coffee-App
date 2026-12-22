@@ -78,6 +78,11 @@ describe('export and import', () => {
 });
 
 describe('a backup from before calibration (version 1)', () => {
+  it('can also be saved by this version before K answers any question', async () => {
+    const { basket_id: _b, taste_calibration: _t, setup_done: _s, ...old } = await getSettings(d);
+    await d.settings.put(old as never);
+    expect(await readBackup(await exported())).toMatchObject({ ok: true, backup: { stores: { settings: [{ setup_done: [], taste_calibration: null }] } } });
+  });
   const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done'];
   it('still imports, with every shot, and asks the setup questions', async () => {
     const read = await edit((b) => {

@@ -4,6 +4,7 @@
 import {
   allowedState,
   defaultRules,
+  doseLimits,
   drinkTarget,
   finestSetting,
   limitYield,
@@ -21,6 +22,7 @@ import {
 } from '../engine';
 import type { Shot } from '../storage/types';
 import type { BagLearning, BagLog } from './learning';
+import { range } from './words';
 
 export interface NextShot {
   plan: ShotPlan;
@@ -30,7 +32,23 @@ export interface NextShot {
   after: Suggestion | null; // the suggestion this plan follows; null on a new bag
   headline: string | null; // that suggestion in a line, true for this drink
   note: string | null; // why the card doesn't show the bag's own preset
-  drift: string | null; // what changed because the beans did
+  drift: string | null; // what changed because the beans or the basket did
+}
+
+// The recipe after a shot, with a dose the basket can take. The dose of the last
+// shot can be outside it when K dosed freely, or tested the basket again since.
+// Then only the dose changes, and any other change waits for the next taste.
+export function fitBasket(after: Suggestion, ratedG: number | null, rules: Rules = defaultRules): { plan: ShotPlan; title: string; why: string } | null {
+  if (ratedG === null) return null;
+  const limits = doseLimits(ratedG, rules);
+  const dose_g = pyRound(Math.max(limits[0], Math.min(limits[1], after.next.dose_g)), 1);
+  if (dose_g === after.next.dose_g) return null;
+  const from = after.kind === 'dialed' ? after.next : after.hold;
+  return {
+    plan: { ...from, dose_g, yield_g: limitYield(pyRound((dose_g * from.yield_g) / from.dose_g), dose_g, rules) },
+    title: `Use ${dose_g} g of coffee`,
+    why: `Your basket takes ${range(limits, 'g')}, and the last recipe had ${after.next.dose_g} g. The yield follows the dose. Everything else stays the same, so you can taste what it does.`,
+  };
 }
 
 export function nextShot(
@@ -40,6 +58,7 @@ export function nextShot(
   roast: RoastClass,
   warmupMinutes: number | null, // null when K hasn't tapped Machine on
   chirpPoint: number | null = null,
+  basketRatedG: number | null = null,
   rules: Rules = defaultRules,
 ): NextShot {
   const base = rec.espresso;
@@ -67,8 +86,9 @@ export function nextShot(
   };
   let learnedRatio = 0;
   let drift: string | null = null;
+  const fitted = after && fitBasket(after, basketRatedG, rules);
   if (last && after) {
-    plan = { ...after.next };
+    plan = { ...(fitted?.plan ?? after.next) };
     learnedRatio = plan.yield_g / plan.dose_g - usualRatio(last.drink_type, plan.dose_g);
     if (shift) ({ plan, drift } = followBeans(plan, shift, after.kind === 'dialed', base.dose_g, chirpPoint, rules));
   }
@@ -79,7 +99,7 @@ export function nextShot(
   const drinkFor = target(drink, plan.dose_g);
   const wanted = drinkFor?.flush_level;
   const lastWanted = last && target(last.drink_type, plan.dose_g)?.flush_level;
-  if (after?.variable !== 'temperature' && wanted !== lastWanted) {
+  if ((fitted || after?.variable !== 'temperature') && wanted !== lastWanted) {
     if (lastWanted && isAt({ ...baseState, flush_level: lastWanted }, plan)) {
       const own = log.shots.findLast((s) => !target(s.drink_type, s.dose_g)?.flush_level) ?? baseState;
       plan = { ...plan, tca_preset: own.tca_preset, flush_level: own.flush_level };
@@ -102,8 +122,13 @@ export function nextShot(
 
   // The suggestion was written for the last drink, whose yield may differ.
   let headline = after?.title ?? null;
-  if (after?.kind === 'dialed') headline = drift ? 'Dialed in: moved with the age of the beans' : sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
+  if (after?.kind === 'dialed') headline = drift ? `Dialed in: ${shift?.state_steps ? 'adjusted for the freezer' : 'moved with the age of the beans'}` : sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
   if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/stop at \d+ g/, `stop at ${plan.yield_g} g`);
+
+  if (fitted) {
+    headline = fitted.title;
+    drift = [fitted.why, drift && `Also ${drift}`].filter(Boolean).join(' ');
+  }
 
   const tolerance = rules.esp.yield_tolerance_g.value;
   return {
@@ -125,7 +150,8 @@ export function nextShot(
 function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, dialed: boolean, recipeDose: number, chirpPoint: number | null, rules: Rules): { plan: ShotPlan; drift: string | null } {
   const { dial } = rules.gear.grinder;
   const steps = shift.state_steps + (dialed ? shift.aging_steps : 0);
-  const wanted = roundTo(old.grind_setting + dial.step_unit * steps, dial.recommended_resolution);
+  // Only a real shift is rounded: K's own setting may lie between two marks.
+  const wanted = steps === 0 ? old.grind_setting : roundTo(old.grind_setting + dial.step_unit * steps, dial.recommended_resolution);
   const grind_setting = Math.min(dial.max, Math.max(finestSetting(chirpPoint, rules), wanted));
   // The extra dose for an old bag, up to the most today's recipe allows.
   const moreDose = dialed && shift.dose_g > 0 && old.dose_g < recipeDose;

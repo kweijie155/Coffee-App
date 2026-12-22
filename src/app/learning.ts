@@ -151,13 +151,17 @@ export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLo
     const bag = data.bags.find((b) => b.id === shots[0].bag_id);
     const bean = bag && data.beans.get(bag.bean_id);
     if (!bag || !bean) continue;
+    const suggestions = replayFeedback(shots.map((s) => ({ ...s, weight: weights.get(s.id)! })), feedbackBag(bean, data.settings), rules);
+    shots.forEach((s, i) => {
+      const weight = weights.get(s.id)!;
+      if (suggestions[i].prep_fault && weight.time > 0) weights.set(s.id, { ...weight, time: 0, why: 'Its taste or the way it ran points at the puck, so its time doesn\'t teach the app about your grinder.' });
+    });
     const weighed = shots.map((s) => ({ ...s, weight: weights.get(s.id)! }));
-    const suggestions = replayFeedback(weighed, feedbackBag(bean, data.settings), rules);
     logs.set(key, { shots, suggestions });
     const now = eraOf(ms(shots[0].timestamp), starts) === starts.length;
     pauseUnrepeatable(weighed, rules).forEach((s, i) => {
       if (tasteWeight(s) === 0 && weights.get(s.id)!.taste > 0) weights.set(s.id, { time: 0, taste: 0, why: 'Another shot pulled the same way took a very different time, so the app doesn\'t learn from either.' });
-      if (now && suggestions[i].kind === 'dialed' && tasteWeight(s) > 0) dialed.push({ shot: shots[i], bag, bean, weight: tasteWeight(s) });
+      if (now && suggestions[i].balanced && tasteWeight(s) > 0) dialed.push({ shot: shots[i], bag, bean, weight: tasteWeight(s) });
     });
   }
   dialed.sort((a, b) => byTime(a.shot, b.shot));
@@ -195,14 +199,17 @@ export function activeAnchor(log: LearningLog, feed: FeedMethod): Anchor | null 
   );
 }
 
-// Can this shot be an anchor? It has to be balanced, straight, and pulled when
-// nothing else had just changed.
-export function canAnchor(log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean {
+// A balanced straight shot. An anchor stays as long as its shot is one.
+export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean {
   const { shots, suggestions } = logOf(log, shot, rules);
   const suggestion = suggestions[shots.findIndex((s) => s.id === shot.id)];
-  const straight = shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
-  return suggestion?.kind === 'dialed' && straight && (log.weights.get(shot.id)?.taste ?? 0) > 0;
+  return Boolean(suggestion?.balanced) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
 }
+
+// Can this shot become an anchor? It also has to be one the app learns from,
+// so not the first after a change, and not one that didn't repeat.
+export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean =>
+  isBalancedStraight(log, shot, rules) && (log.weights.get(shot.id)?.taste ?? 0) > 0;
 
 // The newest shot that could become the anchor, or null when the anchor in use
 // is already as new.

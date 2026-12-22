@@ -336,6 +336,21 @@ describe('learning from the shots of a bag', () => {
     // Asked once. After that the taste rules go on.
     expect(after([a, b, shot({ e: -1, time_s: 39 })]).rule_id).toBe('slow_sour');
   });
+  it('a shot with an uneven puck is no twin, and teaches nothing about the grinder', () => {
+    const uneven = shot({ time_s: 20, spurts: true, flags: ['sour_and_bitter'] });
+    expect(after([uneven])).toMatchObject({ rule_id: 'channeling', prep_fault: true });
+    expect(after([uneven, shot({ time_s: 27.5 })])).toMatchObject({ kind: 'dialed', balanced: true });
+    // Its own reason stays, instead of the repeat check's.
+    expect(after([shot(), uneven]).rule_id).toBe('channeling');
+    // 23 s and sour asks for the same steps with and without a channeled shot before.
+    const start = shot({ time_s: 27.5, e: 1 });
+    const channeled = shot({ time_s: 15, grind_setting: 1.6, channeling_seen: true });
+    const sour = shot({ time_s: 23, grind_setting: 1.9, e: -1 });
+    expect(after([start, channeled, sour]).title).toBe(after([start, sour]).title);
+  });
+  it('says a shot was balanced even while it asks for a repeat', () => {
+    expect(after([shot(), shot({ time_s: 33 })])).toMatchObject({ rule_id: 'repeatability_check', kind: 'checklist', balanced: true, prep_fault: false });
+  });
   it('choked comes before the repeatability check', () => {
     expect(after([shot(), shot({ yield_g: 12, time_s: 50, e: 1 })]).rule_id).toBe('choked');
   });

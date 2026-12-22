@@ -204,6 +204,7 @@ A collapsed **Paste label text** box at the top of the form.
   - **New coffee**: keeps the roaster and starts a blank bean.
 - Roast corrections (M5):
   - If K changes a bag's roast level after dialing it, and the original was "printed on bag", the roaster stores it, for example "this roaster's Medium behaves like Medium-light".
+  - The coffee keeps its printed level as well as the corrected one, so a later correction lands on the right level.
   - The next time K picks that printed level for that roaster, the app offers the corrected level in one tap, with the reason.
 
 ### 5.5 Bags
@@ -276,7 +277,7 @@ In v1:
 
 - **Anchors.**
   - Espresso: one anchor per feed method, saved with the full `anchor_context`. Any balanced straight shot can become the anchor, and a newer one replaces it.
-  - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it.
+  - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it. Nothing else removes it.
   - Filter (built with M4's brew log): one anchor per brewer and paper. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
 - **Per-bag dialed offset.** The dialed setting minus the predicted setting, averaged over the bag's balanced shots and used for the rest of that bag.
 - **Grinder sensitivity.** The log-scale model in `sensitivity_model`, fitted per bag, feed method and RPM, shrunk toward the prior.
@@ -288,10 +289,10 @@ In v1:
 - **Every guardrail in `espresso_rules.json`**:
   - chirp point limit, if K enters one
   - at most 4 steps per suggestion
-  - dose within the basket rating ±1 g
+  - dose within the basket rating ±1 g. If the last shot's dose is outside it (K dosed freely, or tested the basket again), only the dose changes and any other change waits for the next taste
   - no learning from the first shot after a gear change (water, basket, burrs, feed method, RPM, flow control, puck screen), nor from the first 2 after a detergent backflush or shower-screen soak
   - no sensitivity update outside 12-60 s
-  - repeatability check: two shots pulled the same way more than 4 s apart teach nothing until a repeat agrees with one of them, and the prep checklist is shown
+  - repeatability check: two shots pulled the same way more than 4 s apart teach nothing until a repeat agrees with one of them, and the prep checklist is shown. Shots that already asked for the checklist by taste or signs, and shots the other guardrails leave out, aren't compared
   - half weight for the first shot of a session and for milk or iced tastes
   - warm-up warning
 - **Sessions.** A session starts at Machine on, or after a gap of more than `session_gap_min` since the last shot (section 9).
@@ -303,7 +304,7 @@ Re-anchor prompts:
 - Burrs cleaned, reassembled or swapped, or the dial zero reset. This is a hard step, as `12` says.
 - Filter paper change (with the filter anchor, M4).
 
-A basket, puck screen, burr or flow-control change resets the learned layer for both feed methods. Settings has **Start calibrating again** for anything else, and a **Did something change?** list to record burr work, a machine clean and new water.
+A basket, puck screen, burr or flow-control change resets the learned layer for both feed methods. Settings has **Start calibrating again** for anything else, and a **Did something change?** list to record burr work, a machine clean and new water. Burr work also clears the chirp point, because it was measured from the old zero.
 
 Switching feed method uses that method's anchor, or shows Uncalibrated if there isn't one yet. Old anchors stay in history.
 
@@ -321,7 +322,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
    - Is a size stamped on your basket? If yes, enter it.
    - If not, the coin test guide runs at 16, 17 and 18 g (from `02`): tamp, put a coin of the thickness in `coin_test` on the puck, lock in without brewing, remove, then pick Slight imprint, Deep imprint or No mark.
    - A deep imprint fails. The largest dose that passes is stored as `max_dose_passing_coin_test_g`. If 16 g already fails, the test goes down 1 g at a time.
-   - If the basket has both a stamped size and a coin test, the coin test decides, because it was done in K's machine.
+   - If the basket has both a stamped size and a coin test, the smaller one decides: a puck screen takes up room the stamp doesn't know about, and a test above the stamped size only shows there is room to spare.
 4. **Storage temperature (skippable).** Air-conditioned room (`aircon_default`), no air-con (`default_if_unknown`), or type a temperature. Skipping uses `default_if_unknown`.
 5. **Taste calibration, exercise B (skippable, about 5 min).**
    - Instructions for the three reference cups from `10`. Number the cups underneath so they can be tasted blind.

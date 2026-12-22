@@ -62,6 +62,7 @@ export interface Bean {
   altitude_masl: { min: number | null; max: number | null; defaulted_from_origin: boolean };
   roast_class_resolved: RoastClass;
   roast_class_confidence: number;
+  roast_class_printed?: RoastClass; // the level on the bag, which K may have corrected since; not there for a guess
   agtron: number | null;
   intended_use: string | null;
   tasting_notes: string;
