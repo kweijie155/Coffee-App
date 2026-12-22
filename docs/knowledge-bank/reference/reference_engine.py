@@ -180,7 +180,8 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
                              f"wait {ESP['tca_mapping']['rebound_wait_s']} s",
         "grind_setting": round_to(anchor + GEAR["grinder"]["dial"]["step_unit"] * grind,
                                   GEAR["grinder"]["dial"]["recommended_resolution"]),
-        "grind_offset_steps": round(grind, 2),
+        # "+ 0" stops a zero offset being written as -0.0.
+        "grind_offset_steps": round(grind, 2) + 0,
         "effective_age_days": round(bean.get("effective_age_days", effective_age(bean)), 1),
         "rest_warning": rest_warning,
         "rule_trace": trace,

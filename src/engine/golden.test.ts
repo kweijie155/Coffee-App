@@ -12,8 +12,7 @@ import type { AnchorContext, BeanInput } from './types';
 // but this test leaves them out on purpose: the engine copies the reference's
 // rounding, so its numbers should be identical. A grind tolerance of 0.05 would
 // hide a setting that is half a mark off on the dial, which is the smallest
-// step the engine recommends. If a rule change ever causes a last-digit
-// difference, see "Known limit" in round.ts.
+// step the engine recommends.
 
 const filterCases = {
   filter_v60_1cup: 'hoffmann_1cup_v60',

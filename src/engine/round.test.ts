@@ -16,6 +16,12 @@ describe('pyRound matches Python round()', () => {
     [95.25, 1, 95.2],
     [18.725, 1, 18.7],
     [1.234, 2, 1.23],
+    // Not exact halves: the computer stores these slightly below or above.
+    [2.675, 2, 2.67],
+    [0.95, 1, 0.9],
+    [-0.95, 1, -0.9],
+    // A medium roast's ratio if the "experimental" nudge is edited from -0.2 to -0.15.
+    [2.0 + -0.15 * 0.5, 2, 1.93],
   ])('round(%d, %d) == %d', (x, n, want) => {
     expect(pyRound(x, n)).toBe(want);
   });
