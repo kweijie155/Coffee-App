@@ -13,6 +13,12 @@ it('follows the shot loop', () => {
   expect(moveBetween('/shots/new', '/shots/s1', false)).toBe('forward');
   expect(moveBetween('/shots/s1', '/', false)).toBe('back');
 });
+it('follows the brew loop the same way', () => {
+  expect(moveBetween('/', '/brew', false)).toBe('up');
+  expect(moveBetween('/brew', '/brews/new', false)).toBe('forward');
+  expect(moveBetween('/brews/new', '/brews/w1', false)).toBe('forward');
+  expect(moveBetween('/brews/w1', '/', false)).toBe('back');
+});
 it('only swaps between tabs', () => expect(moveBetween('/', '/history', false)).toBe('swap'));
 it('stays still when the app opens, and after a swipe', () => {
   expect(moveBetween(null, '/', false)).toBe('none');

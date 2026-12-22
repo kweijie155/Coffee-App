@@ -235,11 +235,17 @@
       "ratio": 16.7,
       "grind": "medium",
       "temp_c": 95,
+      "prepare": {
+        "text": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve and add the coffee.",
+        "tag": "consensus"
+      },
       "steps": [
         {
           "t": "0:00",
           "at_s": 0,
           "action": "valve closed, pour",
+          "say": "Pour {g}, then swirl",
+          "valve": "closed",
           "to_g_range": [
             30,
             45
@@ -250,21 +256,25 @@
           "t": "after bloom",
           "at_s": 30,
           "action": "pour",
+          "say": "Pour the rest, up to {g}",
           "to_g": 250
         },
         {
           "t": "2:00",
           "at_s": 120,
-          "action": "stir both directions"
+          "action": "stir both directions",
+          "say": "Stir both ways"
         },
         {
           "t": "2:15",
           "at_s": 135,
-          "action": "open valve, drain"
+          "action": "open valve, drain",
+          "say": "Open the valve and let it drain",
+          "valve": "open"
         }
       ],
       "paper": "Sibarist or V60 02",
-      "steps_note": "at_s is the second each step starts, for the brew timer. The recipe says to pour the rest after the bloom but gives no time, so that step uses the short end of pouring.bloom_s [heuristic].",
+      "steps_note": "at_s is the second each step starts, for the brew timer. The recipe says to pour the rest after the bloom but gives no time, so that step uses the short end of pouring.bloom_s [heuristic]. say is the step in plain words, with {g} for its water; valve is where the valve is from that step on.",
       "drawdown_s": [
         60,
         120

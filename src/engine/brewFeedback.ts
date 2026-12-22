@@ -225,6 +225,18 @@ function changeTemperature(delta: number, keep: BrewPlan, rules: Rules): Applied
   return { title: `Use ${hotter ? 'hotter' : 'cooler'} water: ${pyRound(to, 1)} °C`, variable: 'temperature', next: { ...keep, water_temp_c: to } };
 }
 
+// Which way to go after the first brew, before there is one. The sizes come from
+// the feedback rules themselves.
+export function brewMoves(rules: Rules = defaultRules): string[] {
+  const change = (id: string) => {
+    const rule = rules.fil.feedback_rules.find((r) => r.id === id);
+    const action = rule && actionsOf(rule, rules)[0];
+    if (action?.kind !== 'grind') throw new Error(`Filter feedback rule "${id}" should start with a grind change`);
+    return `grind ${Math.abs(action.steps)} steps ${action.steps < 0 ? 'finer' : 'coarser'}`;
+  };
+  return [`${SPEED.fast} and sour: ${change('fast_sour')}.`, `${SPEED.slow} and bitter: ${change('slow_bitter')}.`];
+}
+
 // --- The replay ------------------------------------------------------------------
 
 const FIELD: Record<BrewVariable, keyof BrewPlan> = { grind: 'grind_setting', dose: 'dose_g', temperature: 'water_temp_c' };

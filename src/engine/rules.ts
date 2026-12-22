@@ -174,6 +174,7 @@ export interface FilterRecipeRule {
   ice_g?: number;
   target_total?: string;
   drawdown_s?: number[];
+  prepare?: { text: string; tag: string };
   steps?: FilterStep[];
   tag: string;
 }
@@ -182,6 +183,8 @@ export interface FilterStep {
   t: string;
   at_s?: number; // for the brew timer; only the Switch recipe has it
   action: string;
+  say?: string; // the action in plain words, with {g} for its water
+  valve?: 'closed' | 'open'; // from this step on
   to_g?: number;
   to_g_range?: number[];
   note?: string;

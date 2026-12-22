@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultRules } from '../engine';
-import { grindChange, grindLimits, notch, ownGrind, snapGrind, withOwnGrind } from './grind';
+import { grindAdvice, grindChange, grindLimits, notch, ownGrind, snapGrind, withOwnGrind } from './grind';
 
 const { dial } = defaultRules.gear.grinder;
 const all = grindLimits(null);
@@ -19,6 +19,13 @@ describe('sliding the grinder dial', () => {
     expect(limits[0]).toBeCloseTo(0.6 + defaultRules.esp.guardrails.chirp_margin, 6);
     expect(snapGrind(0.2, limits)).toBe(limits[0]);
   });
+});
+
+it('always says what to do with the grind', () => {
+  expect(grindAdvice(null, 1.35)).toBe('start here');
+  expect(grindAdvice(1.55, 1.35)).toBe('2 steps finer');
+  expect(grindAdvice(9, 9.5)).toBe('5 steps coarser');
+  expect(grindAdvice(1.35, 1.35)).toBe('keep it');
 });
 
 describe('one small notch', () => {

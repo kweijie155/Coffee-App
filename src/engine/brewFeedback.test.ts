@@ -1,7 +1,7 @@
 // One test per filter feedback rule, including no match, then the step
 // sequences, the halfway rule and the limits (SPEC 6.4).
 import { describe, expect, it } from 'vitest';
-import { drawdownFromTime, replayBrews, totalTimeRange, type BrewBag, type BrewSuggestion, type FeedbackBrew } from './brewFeedback';
+import { brewMoves, drawdownFromTime, replayBrews, totalTimeRange, type BrewBag, type BrewSuggestion, type FeedbackBrew } from './brewFeedback';
 import { defaultRules, type Rules } from './rules';
 
 // A medium washed coffee before calibration: 15 g, 250 g at 94 °C, grind 9.5.
@@ -244,4 +244,8 @@ describe('time', () => {
   it('has no guess without a target', () => {
     expect(drawdownFromTime(200, 'hoffmann_iced_aeropress')).toBeNull();
   });
+});
+
+it('says before the first brew which way to go, with the sizes from the rules', () => {
+  expect(brewMoves()).toEqual(['Drained fast and sour: grind 5 steps finer.', 'Drained slowly and bitter: grind 5 steps coarser.']);
 });

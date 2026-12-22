@@ -1,5 +1,5 @@
 // Names shown on screen for the values the rules use.
-import { defaultRules, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
+import { defaultRules, type Drawdown, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
 import { basketRating } from '../storage/bags';
 import type { Bean, Roaster, Settings } from '../storage/types';
 import { MARKET_NAMES } from './markets';
@@ -27,10 +27,18 @@ const cue = (label: string): ScaleEnd => {
 export const EXTRACTION_ENDS: [ScaleEnd, ScaleEnd] = [cue('Sour'), cue('Bitter')];
 export const STRENGTH_ENDS: [ScaleEnd, ScaleEnd] = [{ label: 'Weak', cue: 'watery' }, { label: 'Intense', cue: 'thick and heavy' }];
 export const TASTED_IN: Record<NonNullable<Taste['tasted_in']>, string> = { straight: 'Straight spoonful', milk: 'In the milk drink', iced: 'Iced' };
+export const DRAWDOWN: Record<Drawdown, string> = { fast: 'Fast', normal: 'Normal', slow: 'Slow', stalled: 'Stalled' };
+export const PAPER: Record<string, string> = {
+  hario_tabbed: 'Hario V60, tabbed', cafec_traditional: 'Cafec Traditional', cafec_abaca_brown: 'Cafec Abaca, brown', cafec_t90: 'Cafec T-90',
+  cafec_abaca_white: 'Cafec Abaca, white', sibarist_fast: 'Sibarist Fast', other: 'Another paper',
+};
 export const FEED = { slow: 'Slow, motor running', dump: 'All at once' };
 export const MARKET = MARKET_NAMES;
 
 export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
+
+// 212 as "3:32"
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 // The flush in a few words, to read from a step away. The full instruction and
 // the reason for it are shown under it. The \u00a0 spaces don't break, so a

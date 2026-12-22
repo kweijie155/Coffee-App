@@ -1,0 +1,28 @@
+// A shot or brew K has started but not saved yet. It is kept on the phone, so
+// closing the app or leaving the screen loses neither the recipe, the time nor
+// the answers.
+import { UNDO_MS } from '../config';
+import type { Bag } from '../storage/types';
+import { readStored, writeStored } from './data';
+
+export function draftStore<T extends { bag_id: string }>(key: string) {
+  // The one K cancelled last, for the Undo button on Today.
+  let dropped: { draft: T; at: number } | null = null;
+  function save(draft: T | null): void {
+    if (draft) dropped = null;
+    writeStored(key, draft);
+  }
+  return {
+    save,
+    drop(draft: T): void {
+      save(null);
+      dropped = { draft, at: Date.now() };
+    },
+    dropped: (): T | null => (dropped && Date.now() - dropped.at < UNDO_MS ? dropped.draft : null),
+    // Null as well when the bag is gone, which an import can cause.
+    read(bags: Bag[]): T | null {
+      const draft = readStored<T>(key);
+      return draft && bags.some((b) => b.id === draft.bag_id) ? draft : null;
+    },
+  };
+}

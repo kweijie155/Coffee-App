@@ -9,7 +9,7 @@ const depth = (path: string) => (TABS.includes(path) ? 0 : path.split('/').lengt
 // already moved the screen under K's finger, so moving it again would look broken.
 export function moveBetween(from: string | null, to: string, swiped: boolean): Move {
   if (from === null || from === to || swiped) return 'none';
-  if (to === '/timer') return 'up';
+  if (to === '/timer' || to === '/brew') return 'up';
   if (depth(from) === 0 && depth(to) === 0) return 'swap';
   return depth(to) < depth(from) ? 'back' : 'forward';
 }

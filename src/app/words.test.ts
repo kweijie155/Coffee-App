@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRules, type FlushLevel } from '../engine';
+import { defaultRules, DRAWDOWNS, type FlushLevel } from '../engine';
+import { PAPERS } from '../storage/db';
 import type { Bean, Roaster } from '../storage/types';
-import { bagTitle, EXTRACTION_ENDS, flushBrief } from './words';
+import { bagTitle, clock, DRAWDOWN, EXTRACTION_ENDS, flushBrief, PAPER } from './words';
 
 const roasters = [{ id: 'r', name: 'Test Roaster' }] as Roaster[];
 const bean = (b: Partial<Bean>) => b as Bean;
@@ -34,4 +35,11 @@ describe('the short flush line', () => {
 it('explains both ends of the sour to bitter row from the help table', () => {
   expect(EXTRACTION_ENDS.map((e) => e.label)).toEqual(['Sour', 'Bitter']);
   for (const e of EXTRACTION_ENDS) expect(e.cue.length).toBeGreaterThan(0);
+});
+
+it.each([[0, '0:00'], [5, '0:05'], [59.96, '0:59'], [60, '1:00'], [212, '3:32'], [615, '10:15']])('writes %s seconds as %s', (seconds, want) => expect(clock(seconds)).toBe(want));
+
+it('has a name for every paper and every way a brew can drain', () => {
+  for (const id of PAPERS) expect(PAPER[id], id).toBeTruthy();
+  for (const d of DRAWDOWNS) expect(DRAWDOWN[d], d).toBeTruthy();
 });
