@@ -8,67 +8,73 @@ import { espresso } from './espresso';
 import { filterRecipe } from './filter';
 import type { AnchorContext, BeanInput } from './types';
 
-type Tolerances = Record<string, number>;
-const tolerances: Tolerances = golden.tolerance;
-
-// Compare only the keys the golden file lists; the engine may return more.
-function expectMatches(actual: object, expected: object) {
-  const got = actual as Record<string, unknown>;
-  for (const [key, want] of Object.entries(expected)) {
-    const tol = tolerances[key];
-    if (tol === undefined) {
-      expect(got[key], key).toEqual(want);
-    } else if (Array.isArray(want)) {
-      const arr = got[key] as number[];
-      expect(arr, key).toHaveLength(want.length);
-      want.forEach((w, i) => expect(Math.abs(arr[i] - (w as number)), `${key}[${i}]`).toBeLessThanOrEqual(tol + 1e-9));
-    } else {
-      expect(Math.abs((got[key] as number) - (want as number)), key).toBeLessThanOrEqual(tol + 1e-9);
-    }
-  }
-}
+// Every field must match exactly. The golden file also lists small tolerances,
+// but this test leaves them out on purpose: the engine copies the reference's
+// rounding, so its numbers should be identical. A grind tolerance of 0.05 would
+// hide a setting that is half a mark off on the dial, which is the smallest
+// step the engine recommends. If a rule change ever causes a last-digit
+// difference, see "Known limit" in round.ts.
 
 const filterCases = {
   filter_v60_1cup: 'hoffmann_1cup_v60',
   iced_v60: 'iced_v60_app_default',
   filter_switch: 'hoffmann_switch',
 } as const;
+const testedOutputs = ['espresso', 'espresso_fast_flow', ...Object.keys(filterCases)].sort();
+
+// Fields the engine returns but the reference engine doesn't write.
+const espressoExtras = ['flush_s', 'uncalibrated'];
+const filterExtras = ['uncalibrated', 'rule_trace'];
+
+// Checks the fields of both sides, so one that only the engine or only the
+// golden file has also fails, unless it is a listed extra.
+// Reading a failure: "expected <engine's value> to deeply equal <golden value>".
+function expectExact(actual: object, expected: object | null, extras: string[]) {
+  const got: Record<string, unknown> = { ...actual };
+  const want: Record<string, unknown> = { ...expected };
+  for (const key of new Set([...Object.keys(got), ...Object.keys(want)])) {
+    if (extras.includes(key) && !(key in want)) continue;
+    expect(got[key], key).toEqual(want[key]);
+  }
+}
 
 describe('golden cases', () => {
   for (const c of golden.cases) {
     describe(c.id, () => {
       const bean = prepareBean(c.input as BeanInput);
       const a = c.assumptions;
-      const expected = c.expected as Record<string, object | null>;
+      const espressoOptions = {
+        anchor: a.espresso_anchor,
+        anchorContext: a.anchor_context as AnchorContext,
+        basketRatedG: a.basket_rated_g,
+      };
+      const outputs = c.expected as Record<string, object | null>;
+      const goldenOutput = (name: string) => {
+        expect(outputs[name], `${name} missing from golden_cases.json`).toBeDefined();
+        return outputs[name];
+      };
+
+      it('has exactly the outputs this file tests', () => {
+        expect(Object.keys(outputs).sort()).toEqual(testedOutputs);
+      });
 
       it('espresso (classic)', () => {
-        const got = espresso(bean, {
-          anchor: a.espresso_anchor,
-          anchorContext: a.anchor_context as AnchorContext,
-          basketRatedG: a.basket_rated_g,
-        });
-        expectMatches(got, expected.espresso!);
+        const want = goldenOutput('espresso');
+        expectExact(espresso(bean, espressoOptions), want, espressoExtras);
       });
 
       it('espresso (fast flow)', () => {
-        if (expected.espresso_fast_flow === null) {
-          expect(() => espresso(bean, { mode: 'fast_flow', basketRatedG: a.basket_rated_g })).toThrow();
-          return;
-        }
-        const got = espresso(bean, {
-          anchor: a.espresso_anchor,
-          anchorContext: a.anchor_context as AnchorContext,
-          basketRatedG: a.basket_rated_g,
-          mode: 'fast_flow',
-        });
-        expectMatches(got, expected.espresso_fast_flow);
+        const want = goldenOutput('espresso_fast_flow');
+        const run = () => espresso(bean, { ...espressoOptions, mode: 'fast_flow' });
+        // null means fast flow doesn't suit this roast, so the engine must refuse.
+        if (want === null) expect(run).toThrow(/Fast-flow/);
+        else expectExact(run(), want, espressoExtras);
       });
 
-      for (const [key, recipeId] of Object.entries(filterCases)) {
-        it(key, () => {
-          expect(expected[key], `${key} missing from golden_cases.json`).toBeTruthy();
-          const got = filterRecipe(bean, { recipeId, anchor: a.filter_anchor });
-          expectMatches(got, expected[key]!);
+      for (const [name, recipeId] of Object.entries(filterCases)) {
+        it(name, () => {
+          const want = goldenOutput(name);
+          expectExact(filterRecipe(bean, { recipeId, anchor: a.filter_anchor }), want, filterExtras);
         });
       }
     });
