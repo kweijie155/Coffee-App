@@ -7,6 +7,9 @@ const PATHS = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12M18 6 6 18',
   next: 'M9 5l7 7-7 7',
+  down: 'M5 9l7 7 7-7',
+  less: 'M5 12h14',
+  more: 'M12 5v14M5 12h14',
 } as const;
 
 export type IconName = keyof typeof PATHS;

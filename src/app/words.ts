@@ -18,11 +18,28 @@ export const FLUSH: Record<FlushLevel, string> = { hot: 'Hot', standard: 'Standa
 // The taste words live in docs/knowledge-bank/data/tasting.json.
 export const { extraction: EXTRACTION, strength: STRENGTH } = defaultRules.tasting;
 export const FLAG = defaultRules.tasting.flags as Record<TasteFlag, string>;
+// What tells the two ends of each taste row apart, shown under the row.
+export interface ScaleEnd { label: string; cue: string }
+const cue = (label: string): ScaleEnd => {
+  const { when } = defaultRules.tasting.help_table.find((h) => h.label === label)!;
+  return { label, cue: when[0].toLowerCase() + when.slice(1) };
+};
+export const EXTRACTION_ENDS: [ScaleEnd, ScaleEnd] = [cue('Sour'), cue('Bitter')];
+export const STRENGTH_ENDS: [ScaleEnd, ScaleEnd] = [{ label: 'Weak', cue: 'watery' }, { label: 'Intense', cue: 'thick and heavy' }];
 export const TASTED_IN: Record<NonNullable<Taste['tasted_in']>, string> = { straight: 'Straight spoonful', milk: 'In the milk drink', iced: 'Iced' };
 export const FEED = { slow: 'Slow, motor running', dump: 'All at once' };
 export const MARKET = MARKET_NAMES;
 
 export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
+
+// The flush in a few words, to read from a step away. The full instruction and
+// the reason for it are shown under it. The \u00a0 spaces don't break, so a
+// number stays with its unit.
+export function flushBrief(level: FlushLevel, title: string): string {
+  const t = defaultRules.esp.tca_mapping;
+  const { extra_s } = t.flush_levels[level];
+  return `${title}${extra_s ? `, then\u00a0${extra_s}\u00a0s\u00a0more` : ''}. Wait\u00a0${t.rebound_wait_s}\u00a0s.`;
+}
 
 export function tasteWords(taste: Taste | null): string {
   if (!taste) return 'Choked, not tasted';
@@ -72,9 +89,16 @@ export const TAG: Record<string, string> = {
   sourced: 'Sourced', consensus: 'Consensus', heuristic: 'Rule of thumb', sourced_direction: 'Sourced direction', learned: 'Learned from you',
 };
 
-export function bagTitle(bean: Bean | undefined, roasters: Roaster[]): string {
-  if (!bean) return 'Unknown coffee';
+// The coffee comes first: two bags from one roaster share the rest, and a long
+// line is cut off at the end.
+export function bagNames(bean: Bean | undefined, roasters: Roaster[]): { coffee: string; roaster?: string } {
+  if (!bean) return { coffee: 'Unknown coffee' };
   const roaster = roasters.find((r) => r.id === bean.roaster_id)?.name;
   const coffee = bean.coffee_name || bean.origin_country;
-  return [roaster, coffee].filter(Boolean).join(', ') || 'Unnamed coffee';
+  return coffee ? { coffee, roaster } : { coffee: roaster || 'Unnamed coffee' };
+}
+
+export function bagTitle(bean: Bean | undefined, roasters: Roaster[]): string {
+  const { coffee, roaster } = bagNames(bean, roasters);
+  return roaster ? `${coffee}, ${roaster}` : coffee;
 }

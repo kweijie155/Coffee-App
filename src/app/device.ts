@@ -4,6 +4,14 @@ export const isInstalled = () =>
 
 export const isPhone = () => window.matchMedia('(pointer: coarse)').matches;
 
+// Bring part of the screen into view, gently unless K asked for less motion.
+export function showOnScreen(id: string): void {
+  const el = document.getElementById(id);
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  el?.focus({ preventScroll: true });
+}
+
 // Ask the browser not to clear this app's data when the phone is low on space.
 export function keepStorage(): void {
   if (isInstalled()) void navigator.storage?.persist?.();

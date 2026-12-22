@@ -1,6 +1,9 @@
 // Small building blocks shared by the screens.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import type { Undo } from '../app/data';
+import { readNumber } from '../app/numbers';
+import { pyRound } from '../engine';
 import { Icon } from './Icon';
 
 // back: an address, true for the screen before, or what to do instead.
@@ -29,8 +32,14 @@ export function Page({ title, back, action, className, children }: { title: stri
   );
 }
 
-export function Banner({ tone = 'note', children }: { tone?: 'note' | 'warn' | 'error'; children: ReactNode }) {
-  return <div className={`banner ${tone}`} role={tone === 'error' ? 'alert' : undefined}>{children}</div>;
+// id: lets a short tag elsewhere on the screen jump to this banner.
+export function Banner({ tone = 'note', id, children }: { tone?: 'note' | 'warn' | 'error'; id?: string; children: ReactNode }) {
+  return <div id={id} tabIndex={id ? -1 : undefined} className={`banner ${tone}`} role={tone === 'error' ? 'alert' : undefined}>{children}</div>;
+}
+
+// What just happened, and a way back.
+export function UndoStrip({ undo, onDone }: { undo: Undo; onDone: () => void }) {
+  return <div className="undo" role="status"><span>{undo.text}</span><button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button></div>;
 }
 
 export function Field({ label, hint, error, mark, children }: { label: string; hint?: ReactNode; error?: string; mark?: ReactNode; children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true }) => ReactNode }) {
@@ -66,6 +75,29 @@ export function NumberField({ label, unit, value, onChange, hint, error, mark }:
   );
 }
 
+// A number read off the scale. The big buttons are for wet hands: one tap when it
+// went as planned, or a few to count up or down from the plan.
+export function WeightField({ label, planned, value, onChange, hint, error }: { label: string; planned: number; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: string }) {
+  const by = (step: number) => () => onChange(String(Math.max(0, pyRound((readNumber(value) ?? planned) + step, 1))));
+  return (
+    <div className="weight">
+      <Field label={label} hint={hint} error={error}>
+        {(p) => (
+          <div className="stepper">
+            <button type="button" className="button" aria-label="1 g less" onClick={by(-1)}><Icon name="less" /></button>
+            <div className="with-unit">
+              <input {...p} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+              <span aria-hidden="true">g</span>
+            </div>
+            <button type="button" className="button" aria-label="1 g more" onClick={by(1)}><Icon name="more" /></button>
+          </div>
+        )}
+      </Field>
+      <button type="button" className="button" aria-pressed={readNumber(value) === planned} onClick={() => onChange(String(planned))}>{planned} g, as planned</button>
+    </div>
+  );
+}
+
 // One choice out of a few, as a row of buttons. Real radio inputs underneath,
 // so the keyboard and VoiceOver treat it as one question.
 export function Choice<T extends string | number>({ label, hideLabel, options, value, onChange, error }: { label: string; hideLabel?: boolean; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void; error?: string }) {
@@ -73,7 +105,7 @@ export function Choice<T extends string | number>({ label, hideLabel, options, v
   return (
     <fieldset className="choice" aria-invalid={error ? true : undefined}>
       <legend className={hideLabel ? 'visually-hidden' : undefined}>{label}</legend>
-      <div className={options.length > 4 ? 'choice-row five' : 'choice-row'} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <div className="choice-row" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
           <label key={o.value}>
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />

@@ -1,5 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { HashRouter, NavLink, Navigate, Outlet, Route, Routes } from 'react-router';
+import { Component, useLayoutEffect, type ErrorInfo, type ReactNode } from 'react';
+import { HashRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
 import { setupLeft } from './app/setup';
@@ -35,18 +35,20 @@ export function App() {
     <ErrorBoundary>
       <DataProvider>
         <HashRouter>
+          <StartAtTop />
           <Routes>
             <Route path="/setup" element={<>{update}<Setup /></>} />
             <Route path="/timer" element={<NeedsSetup><Timer /></NeedsSetup>} />
+            {/* No tab bar while logging: it sat right under Save shot. */}
+            <Route path="/shots/new" element={<NeedsSetup><ShotForm /></NeedsSetup>} />
+            <Route path="/shots/:id/edit" element={<NeedsSetup><ShotForm /></NeedsSetup>} />
             <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
               <Route index element={<Today />} />
               <Route path="/bags" element={<Bags />} />
               <Route path="/bags/new" element={<BagForm />} />
               <Route path="/bags/:id" element={<BagDetails />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
-              <Route path="/shots/new" element={<ShotForm />} />
               <Route path="/shots/:id" element={<ShotDetails />} />
-              <Route path="/shots/:id/edit" element={<ShotForm />} />
               <Route path="/history" element={<History />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />
@@ -58,6 +60,15 @@ export function App() {
       </DataProvider>
     </ErrorBoundary>
   );
+}
+
+// A new screen starts at its top. The browser would keep the last screen's
+// scroll position. Going back is left alone, so a long list stays where it was.
+function StartAtTop() {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0); }, [pathname, how]);
+  return null;
 }
 
 // Recipes need to know the gear, so setup comes first. What K entered before is

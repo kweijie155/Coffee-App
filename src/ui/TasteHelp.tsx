@@ -1,4 +1,4 @@
-import { range } from '../app/words';
+import { range, STRENGTH_ENDS } from '../app/words';
 import { defaultRules } from '../engine';
 import { Sheet } from './bits';
 
@@ -20,7 +20,7 @@ export function TasteHelp({ open, onClose }: { open: boolean; onClose: () => voi
     <Sheet title="What do these mean?" open={open} onClose={onClose}>
       <p>Stir the espresso and let it cool to about {range(serve.temp_c, '°C')} first. Then ask when you notice the taste, because sour comes early and bitter comes late.</p>
       <TasteTable />
-      <p>Strength is separate: weak is watery, intense is thick and heavy. A shot can be strong and still sour.</p>
+      <p>Strength is separate: {STRENGTH_ENDS.map((e) => `${e.label.toLowerCase()} is ${e.cue}`).join(', ')}. A shot can be strong and still sour.</p>
     </Sheet>
   );
 }

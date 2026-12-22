@@ -276,7 +276,7 @@ describe('a new bag starts from the closest one dialed in', () => {
   it('uses its offset and names it', () => {
     const r = start([past('Santos', 5, 1.6, {})]);
     expect(r.similarBag?.id).toBe('Santos');
-    expect(r.learned.grind_offset).toMatchObject({ source: 'similar_coffee', from: 'from 1 balanced shot of Test Roaster, Santos, roasted 12 Dec' });
+    expect(r.learned.grind_offset).toMatchObject({ source: 'similar_coffee', from: 'from 1 balanced shot of Santos, Test Roaster, roasted 12 Dec' });
     expect(r.learned.grind_offset?.steps).toBeCloseTo(-2, 10);
   });
   it.each<[string, Partial<Bean>, Partial<Shot>]>([

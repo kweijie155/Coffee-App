@@ -1,7 +1,8 @@
 // All saved data, shared with every screen and kept up to date. One person's
 // coffee log is small, so loading everything at once keeps the screens simple.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { UNDO_MS } from '../config';
 import { db, getSettings } from '../storage/db';
 import type { BackupState } from '../storage/types';
 import { buildLog, byTime, type LearningLog, type LogData } from './learning';
@@ -40,14 +41,29 @@ export function useData(): Data {
   return data;
 }
 
-// The time now, updated on a timer so ages and warm-up minutes stay right.
+// The time now, updated on a timer so ages and warm-up minutes stay right. New
+// data moves it on too: something saved a second ago would otherwise be in the
+// future until the next tick, and be left out.
 export function useNow(everyMs: number): Date {
-  const [now, setNow] = useState(() => new Date());
+  const data = useContext(DataContext);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), everyMs);
+    const id = setInterval(() => setTick((n) => n + 1), everyMs);
     return () => clearInterval(id);
   }, [everyMs]);
-  return now;
+  return useMemo(() => new Date(), [data, tick]);
+}
+
+// Offers to undo the last thing, for a few seconds.
+export interface Undo { text: string; run: () => void }
+export function useUndo(first: () => Undo | null = () => null) {
+  const [undo, setUndo] = useState(first);
+  useEffect(() => {
+    if (!undo) return;
+    const id = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(id);
+  }, [undo]);
+  return [undo, setUndo] as const;
 }
 
 // Small choices worth remembering between visits, such as the bag on Today.

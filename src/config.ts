@@ -7,9 +7,16 @@ export const BACKUP_REMINDER_DAYS = 7;
 // Forget "Machine on" after this long, in case K never tapped "Machine off".
 export const MACHINE_ON_FORGET_HOURS = 8;
 
-// Ignore a second tap on the shot timer this soon after the first, so a double
-// tap on Lever up isn't logged as the first drip.
-export const TIMER_TAP_GUARD_MS = 500;
+// Ignore Lever down this soon after Lever up, so a double tap doesn't end the
+// shot. No real shot is this short.
+export const TIMER_STOP_GUARD_MS = 2000;
+
+// How long an Undo button stays on screen.
+export const UNDO_MS = 10_000;
+
+// Shots shorter than their time window get a way back to the timer from the
+// form, in case Lever down was tapped by mistake. After this long it is no help.
+export const KEEP_TIMING_MS = 60_000;
 
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
