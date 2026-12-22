@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
 import { filterRecipe } from './filter';
+import { defaultRules } from './rules';
 
 const medium = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: 'washed', days_room: 10 });
+const sw = { recipeId: 'hoffmann_switch' };
 
 describe('filterRecipe', () => {
   it('Hoffmann Switch for a medium washed bean, uncalibrated: 9.0 + 5 steps', () => {
@@ -20,13 +22,44 @@ describe('filterRecipe', () => {
     expect(r.grind_setting).toBe(9.1);
     expect(r.uncalibrated).toBe(false);
   });
-  it('caps water at the ceiling', () => {
+  it('lowers water to the ceiling', () => {
     const veryLight = prepareBean({ roast_class: 'very_light', roast_confidence: 0.9, process: 'washed' });
-    expect(filterRecipe(veryLight, { recipeId: 'hoffmann_switch' }).water_temp_c).toBe(100);
+    const fil = { ...defaultRules.fil, water_temp_modifiers_c: { ...defaultRules.fil.water_temp_modifiers_c, ceiling: 98 } };
+    expect(filterRecipe(veryLight, sw, { ...defaultRules, fil }).water_temp_c).toBe(98);
   });
   it('never goes below the floor', () => {
     const dark = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'experimental' });
     expect(filterRecipe(dark, { recipeId: 'hoffmann_switch' }).water_temp_c).toBe(88);
+  });
+  it('treats a null anchor as uncalibrated and a missing process as washed', () => {
+    const bean = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: null });
+    const r = filterRecipe(bean, { ...sw, anchor: null });
+    expect(r.uncalibrated).toBe(true);
+    expect([r.water_temp_c, r.grind_setting]).toEqual([94, 9.5]);
+  });
+  it('rounds to 0.05 on the dial', () => {
+    // a medium washed bean
+    expect(filterRecipe(medium, { ...sw, anchor: 8.63 }).grind_setting).toBe(9.15);
+  });
+  it.each([['honey', 9.6], ['wet_hulled', 9.7], ['natural', 9.7], ['experimental', 9.8]] as const)('%s grind', (process, grind) => {
+    const bean = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process });
+    expect(filterRecipe(bean, sw).grind_setting).toBe(grind);
+  });
+  it('traces every rule with its tag', () => {
+    const bean = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'natural', altitude_min: 2000, decaf: true });
+    const r = filterRecipe(bean, sw);
+    expect(r.water_temp_c).toBe(88);
+    expect(r.rule_trace).toEqual([
+      { rule_id: 'filter_recipe_hoffmann_switch', tag: 'sourced' },
+      { rule_id: 'filter_temp_dark', tag: 'sourced_direction_heuristic_values' },
+      { rule_id: 'filter_temp_natural', tag: 'sourced_direction' },
+      { rule_id: 'filter_temp_decaf', tag: 'sourced_direction' },
+      { rule_id: 'filter_grind_dark', tag: 'heuristic' },
+      { rule_id: 'filter_grind_natural', tag: 'heuristic' },
+      { rule_id: 'filter_grind_altitude_high', tag: 'heuristic' },
+      { rule_id: 'filter_brewer_hario_switch', tag: 'heuristic' },
+      { rule_id: 'filter_rpm', tag: 'sourced' },
+    ]);
   });
   it('rejects an unknown recipe', () => {
     expect(() => filterRecipe(medium, { recipeId: 'nope' })).toThrow(/Unknown filter recipe/);

@@ -32,7 +32,8 @@ export function filterRecipe(
   const anchor = opts.anchor ?? gear.grinder.default_anchors.filter_anchor;
   const roast = bean.roast_class;
   const proc = bean.process ?? 'washed';
-  const trace: TraceEntry[] = [];
+  // Dose, water and target time come straight from the recipe, so its tag leads.
+  const trace: TraceEntry[] = [{ rule_id: `filter_recipe_${recipe.id}`, tag: recipe.tag }];
 
   // Water temperature by roast, then process and decaf nudges, then limits.
   const mods = fil.water_temp_modifiers_c;

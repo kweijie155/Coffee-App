@@ -87,6 +87,7 @@ export interface FilterRecipeRule {
   hot_water_g?: number;
   ice_g?: number;
   target_total?: string;
+  tag: string;
 }
 
 export interface FilterRules {
