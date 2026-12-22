@@ -351,6 +351,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M1 | `espresso_rules.json`, `filter_rules.json`, `gear.json` | Numbers the reference engine had hardcoded, now read from the JSON: aging constants, time-window base ratio, yield tolerance ±2 g, water ceiling 100 °C, default anchor context | as the rule they belong to |
 | M1 | `reference/reference_engine.py` | Altitude midpoint taken in whole metres, so 1800.5 can't fall between the medium and high bands | heuristic |
 | M1 | `reference/reference_engine.py` | Fixes found in review: 0 °C storage counts as a real value; a null `days_room` falls back to `days_off_roast`; the default anchor is always compared with its own context; "1 day" wording; a zero grind offset is never written as -0.0 | none (fixes) |
+| M1 | `reference/reference_engine.py` | Stops with an error on a rule condition it doesn't know, as the app's engine does, and reads the anchor context's tag from the JSON | none (fixes) |
 | M2 | `bean_glossary.json` | `manual_entry.roast_confidence`: printed 0.9, guessing 0.5 | heuristic |
 | M2 | `bean_glossary.json` | `origin_species_hint`: "Vietnam (robusta)" pre-ticks robusta | heuristic |
 | M2 | `bean_glossary.json` | `field_labels.tasting_notes`: "tasting notes", "notes", "flavour notes", "flavor notes", "cup notes" | heuristic |
@@ -452,6 +453,7 @@ Carried over from the M1 reviews:
 
 - Add `tasting.json` to the list of data files in the tag test in `recommend.test.ts`.
 - `anchor_context.fields` in `espresso_rules.json` lists `bean_state` and leaves out `roast_confidence`, but the engines read `frozen` and `roast_confidence`. Correct the list before anchors are saved.
+- Before the preferred ratio uses `ratio_range`, add a test that both ends of every range in the rule files are numbers. A number typed as text there passes every check today.
 
 Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). Prompts 2-5 there predate this spec; for v1, use the prompts above.
 
@@ -476,6 +478,7 @@ Before another filter recipe or fast-flow mode is offered, fix what the M1 revie
 - Recipes with their own water temperature, such as `rao_v60` and `kasuya_4_6`, currently get the roast-based one. That is deliberate only for the Hoffmann Switch (section 6.2).
 - In fast-flow mode the trace lists rules whose grind effect isn't used.
 - For a roast fast-flow isn't defined for, the app's engine refuses, but the Python reference engine still mixes the two sets of numbers.
+- A missing recipe `id`, or an amount or range end typed as text, can pass every check in the recipes and modes v1 doesn't use. Add a test for them in `rules.test.ts`.
 
 ## 12. Testing and definition of done
 
