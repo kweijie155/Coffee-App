@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { showOnScreen } from '../app/device';
+import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
 import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
 import { nextShot } from '../app/plan';
 import { sessionState } from '../app/session';
@@ -16,7 +17,7 @@ import { db, logEvent } from '../storage/db';
 import type { Bag, Bean } from '../storage/types';
 import { exportNow } from './exportNow';
 import { Banner, Choice, Stat, UndoStrip } from '../ui/bits';
-import { DialStrip } from '../ui/DialStrip';
+import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { RecipeDetails } from '../ui/RecipeDetails';
 
@@ -67,11 +68,18 @@ export function Today() {
       <Choice label="Recipe" hideLabel value={mode} onChange={setMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       {mode === 'espresso'
         ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} />
-        : <FilterToday data={data} rec={rec} bean={bean} />}
+        : <FilterToday key={bag.id} data={data} bag={bag} rec={rec} bean={bean} />}
       <TasteNote data={data} now={now} />
       <BackupNote data={data} now={now} />
     </main>
   );
+}
+
+// The dial on the card: the recipe's setting until K slides it to another.
+function useGrind(key: string, recipe: number, lastShotId: string | null) {
+  const [own, setOwn] = useStored<OwnGrinds>('grind', {});
+  const grind = ownGrind(own, key, lastShotId) ?? recipe;
+  return { grind, setGrind: (v: number) => setOwn(withOwnGrind(own, key, v, recipe, lastShotId)) };
 }
 
 function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date }) {
@@ -84,6 +92,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
   const flush = flushPlan(plan.flush_level, session);
   const moves = nextMoves(next.time_window_s);
   const last = learning.log.shots.at(-1);
+  const { grind, setGrind } = useGrind(`${bag.id} espresso`, plan.grind_setting, last?.id ?? null);
   const { anchor, learned } = learning;
   const { feed_method, grind_rpm } = rec.espresso;
   const anchorRpm = anchor?.context.rpm ?? null;
@@ -100,7 +109,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
 
   function pull() {
     saveDraft({
-      bag_id: bag.id, drink, plan, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s,
+      bag_id: bag.id, drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s,
       recommendation: rec, lever_up_at: null, time_s: null, first_drip_s: null,
     });
     navigate('/timer');
@@ -116,11 +125,8 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
             <span>{next.drift ?? after.reason} See why</span>
           </Link>
         )}
-        <div className="grind-head"><span className="grind-label">Grind</span><Notes tags={[rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess', rec.espresso.uncalibrated && 'uncalibrated']} /></div>
-        <div className="grind">
-          <span className="grind-value figure">{plan.grind_setting.toFixed(2)}</span>
-          <DialStrip value={plan.grind_setting} previous={last?.grind_setting} />
-        </div>
+        <div className="grind-head"><span className="grind-label">Grinder dial</span><Notes tags={[rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess', rec.espresso.uncalibrated && 'uncalibrated']} /></div>
+        <GrindDial value={grind} recipe={plan.grind_setting} previous={last?.grind_setting} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind} />
         <dl className="stats four">
           <Stat label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
           <Stat label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
@@ -152,7 +158,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
           <div><dt>Feeding</dt><dd>{FEED[feed_method]}</dd></div>
           <div><dt>Grinder RPM</dt><dd>{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
         </dl>
-        <ul className="moves"><li>{moves.if_fast}</li><li>{moves.if_slow}</li></ul>
+        <ul className="moves"><li>{moves.if_fast}</li><li>{moves.if_slow}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {rec.rest_warning && <Banner tone="warn" id="note-fresh"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
@@ -252,19 +258,17 @@ function Machine({ session, onTap }: { session: ReturnType<typeof sessionState>;
   );
 }
 
-function FilterToday({ data, rec, bean }: { data: Data; rec: Recommendation; bean: Bean }) {
+function FilterToday({ data, bag, rec, bean }: { data: Data; bag: Bag; rec: Recommendation; bean: Bean }) {
   const [details, setDetails] = useState(false);
   const f = rec.filter;
+  const { grind, setGrind } = useGrind(`${bag.id} filter`, f.grind_setting, null);
   const recipe = defaultRules.fil.recipes.find((r) => r.id === f.recipe_id);
   return (
     <>
       <article className="card recipe" aria-label="Filter recipe">
         <h2>{recipe?.name}</h2>
-        <div className="grind-head"><span className="grind-label">Grind</span><Notes tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} /></div>
-        <div className="grind">
-          <span className="grind-value figure">{f.grind_setting.toFixed(2)}</span>
-          <DialStrip value={f.grind_setting} />
-        </div>
+        <div className="grind-head"><span className="grind-label">Grinder dial</span><Notes tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} /></div>
+        <GrindDial value={grind} recipe={f.grind_setting} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind} />
         <dl className="stats">
           <Stat label="Coffee" value={`${f.dose_g} g`} />
           <Stat label="Water" value={`${f.water_g} g`} />

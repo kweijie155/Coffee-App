@@ -21,6 +21,7 @@ import {
   type Suggestion,
 } from '../engine';
 import type { Shot } from '../storage/types';
+import { grindChange } from './grind';
 import type { BagLearning, BagLog } from './learning';
 import { range } from './words';
 
@@ -158,9 +159,8 @@ function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, di
   const dose_g = moreDose ? Math.min(recipeDose, pyRound(old.dose_g + shift.dose_g, 1)) : old.dose_g;
   const yield_g = moreDose ? pyRound((dose_g * old.yield_g) / old.dose_g) : old.yield_g;
 
-  const moved = pyRound((grind_setting - old.grind_setting) / dial.step_unit, 1);
   const changes = [
-    moved !== 0 && `${Math.abs(moved)} ${Math.abs(moved) === 1 ? 'step' : 'steps'} ${moved > 0 ? 'coarser' : 'finer'}`,
+    grindChange(old.grind_setting, grind_setting, rules),
     moreDose && `${pyRound(dose_g - old.dose_g, 1)} g more coffee`,
   ].filter(Boolean);
   const state = shift.state_steps > 0 ? 'the beans are frozen now' : 'the beans are no longer frozen';

@@ -157,7 +157,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
           <p className="hint">Filled in from the recipe. Change anything you did differently.</p>
           <div className="two">
             <NumberField label="Dose" unit="g" value={a.dose_g} onChange={set('dose_g')} error={problems.dose_g} />
-            <NumberField label="Grind" value={a.grind_setting} onChange={set('grind_setting')} error={problems.grind_setting} />
+            <NumberField label="Grinder dial" value={a.grind_setting} onChange={set('grind_setting')} error={problems.grind_setting} />
           </div>
           <Choice label="TCA preset" options={Object.keys(defaultRules.esp.tca_mapping.preset_temps_c_nominal).map((n) => ({ value: Number(n), label: n }))} value={a.tca_preset} onChange={(tca_preset) => change({ tca_preset })} />
           <Choice label="Extra flush after the stream runs steady" options={(Object.keys(levels) as FlushLevel[]).map((l) => ({ value: l, label: `${FLUSH[l]}: ${levels[l].extra_s ? `+${levels[l].extra_s}\u00a0s` : 'none'}` }))} value={a.flush_level} onChange={(flush_level) => change({ flush_level })} />

@@ -97,7 +97,7 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast }: { suggestion: S
       {isLast && changed === 'grind' && <DialStrip value={next.grind_setting} previous={shot.grind_setting} />}
       {isLast && (
         <dl className="next-settings">
-          <div className={changed === 'grind' ? 'changed' : undefined}><dt>Grind</dt><dd>{next.grind_setting.toFixed(2)}{changed === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>
+          <div className={changed === 'grind' ? 'changed' : undefined}><dt>Grinder dial</dt><dd>{next.grind_setting.toFixed(2)}{changed === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>
           <div className={changed === 'dose' ? 'changed' : undefined}><dt>Dose</dt><dd>{next.dose_g.toFixed(1)} g</dd></div>
           <div className={changed === 'yield' ? 'changed' : undefined}><dt>Yield</dt><dd>{next.yield_g} g{changed === 'yield' && <small>was {shot.yield_g}</small>}</dd></div>
           <div className={changed === 'temperature' ? 'changed' : undefined}><dt>Preset</dt><dd>{next.tca_preset}<small>{FLUSH[next.flush_level].toLowerCase()} flush level</small></dd></div>

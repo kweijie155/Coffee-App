@@ -80,7 +80,7 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 
 1. Open the app. **Today** shows the active bag, coffee name first. Tap the name to switch to another active bag.
 2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached. **Machine off** offers Undo for 10 s, so a mis-tap doesn't restart the count.
-3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**.
+3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**. To use another grind, slide the dial (section 6.1).
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
 5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
 6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), corrects anything done differently, and rates the taste. Answers are saved as they are given.
@@ -128,7 +128,7 @@ The screen moves the way the equipment does. Each movement answers a tap or show
 
 | Where | What moves |
 |---|---|
-| Grind dial, on Today and Next shot | Turns from the last setting shown to the new one, once |
+| Grinder dial, on Today and Next shot | Turns from the last setting shown to the new one, once. On Today it also follows K's thumb |
 | Timer | Coffee rises up the screen and is full as the shot enters the time window |
 | Dialed in | The two halves of a bean join |
 | Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
@@ -247,6 +247,17 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - RPM and feed method.
 - If faster than X s and sour, go finer by N; if slower than Y s and bitter, go coarser.
 - Banners and the rule trace (section 6.3).
+
+**Changing the grind.** The grind is the number on the grinder's dial, so the card calls it "Grinder dial". The rules live in `src/app/grind.ts`.
+
+- Slide left or right anywhere on the row and the dial follows. It settles on the marks the recipes use (`recommended_resolution` in `gear.json`). A tap on the left or right end moves one mark. VoiceOver and a keyboard get a normal slider.
+- The big number is then K's setting, an empty pointer marks the recipe's, and **Back to 1.35** undoes it. The row never changes size, so it stays under the thumb.
+- K's setting goes into the shot form as the grind used. The recipe itself doesn't change, and the shot keeps both.
+- It counts until a shot of that bag is logged. The next suggestion starts from the grind that shot really used.
+- With a chirp point saved, the dial stops before the burrs touch.
+- The filter card slides too, and keeps its own setting for each bag. Until M4 there is no brew log, so it stays until K changes it.
+
+![Sliding the dial. The grey dot is the thumb](docs/screenshots/slide-grind.gif)
 
 ### 6.2 Filter recipe card (Hario Switch 02, Hoffmann Switch)
 
