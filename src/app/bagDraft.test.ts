@@ -93,3 +93,17 @@ describe('readNumber', () => {
     expect([readNumber('abc'), readNumber('-3'), readNumber('1.2.3')]).toEqual([NaN, NaN, NaN]);
   });
 });
+
+describe('varieties', () => {
+  it('takes them from the label, known ones as picks and the rest as text', () => {
+    const s = paste('Ethiopia\nVariety: Geisha, Mystery 5');
+    expect(s.draft).toMatchObject({ variety: ['Gesha'], variety_other: 'Mystery 5' });
+    expect(draftToBean(s, keep)).toMatchObject({ variety: 'Gesha, Mystery 5', from_label: { variety: { evidence: 'Geisha, Mystery 5' } } });
+  });
+  it('leaves what K picked or typed alone, but fills in after a pick is undone', () => {
+    const label = 'Variety: Heirloom';
+    expect(paste(label, typeField(emptyForm, 'variety', ['SL28'])).draft.variety).toEqual(['SL28']);
+    expect(paste(label, typeField(emptyForm, 'variety_other', 'mine')).draft).toMatchObject({ variety: [], variety_other: 'mine' });
+    expect(paste(label, typeField(typeField(emptyForm, 'variety', ['SL28']), 'variety', [])).draft.variety).toEqual(['Heirloom']);
+  });
+});

@@ -721,6 +721,430 @@
     ],
     "tag": "heuristic"
   },
+  "varieties": {
+    "note": "Varieties as bags print them. A variety is a kind within a species: heirloom is a trade word for mixed local Ethiopian arabica. Which ones are common where is a rule of thumb that only orders the suggestions. No recipe number depends on the variety.",
+    "groups": {
+      "Found almost everywhere": [
+        "Bourbon",
+        "Catimor",
+        "Catuai",
+        "Caturra",
+        "Gesha",
+        "Red Bourbon",
+        "Typica"
+      ],
+      "Ethiopia and Yemen": [
+        "Heirloom",
+        "74110",
+        "74112",
+        "74158",
+        "74165",
+        "Dawairi",
+        "Dega",
+        "Jaadi",
+        "Kurume",
+        "Tuffahi",
+        "Udaini",
+        "Wolisho",
+        "Wush Wush"
+      ],
+      "Kenya and East Africa": [
+        "Arusha",
+        "Batian",
+        "Jackson",
+        "K7",
+        "KP423",
+        "N39",
+        "Ruiru 11",
+        "SL14",
+        "SL28",
+        "SL34"
+      ],
+      "Latin America": [
+        "Castillo",
+        "Centroamericano",
+        "Chiroso",
+        "Colombia",
+        "IHCAFE 90",
+        "Java",
+        "Laurina",
+        "Lempira",
+        "Maracaturra",
+        "Maragogype",
+        "Marsellesa",
+        "Pacamara",
+        "Pacas",
+        "Pache",
+        "Papayo",
+        "Parainema",
+        "Pink Bourbon",
+        "Sidra",
+        "Starmaya",
+        "Tabi",
+        "Typica Mejorado",
+        "Villa Sarchi"
+      ],
+      "Brazil": [
+        "Acaia",
+        "Arara",
+        "Catigua",
+        "Catucai",
+        "Icatu",
+        "Mundo Novo",
+        "Obata",
+        "Red Catuai",
+        "Topazio",
+        "Yellow Bourbon",
+        "Yellow Catuai"
+      ],
+      "Asia": [
+        "Ateng",
+        "Cauvery",
+        "Chandragiri",
+        "Chiang Mai 80",
+        "Kent",
+        "S795",
+        "Sigararutang",
+        "SLN 9",
+        "Tim Tim"
+      ]
+    },
+    "other_name": {
+      "Heirloom": "landrace",
+      "Gesha": "Geisha",
+      "S795": "Jember",
+      "Laurina": "Bourbon Pointu",
+      "Tim Tim": "Timor Hybrid"
+    },
+    "also_written": {
+      "Heirloom": [
+        "heirlooms",
+        "heirloom varieties",
+        "ethiopian heirloom",
+        "ethiopian heirlooms",
+        "mixed heirloom",
+        "local heirloom",
+        "indigenous heirloom",
+        "landrace",
+        "landraces",
+        "ethiopian landrace",
+        "ethiopian landraces",
+        "local landraces",
+        "原生種",
+        "原生种",
+        "在来種",
+        "エアルーム"
+      ],
+      "Gesha": [
+        "geisha",
+        "瑰夏",
+        "藝伎",
+        "艺伎",
+        "ゲイシャ"
+      ],
+      "SL14": [
+        "sl 14",
+        "sl-14"
+      ],
+      "SL28": [
+        "sl 28",
+        "sl-28"
+      ],
+      "SL34": [
+        "sl 34",
+        "sl-34"
+      ],
+      "Ruiru 11": [
+        "ruiru11",
+        "ruiru-11"
+      ],
+      "S795": [
+        "s 795",
+        "s-795",
+        "s.795",
+        "selection 795",
+        "jember"
+      ],
+      "SLN 9": [
+        "sln9",
+        "sln.9",
+        "sln-9",
+        "selection 9"
+      ],
+      "Sigararutang": [
+        "sigarar utang",
+        "sigarautang"
+      ],
+      "Tim Tim": [
+        "timtim",
+        "tim-tim",
+        "timor hybrid",
+        "hibrido de timor"
+      ],
+      "Chiang Mai 80": [
+        "cm80",
+        "cm 80"
+      ],
+      "IHCAFE 90": [
+        "ihcafe90",
+        "ihcafe-90"
+      ],
+      "Red Bourbon": [
+        "bourbon rojo",
+        "bourbon vermelho"
+      ],
+      "Yellow Bourbon": [
+        "bourbon amarillo",
+        "bourbon amarelo"
+      ],
+      "Pink Bourbon": [
+        "bourbon rosado"
+      ],
+      "Red Catuai": [
+        "catuai rojo",
+        "catuai vermelho"
+      ],
+      "Yellow Catuai": [
+        "catuai amarillo",
+        "catuai amarelo"
+      ],
+      "Laurina": [
+        "bourbon pointu"
+      ],
+      "Maragogype": [
+        "maragogipe"
+      ],
+      "Typica Mejorado": [
+        "mejorado"
+      ],
+      "Kurume": [
+        "kudhume"
+      ],
+      "Wush Wush": [
+        "wushwush"
+      ]
+    },
+    "needs_label": {
+      "words": [
+        "bourbon",
+        "colombia",
+        "java",
+        "jackson",
+        "kent",
+        "k7",
+        "n39",
+        "acaia",
+        "sidra",
+        "jember",
+        "selection 9",
+        "selection 795"
+      ],
+      "note": "Words that also mean a place, a drink, a name or a brand, so they only count on a line that says Variety."
+    },
+    "common": [
+      "Heirloom",
+      "Bourbon",
+      "Caturra",
+      "Catuai",
+      "Gesha",
+      "Typica"
+    ],
+    "common_by_origin": {
+      "Ethiopia": [
+        "Heirloom",
+        "74110",
+        "74112",
+        "74158",
+        "Kurume",
+        "Dega",
+        "Gesha"
+      ],
+      "Kenya": [
+        "SL28",
+        "SL34",
+        "Ruiru 11",
+        "Batian"
+      ],
+      "Rwanda": [
+        "Red Bourbon",
+        "Bourbon",
+        "Jackson"
+      ],
+      "Burundi": [
+        "Red Bourbon",
+        "Bourbon",
+        "Jackson"
+      ],
+      "Uganda": [
+        "SL14",
+        "SL28",
+        "SL34"
+      ],
+      "Tanzania": [
+        "Bourbon",
+        "Kent",
+        "N39",
+        "KP423"
+      ],
+      "Yemen": [
+        "Udaini",
+        "Dawairi",
+        "Tuffahi",
+        "Jaadi",
+        "Heirloom"
+      ],
+      "Colombia": [
+        "Caturra",
+        "Castillo",
+        "Colombia",
+        "Pink Bourbon",
+        "Gesha",
+        "Typica"
+      ],
+      "Peru": [
+        "Caturra",
+        "Typica",
+        "Bourbon",
+        "Catimor",
+        "Pache",
+        "Gesha"
+      ],
+      "Bolivia": [
+        "Caturra",
+        "Catuai",
+        "Typica",
+        "Java",
+        "Gesha"
+      ],
+      "Ecuador": [
+        "Typica Mejorado",
+        "Sidra",
+        "Caturra",
+        "Bourbon",
+        "Gesha"
+      ],
+      "Panama": [
+        "Gesha",
+        "Catuai",
+        "Caturra",
+        "Typica",
+        "Pacamara"
+      ],
+      "Costa Rica": [
+        "Caturra",
+        "Catuai",
+        "Villa Sarchi",
+        "Gesha",
+        "SL28"
+      ],
+      "Guatemala": [
+        "Bourbon",
+        "Caturra",
+        "Catuai",
+        "Pache",
+        "Pacamara",
+        "Maragogype"
+      ],
+      "Honduras": [
+        "Catuai",
+        "Caturra",
+        "IHCAFE 90",
+        "Lempira",
+        "Parainema",
+        "Pacas"
+      ],
+      "El Salvador": [
+        "Bourbon",
+        "Red Bourbon",
+        "Pacas",
+        "Pacamara"
+      ],
+      "Nicaragua": [
+        "Caturra",
+        "Catuai",
+        "Maracaturra",
+        "Java",
+        "Marsellesa"
+      ],
+      "Mexico": [
+        "Typica",
+        "Bourbon",
+        "Caturra",
+        "Mundo Novo",
+        "Catimor"
+      ],
+      "Brazil": [
+        "Yellow Bourbon",
+        "Catuai",
+        "Mundo Novo",
+        "Catucai",
+        "Arara",
+        "Obata"
+      ],
+      "Indonesia (Sumatra)": [
+        "Sigararutang",
+        "Ateng",
+        "Tim Tim",
+        "S795"
+      ],
+      "Indonesia (Java)": [
+        "Typica",
+        "S795",
+        "Sigararutang"
+      ],
+      "Indonesia (Sulawesi)": [
+        "S795",
+        "Typica",
+        "Catimor"
+      ],
+      "Papua New Guinea": [
+        "Typica",
+        "Arusha",
+        "Bourbon",
+        "Catimor"
+      ],
+      "India": [
+        "S795",
+        "SLN 9",
+        "Cauvery",
+        "Chandragiri",
+        "Kent"
+      ],
+      "China (Yunnan)": [
+        "Catimor",
+        "Typica",
+        "Bourbon"
+      ],
+      "Thailand": [
+        "Catimor",
+        "Chiang Mai 80",
+        "Typica",
+        "Caturra"
+      ],
+      "Vietnam (arabica)": [
+        "Catimor",
+        "Typica",
+        "Bourbon"
+      ],
+      "Vietnam (robusta)": [],
+      "Laos": [
+        "Catimor",
+        "Typica"
+      ],
+      "Myanmar": [
+        "Catuai",
+        "S795",
+        "Caturra",
+        "Catimor"
+      ],
+      "Philippines": [
+        "Typica",
+        "Catimor",
+        "Bourbon"
+      ]
+    },
+    "tag": "heuristic"
+  },
   "paste_confidence": {
     "labelled_field": 0.9,
     "near_context_word": 0.8,

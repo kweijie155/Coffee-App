@@ -4,6 +4,7 @@ import type { Process, RoastClass } from '../engine';
 import { localDate } from '../lib/dates';
 import { roastDateProblem } from '../parser/date';
 import { glossary, originAltitudes, speciesForOrigin, type Market } from '../parser/glossary';
+import { joinVarieties, splitVarieties } from '../parser/variety';
 import type { ParsedLabel } from '../parser/label';
 import type { Bag, Bean, LabelEvidence, Roaster } from '../storage/types';
 import { readNumber } from './numbers';
@@ -27,7 +28,8 @@ export interface BagDraft {
   weight_g: string;
   region: string;
   producer: string;
-  variety: string;
+  variety: string[]; // from the list
+  variety_other: string; // typed, when it isn't in the list
   agtron: string;
   intended_use: string;
   roaster_recipe: string;
@@ -45,7 +47,7 @@ export interface FormState {
 export const emptyDraft: BagDraft = {
   roaster_name: '', market: 'SG', coffee_name: '', origin: '', altitude_min: '', altitude_max: '', altitude_defaulted: false,
   roast_class: '', guessing: false, process: '', roast_date: '', decaf: false, species: ['arabica'], tasting_notes: '', weight_g: '',
-  region: '', producer: '', variety: '', agtron: '', intended_use: '', roaster_recipe: '', best_before: '', notes: '',
+  region: '', producer: '', variety: [], variety_other: '', agtron: '', intended_use: '', roaster_recipe: '', best_before: '', notes: '',
 };
 export const emptyForm: FormState = { draft: emptyDraft, typed: [], fromLabel: {} };
 
@@ -78,7 +80,7 @@ export function typeField<K extends DraftField>(state: FormState, field: K, valu
   }
   // An emptied field counts as untouched, so a label may fill it.
   const typed = state.typed.filter((f) => f !== field);
-  if (value !== '') typed.push(field);
+  if (value !== '' && !(field === 'variety' && draft.variety.length === 0)) typed.push(field);
   return { draft, typed, fromLabel };
 }
 
@@ -110,7 +112,11 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel): FormState
   if (fields.decaf) fill('decaf', fields.decaf.value, fields.decaf);
   if (fields.tasting_notes) fill('tasting_notes', fields.tasting_notes.value, fields.tasting_notes);
   if (fields.weight_g) fill('weight_g', String(fields.weight_g.value), fields.weight_g);
-  if (fields.variety) fill('variety', fields.variety.value, fields.variety);
+  if (fields.variety && !typed('variety') && !typed('variety_other')) {
+    const { known, other } = splitVarieties(fields.variety.value);
+    fill('variety', known, fields.variety);
+    next.draft.variety_other = other;
+  }
   if (fields.agtron) fill('agtron', String(fields.agtron.value), fields.agtron);
   if (fields.intended_use) fill('intended_use', fields.intended_use.value, fields.intended_use);
   if (fields.best_before) fill('best_before', fields.best_before.value, fields.best_before);
@@ -162,7 +168,7 @@ export function draftToBean({ draft: d, fromLabel }: FormState, keep: Pick<Bean,
     origin_country: d.origin || null,
     region: d.region.trim(),
     producer_or_farm: d.producer.trim(),
-    variety: d.variety.trim(),
+    variety: joinVarieties(d.variety, d.variety_other),
     species: d.species,
     process_normalised: d.process as Process,
     altitude_masl: { min: readNumber(d.altitude_min), max: readNumber(d.altitude_max), defaulted_from_origin: d.altitude_defaulted },
@@ -188,12 +194,13 @@ export function newBag(id: string, beanId: string, d: Pick<BagDraft, 'roast_date
 // The form for a saved bag. Every field counts as typed.
 export function draftFrom(bean: Bean, bag: Bag, roaster: Roaster | undefined): FormState {
   const text = (n: number | null) => (n === null ? '' : String(n));
+  const variety = splitVarieties(bean.variety);
   const draft: BagDraft = {
     roaster_name: roaster?.name ?? '', market: roaster?.market ?? 'SG', coffee_name: bean.coffee_name, origin: bean.origin_country ?? '',
     altitude_min: text(bean.altitude_masl.min), altitude_max: text(bean.altitude_masl.max), altitude_defaulted: bean.altitude_masl.defaulted_from_origin,
     roast_class: bean.roast_class_resolved, guessing: bean.roast_class_confidence === glossary.manual_entry.roast_confidence.guessing,
     process: bean.process_normalised, roast_date: bag.roast_date, decaf: bean.decaf, species: bean.species, tasting_notes: bean.tasting_notes,
-    weight_g: text(bag.net_weight_g), region: bean.region, producer: bean.producer_or_farm, variety: bean.variety, agtron: text(bean.agtron),
+    weight_g: text(bag.net_weight_g), region: bean.region, producer: bean.producer_or_farm, variety: variety.known, variety_other: variety.other, agtron: text(bean.agtron),
     intended_use: bean.intended_use ?? '', roaster_recipe: bean.roaster_recipe, best_before: bag.best_before, notes: bean.notes,
   };
   const fromLabel: FormState['fromLabel'] = {};

@@ -143,10 +143,11 @@ Shown by default (optional):
 - **Altitude**: min and max in masl. Picking an origin fills its default range, marked "typical for this origin" until K edits it. The bean then stores `defaulted_from_origin: true`. "Blend" and "Other" leave altitude empty, so no altitude modifier applies.
 - **Decaf**: toggle.
 - **Species**: Arabica by default, multi-select of Arabica, Robusta, Liberica, Excelsa. Picking "Vietnam (robusta)" pre-ticks Robusta (section 9).
+- **Variety**: heirloom, Gesha, SL28 and so on, from `bean_glossary.json`. The usual ones for the picked origin show as chips, a menu holds the rest, and one that isn't listed can be typed. Stored as one line of text. No recipe number depends on it, and the form says so.
 - **Tasting notes**: free text.
 - **Bag weight**: grams.
 
-Under **More details**: region, producer or farm, variety, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
+Under **More details**: region, producer or farm, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
 
 ### 5.2 How sure is the roast level?
 
@@ -177,7 +178,7 @@ A collapsed **Paste label text** box at the top of the form.
   | Roast date | `field_labels.roast_date` and `date_rules` |
   | Altitude | `field_labels.altitude`; feet converted to metres; ranges kept as min and max |
   | Origin | Country names from the origin list |
-  | Variety | `field_labels.variety` |
+  | Variety | `field_labels.variety`; without a label, any variety in the list except words that also mean something else (`needs_label`: bourbon, java...) |
   | Decaf, species | Glossary, with the nearby-word rules above |
   | Intended use | `intended_use_hint` words |
   | Agtron | "Agtron 72" forms |
@@ -376,6 +377,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M2 | `schemas.json` | `Recommendation` lists its required fields; `ShotLog` gains `plan` and `recommendation_id`, and `taste` may be null (choked) | none (shape) |
 | M2 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
 | M2 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
+| After M3 | `bean_glossary.json` | `varieties`: the list to pick from, other spellings, words that need a label, and the common ones per origin. No recipe number depends on them | heuristic |
 | M4 | `filter_rules.json` | `hoffmann_switch.target_total`: add if a sourced value is found. Otherwise null, in which case the large-miss rule is skipped and drawdown alone drives feedback | sourced or null |
 | M4 | `filter_rules.json` | Add explicit `order` to `feedback_rules`: uneven, past_peak, drying, natural_stall, sour_intense, fast_sour, slow_bitter, hollow, heavy_slow, weak_clean, dialed. Today's listed order means past_peak can never fire, because drying catches it first | heuristic |
 | M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |
