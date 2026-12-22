@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useData, bagTitle, useNow, useStored, type Data } from '../app/data';
-import { isInstalled, isPhone } from '../app/device';
-import { nextShot, suggestionsFor } from '../app/plan';
+import { useData, useNow, useStored, type Data } from '../app/data';
+import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
+import { nextShot } from '../app/plan';
 import { sessionState } from '../app/session';
+import { monthsSince } from '../app/setup';
 import { readDraft, saveDraft } from '../app/shotDraft';
-import { DRINK, FEED, PROCESS_SHORT, range, ROAST } from '../app/words';
-import { DRINK_TYPES, defaultRules, flushPlan, nextMoves, recommend, type DrinkType, type Recommendation } from '../engine';
+import { bagTitle, DRINK, FEED, PROCESS_SHORT, range, ROAST } from '../app/words';
+import { DRINK_TYPES, defaultRules, flushPlan, nextMoves, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
 import { shortDate } from '../lib/dates';
-import { beanInput, userProfile } from '../storage/bags';
-import { db, newId } from '../storage/db';
+import { logEvent } from '../storage/db';
 import type { Bag, Bean } from '../storage/types';
 import { exportNow } from './exportNow';
 import { Banner, Choice, DialStrip, Stat } from '../ui/bits';
@@ -29,7 +29,6 @@ export function Today() {
     return (
       <main className="page">
         <header className="page-head"><h1>Today</h1></header>
-        <InstallNote />
         <section className="empty">
           <h2>No open bags</h2>
           <p>Add the coffee you're using and you'll get an espresso recipe and a filter recipe for it.</p>
@@ -39,7 +38,7 @@ export function Today() {
     );
   }
 
-  const rec = recommend(beanInput(bean, bag, data.settings, now), userProfile(data.settings), now);
+  const { rec, learning } = recipeFor(data.log, bag, bean, now);
   const title = (b: Bag) => bagTitle(data.beans.get(b.bean_id), data.roasters);
   // Two bags of the same coffee are told apart by their roast dates.
   const name = (b: Bag) =>
@@ -57,28 +56,30 @@ export function Today() {
         </label>
         <p>{ROAST[bean.roast_class_resolved]}, {PROCESS_SHORT[bean.process_normalised].toLowerCase()}, {days} {days === 1 ? 'day' : 'days'} off roast</p>
       </header>
-      <InstallNote />
       <UnfinishedShot data={data} />
       <Choice label="Recipe" hideLabel value={mode} onChange={setMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       {mode === 'espresso'
-        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} now={now} />
-        : <FilterToday rec={rec} bean={bean} />}
+        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} />
+        : <FilterToday data={data} rec={rec} bean={bean} />}
+      <TasteNote data={data} now={now} />
       <BackupNote data={data} now={now} />
     </main>
   );
 }
 
-function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; now: Date }) {
+function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date }) {
   const navigate = useNavigate();
   const [drink, setDrink] = useStored<DrinkType>('drink', 'straight');
   const [details, setDetails] = useState(false);
-  const shots = data.shots.filter((s) => s.bag_id === bag.id);
   const session = sessionState(data.shots, data.events, now);
-  const next = nextShot(rec, shots, suggestionsFor(shots, bean, data.settings), drink, bean.roast_class_resolved, session.warmupMinutes);
+  const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point);
   const { plan, after, drink: target } = next;
   const flush = flushPlan(plan.flush_level, session);
   const moves = nextMoves(next.time_window_s);
-  const last = shots.at(-1);
+  const last = learning.log.shots.at(-1);
+  const { anchor, learned } = learning;
+  const { feed_method, grind_rpm } = rec.espresso;
+  const anchorRpm = anchor?.context.rpm ?? null;
 
   function pull() {
     saveDraft({
@@ -95,7 +96,7 @@ function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; be
         {after && last && (
           <Link className={`next-move ${after.kind}`} to={`/shots/${last.id}`}>
             <strong>{next.headline}</strong>
-            <span>{after.reason} See why</span>
+            <span>{next.drift ?? after.reason} See why</span>
           </Link>
         )}
         <div className="grind">
@@ -133,20 +134,60 @@ function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; be
           </p>
         )}
         <dl className="facts">
-          <div><dt>Feeding</dt><dd>{FEED[rec.espresso.feed_method]}</dd></div>
-          <div><dt>Grinder RPM</dt><dd>{rec.espresso.grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}</dd></div>
+          <div><dt>Feeding</dt><dd>{FEED[feed_method]}</dd></div>
+          <div><dt>Grinder RPM</dt><dd>{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
         </dl>
         <ul className="moves"><li>{moves.if_fast}</li><li>{moves.if_slow}</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {rec.rest_warning && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
-      {rec.espresso.uncalibrated && !after && <Banner><strong>Uncalibrated.</strong> The grind is a starting point, not yet matched to your grinder. Your first shots correct it.</Banner>}
-      {rec.espresso.uncalibrated && after && <Banner><strong>Uncalibrated.</strong> The grind now follows your shots of this bag. A new bag still starts from the default setting.</Banner>}
+      {!after && learned.grind_offset?.source === 'similar_coffee' && <Banner><strong>Starts from a coffee you know.</strong> The grind follows what worked {learned.grind_offset.from}.</Banner>}
+      {rec.espresso.uncalibrated && <Uncalibrated data={data} started={after !== null} />}
       <LowConfidence rec={rec} />
-      {rec.espresso.dose_note && <Banner><strong>Basket size unknown.</strong> Using {plan.dose_g.toFixed(1)} g. <Link to="/settings">Enter your basket size</Link>, or find it with the coin test there.</Banner>}
+      {rec.espresso.dose_note && <Banner><strong>Basket size unknown.</strong> Using {plan.dose_g.toFixed(1)} g. <Link to="/settings/basket">Enter the size or do the coin test</Link>.</Banner>}
       <div className="action-bar"><button type="button" className="button primary" onClick={pull}>Pull shot</button></div>
-      <RecipeDetails recipe="espresso" rec={rec} bean={bean} open={details} onClose={() => setDetails(false)} changed={after !== null} />
+      <RecipeDetails recipe="espresso" rec={rec} bean={bean} data={data} anchor={anchor} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
+  );
+}
+
+// No anchor for this way of feeding yet, and what to do about it.
+function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
+  const { log, settings } = data;
+  const shot = anchorCandidate(log, settings.feed_method);
+  const other = activeAnchor(log, settings.feed_method === 'slow' ? 'dump' : 'slow');
+  if (shot) {
+    return (
+      <Banner tone="warn">
+        <strong>Uncalibrated, but you have a balanced shot.</strong>
+        <span>Save its setting, {shot.grind_setting}, as your grinder anchor, and new coffees start from it.</span>
+        <Link className="button small" to={`/shots/${shot.id}`}>Look at it</Link>
+      </Banner>
+    );
+  }
+  return (
+    <Banner>
+      <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your shots of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a straight shot tastes balanced, you can save it as your anchor.</span>
+      {other && <span>Your anchor at {other.setting} is for feeding {FEED[other.feed_method].toLowerCase()}, so it isn't used here.</span>}
+    </Banner>
+  );
+}
+
+// The reference cups were skipped, or it has been a few months (10).
+function TasteNote({ data, now }: { data: Data; now: Date }) {
+  const done = data.settings.taste_calibration;
+  const [hidden, setHidden] = useStored<string | null>('taste-note', null);
+  const months = done ? monthsSince(done.at, now) : null;
+  const key = done?.at ?? 'never';
+  if (hidden === key || (months !== null && months < defaultRules.tasting.reference_cups.repeat_every_months[1])) return null;
+  return (
+    <Banner>
+      <span>{months === null ? 'You haven\'t done the taste check yet.' : `Your last taste check was ${months} months ago.`} It takes {defaultRules.tasting.reference_cups.minutes} minutes, and shows how well you tell sour from bitter.</span>
+      <div className="buttons">
+        <Link className="button small" to="/settings/taste">Do it now</Link>
+        <button type="button" className="button small" onClick={() => setHidden(key)}>Not now</button>
+      </div>
+    </Banner>
   );
 }
 
@@ -172,7 +213,7 @@ function Machine({ session }: { session: ReturnType<typeof sessionState> }) {
   const on = minutes !== null;
   const wait = defaultRules.esp.tca_mapping.warmup_warning_below_min;
   const cold = on && minutes < wait;
-  const tap = () => void db.events.add({ id: newId(), type: on ? 'machine_off' : 'machine_on', at: new Date().toISOString() });
+  const tap = () => void logEvent(on ? 'machine_off' : 'machine_on');
   return (
     <div className={cold ? 'machine cold' : 'machine'}>
       <span>{!on ? 'Tap when you switch it on' : cold ? `On for ${minutes} min, wait until ${wait}` : `On for ${minutes} min, warmed up`}</span>
@@ -181,7 +222,7 @@ function Machine({ session }: { session: ReturnType<typeof sessionState> }) {
   );
 }
 
-function FilterToday({ rec, bean }: { rec: Recommendation; bean: Bean }) {
+function FilterToday({ data, rec, bean }: { data: Data; rec: Recommendation; bean: Bean }) {
   const [details, setDetails] = useState(false);
   const f = rec.filter;
   const recipe = defaultRules.fil.recipes.find((r) => r.id === f.recipe_id);
@@ -223,7 +264,7 @@ function FilterToday({ rec, bean }: { rec: Recommendation; bean: Bean }) {
       {f.uncalibrated && <Banner><strong>Uncalibrated.</strong> The grind is a starting point, not yet matched to your grinder.</Banner>}
       <LowConfidence rec={rec} />
       <p className="hint">Filter brews can't be logged yet, so this recipe doesn't adjust to your taste.</p>
-      <RecipeDetails recipe="filter" rec={rec} bean={bean} open={details} onClose={() => setDetails(false)} changed={false} />
+      <RecipeDetails recipe="filter" rec={rec} bean={bean} data={data} open={details} onClose={() => setDetails(false)} />
     </>
   );
 }
@@ -240,20 +281,6 @@ function BackupNote({ data, now }: { data: Data; now: Date }) {
     <Banner>
       <span>{reminder}</span>
       <button type="button" className="button small" onClick={() => void exportNow()}>Save backup</button>
-    </Banner>
-  );
-}
-
-// A Safari tab and the Home Screen app keep separate data, so ask K to install
-// before entering anything.
-function InstallNote() {
-  const [dismissed, setDismissed] = useStored('install-note', false);
-  if (dismissed || isInstalled() || !isPhone()) return null;
-  return (
-    <Banner tone="warn">
-      <strong>Add this app to your Home Screen first.</strong>
-      <span>In Safari, tap Share, then Add to Home Screen, and open it from there. The Home Screen app doesn't share data with this tab.</span>
-      <button type="button" className="button small" onClick={() => setDismissed(true)}>Keep using this tab</button>
     </Banner>
   );
 }

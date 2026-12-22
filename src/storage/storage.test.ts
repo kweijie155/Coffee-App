@@ -2,9 +2,10 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recommend } from '../engine';
 import { backupFileName, backupReminder, describeBackup, makeBackup, readBackup, restoreBackup, type Backup } from './backup';
-import { beanInput, frozenDays, moveBag, userProfile } from './bags';
-import { changeSetting, CoffeeDb, defaultSettings, getSettings, STORES } from './db';
-import { bag, bean, roaster, shot } from './testData';
+import { basketRating, beanInput, frozenDays, moveBag, userProfile } from './bags';
+import { changeSettings, CoffeeDb, defaultSettings, getSettings, STORES } from './db';
+import { anchorFrom } from '../app/learning';
+import { bag, bean, logData, roaster, shot } from './testData';
 
 const now = new Date('2026-12-22T09:30:00');
 let d: CoffeeDb;
@@ -19,7 +20,12 @@ beforeEach(async () => {
   await d.bags.put(bag({ freezer: [{ in: '2026-12-12', out: '2026-12-15' }] }));
   await d.recommendations.put({ id: 'rec1', bag_id: 'g1', created_at: now.toISOString(), recommendation });
   await d.shots.bulkPut([shot(), shot({ id: 's2', taste: null, yield_g: 8, time_s: 50, notes: 'choked' })]);
-  await d.events.put({ id: 'e1', type: 'machine_on', at: now.toISOString() });
+  await d.events.bulkPut([
+    { id: 'e1', type: 'machine_on', at: now.toISOString() },
+    { id: 'e2', type: 're_anchor', at: '2026-12-01T00:00:00.000Z' },
+    { id: 'e3', type: 'maintenance', at: '2026-12-02T00:00:00.000Z' },
+  ]);
+  await d.anchors.put(anchorFrom(shot(), logData(), 'a1', now));
 });
 
 const exported = async () => JSON.stringify(await makeBackup(now, d));
@@ -31,13 +37,13 @@ const edit = async (change: (b: Backup & { stores: Record<string, any[]> }) => v
 
 describe('changing a setting', () => {
   it('keeps both of two changes made at the same moment', async () => {
-    await Promise.all([changeSetting('basket_rated_g', 20, d), changeSetting('puck_screen', true, d)]);
+    await Promise.all([changeSettings({ basket_rated_g: 20 }, {}, d), changeSettings({ puck_screen: true }, {}, d)]);
     expect(await getSettings(d)).toMatchObject({ basket_rated_g: 20, puck_screen: true, espresso_rpm: 1000 });
   });
   it('logs gear changes, but not the room or a change to the same value', async () => {
-    await changeSetting('basket_rated_g', 18, d);
-    await changeSetting('storage_temp_c', 24, d);
-    await changeSetting('basket_rated_g', 20, d);
+    await changeSettings({ basket_rated_g: 18, storage_temp_c: 24 }, {}, d);
+    await changeSettings({ basket_rated_g: 20 }, {}, d);
+    await changeSettings({ espresso_rpm: 900 }, { log: false }, d); // an answer during setup
     const logged = (await d.events.toArray()).filter((e) => e.type === 'gear_changed');
     expect(logged.map((e) => e.detail)).toEqual([{ field: 'basket_rated_g', from: 18, to: 20 }]);
   });
@@ -71,6 +77,26 @@ describe('export and import', () => {
   });
 });
 
+describe('a backup from before calibration (version 1)', () => {
+  const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done'];
+  it('still imports, with every shot, and asks the setup questions', async () => {
+    const read = await edit((b) => {
+      b.schema_version = 1;
+      for (const field of NEW) delete (b.stores.settings[0] as any)[field];
+      b.stores.anchors = [];
+      b.stores.events.splice(1);
+    });
+    expect(read).toMatchObject({ ok: true });
+    if (!read.ok) return;
+    expect(read.backup.schema_version).toBe(2);
+    expect(read.backup.stores.shots).toHaveLength(2);
+    expect(read.backup.stores.settings[0]).toEqual({ ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 });
+  });
+  it('does not fill gaps in a file of today\'s version', async () => {
+    expect((await edit((b) => { delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
+  });
+});
+
 describe('import checks', () => {
   it('turns away files that are not a backup', async () => {
     expect(await readBackup('hello')).toMatchObject({ ok: false });
@@ -89,6 +115,11 @@ describe('import checks', () => {
     ['an empty recipe', (b) => { b.stores.recommendations[0].recommendation = {}; }, /recommendation/],
     ['a taste off the scale', (b) => { b.stores.shots[0].taste.extraction = 3; }, /taste/],
     ['a missing store', (b) => { delete b.stores.shots; }, /shots/],
+    ['an anchor without its shot', (b) => { b.stores.anchors[0].shot_id = 'gone'; }, /1 grinder anchors point/],
+    ['an anchor missing part of its context', (b) => { delete b.stores.anchors[0].context.rpm; }, /context/],
+    ['an anchor with no readable time', (b) => { b.stores.anchors[0].shot_at = 'soon'; }, /anchors have no readable time/],
+    ['an event with no readable time', (b) => { b.stores.events[0].at = ''; }, /events have no readable time/],
+    ['a correction to an unknown roast level', (b) => { b.stores.roasters[0].roast_corrections = { light: 'blue' }; }, /roast_corrections/],
     ['an unknown country', (b) => { b.stores.roasters[0].market = 'XX'; }, /"XX"/],
   ])('refuses %s', async (_, change, problem) => {
     const r = await edit(change);
@@ -109,6 +140,12 @@ describe('backup reminder', () => {
   });
 });
 
+describe('basket size the dose follows', () => {
+  it.each([[18, null, 18], [null, 17, 17], [18, 17, 17], [18, 19, 18], [null, null, null]])('stamped %s and coin test %s give %s', (basket_rated_g, max_dose_passing_coin_test_g, size) => {
+    expect(basketRating({ basket_rated_g, max_dose_passing_coin_test_g })).toBe(size);
+  });
+});
+
 describe('bag dates', () => {
   it('counts whole local days off roast, whatever the time of day', () => {
     const days = (time: string) => beanInput(bean(), bag({ roast_date: '2026-12-21' }), defaultSettings, new Date(`2026-12-22T${time}`)).days_off_roast;
@@ -118,6 +155,10 @@ describe('bag dates', () => {
     const b = bag({ roast_date: '2026-12-01', freezer: [{ in: '2026-12-05', out: '2026-12-15' }, { in: '2026-12-20', out: null }] });
     expect(frozenDays(b, '2026-12-22')).toBe(12);
     expect(beanInput(bean(), b, defaultSettings, now)).toMatchObject({ days_off_roast: 21, days_room: 9, frozen: true });
+  });
+  it('knows how long a bag had been frozen on an earlier day', () => {
+    const b = bag({ freezer: [{ in: '2026-12-05', out: '2026-12-15' }, { in: '2026-12-20', out: null }] });
+    expect(['2026-12-04', '2026-12-08', '2026-12-17', '2026-12-22'].map((day) => frozenDays(b, day))).toEqual([0, 3, 10, 12]);
   });
   it('records freezer and finish dates as a bag moves', () => {
     const frozen = moveBag(bag(), 'frozen', '2026-12-16');

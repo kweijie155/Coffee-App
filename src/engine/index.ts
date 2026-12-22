@@ -43,7 +43,7 @@ export {
   type UserProfile,
 } from './recommend';
 export { pyRound, roundTo } from './round';
-export { defaultRules, type Rules } from './rules';
+export { defaultRules, type Rules, type TasteWord } from './rules';
 export { allowedState, flushPlan, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
 export type * from './types';
 export { shiftWindow, timeWindow } from './window';

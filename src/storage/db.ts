@@ -38,33 +38,46 @@ export const db = new CoffeeDb();
 
 export const defaultSettings: Settings = {
   id: 'main',
+  basket_id: 'basket-1',
   basket_rated_g: null,
+  max_dose_passing_coin_test_g: null,
   feed_method: 'slow',
   espresso_rpm: null,
   puck_screen: false,
   chirp_point: null,
   storage_temp_c: defaultRules.gear.storage.default_if_unknown,
   filter_recipe_id: 'hoffmann_switch',
+  taste_calibration: null,
+  setup_done: [],
 };
 
 export async function getSettings(d: CoffeeDb = db): Promise<Settings> {
   return { ...defaultSettings, ...((await d.settings.get('main')) as Settings | undefined) };
 }
 
-// Changes one setting. The rest of the row is read inside the transaction, so
-// two changes made at the same moment (leaving a field by tapping a tick box)
-// can't undo each other.
-export async function changeSetting<K extends Exclude<keyof Settings, 'id'>>(field: K, value: Settings[K], d: CoffeeDb = db): Promise<void> {
+type Changes = Partial<Omit<Settings, 'id'>>;
+
+// Settings that describe the gear. Changing one is logged, so learning can tell
+// the shots before and after it apart.
+const GEAR: (keyof Changes)[] = ['basket_id', 'basket_rated_g', 'max_dose_passing_coin_test_g', 'feed_method', 'espresso_rpm', 'puck_screen', 'chirp_point', 'filter_recipe_id'];
+
+// Changes settings. The rest of the row is read inside the transaction, so two
+// changes made at the same moment (leaving a field by tapping a tick box) can't
+// undo each other. During setup K is describing the gear, not changing it, so
+// nothing is logged then.
+export async function changeSettings(changes: Changes, { log = true } = {}, d: CoffeeDb = db): Promise<void> {
   await d.transaction('rw', d.settings, d.events, async () => {
     const settings = await getSettings(d);
-    if (settings[field] === value) return;
-    await d.settings.put({ ...settings, [field]: value });
-    // Gear changes are logged, so learning can tell shots before and after
-    // apart later on.
-    if (field !== 'storage_temp_c') {
-      await d.events.add({ id: newId(), type: 'gear_changed', at: new Date().toISOString(), detail: { field, from: settings[field], to: value } });
+    await d.settings.put({ ...settings, ...changes });
+    if (!log) return;
+    for (const field of GEAR) {
+      if (field in changes && changes[field] !== settings[field]) await logEvent('gear_changed', { field, from: settings[field], to: changes[field] }, d);
     }
   });
+}
+
+export async function logEvent(type: AppEvent['type'], detail?: AppEvent['detail'], d: CoffeeDb = db): Promise<void> {
+  await d.events.add({ id: newId(), type, at: new Date().toISOString(), ...(detail ? { detail } : {}) });
 }
 
 export const newId = () => crypto.randomUUID();

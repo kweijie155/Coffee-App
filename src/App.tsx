@@ -1,14 +1,18 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { HashRouter, NavLink, Navigate, Outlet, Route, Routes } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { DataProvider } from './app/data';
+import { DataProvider, useData } from './app/data';
+import { setupLeft } from './app/setup';
+import { Basket } from './screens/Basket';
 import { BagDetails, Bags } from './screens/Bags';
 import { BagForm } from './screens/BagForm';
 import { exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
+import { Setup } from './screens/Setup';
 import { ShotDetails } from './screens/ShotDetails';
 import { ShotForm } from './screens/ShotForm';
+import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
 import { Today } from './screens/Today';
 import { Banner } from './ui/bits';
@@ -24,8 +28,9 @@ export function App() {
       <DataProvider>
         <HashRouter>
           <Routes>
-            <Route path="/timer" element={<Timer />} />
-            <Route element={<Tabs />}>
+            <Route path="/setup" element={<Setup />} />
+            <Route path="/timer" element={<NeedsSetup><Timer /></NeedsSetup>} />
+            <Route element={<NeedsSetup><Tabs /></NeedsSetup>}>
               <Route index element={<Today />} />
               <Route path="/bags" element={<Bags />} />
               <Route path="/bags/new" element={<BagForm />} />
@@ -36,6 +41,8 @@ export function App() {
               <Route path="/shots/:id/edit" element={<ShotForm />} />
               <Route path="/history" element={<History />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/settings/basket" element={<Basket />} />
+              <Route path="/settings/taste" element={<TasteCheck />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
@@ -43,6 +50,13 @@ export function App() {
       </DataProvider>
     </ErrorBoundary>
   );
+}
+
+// Recipes need to know the gear, so setup comes first. What K entered before is
+// kept, and questions it answers are skipped.
+function NeedsSetup({ children }: { children: ReactNode }) {
+  const { settings } = useData();
+  return setupLeft(settings).length > 0 ? <Navigate to="/setup" replace /> : children;
 }
 
 function Tabs() {

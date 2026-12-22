@@ -3,35 +3,32 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { db, getSettings } from '../storage/db';
-import type { AppEvent, BackupState, Bag, Bean, Roaster, Settings, Shot } from '../storage/types';
-import { byTime } from './plan';
+import type { BackupState } from '../storage/types';
+import { buildLog, byTime, type LearningLog, type LogData } from './learning';
 
-export interface Data {
-  settings: Settings;
+// roasters by name, bags newest first, shots oldest first.
+export interface Data extends LogData {
   backup: BackupState | undefined;
-  roasters: Roaster[];
-  beans: Map<string, Bean>;
-  bags: Bag[]; // newest first
-  shots: Shot[]; // oldest first
-  events: AppEvent[];
+  log: LearningLog; // everything the shots taught
 }
 
 const DataContext = createContext<Data | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const data = useLiveQuery(async (): Promise<Data> => {
-    const [settings, backup, roasters, beans, bags, shots, events] = await Promise.all([
-      getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.events.toArray(),
+    const [settings, backup, roasters, beans, bags, shots, events, anchors] = await Promise.all([
+      getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.events.toArray(), db.anchors.toArray(),
     ]);
-    return {
+    const rows: LogData = {
       settings,
-      backup: backup as BackupState | undefined,
       roasters: roasters.sort((a, b) => a.name.localeCompare(b.name)),
       beans: new Map(beans.map((b) => [b.id, b])),
       bags: bags.sort((a, b) => b.created_at.localeCompare(a.created_at)),
       shots: shots.sort(byTime),
       events,
+      anchors,
     };
+    return { ...rows, backup: backup as BackupState | undefined, log: buildLog(rows) };
   }, []);
   if (!data) return null;
   return <DataContext.Provider value={data}>{children}</DataContext.Provider>;
@@ -69,11 +66,4 @@ export function readStored<T>(key: string): T | null {
 export function writeStored(key: string, value: unknown): void {
   if (value === null) localStorage.removeItem(`coffee-${key}`);
   else localStorage.setItem(`coffee-${key}`, JSON.stringify(value));
-}
-
-export function bagTitle(bean: Bean | undefined, roasters: Roaster[]): string {
-  if (!bean) return 'Unknown coffee';
-  const roaster = roasters.find((r) => r.id === bean.roaster_id)?.name;
-  const coffee = bean.coffee_name || bean.origin_country;
-  return [roaster, coffee].filter(Boolean).join(', ') || 'Unnamed coffee';
 }

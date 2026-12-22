@@ -13,7 +13,7 @@ export const TIMER_TAP_GUARD_MS = 500;
 
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
 export const APP_VERSION = __APP_VERSION__;

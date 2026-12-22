@@ -4,8 +4,8 @@ import { APP_VERSION, BACKUP_REMINDER_DAYS, SCHEMA_VERSION } from '../config';
 import { defaultRules } from '../engine';
 import { daysBetween, localDate, makeDate } from '../lib/dates';
 import { glossary } from '../parser/glossary';
-import { db, STORES, type CoffeeDb, type StoreName } from './db';
-import type { BackupState, Bag, Bean, Roaster, SavedRecommendation, Settings, Shot } from './types';
+import { db, defaultSettings, STORES, type CoffeeDb, type StoreName } from './db';
+import type { Anchor, AppEvent, BackupState, Bag, Bean, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
 export interface Backup {
   app: 'coffee-app';
@@ -57,10 +57,16 @@ function getValidator(): Promise<ValidateFunction> {
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; problems: string[] };
 
-// Bring an older file up to today's shape, one version at a time. Version 1 is
-// the first, so there is nothing to change yet.
+// Bring an older file up to today's shape, one version at a time.
+// Version 1, before calibration: the settings had no basket id, coin test,
+// taste check or setup steps. Those start empty, so K goes through setup.
 function migrate(backup: Backup): Backup {
-  return backup;
+  if (backup.schema_version !== 1 || !Array.isArray(backup.stores?.settings)) return backup;
+  return {
+    ...backup,
+    schema_version: 2,
+    stores: { ...backup.stores, settings: backup.stores.settings.map((row) => ({ ...defaultSettings, ...row })) },
+  };
 }
 
 // Everything a schema can't say: links between rows, real dates, known names.
@@ -76,6 +82,7 @@ function checkLinks(b: Backup): string[] {
   missing('coffees point to a roaster that is not in the file', rows<Bean>('beans').filter((x) => x.roaster_id !== null && !roasters.has(x.roaster_id)).length);
   missing('bags point to a coffee that is not in the file', rows<Bag>('bags').filter((x) => !beans.has(x.bean_id)).length);
   missing('shots point to a bag, coffee or recipe that is not in the file', rows<Shot>('shots').filter((x) => !bags.has(x.bag_id) || !beans.has(x.bean_id) || !recommendations.has(x.recommendation_id)).length);
+  missing('grinder anchors point to a shot or bag that is not in the file', rows<Anchor>('anchors').filter((x) => !ids('shots').has(x.shot_id) || !bags.has(x.bag_id)).length);
   missing('recipes point to a bag that is not in the file', rows<SavedRecommendation>('recommendations').filter((x) => !bags.has(x.bag_id)).length);
 
   const realDay = (day: string | null) => {
@@ -87,7 +94,11 @@ function checkLinks(b: Backup): string[] {
     (x) => ![x.roast_date, x.open_date, x.finished_date, ...x.freezer.flatMap((s) => [s.in, s.out])].every(realDay),
   );
   missing('bags have a date that does not exist', badDates.length);
-  missing('shots have no readable time', rows<Shot>('shots').filter((x) => Number.isNaN(Date.parse(x.timestamp))).length);
+  // The learning goes by these times, so an unreadable one would mix things up.
+  const unreadable = (iso: string) => Number.isNaN(Date.parse(iso));
+  missing('shots have no readable time', rows<Shot>('shots').filter((x) => unreadable(x.timestamp)).length);
+  missing('events have no readable time', rows<AppEvent>('events').filter((x) => unreadable(x.at)).length);
+  missing('grinder anchors have no readable time', rows<Anchor>('anchors').filter((x) => unreadable(x.created_at) || unreadable(x.shot_at)).length);
 
   const settings = rows<Settings>('settings')[0];
   if (settings && !defaultRules.fil.recipes.some((r) => r.id === settings.filter_recipe_id)) {

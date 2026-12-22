@@ -3,13 +3,21 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Icon } from './Icon';
 
-export function Page({ title, back, action, children }: { title: string; back?: string | true; action?: ReactNode; children: ReactNode }) {
+// back: an address, true for the screen before, or what to do instead.
+export function Page({ title, back, action, className, children }: { title: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
+  function goBack() {
+    if (typeof back === 'function') back();
+    else if (typeof back === 'string') navigate(back);
+    // Opened straight on this screen, there is nothing to go back to.
+    else if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/');
+  }
   return (
-    <main className="page">
+    <main className={className ? `page ${className}` : 'page'}>
       <header className="page-head">
         {back && (
-          <button type="button" className="icon-button" aria-label="Back" onClick={() => (back === true ? navigate(-1) : navigate(back))}>
+          <button type="button" className="icon-button" aria-label="Back" onClick={goBack}>
             <Icon name="back" />
           </button>
         )}

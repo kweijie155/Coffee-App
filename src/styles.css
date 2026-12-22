@@ -210,6 +210,23 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .theirs { display: grid; gap: 10px; }
 .import-check { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--sunken); }
 
+/* Setup, settings and guides */
+.page.no-tabs { --tabs: env(safe-area-inset-bottom); }
+.step-count { color: var(--muted); font-size: 0.9375rem; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.guide ol, .guide-list, .plain { display: grid; gap: 6px; padding-left: 1.4em; }
+.help dl { margin-top: 10px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.setting-row + .setting-row { padding-top: 14px; border-top: 1px solid var(--line); }
+.setting-row > div { display: grid; gap: 2px; min-width: 0; }
+.setting-row > div > span { color: var(--muted); font-size: 0.9375rem; }
+.setting-row > .button { flex: none; }
+.anchor summary { gap: 12px; }
+.anchor summary::after { margin-left: 0; }
+.anchor summary > strong { margin-left: auto; font-size: 1.25rem; }
+.anchor + .anchor { padding-top: 6px; border-top: 1px solid var(--line); }
+.anchor-offer { border-color: var(--accent); }
+
 /* Suggestion */
 .suggestion h2 { font-size: 1.5rem; }
 .suggestion .reason { color: var(--muted); }

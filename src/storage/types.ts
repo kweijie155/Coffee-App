@@ -1,17 +1,31 @@
 // What the app saves on the phone. Shots follow ShotLog and beans follow
 // BeanProfile in docs/knowledge-bank/data/schemas.json.
-import type { DrinkType, FeedMethod, FlushLevel, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
+import type { AnchorContext, DrinkType, FeedMethod, FlushLevel, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
 import type { Market } from '../parser/glossary';
 
 export interface Settings {
   id: 'main';
-  basket_rated_g: number | null; // null until K knows it
+  basket_id: string; // a new one for every new basket
+  basket_rated_g: number | null; // the size stamped on it
+  max_dose_passing_coin_test_g: number | null; // the largest dose without a deep mark
   feed_method: FeedMethod;
   espresso_rpm: number | null;
   puck_screen: boolean;
   chirp_point: number | null;
   storage_temp_c: number;
   filter_recipe_id: string;
+  taste_calibration: TasteCalibration | null;
+  setup_done: SetupStep[]; // onboarding steps K has answered or skipped
+}
+
+export type SetupStep = 'gear' | 'basket' | 'storage' | 'taste';
+
+// The reference cups (10, exercise B): what each cup was, and what K called it.
+export interface TasteCalibration {
+  at: string;
+  answers: { cup: string; called: string }[];
+  score: number; // cups named right
+  swapped: boolean; // sour called bitter, or bitter called sour
 }
 
 // Kept apart from Settings, so exporting doesn't change the data exported.
@@ -24,6 +38,8 @@ export interface Roaster {
   id: string;
   name: string;
   market: Market; // decides whether 03/04 is April or March
+  // What a printed roast level turned out to be, once K had dialed it in.
+  roast_corrections?: Partial<Record<RoastClass, RoastClass>>;
 }
 
 // How a field was read from pasted text.
@@ -100,7 +116,8 @@ export interface Shot {
   channeling_seen: boolean;
   notes: string;
   puck_prep: string[];
-  basket_rated_g: number | null;
+  basket_rated_g: number | null; // stamped size or coin test result, whichever the dose follows
+  basket_id?: string; // missing on shots from before anchors existed
   bean_state: 'room' | 'frozen';
   frozen: boolean;
   days_off_roast: number;
@@ -123,16 +140,41 @@ export interface SavedRecommendation {
 
 export interface AppEvent {
   id: string;
-  type: 'machine_on' | 'machine_off' | 'gear_changed';
+  // re_anchor: K chose to start learning again. maintenance: a detergent
+  // backflush or a shower-screen soak.
+  type: 'machine_on' | 'machine_off' | 'gear_changed' | 're_anchor' | 'maintenance';
   at: string;
-  detail?: Record<string, unknown>;
+  detail?: Record<string, unknown>; // gear_changed: { field, from, to }
 }
 
-// Filled from milestones 4 (brews) and 5 (anchors). They exist now so that
-// export files keep one shape.
+// Filled when filter brews can be logged. It exists now so that export files
+// keep one shape.
 export interface Brew {
   id: string;
 }
+
+// The anchor_context fields in espresso_rules.json: the bag the anchor was
+// dialed on, then how that shot was pulled.
+export interface SavedAnchorContext extends AnchorContext {
+  feed_method: FeedMethod;
+  rpm: number | null;
+  basket_id: string | null;
+  dose_g: number;
+  preset: number;
+  flush_level: FlushLevel;
+  flow_control: 'none';
+  puck_screen: boolean;
+}
+
+// A balanced shot K confirmed as the starting point for the grinder. Old ones
+// stay as history; app/learning.ts picks the one in use.
 export interface Anchor {
   id: string;
+  created_at: string;
+  shot_id: string;
+  shot_at: string; // when that shot was pulled
+  bag_id: string;
+  feed_method: FeedMethod;
+  setting: number;
+  context: SavedAnchorContext;
 }

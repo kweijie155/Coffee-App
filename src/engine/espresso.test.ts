@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
-import { espresso } from './espresso';
+import { espresso, predictedSetting } from './espresso';
+import { describeEffect } from './recommend';
+import { defaultRules } from './rules';
+import type { EspressoRecipe, Learned } from './types';
 
 const light = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', altitude_min: 1950, altitude_max: 2200, days_off_roast: 13, days_room: 13, storage_temp_c: 30 });
 
@@ -88,5 +91,51 @@ describe('espresso', () => {
       const sum = r.rule_trace.reduce((n, t) => n + (t.effect.grind_steps ?? 0), 0);
       expect(sum).toBeCloseTo(r.grind_offset_steps);
     }
+  });
+});
+
+describe('what the shots taught', () => {
+  const bean = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: 'washed', altitude_min: 1400, days_off_roast: 10, days_room: 10, storage_temp_c: 21 });
+  const context = defaultRules.gear.grinder.default_anchors.espresso_anchor_context;
+  const plain = espresso(bean, { anchor: 2.2, anchorContext: context, basketRatedG: 18 });
+  const with_ = (learned: Learned) => espresso(bean, { anchor: 2.2, anchorContext: context, basketRatedG: 18, learned });
+  const entry = (r: EspressoRecipe, id: string) => r.rule_trace.find((t) => t.rule_id === id);
+
+  it('changes nothing when nothing was learned', () => {
+    expect(with_({})).toEqual(plain);
+    expect(plain.grind_setting).toBe(2.2);
+  });
+  it('adds the learned offset on top of the anchor', () => {
+    const r = with_({ grind_offset: { source: 'dialed_offset', steps: -1.5, from: 'from 2 balanced shots of this bag' } });
+    expect(r.grind_setting).toBe(2.05);
+    expect(entry(r, 'dialed_offset')).toEqual({ rule_id: 'dialed_offset', tag: 'learned: from 2 balanced shots of this bag', effect: { grind_steps: -1.5 } });
+  });
+  it('still keeps the limits: the chirp point and the end of the dial', () => {
+    const steps = (n: number) => ({ grind_offset: { source: 'similar_coffee' as const, steps: n, from: 'x' } });
+    expect(espresso(bean, { anchor: 2.2, anchorContext: context, chirpPoint: 1.7, learned: steps(-9) }).grind_setting).toBe(2);
+    expect(espresso(bean, { anchor: 15.9, anchorContext: context, learned: steps(9) }).grind_setting).toBe(16);
+  });
+  it('replaces the usual ratio with the preferred one, and moves the time window with the yield', () => {
+    const r = with_({ ratio: { value: 2.2, from: 'x' } });
+    expect(r).toMatchObject({ ratio: 2.2, yield_g: 40, time_window_s: [27, 32] });
+    expect(entry(r, 'preferred_ratio')?.effect).toEqual({ ratio: 0.2 });
+  });
+  it('moves the time window to the bag\'s balanced shots', () => {
+    const r = with_({ window_shift: { seconds: 3.5, from: 'x' } });
+    expect(r.time_window_s).toEqual([28.5, 33.5]);
+    expect(entry(r, 'window_centre')?.effect).toEqual({ time_window_s: [28.5, 33.5] });
+  });
+  it('explains the learned sensitivity and aging in plain words', () => {
+    const r = with_({ sensitivity: { b: Math.log(1.2), from: 'x' }, aging: { steps_per_day: -0.12, from: 'x' } });
+    expect(describeEffect(entry(r, 'sensitivity_model')!)).toBe('one grind step changes the flow time by about 20%');
+    expect(describeEffect(entry(r, 'learned_aging')!)).toBe('1.2 steps finer for every 10 days of age');
+    expect(r.grind_setting).toBe(plain.grind_setting);
+  });
+  it('predicts from the bag the anchor was set on', () => {
+    // A natural goes 1 step coarser, unless the anchor bag was natural too.
+    const natural = { ...bean, process: 'natural' as const };
+    expect(predictedSetting(natural, { setting: 2.2, context })).toBeCloseTo(2.3, 10);
+    expect(predictedSetting(natural, { setting: 2.2, context: { ...context, process: 'natural' } })).toBeCloseTo(2.2, 10);
+    expect(predictedSetting(bean, null)).toBeCloseTo(1.8, 10);
   });
 });

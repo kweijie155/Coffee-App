@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { bagTitle, useData } from '../app/data';
-import { DRINK, tasteWords } from '../app/words';
+import { useData } from '../app/data';
+import { bagTitle, DRINK, tasteWords } from '../app/words';
 import { localDate, longDate } from '../lib/dates';
 import type { Shot } from '../storage/types';
 import { Icon } from '../ui/Icon';

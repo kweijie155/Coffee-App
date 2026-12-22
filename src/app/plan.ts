@@ -1,23 +1,26 @@
 // The settings for the next shot of a bag: the engine's recipe to begin with,
-// then whatever the last shot's suggestion says, adjusted for the drink.
+// then whatever the last shot's suggestion says, adjusted for the drink and for
+// how the beans have changed since.
 import {
   allowedState,
   defaultRules,
   drinkTarget,
+  finestSetting,
   limitYield,
   pyRound,
-  replayFeedback,
+  roundTo,
+  shiftWindow,
   timeWindow,
   type DrinkTarget,
   type DrinkType,
-  type FeedbackBag,
   type Recommendation,
   type RoastClass,
   type Rules,
   type ShotPlan,
   type Suggestion,
 } from '../engine';
-import type { Bean, Settings, Shot } from '../storage/types';
+import type { Shot } from '../storage/types';
+import type { BagLearning, BagLog } from './learning';
 
 export interface NextShot {
   plan: ShotPlan;
@@ -27,38 +30,21 @@ export interface NextShot {
   after: Suggestion | null; // the suggestion this plan follows; null on a new bag
   headline: string | null; // that suggestion in a line, true for this drink
   note: string | null; // why the card doesn't show the bag's own preset
-}
-
-export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
-  return {
-    roast_class: bean.roast_class_resolved,
-    origin: bean.origin_country,
-    decaf: bean.decaf,
-    basket_rated_g: settings.basket_rated_g,
-    chirp_point: settings.chirp_point,
-  };
-}
-
-export const byTime = (a: Pick<Shot, 'timestamp'>, b: Pick<Shot, 'timestamp'>) => Date.parse(a.timestamp) - Date.parse(b.timestamp);
-
-// One suggestion per shot, oldest first.
-export function suggestionsFor(shots: Shot[], bean: Bean, settings: Settings, rules: Rules = defaultRules): Suggestion[] {
-  return replayFeedback([...shots].sort(byTime), feedbackBag(bean, settings), rules);
+  drift: string | null; // what changed because the beans did
 }
 
 export function nextShot(
   rec: Recommendation,
-  shots: Shot[],
-  suggestions: Suggestion[],
+  { log, shift }: Pick<BagLearning, 'log' | 'shift'>,
   drink: DrinkType,
   roast: RoastClass,
   warmupMinutes: number | null, // null when K hasn't tapped Machine on
+  chirpPoint: number | null = null,
   rules: Rules = defaultRules,
 ): NextShot {
   const base = rec.espresso;
-  const ordered = [...shots].sort(byTime);
-  const last = ordered.at(-1);
-  const after = suggestions.at(-1) ?? null;
+  const last = log.shots.at(-1);
+  const after = log.suggestions.at(-1) ?? null;
   const target = (d: DrinkType, dose: number) => drinkTarget(d, dose, roast, rules);
   // Each drink has its own usual ratio. What the shots taught (say, 0.25 longer)
   // is added to it, so a flat white's short shot doesn't shorten the next
@@ -80,9 +66,11 @@ export function nextShot(
     flush_level: base.flush_level,
   };
   let learnedRatio = 0;
+  let drift: string | null = null;
   if (last && after) {
     plan = { ...after.next };
     learnedRatio = plan.yield_g / plan.dose_g - usualRatio(last.drink_type, plan.dose_g);
+    if (shift) ({ plan, drift } = followBeans(plan, shift, after.kind === 'dialed', base.dose_g, chirpPoint, rules));
   }
 
   // Some drinks ask for their own flush level. It comes and goes with the drink,
@@ -93,7 +81,7 @@ export function nextShot(
   const lastWanted = last && target(last.drink_type, plan.dose_g)?.flush_level;
   if (after?.variable !== 'temperature' && wanted !== lastWanted) {
     if (lastWanted && isAt({ ...baseState, flush_level: lastWanted }, plan)) {
-      const own = ordered.findLast((s) => !target(s.drink_type, s.dose_g)?.flush_level) ?? baseState;
+      const own = log.shots.findLast((s) => !target(s.drink_type, s.dose_g)?.flush_level) ?? baseState;
       plan = { ...plan, tca_preset: own.tca_preset, flush_level: own.flush_level };
     }
     if (wanted && isAt(baseState, plan)) plan.flush_level = wanted;
@@ -114,24 +102,48 @@ export function nextShot(
 
   // The suggestion was written for the last drink, whose yield may differ.
   let headline = after?.title ?? null;
-  if (after?.kind === 'dialed') headline = sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
+  if (after?.kind === 'dialed') headline = drift ? 'Dialed in: moved with the age of the beans' : sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
   if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/stop at \d+ g/, `stop at ${plan.yield_g} g`);
 
   const tolerance = rules.esp.yield_tolerance_g.value;
   return {
     plan,
     yield_range_g: [plan.yield_g - tolerance, plan.yield_g + tolerance],
-    time_window_s: timeWindow(plan.dose_g, plan.yield_g, rules),
+    time_window_s: shiftWindow(timeWindow(plan.dose_g, plan.yield_g, rules), after?.window_shift_s ?? 0),
     drink: drinkFor,
     after,
     headline,
     note,
+    drift,
   };
 }
 
-// The settings of the last balanced shot, if this bag has one.
-export function dialedShot(shots: Shot[], suggestions: Suggestion[]): Shot | null {
-  const ordered = [...shots].sort(byTime);
-  const i = suggestions.findLastIndex((s) => s.kind === 'dialed');
-  return i < 0 ? null : ordered[i];
+// A recipe moved to how the beans are today. Age only moves a recipe that was
+// balanced: while a bag is still being dialed in, each suggestion changes one
+// thing, and the next taste shows the age anyway. Beans that went into the
+// freezer, or came out, need another grind either way (07, "Frozen").
+function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, dialed: boolean, recipeDose: number, chirpPoint: number | null, rules: Rules): { plan: ShotPlan; drift: string | null } {
+  const { dial } = rules.gear.grinder;
+  const steps = shift.state_steps + (dialed ? shift.aging_steps : 0);
+  const wanted = roundTo(old.grind_setting + dial.step_unit * steps, dial.recommended_resolution);
+  const grind_setting = Math.min(dial.max, Math.max(finestSetting(chirpPoint, rules), wanted));
+  // The extra dose for an old bag, up to the most today's recipe allows.
+  const moreDose = dialed && shift.dose_g > 0 && old.dose_g < recipeDose;
+  const dose_g = moreDose ? Math.min(recipeDose, pyRound(old.dose_g + shift.dose_g, 1)) : old.dose_g;
+  const yield_g = moreDose ? pyRound((dose_g * old.yield_g) / old.dose_g) : old.yield_g;
+
+  const moved = pyRound((grind_setting - old.grind_setting) / dial.step_unit, 1);
+  const changes = [
+    moved !== 0 && `${Math.abs(moved)} ${Math.abs(moved) === 1 ? 'step' : 'steps'} ${moved > 0 ? 'coarser' : 'finer'}`,
+    moreDose && `${pyRound(dose_g - old.dose_g, 1)} g more coffee`,
+  ].filter(Boolean);
+  const state = shift.state_steps > 0 ? 'the beans are frozen now' : 'the beans are no longer frozen';
+  const why = shift.state_steps !== 0 ? state : `the beans are ${shift.days} ${shift.days === 1 ? 'day' : 'days'} older than at your last shot`;
+  return {
+    plan: { ...old, grind_setting, dose_g, yield_g },
+    drift: changes.length ? `${changes.join(' and ')} than ${dialed ? 'your balanced shot' : 'the suggestion'}, because ${why}.` : null,
+  };
 }
+
+// The last balanced shot in a log, if there is one.
+export const dialedShot = (log: BagLog): Shot | null => log.shots[log.suggestions.findLastIndex((s) => s.kind === 'dialed')] ?? null;

@@ -20,7 +20,7 @@ export function sessionState(shots: LoggedShot[], events: AppEvent[], now: Date,
   const minutes = (from: number, to: number) => (to - from) / 60_000;
   const t = now.getTime();
   const switches = events
-    .filter((e) => e.type !== 'gear_changed' && at(e.at) <= t)
+    .filter((e) => (e.type === 'machine_on' || e.type === 'machine_off') && at(e.at) <= t)
     .sort((a, b) => at(a.at) - at(b.at));
   const last = switches.at(-1);
   const on = last?.type === 'machine_on' && minutes(at(last.at), t) < MACHINE_ON_FORGET_HOURS * 60 ? last : undefined;

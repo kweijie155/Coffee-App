@@ -1,9 +1,11 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
+import { correctRoast, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
+import { currentLog, type LogData } from '../app/learning';
 import { readNumber } from '../app/numbers';
-import { dialedShot, suggestionsFor } from '../app/plan';
+import { dialedShot } from '../app/plan';
 import { MARKET, PROCESS, PROCESS_SHORT, ROAST } from '../app/words';
 import type { Process, RoastClass } from '../engine';
 import { localDate, longDate, shortDate } from '../lib/dates';
@@ -54,6 +56,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       .sort((a, b) => (b.last?.created_at ?? '').localeCompare(a.last?.created_at ?? ''));
   }, [roaster, editing, data]);
   const hint = !d.roast_class || d.guessing ? roastFromNotes(d.tasting_notes) : null;
+  // A level that turned out different on this roaster's last coffee (SPEC 5.4).
+  const corrected = !editing && !d.guessing && d.roast_class ? roaster?.roast_corrections?.[d.roast_class] : undefined;
   const sharedBags = editing ? data.bags.filter((b) => b.bean_id === editing.bean.id).length : 0;
 
   function readLabel() {
@@ -80,7 +84,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     setSaving(true);
     const now = new Date();
     const bagId = editing?.bag.id ?? newId();
-    await db.transaction('rw', db.roasters, db.beans, db.bags, async () => {
+    await db.transaction('rw', db.roasters, db.beans, db.bags, db.anchors, async () => {
       if (again) {
         await db.bags.add(newBag(bagId, again.id, d, now));
         return;
@@ -95,8 +99,24 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       }
       const bean = draftToBean(form, { id: editing?.bean.id ?? newId(), created_at: editing?.bean.created_at ?? now.toISOString(), roaster_id: roasterId });
       await db.beans.put(bean);
-      if (editing) await db.bags.put({ ...editing.bag, roast_date: d.roast_date, net_weight_g: readNumber(d.weight_g), best_before: d.best_before.trim() });
-      else await db.bags.add(newBag(bagId, bean.id, d, now));
+      if (!editing) {
+        await db.bags.add(newBag(bagId, bean.id, d, now));
+        return;
+      }
+      const bag = { ...editing.bag, roast_date: d.roast_date, net_weight_g: readNumber(d.weight_g), best_before: d.best_before.trim() };
+      await db.bags.put(bag);
+      // An anchor is compared with the coffee it was set on, so it follows.
+      const after: LogData = { ...data, beans: new Map(data.beans).set(bean.id, bean), bags: data.bags.map((b) => (b.id === bag.id ? bag : b)) };
+      const same = new Set(after.bags.filter((b) => b.bean_id === bean.id).map((b) => b.id));
+      await refreshAnchors(after, (a) => same.has(a.bag_id));
+      // K knows this coffee now: a balanced shot, and still another roast level
+      // than the one printed. Offer it the next time this roaster prints that.
+      const from = editing.bean.roast_class_resolved;
+      const dialedIn = after.bags.some((b) => same.has(b.id) && dialedShot(currentLog(data.log, b.id)));
+      if (roasterId && dialedIn && !start.draft.guessing && bean.roast_class_resolved !== from) {
+        const old = data.roasters.find((r) => r.id === roasterId)?.roast_corrections;
+        await db.roasters.update(roasterId, { roast_corrections: correctRoast(old, from, bean.roast_class_resolved) });
+      }
     });
     if (editing) navigate(`/bags/${bagId}`, { replace: true });
     else {
@@ -115,8 +135,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   if (again) {
     const lastBag = data.bags.find((b) => b.bean_id === again.id);
-    const shots = data.shots.filter((s) => s.bag_id === lastBag?.id);
-    const dialed = dialedShot(shots, suggestionsFor(shots, again, data.settings));
+    const dialed = lastBag ? dialedShot(currentLog(data.log, lastBag.id)) : null;
     return (
       <Page title="Same coffee, new bag" back={true}>
         <form onSubmit={(e) => void save(e)} noValidate>
@@ -183,6 +202,12 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
               </select>
             )}
           </Field>
+          {corrected && (
+            <Banner>
+              <span>{roaster!.name}'s "{ROAST[d.roast_class as RoastClass].toLowerCase()}" turned out to be {ROAST[corrected].toLowerCase()} in your last bags.</span>
+              <button type="button" className="button small" onClick={() => set('roast_class')(corrected)}>Use {ROAST[corrected].toLowerCase()}</button>
+            </Banner>
+          )}
           <Tick label="I'm guessing (it's not on the bag)" checked={d.guessing} onChange={set('guessing')} />
           <Field label="Process" error={problems.process} mark={mark('process')}>
             {(p) => (

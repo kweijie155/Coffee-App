@@ -20,6 +20,7 @@ export interface Taste {
   strength: number; // -2 weak, +2 intense
   flags?: TasteFlag[];
   tasted_in?: 'straight' | 'milk' | 'iced';
+  calibrated_user?: boolean; // K had told sour from bitter in the reference cups
 }
 
 // The settings a shot aims for.

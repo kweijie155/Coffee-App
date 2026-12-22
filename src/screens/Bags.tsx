@@ -1,10 +1,10 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { bagTitle, useData, useNow, writeStored } from '../app/data';
-import { dialedShot, suggestionsFor } from '../app/plan';
-import { PROCESS_SHORT, range, ROAST } from '../app/words';
-import { recommend } from '../engine';
+import { useData, useNow, writeStored } from '../app/data';
+import { currentLog, recipeFor } from '../app/learning';
+import { dialedShot } from '../app/plan';
+import { bagTitle, PROCESS_SHORT, range, ROAST } from '../app/words';
 import { daysBetween, localDate, longDate, shortDate } from '../lib/dates';
-import { beanInput, frozenDays, moveBag, userProfile } from '../storage/bags';
+import { beanInput, frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Bag } from '../storage/types';
 import { Icon } from '../ui/Icon';
@@ -57,9 +57,9 @@ export function BagDetails() {
   if (!bag || !bean) return <Navigate to="/bags" replace />;
   const today = localDate(now);
   const input = beanInput(bean, bag, data.settings, now);
-  const rec = recommend(input, userProfile(data.settings), now);
+  const { rec } = recipeFor(data.log, bag, bean, now);
   const shots = data.shots.filter((s) => s.bag_id === bag.id);
-  const dialed = dialedShot(shots, suggestionsFor(shots, bean, data.settings));
+  const dialed = dialedShot(currentLog(data.log, bag.id));
   const frozen = frozenDays(bag, today);
   const alt = bean.altitude_masl;
   const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));

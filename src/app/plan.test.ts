@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { DRINK_TYPES, recommend, yieldLimits, type DrinkType } from '../engine';
-import { beanInput, userProfile } from '../storage/bags';
+import { DRINK_TYPES, yieldLimits, type DrinkType } from '../engine';
 import { defaultSettings } from '../storage/db';
-import { bag, bean, shot } from '../storage/testData';
+import { bag, bean, logData, shot } from '../storage/testData';
 import type { AppEvent, Bean, Shot } from '../storage/types';
-import { dialedShot, nextShot, suggestionsFor } from './plan';
+import { buildLog, currentLog, recipeFor } from './learning';
+import { dialedShot, nextShot } from './plan';
 import { sessionState } from './session';
 
 const now = new Date('2026-12-22T09:30:00');
 const settings = { ...defaultSettings, basket_rated_g: 18 };
-function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean(), warmup: number | null = 45) {
-  const rec = recommend(beanInput(b, bag(), settings, now), userProfile(settings), now);
-  return nextShot(rec, shots, suggestionsFor(shots, b, settings), drink, b.roast_class_resolved, warmup);
+const logOf = (shots: Shot[], b: Bean = bean()) => buildLog(logData({ settings, shots, beans: [b] }));
+function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean(), warmup: number | null = 45, when = now, inBag = bag(), chirp: number | null = null) {
+  const { rec, learning } = recipeFor(buildLog(logData({ settings, shots, beans: [b], bags: [inBag] })), inBag, b, when);
+  return nextShot(rec, learning, drink, b.roast_class_resolved, warmup, chirp);
 }
 const taste = (extraction: number, strength = 0) => ({ extraction, strength, flags: [], tasted_in: 'straight' as const });
 const medium = bean({ roast_class_resolved: 'medium', origin_country: 'Brazil', altitude_masl: { min: 1300, max: 1500, defaulted_from_origin: false } });
@@ -93,9 +94,47 @@ describe('nextShot', () => {
   it('finds the last dialed shot', () => {
     const good = mediumShot({ id: 'good', timestamp: '2026-12-19T01:00:00Z' });
     const bad = mediumShot({ id: 'bad', timestamp: '2026-12-20T01:00:00Z', taste: taste(1) });
-    const shots = [bad, good];
-    expect(dialedShot(shots, suggestionsFor(shots, medium, settings))?.id).toBe('good');
-    expect(dialedShot([bad], suggestionsFor([bad], medium, settings))).toBeNull();
+    expect(dialedShot(currentLog(logOf([bad, good], medium), 'g1'))?.id).toBe('good');
+    expect(dialedShot(currentLog(logOf([bad], medium), 'g1'))).toBeNull();
+  });
+});
+
+describe('the same recipe later in the bag', () => {
+  // Roasted on 1 December and kept at 30 °C, so a day counts for 1.44 days.
+  const on = (day: string) => new Date(`${day}T09:30:00`);
+  const balanced = mediumShot({ timestamp: '2026-12-15T01:00:00Z' }); // 14 days, or 20.2 at 21 °C
+  const sour = mediumShot({ timestamp: '2026-12-15T01:00:00Z', time_s: 22, taste: taste(-1) });
+
+  it('goes finer as the beans age, and says so', () => {
+    // 28 days is 40.4 effective days: (40.4 - 21) / 14 = 1.4 steps finer.
+    const r = next([balanced], 'straight', medium, 45, on('2026-12-29'));
+    expect(r.plan).toEqual({ ...plan, grind_setting: 1.65 });
+    expect(r.headline).toBe('Dialed in: moved with the age of the beans');
+    expect(r.drift).toBe('1.5 steps finer than your balanced shot, because the beans are 14 days older than at your last shot.');
+    expect(next([balanced], 'straight', medium, 45, on('2026-12-16'))).toMatchObject({ plan, drift: null, headline: 'Dialed in: repeat this' });
+  });
+  it('adds half a gram after day 42, and keeps the ratio', () => {
+    // 30 days is 43.2 effective days.
+    const r = next([balanced], 'straight', medium, 45, on('2026-12-31'));
+    expect(r.plan).toMatchObject({ dose_g: 18.5, yield_g: 37 });
+    expect(r.drift).toMatch(/^1\.5 steps finer and 0\.5 g more coffee than/);
+  });
+  it('leaves age out while the bag is still being dialed in', () => {
+    expect(next([sour], 'straight', medium, 45, on('2026-12-31'))).toMatchObject({ plan: { ...plan, grind_setting: 1.6 }, drift: null });
+  });
+  it('goes 2 steps coarser once the beans are frozen, whatever the last shot tasted like', () => {
+    const frozen = bag({ status: 'frozen', freezer: [{ in: '2026-12-16', out: null }] });
+    const after = next([sour], 'straight', medium, 45, on('2026-12-17'), frozen);
+    expect(after.plan.grind_setting).toBe(1.8);
+    expect(after.drift).toBe('2 steps coarser than the suggestion, because the beans are frozen now.');
+    expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen).plan.grind_setting).toBe(2);
+  });
+  it('does not go finer than the chirp point allows', () => {
+    expect(next([balanced], 'straight', medium, 45, on('2026-12-29'), bag(), 1.42).plan.grind_setting).toBe(1.75);
+  });
+  it('keeps the time window of the balanced shot', () => {
+    const slow = { ...balanced, time_s: 35.5 }; // 8 s past the middle of 25-30 s
+    expect(next([slow], 'straight', medium, 45, on('2026-12-16')).time_window_s).toEqual([33, 38]);
   });
 });
 

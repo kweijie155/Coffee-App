@@ -323,3 +323,62 @@ describe('the time window on long shots', () => {
     expect([48, 50, 60, 70].map((y) => timeWindow(18, y))).toEqual([[31, 36], [32, 36], [32, 36], [32, 36]]);
   });
 });
+
+describe('learning from the shots of a bag', () => {
+  it('asks for a prep check when the same recipe takes a different time', () => {
+    const [a, b] = [shot({ e: -1 }), shot({ e: -1, time_s: 33 })];
+    const s = after([a, b]);
+    expect(s).toMatchObject({ rule_id: 'repeatability_check', kind: 'checklist', variable: null, next: plan });
+    expect(s.reason).toBe('Pulled the same way as an earlier shot, but the time was 6 s different.');
+    expect(s.checklist).toEqual(defaultRules.esp.puck_prep_checklist);
+    // Within 4 s, the taste decides as usual.
+    expect(after([a, shot({ e: -1, time_s: 31 })]).rule_id).not.toBe('repeatability_check');
+    // Asked once. After that the taste rules go on.
+    expect(after([a, b, shot({ e: -1, time_s: 39 })]).rule_id).toBe('slow_sour');
+  });
+  it('choked comes before the repeatability check', () => {
+    expect(after([shot(), shot({ yield_g: 12, time_s: 50, e: 1 })]).rule_id).toBe('choked');
+  });
+  it('moves the time window to the balanced shot, whatever its time', () => {
+    const [first, second] = replayFeedback([shot({ time_s: 36 }), shot({ e: 1, time_s: 37 })], bag);
+    expect(first).toMatchObject({ kind: 'dialed', time_window_s: [25, 30], window_shift_s: 8.5 });
+    expect(second.time_window_s).toEqual([33.5, 38.5]); // 36 s in the middle
+    expect(second.rule_id).toBe('in_window_bitter'); // not slow any more
+  });
+  it('allows for another yield when it moves the window', () => {
+    // 40 g has a window of 27-32 s, so 33.5 s there is 4 s later than usual.
+    const [first, second] = replayFeedback([shot({ yield_g: 40, time_s: 33.5 }), shot({ e: 1, time_s: 32 })], bag);
+    expect(first.window_shift_s).toBe(4);
+    expect(second.time_window_s).toEqual([29, 34]);
+  });
+  it('averages the balanced shots, counting the first of a session half', () => {
+    const half = { time: 0.5, taste: 0.5 };
+    const s = after([shot({ time_s: 30.5, weight: half }), shot({ time_s: 33.5 })]);
+    expect(s.window_shift_s).toBe(5); // (0.5 x 3 + 1 x 6) / 1.5
+  });
+  it('does not move the window for a shot a guardrail leaves out', () => {
+    expect(after([shot({ time_s: 36, weight: { time: 0, taste: 0 } })]).window_shift_s).toBe(0);
+    expect(after([shot({ time_s: 27 }), shot({ time_s: 33 })]).window_shift_s).toBe(0); // they disagree
+  });
+  it('sizes a grind change with this bag\'s own sensitivity', () => {
+    // Fast and sour at 16 s, or 9 s of flow. The target is 20.5 s: ln(20.5 / 9)
+    // is 0.82, which is 6 steps at the prior and is cut to 4.
+    const fast = shot({ e: -1, time_s: 16, grind_setting: 1.8 });
+    expect(after([fast]).title).toBe('Grind 4 steps finer');
+    // Here one step had doubled the flow time, so b goes from 0.13 to 0.27.
+    const sharp = [shot({ e: 1, time_s: 25, grind_setting: 1.7 }), fast];
+    expect(after(sharp).title).toBe('Grind 3 steps finer');
+    // The same shots teach nothing when a guardrail leaves them out.
+    expect(after(sharp.map((s) => ({ ...s, weight: { time: 0, taste: 0 } }))).title).toBe('Grind 4 steps finer');
+  });
+  it('doubts a taste that flips on a small grind change', () => {
+    const flip = (c: Changes) => after([shot({ e: -1, time_s: 25 }), shot({ e: 1, time_s: 28, grind_setting: 1.6, ...c })]).taste_unreliable;
+    expect(flip({})).toBe(true); // 2 steps
+    expect(flip({ grind_setting: 1.7 })).toBe(true);
+    expect(flip({ grind_setting: 1.5 })).toBe(false); // 3 steps can do that
+    expect(flip({ grind_setting: 1.8 })).toBe(false); // no grind change at all
+    expect(flip({ e: 0 })).toBe(false);
+    expect(flip({ yield_g: 40 })).toBe(false); // something else changed too
+    expect(flip({ tca_preset: 3 })).toBe(false);
+  });
+});

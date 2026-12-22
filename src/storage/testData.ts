@@ -1,4 +1,6 @@
 // Sample rows for tests only. Nothing in the app imports this file.
+import type { LogData } from '../app/learning';
+import { defaultSettings } from './db';
 import type { Bag, Bean, Roaster, Shot } from './types';
 
 export const roaster: Roaster = { id: 'r1', name: 'Test Roaster', market: 'SG' };
@@ -24,4 +26,9 @@ export const shot = (changes: Partial<Shot> = {}): Shot => ({
   spurts: false, uneven_side: false, channeling_seen: false, notes: '', puck_prep: [], basket_rated_g: 18, bean_state: 'room', frozen: false,
   days_off_roast: 19, storage_temp_c: 30, open_date: '2026-12-10', warmup_minutes: 35, idle_minutes_before_shot: null,
   milk_drinks_before_shot: 0, session_shot_index: 1, flow_control: 'none', preinfusion_mode: 'stock', ...changes,
+});
+
+export const logData = ({ beans = [bean()], ...rest }: Partial<Omit<LogData, 'beans'>> & { beans?: Bean[] } = {}): LogData => ({
+  settings: { ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 }, roasters: [roaster], beans: new Map(beans.map((b) => [b.id, b])),
+  bags: [bag()], shots: [], events: [], anchors: [], ...rest,
 });

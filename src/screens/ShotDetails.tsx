@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { bagTitle, useData } from '../app/data';
-import { suggestionsFor } from '../app/plan';
-import { DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords } from '../app/words';
+import { deleteShot } from '../app/actions';
+import { useData } from '../app/data';
+import { activeAnchor, anchorCandidate, currentLog, logOf } from '../app/learning';
+import { bagTitle, DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { db } from '../storage/db';
 import type { Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
+import { AnchorCard } from '../ui/AnchorCard';
 import { Banner, Page } from '../ui/bits';
+import { TasteTable } from '../ui/TasteHelp';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
 
@@ -23,23 +26,26 @@ export function ShotDetails() {
   // only leave once the database itself says there is no such shot.
   const inDb = useLiveQuery(async () => (id && (await db.shots.get(id))) || null, [id]);
   if (!shot || !bean) return inDb === null ? <Navigate to="/history" replace /> : null;
-  const ofBag = data.shots.filter((s) => s.bag_id === shot.bag_id);
-  const index = ofBag.findIndex((s) => s.id === shot.id);
-  const suggestion = suggestionsFor(ofBag, bean, data.settings)[index];
-  const isLast = index === ofBag.length - 1;
+  // The shots this one belongs with: same bag, same feeding, no re-anchor in
+  // between. Only the last of today's has a next shot.
+  const { shots: together, suggestions } = logOf(data.log, shot);
+  const suggestion = suggestions[together.findIndex((s) => s.id === shot.id)];
+  const isLast = currentLog(data.log, shot.bag_id).shots.at(-1)?.id === shot.id;
+  const anchor = activeAnchor(data.log, shot.feed_method);
+  const offer = !anchor && anchorCandidate(data.log, shot.feed_method)?.id === shot.id;
+  const teaches = data.log.weights.get(shot.id);
 
   async function remove() {
-    if (!window.confirm('Delete this shot? This can\'t be undone.')) return;
-    await db.transaction('rw', db.shots, db.recommendations, async () => {
-      await db.shots.delete(shot!.id);
-      await db.recommendations.delete(shot!.recommendation_id);
-    });
+    if (!window.confirm(`Delete this shot? This can't be undone.${anchor?.shot_id === shot!.id ? ' It\'s your grinder anchor, so the anchor goes too.' : ''}`)) return;
+    await deleteShot(shot!, data);
     navigate('/history', { replace: true });
   }
 
   return (
     <Page title={isLast ? 'Next shot' : 'Shot'} back="/history">
       <SuggestionCard suggestion={suggestion} shot={shot} isLast={isLast} />
+      {offer && <AnchorCard shot={shot} data={data} />}
+      {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {anchor.setting}. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
         <h2>This shot</h2>
         <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(shot.timestamp)))}, {time(shot.timestamp)}</p>
@@ -50,6 +56,7 @@ export function ShotDetails() {
           <div><dt>Machine</dt><dd>Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</dd></div>
           <div><dt>Drink</dt><dd>{DRINK[shot.drink_type]}</dd></div>
           <div><dt>Taste</dt><dd>{tasteWords(shot.taste)}{shot.taste?.flags?.length ? `. ${shot.taste.flags.map((f) => FLAG[f]).join(', ')}` : ''}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</dd></div>
+          {teaches?.why && <div><dt>Learning</dt><dd>{teaches.why}</dd></div>}
           {shot.notes && <div><dt>Notes</dt><dd>{shot.notes}</dd></div>}
         </dl>
         <div className="buttons">
@@ -70,6 +77,14 @@ function SuggestionCard({ suggestion: s, shot, isLast }: { suggestion: Suggestio
       <h2>{s.title}</h2>
       <p>{s.kind === 'dialed' ? 'Repeat these settings. They are saved for this bag, whatever the time was.' : s.explain}</p>
       {s.roast_defect_suspected && <Banner tone="warn">The green taste didn't fade with more extraction, so it's probably the roast. Stop chasing it with the grinder.</Banner>}
+      {s.taste_unreliable && (
+        <Banner tone="warn">
+          <strong>Sour and bitter changed places.</strong>
+          <span>A grind change this small rarely does that, so one of the two tastes may be off. The first one is the likelier mistake.</span>
+          <details className="help"><summary>Sour or bitter?</summary><TasteTable /></details>
+          <Link className="button small" to="/settings/taste">Check with the reference cups</Link>
+        </Banner>
+      )}
       {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.note && <p className="hint">{s.note}</p>}

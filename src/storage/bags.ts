@@ -1,11 +1,11 @@
 // Bag dates, and turning a saved bag into what the engine needs.
-import type { BeanInput, UserProfile } from '../engine';
+import type { BeanInput, Learned, UserProfile } from '../engine';
 import { daysBetween, localDate } from '../lib/dates';
-import type { Bag, Bean, Settings } from './types';
+import type { Anchor, Bag, Bean, Settings } from './types';
 
-// Days this bag has spent in the freezer up to today.
-export function frozenDays(bag: Pick<Bag, 'freezer'>, today: string): number {
-  return bag.freezer.reduce((sum, stay) => sum + Math.max(0, daysBetween(stay.in, stay.out ?? today)), 0);
+// Days this bag had spent in the freezer up to a day, today or earlier.
+export function frozenDays(bag: Pick<Bag, 'freezer'>, day: string): number {
+  return bag.freezer.reduce((sum, stay) => sum + Math.max(0, daysBetween(stay.in, stay.out !== null && stay.out < day ? stay.out : day)), 0);
 }
 
 export const isFrozen = (bag: Pick<Bag, 'freezer'>) => bag.freezer.some((stay) => stay.out === null);
@@ -31,17 +31,27 @@ export function beanInput(bean: Bean, bag: Bag, settings: Settings, now: Date): 
   };
 }
 
-export function userProfile(settings: Settings): UserProfile {
+// The size the dose follows: the stamped size, or the largest dose that passed
+// the coin test (07, "Dose"). With both, the smaller one, because a puck screen
+// takes up room that the stamp doesn't know about (02).
+export function basketRating(s: Pick<Settings, 'basket_rated_g' | 'max_dose_passing_coin_test_g'>): number | null {
+  const known = [s.basket_rated_g, s.max_dose_passing_coin_test_g].filter((n) => n !== null);
+  return known.length ? Math.min(...known) : null;
+}
+
+// What the engine needs to know about K. Without an anchor, the recipe starts
+// from the default one and says it is uncalibrated.
+export function userProfile(settings: Settings, anchor: Anchor | null = null, learned?: Learned): UserProfile {
   return {
     filter_recipe_id: settings.filter_recipe_id,
-    basket_rated_g: settings.basket_rated_g,
+    basket_rated_g: basketRating(settings),
     chirp_point: settings.chirp_point,
     feed_method: settings.feed_method,
     espresso_rpm: settings.espresso_rpm,
-    // Anchors arrive with calibration in milestone 5. Until then every recipe
-    // starts from the default anchor and says it is uncalibrated.
-    espresso_anchor: null,
-    filter_anchor: null,
+    espresso_anchor: anchor?.setting ?? null,
+    anchor_context: anchor?.context ?? null,
+    learned,
+    filter_anchor: null, // needs a balanced filter brew, and brews can't be logged yet
   };
 }
 
