@@ -49,6 +49,9 @@ describe('the form answers', () => {
     const a = answersFromDraft(stopShot(startShot(draft, T0), T0 + 27_300), settings);
     expect(a).toMatchObject({ yield_g: '', extraction: null, strength: null, time_s: '27.3', dose_g: '18', grind_setting: '5.2', tasted_in: 'milk' });
   });
+  it('use the grind K set by sliding the dial, not the recipe\'s', () => {
+    expect(answersFromDraft({ ...draft, grind_setting: 5.45 }, settings).grind_setting).toBe('5.45');
+  });
   it('come back as they were left', () => {
     const answers = { ...answersFromDraft(draft, settings), yield_g: '35', time_s: '26', extraction: -1 };
     saveDraft({ ...draft, answers });

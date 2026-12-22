@@ -35,6 +35,7 @@ export interface ShotDraft {
   bag_id: string;
   drink: DrinkType;
   plan: ShotPlan;
+  grind_setting?: number; // what K set the dial to, when it isn't the recipe's
   yield_range_g: [number, number];
   time_window_s: [number, number];
   recommendation: Recommendation;
@@ -100,7 +101,7 @@ export function answersFromDraft(d: ShotDraft, settings: Pick<Settings, 'feed_me
   const { plan } = d;
   return {
     yield_g: '', time_s: text(d.time_s), first_drip_s: text(d.first_drip_s), dose_g: text(plan.dose_g),
-    grind_setting: text(plan.grind_setting), grind_rpm: text(settings.espresso_rpm), notes: '',
+    grind_setting: text(d.grind_setting ?? plan.grind_setting), grind_rpm: text(settings.espresso_rpm), notes: '',
     tca_preset: plan.tca_preset, flush_level: plan.flush_level, feed_method: settings.feed_method, drink: d.drink,
     choked: false, extraction: null, strength: null, flags: [], cues: [], tasted_in: tastedInFor(d.drink), clock: 'lever_up',
   };

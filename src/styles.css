@@ -189,7 +189,15 @@ a { color: var(--accent); }
 .next-move strong { font-size: 1.125rem; }
 .next-move span { font-size: 0.9375rem; }
 .next-move.checklist { background: var(--warn-soft); color: var(--warn-ink); }
-.grind { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; }
+/* The whole row slides. Up and down still scrolls the page. */
+.grind { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
+.grind > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.grind:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.grind-dial { display: grid; gap: 3px; min-width: 0; }
+.grind-hint { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 0.875rem; line-height: 1.2; text-align: center; }
+.grind-hint button { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.grind-hint button::after { content: ''; position: absolute; inset: -12px -10px -14px; }
+.grind-hint .icon { width: 1rem; height: 1rem; color: var(--accent); }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
 .page.today { gap: 12px; container-type: inline-size; }
 .recipe { container-type: inline-size; gap: 12px; }
@@ -202,7 +210,9 @@ a { color: var(--accent); }
 .dial { width: 100%; max-height: 56px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .dial line { stroke: var(--control); stroke-width: 1.5; }
 .dial text { fill: var(--muted); font: 500 22px var(--figure); text-anchor: middle; }
+.dial { pointer-events: none; }
 .dial .dial-now { fill: var(--accent); }
+.dial .dial-recipe { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
 .dial .dial-old { fill: none; stroke: var(--accent); stroke-width: 1.8; }
 .dial .dial-move { stroke: var(--accent); stroke-dasharray: 3 3; transform-origin: 150px 5px; }
 .stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; padding: 12px 0; border-block: 1px solid var(--line); }
@@ -401,7 +411,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .scale-row span { min-height: 48px; font-size: 1.125rem; }
   .scale-ends { display: grid; gap: 4px; }
   .scale-ends span:last-child { text-align: left; }
-  .dial { display: none; }
+  .grind { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   /* The grind before the machine */
   .today > .machine, .today > .recipe ~ * { order: 1; }
   .stats.four, .facts > div { grid-template-columns: minmax(0, 1fr); }
@@ -435,6 +445,9 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
   .dial-turn .dial-marks { animation: turn 900ms 200ms var(--by-hand) backwards; }
   .dial-turn .dial-move { animation: stretch 900ms 200ms var(--by-hand) backwards; }
+  /* K turned it, so it settles at once. */
+  .by-hand.dial-turn .dial-marks { animation: turn 160ms var(--ease) backwards; }
+  .by-hand.dial-turn .dial-move { animation: none; }
   .bean-left { --x: -90px; }
   .bean-right { --x: 90px; }
   .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
