@@ -14,7 +14,16 @@ export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, on
     <Sheet title="How this was worked out" open={open} onClose={onClose}>
       {changed && <p>These rules give a recipe from scratch. The card may differ a little, because it carries on from your last {recipe === 'espresso' ? 'shot' : 'brew'} of this bag.</p>}
       <dl className="facts">
-        <div><dt>Starting point</dt><dd>{card.uncalibrated ? `Default setting ${card.anchor_setting}, not calibrated to your grinder` : `Your anchor, ${card.anchor_setting}${anchor ? ` (${anchorSource(anchor, data)}${anchor.context.rpm === null ? '' : `, at ${anchor.context.rpm} RPM`})` : ''}`}</dd></div>
+        <div>
+          <dt>Starting point</dt>
+          <dd>
+            {card.uncalibrated || !anchor
+              ? `Default setting ${card.anchor_setting}, not calibrated to your grinder`
+              : `Your anchor, ${anchor.setting} (${anchorSource(anchor, data)}${anchor.context.rpm === null ? '' : `, at ${anchor.context.rpm} RPM`})`}
+            {/* A filter anchor is first taken back to a plain V60 and a medium roast. */}
+            {anchor?.kind === 'filter' && `. The rules below start from ${card.anchor_setting}, which leaves out what that coffee and your brewer added`}
+          </dd>
+        </div>
         <div><dt>Roast level</dt><dd>{ROAST[bean.roast_class_resolved]}, {guessed ? 'your guess' : 'printed on the bag'} ({Math.round(rec.confidence * 100)}% sure)</dd></div>
         {recipe === 'espresso' && <div><dt>Age in your climate</dt><dd>{rec.espresso.effective_age_days} days (warm storage ages beans faster; freezer days don't count)</dd></div>}
       </dl>
