@@ -252,6 +252,11 @@
     }
   ],
   "grind_offset_cap_steps": 5,
+  "yield_tolerance_g": {
+    "value": 2,
+    "note": "The yield range shown is the target yield plus or minus this (07, Output).",
+    "tag": "heuristic"
+  },
   "altitude_bands_masl": {
     "low": [
       0,
@@ -547,6 +552,7 @@
     "tag": "heuristic"
   },
   "time_window_model": {
+    "base_ratio": 2.0,
     "base_window_s_at_ratio_2": [
       25,
       30
@@ -584,6 +590,13 @@
     "dose_drift": "+0.5 g after effective day 42, within basket limits",
     "learned_override": "after 3+ shots of one bag spanning 7+ days, use that bag's fitted slope",
     "rest_warning": "unchanged by climate_factor",
+    "climate_q10": 1.5,
+    "climate_reference_temp_c": 21,
+    "grind_drift_start_day": 21,
+    "grind_drift_days_per_step": 14,
+    "grind_drift_cap_steps": -4,
+    "dose_drift_after_day": 42,
+    "dose_drift_g": 0.5,
     "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)"
   },
   "overlap_rules": {

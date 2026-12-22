@@ -254,7 +254,19 @@
       "filter_anchor": 9.0,
       "filter_anchor_definition": "medium roast, Hoffmann 1-cup V60, 15 g / 250 g, ~3:00",
       "tag": "heuristic",
-      "anchor_context_note": "Store the full anchor_context (espresso_rules.json) when the user calibrates; offsets are computed relative to it."
+      "anchor_context_note": "Store the full anchor_context (espresso_rules.json) when the user calibrates; offsets are computed relative to it.",
+      "espresso_anchor_context": {
+        "roast_class": "medium",
+        "process": "washed",
+        "altitude_band": "medium",
+        "decaf": false,
+        "species": [
+          "arabica"
+        ],
+        "frozen": false,
+        "effective_age_days": 10,
+        "roast_confidence": 0.9
+      }
     },
     "brewer_offsets_steps_from_filter_anchor": {
       "v60_1cup": 0,
@@ -292,10 +304,20 @@
     }
   },
   "filter_brewer": {
-    "id": null,
-    "note": "Not chosen yet. Set to one of: v60_02, v60_01, hario_switch, origami, kalita_wave, chemex, batch_brewer.",
-    "recommendation": "Hario Switch 02 with V60 02 papers (reviewer judgment). Store brewer + paper as one anchor.",
-    "paper": null
+    "id": "hario_switch",
+    "size": "02",
+    "material": "glass",
+    "paper": "hario_tabbed",
+    "note": "K's brewer since Dec 2026, as the reviewer suggested. Store brewer + paper as one anchor; a paper change is a re-anchor event.",
+    "options": [
+      "v60_02",
+      "v60_01",
+      "hario_switch",
+      "origami",
+      "kalita_wave",
+      "chemex",
+      "batch_brewer"
+    ]
   },
   "water": {
     "default_profile": "singapore_tap_carbon_filtered",

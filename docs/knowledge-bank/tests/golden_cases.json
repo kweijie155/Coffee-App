@@ -151,6 +151,16 @@
           "grind_setting": 7.8,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 99,
+          "grind_setting": 8.8,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     },
@@ -246,6 +256,16 @@
           "grind_setting": 8.9,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 93,
+          "grind_setting": 9.9,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     },
@@ -347,6 +367,16 @@
           "grind_setting": 9.2,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 88,
+          "grind_setting": 10.2,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     },
@@ -447,6 +477,16 @@
           "grind_setting": 8.5,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 91,
+          "grind_setting": 9.5,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     },
@@ -578,6 +618,16 @@
           "grind_setting": 8.3,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 95,
+          "grind_setting": 9.3,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     },
@@ -734,6 +784,16 @@
           "grind_setting": 7.7,
           "grind_rpm": 850,
           "target_total": "2:00-2:45"
+        },
+        "filter_switch": {
+          "recipe_id": "hoffmann_switch",
+          "dose_g": 15,
+          "water_g": 250,
+          "ice_g": null,
+          "water_temp_c": 100,
+          "grind_setting": 8.7,
+          "grind_rpm": 850,
+          "target_total": null
         }
       }
     }

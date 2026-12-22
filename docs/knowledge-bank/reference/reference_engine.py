@@ -20,11 +20,8 @@ FIL = json.loads((DATA / "filter_rules.json").read_text())
 GEAR = json.loads((DATA / "gear.json").read_text())
 
 # The context the default anchor (1.8) was defined in: 07, "Espresso anchor".
-DEFAULT_ANCHOR_CONTEXT = {
-    "roast_class": "medium", "process": "washed", "altitude_band": "medium",
-    "decaf": False, "species": ["arabica"], "frozen": False, "effective_age_days": 10,
-    "roast_confidence": 0.9,
-}
+DEFAULT_ANCHOR_CONTEXT = GEAR["grinder"]["default_anchors"]["espresso_anchor_context"]
+AGING = ESP["aging_model"]
 
 
 def round_to(x, step):
@@ -35,7 +32,8 @@ def altitude_band(alt_min, alt_max):
     vals = [v for v in (alt_min, alt_max) if v is not None]
     if not vals:
         return None
-    mid = sum(vals) / len(vals)
+    # Whole metres, so a midpoint such as 1800.5 can't fall in the gap between bands.
+    mid = math.floor(sum(vals) / len(vals))
     for band, rng in ESP["altitude_bands_masl"].items():
         if band != "tag" and rng[0] <= mid <= rng[1]:
             return band
@@ -43,7 +41,8 @@ def altitude_band(alt_min, alt_max):
 
 
 def climate_factor(storage_temp_c):
-    return 1.5 ** ((storage_temp_c - 21) / 10)
+    # Q10 form: the rate multiplies by climate_q10 for every 10 C above the reference.
+    return AGING["climate_q10"] ** ((storage_temp_c - AGING["climate_reference_temp_c"]) / 10)
 
 
 def effective_age(bean):
@@ -54,9 +53,10 @@ def effective_age(bean):
 
 
 def aging_grind_drift(eff_age):
-    if eff_age <= 21:
+    start = AGING["grind_drift_start_day"]
+    if eff_age <= start:
         return 0.0
-    return max(-4.0, -(eff_age - 21) / 14)
+    return max(AGING["grind_drift_cap_steps"], -(eff_age - start) / AGING["grind_drift_days_per_step"])
 
 
 def modifier_applies(when, bean):
@@ -100,8 +100,8 @@ def features(bean):
     if drift:
         out["grind"] += drift
         out["trace"].append({"rule_id": "aging_model", "tag": "heuristic"})
-    if bean.get("effective_age_days", effective_age(bean)) > 42:
-        out["dose"] += 0.5
+    if bean.get("effective_age_days", effective_age(bean)) > AGING["dose_drift_after_day"]:
+        out["dose"] += AGING["dose_drift_g"]
     return out
 
 
@@ -110,8 +110,10 @@ def tca_setting(target_c):
     presets = {int(k): v for k, v in t["preset_temps_c_nominal"].items() if int(k) in t["auto_select_presets"]}
     preset = min(presets, key=lambda p: (abs(presets[p] - target_c), p))
     delta = target_c - presets[preset]
-    extra = max(0, min(6, 3 - delta / t["deg_c_per_extra_s"]))
     levels = t["flush_levels"]
+    extras = [lv["extra_s"] for lv in levels.values()]
+    standard = levels["standard"]["extra_s"]
+    extra = max(min(extras), min(max(extras), standard - delta / t["deg_c_per_extra_s"]))
     level = min(levels, key=lambda name: abs(levels[name]["extra_s"] - extra))
     return preset, level, levels[level]["extra_s"]
 
@@ -137,12 +139,13 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     lo, hi = ESP["dose_rules"]["limits_vs_rating_g"]
     dose = max(rated + lo, min(rated + hi, rated + new["dose"]))
     yield_g = round(dose * ratio)
+    tol = ESP["yield_tolerance_g"]["value"]
 
     if mode == "fast_flow":
         window = list(ESP["fast_flow_mode"]["time_s"])
     else:
         tw = ESP["time_window_model"]
-        shift = (yield_g - 2 * dose) / tw["late_flow_g_per_s"]
+        shift = (yield_g - tw["base_ratio"] * dose) / tw["late_flow_g_per_s"]
         window = [round(tw["base_window_s_at_ratio_2"][0] + shift, 1),
                   round(min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift), 1)]
 
@@ -158,13 +161,15 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
         "dose_note": None if basket_rated_g else "basket rating unknown: run the coin test first",
         "ratio": round(ratio, 2),
         "yield_g": yield_g,
-        "yield_range_g": [yield_g - 2, yield_g + 2],
+        "yield_range_g": [yield_g - tol, yield_g + tol],
         "time_window_s": window,
         "target_temp_c": round(temp, 1),
         "tca_preset": preset,
         "flush_level": level,
-        "flush_instruction": f"flush until the stream runs steady, then {extra_s} s more, wait 30 s",
-        "grind_setting": round_to(anchor + 0.1 * grind, GEAR["grinder"]["dial"]["recommended_resolution"]),
+        "flush_instruction": f"flush until the stream runs steady, then {extra_s} s more, "
+                             f"wait {ESP['tca_mapping']['rebound_wait_s']} s",
+        "grind_setting": round_to(anchor + GEAR["grinder"]["dial"]["step_unit"] * grind,
+                                  GEAR["grinder"]["dial"]["recommended_resolution"]),
         "grind_offset_steps": round(grind, 2),
         "effective_age_days": round(bean.get("effective_age_days", effective_age(bean)), 1),
         "rest_warning": rest_warning,
@@ -182,7 +187,7 @@ def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None):
     rc, proc = bean["roast_class"], bean.get("process") or "washed"
     mods = FIL["water_temp_modifiers_c"]
     temp = FIL["water_temp_by_roast_c"][rc] + mods.get(proc, 0) + (mods["decaf"] if bean.get("decaf") else 0)
-    temp = max(mods["floor"], min(100, temp))
+    temp = max(mods["floor"], min(mods["ceiling"], temp))
     go = FIL["grind_offsets_steps"]
     steps = go["roast"][rc] + go["process"].get(proc, 0)
     if bean.get("altitude_band"):
@@ -191,7 +196,9 @@ def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None):
     r = next(x for x in FIL["recipes"] if x["id"] == recipe_id)
     return {"recipe_id": recipe_id, "dose_g": r.get("dose_g"), "water_g": r.get("water_g", r.get("hot_water_g")),
             "ice_g": r.get("ice_g"), "water_temp_c": temp,
-            "grind_setting": round_to(anchor + 0.1 * steps, 0.05), "grind_rpm": FIL["rpm"]["default"],
+            "grind_setting": round_to(anchor + GEAR["grinder"]["dial"]["step_unit"] * steps,
+                                      GEAR["grinder"]["dial"]["recommended_resolution"]),
+            "grind_rpm": FIL["rpm"]["default"],
             "target_total": r.get("target_total")}
 
 
@@ -239,6 +246,7 @@ def build_cases():
                 if bean["roast_class"] in ESP["fast_flow_mode"]["applies_to"] else None,
                 "filter_v60_1cup": filter_recipe(bean),
                 "iced_v60": filter_recipe(bean, "iced_v60_app_default"),
+                "filter_switch": filter_recipe(bean, "hoffmann_switch"),
             },
         })
     return cases

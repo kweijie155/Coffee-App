@@ -19,6 +19,7 @@
     "experimental": -4,
     "decaf": -3,
     "floor": 88,
+    "ceiling": 100,
     "tag": "sourced_direction"
   },
   "grind_offsets_steps": {

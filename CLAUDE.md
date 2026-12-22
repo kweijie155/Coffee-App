@@ -8,7 +8,7 @@ K is new to app development. Prefer simple, well-known tools, and explain non-ob
 
 - Espresso: Rocket Appartamento TCA. E61 heat exchanger, lever group, temperature presets 1-3 for brewing (4 is for steam), no shot timer, no brew gauge.
 - Grinder: Timemore Sculptor 064S. Stepless dial 0-16. In this project 1 step = 0.1 on the dial.
-- Filter brewer: not chosen yet. See `docs/knowledge-bank/data/gear.json`.
+- Filter brewer: Hario V60 Switch 02 (glass) with Hario V60 tabbed papers. A paper change is a re-anchor event. See `docs/knowledge-bank/data/gear.json`.
 
 ## Where the coffee knowledge lives
 
