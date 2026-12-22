@@ -86,11 +86,12 @@
         -1,
         1
       ],
+      "dose_limits_note": "dose_limits_vs_rating_g is a copy. The engines read espresso_rules.json dose_rules.limits_vs_rating_g; change that one, then update this to match.",
       "headspace_test_required_before_first_recommendation": true,
       "tag": "sourced_anecdote_heuristic"
     },
     "shot_timing_convention": "Start at lever up (pump on). Includes E61 pre-infusion. First drips typically 7-8 s.",
-    "temperature_presets_note": "brew_temp_c values are Whole Latte Love chart values at the standard flush level; method not stated. Kaffeemacher found all presets below target.",
+    "temperature_presets_note": "brew_temp_c values are Whole Latte Love chart values at the standard flush level; method not stated. Kaffeemacher found all presets below target. These temperatures are copies. The engines read espresso_rules.json tca_mapping.preset_temps_c_nominal; change those, then update these to match.",
     "flow_control": {
       "fitted": "none",
       "options": [
@@ -159,7 +160,8 @@
       "filter_range": [
         800,
         900
-      ]
+      ],
+      "filter_note": "filter_default is a copy. The engines read filter_rules.json rpm.default; change that one, then update this to match."
     },
     "retention_g": {
       "typical": 0.1,

@@ -599,7 +599,7 @@
     "grind_drift_cap_steps": -4,
     "dose_drift_after_day": 42,
     "dose_drift_g": 0.5,
-    "note": "The strings above describe the model in words. The engines read the numeric keys (climate_q10, climate_reference_temp_c, grind_drift_*, dose_drift_*); change those, then update the strings to match.",
+    "note": "The strings above describe the model in words. The engines read the numeric keys (climate_q10, climate_reference_temp_c, grind_drift_*, dose_drift_*); change those, then update the strings to match. storage_temp_c_default is a copy. The engines read gear.json storage.default_if_unknown; change that one, then update this to match.",
     "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)"
   },
   "overlap_rules": {
@@ -630,6 +630,7 @@
       -1,
       1
     ],
+    "dose_limits_note": "dose_limits_vs_basket_g is a copy. The engines read dose_rules.limits_vs_rating_g; change that one, then update this to match.",
     "one_variable_per_suggestion": true,
     "no_learning_after_change_of": [
       "water_profile",

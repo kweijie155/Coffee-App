@@ -48,11 +48,12 @@ Read these before writing or changing any recipe logic. They are referenced in b
 
 ## Commands
 
+- Needs Node 22.12 or newer, and Python 3 for `npm run golden`
 - Install: `npm install`
 - Dev server: `npm run dev`, then open the localhost URL it prints
 - All tests: `npm test`
 - One test file: `npx vitest run src/engine/espresso.test.ts`
 - Tests in watch mode: `npm run test:watch` (in your own terminal; in a Claude session it runs once and exits)
 - Type check and build: `npm run build` (output in `dist/`)
-- After changing a JSON rule file: `npm run golden`, then `git diff docs/knowledge-bank/tests/golden_cases.json`, and explain any change in the PR
+- After changing a JSON rule file: `npm run golden`, then `git diff docs/knowledge-bank/tests/golden_cases.json`, then `npm test`. Some tests hold expected numbers; update the ones you meant to change, and explain any change in the PR
 - Deploy: not set up yet; GitHub Pages deploy arrives in milestone 2

@@ -11,7 +11,7 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | Espresso machine | Rocket Appartamento TCA | E61 heat exchanger, lever group, 4 temperature presets (no screen), vibratory pump, 58 mm portafilter, no shot timer, no brew gauge |
 | Grinder | Timemore Sculptor 064S | 64 mm flat burrs, stepless dial 0-16 with 10 marks per number, espresso zone marked 1-4, 800-1200 RPM, single dose |
 | Location | Singapore | Carbon-filtered tap water is a sound default; chloramine must be removed; warm storage ages beans faster (`05`) |
-| Filter gear | Not chosen yet | Reviewer suggests a Hario Switch 02. Add the brewer and paper to `data/gear.json` once bought |
+| Filter gear | Hario V60 Switch 02 (glass) with Hario V60 tabbed papers | A paper change is a re-anchor event. Stored under `filter_brewer` in `data/gear.json` |
 
 ## File map
 

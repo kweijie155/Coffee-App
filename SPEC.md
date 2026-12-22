@@ -425,6 +425,7 @@ Carried over from the M1 reviews:
 - **Basket size.** Above 0, entered to 0.1 g; an empty field means unknown (null), not 0. Show the dose to one decimal.
 - **Flush wording.** The `hot` level means no extra flushing, so "hot flush" can be misread. Show the instruction, and reword "then 0 s more".
 - **Screens.** Call `recommend()` inside a component, not once when the file loads, so the bag's age stays current. Keep number ranges such as "29.5-34.5 s" on one line.
+- **Rest warning for frozen bags (K to decide).** `days_off_roast` includes days in the freezer, so a light roast frozen after 1 day and used on day 31 gets no rest warning, although the aging model counts freezer days as zero. `04` says to freeze after the rest period. If freezer days shouldn't count as rest, use `days_room` when it is known, update `07` and section 6.3, and regenerate the golden cases (the frozen Kenya case changes).
 
 ### M4. Filter: Switch recipe, brew log, feedback
 
@@ -450,6 +451,7 @@ Carried over from the M1 reviews:
 Carried over from the M1 reviews:
 
 - Add `tasting.json` to the list of data files in the tag test in `recommend.test.ts`.
+- `anchor_context.fields` in `espresso_rules.json` lists `bean_state` and leaves out `roast_confidence`, but the engines read `frozen` and `roast_confidence`. Correct the list before anchors are saved.
 
 Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). Prompts 2-5 there predate this spec; for v1, use the prompts above.
 
@@ -473,6 +475,7 @@ Before another filter recipe or fast-flow mode is offered, fix what the M1 revie
 - Batch brewer misses its +10 steps, and cold brew needs its own 14-16 dial range. Both also have no fixed dose or water, which the `Recommendation` schema rejects.
 - Recipes with their own water temperature, such as `rao_v60` and `kasuya_4_6`, currently get the roast-based one. That is deliberate only for the Hoffmann Switch (section 6.2).
 - In fast-flow mode the trace lists rules whose grind effect isn't used.
+- For a roast fast-flow isn't defined for, the app's engine refuses, but the Python reference engine still mixes the two sets of numbers.
 
 ## 12. Testing and definition of done
 
