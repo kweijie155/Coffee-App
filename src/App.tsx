@@ -2,6 +2,11 @@ import { recommend } from './engine';
 
 // Milestone 1 placeholder: proves the engine runs in the browser. The real
 // screens arrive in milestones 2-4 (SPEC.md section 10).
+//
+// The sample matches the eth_washed_light golden case. Keep the description in
+// the page text below in step with it. Real screens should call recommend()
+// inside a component, not once when the file loads, so the bag's age stays
+// current.
 const sample = recommend(
   {
     roast_class: 'light',
@@ -29,11 +34,20 @@ export function App() {
         Grind {e.grind_setting}, {e.dose_g} g in, {e.yield_g} g out ({e.yield_range_g[0]}-{e.yield_range_g[1]} g),{' '}
         {e.time_window_s[0]}-{e.time_window_s[1]} s, preset {e.tca_preset}, {e.flush_level} flush.
       </p>
+      {e.uncalibrated && (
+        <p className="note">
+          Uncalibrated: no espresso grinder setting saved yet, so treat the grind as a starting point.
+        </p>
+      )}
       <h2>Filter (Hario Switch)</h2>
       <p>
         Grind {f.grind_setting}, {f.dose_g} g coffee, {f.water_g} g water at {f.water_temp_c} °C.
       </p>
-      {sample.uncalibrated && <p className="note">Uncalibrated: no grinder anchor yet.</p>}
+      {f.uncalibrated && (
+        <p className="note">
+          Uncalibrated: no filter grinder setting saved yet, so treat the grind as a starting point.
+        </p>
+      )}
     </main>
   );
 }
