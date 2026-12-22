@@ -23,14 +23,22 @@ const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', '
 // GitHub Pages can't send every address to index.html, so the page address
 // lives after a "#", as in /#/bags.
 export function App() {
+  // Called here, not on one screen, so the app is saved for offline use from the
+  // first screen K sees, setup included.
+  const { needRefresh: [waiting], updateServiceWorker } = useRegisterSW();
+  const update = waiting && (
+    <div className="page update">
+      <Banner><span>A new version is ready.</span><button type="button" className="button small" onClick={() => void updateServiceWorker(true)}>Update</button></Banner>
+    </div>
+  );
   return (
     <ErrorBoundary>
       <DataProvider>
         <HashRouter>
           <Routes>
-            <Route path="/setup" element={<Setup />} />
+            <Route path="/setup" element={<>{update}<Setup /></>} />
             <Route path="/timer" element={<NeedsSetup><Timer /></NeedsSetup>} />
-            <Route element={<NeedsSetup><Tabs /></NeedsSetup>}>
+            <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
               <Route index element={<Today />} />
               <Route path="/bags" element={<Bags />} />
               <Route path="/bags/new" element={<BagForm />} />
@@ -59,15 +67,10 @@ function NeedsSetup({ children }: { children: ReactNode }) {
   return setupLeft(settings).length > 0 ? <Navigate to="/setup" replace /> : children;
 }
 
-function Tabs() {
-  const { needRefresh: [waiting], updateServiceWorker } = useRegisterSW();
+function Tabs({ update }: { update: ReactNode }) {
   return (
     <>
-      {waiting && (
-        <div className="page update">
-          <Banner><span>A new version is ready.</span><button type="button" className="button small" onClick={() => void updateServiceWorker(true)}>Update</button></Banner>
-        </div>
-      )}
+      {update}
       <Outlet />
       <nav className="tabs" aria-label="Main">
         {TABS.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>)}

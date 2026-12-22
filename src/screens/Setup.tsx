@@ -28,7 +28,7 @@ export function Setup() {
   const [again, setAgain] = useState<SetupStep | null>(null); // a step K went back to
   const [cups, setCups] = useState<TasteCalibration | null>(null);
   const step = again ?? (cups ? 'taste' : left[0]);
-  useEffect(() => window.scrollTo(0, 0), [step, started]);
+  useEffect(() => { window.scrollTo(0, 0); }, [step, started]);
 
   if (!step) return <Finish data={data} />;
   if (!started) return <Welcome steps={left.length} onStart={() => setStarted(true)} />;

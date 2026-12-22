@@ -38,7 +38,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
     return (
       <div className="guide">
         <h3>3. Taste and name each one</h3>
-        <p>Sip water in between. Don't look underneath yet.</p>
+        <p>Close your eyes for each sip, because the tea is darker than the others. Drink some water in between, and don't look underneath yet.</p>
         {cups.map((c, i) => <Choice key={c.id} label={place(i)} options={CALLS} value={calls[i]} onChange={(v) => setCalls(at(calls, i, v))} />)}
         <button type="button" className="button primary" disabled={calls.includes(null)} onClick={() => setStep('reveal')}>Next</button>
       </div>

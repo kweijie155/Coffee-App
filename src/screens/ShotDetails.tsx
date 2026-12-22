@@ -82,7 +82,7 @@ function SuggestionCard({ suggestion: s, shot, isLast }: { suggestion: Suggestio
           <strong>Sour and bitter changed places.</strong>
           <span>A grind change this small rarely does that, so one of the two tastes may be off. The first one is the likelier mistake.</span>
           <details className="help"><summary>Sour or bitter?</summary><TasteTable /></details>
-          <Link className="button small" to="/settings/taste">Check with the reference cups</Link>
+          <Link className="button small" to="/settings/taste">Do the taste check</Link>
         </Banner>
       )}
       {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}

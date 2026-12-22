@@ -141,7 +141,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {rec.rest_warning && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
-      {!after && learned.grind_offset?.source === 'similar_coffee' && <Banner><strong>Starts from a coffee you know.</strong> The grind follows what worked {learned.grind_offset.from}.</Banner>}
+      {!after && learned.grind_offset?.source === 'similar_coffee' && <Banner><strong>Starts from a coffee you know.</strong> The grind comes {learned.grind_offset.from}.</Banner>}
       {rec.espresso.uncalibrated && <Uncalibrated data={data} started={after !== null} />}
       <LowConfidence rec={rec} />
       {rec.espresso.dose_note && <Banner><strong>Basket size unknown.</strong> Using {plan.dose_g.toFixed(1)} g. <Link to="/settings/basket">Enter the size or do the coin test</Link>.</Banner>}
@@ -156,6 +156,7 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
   const { log, settings } = data;
   const shot = anchorCandidate(log, settings.feed_method);
   const other = activeAnchor(log, settings.feed_method === 'slow' ? 'dump' : 'slow');
+  const before = data.anchors.filter((a) => a.feed_method === settings.feed_method).sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
   if (shot) {
     return (
       <Banner tone="warn">
@@ -168,6 +169,7 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
   return (
     <Banner>
       <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your shots of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a straight shot tastes balanced, you can save it as your anchor.</span>
+      {before && <span>Your earlier anchor, {before.setting}, is from before something changed, so it isn't used any more.</span>}
       {other && <span>Your anchor at {other.setting} is for feeding {FEED[other.feed_method].toLowerCase()}, so it isn't used here.</span>}
     </Banner>
   );

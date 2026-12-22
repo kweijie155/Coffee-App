@@ -17,7 +17,7 @@ export function RoomTemp({ value }: { value: number }) {
       <Choice
         label="Room"
         hideLabel
-        options={[{ value: 'none', label: `No air-con (${PRESETS[0]} °C)` }, { value: 'aircon', label: `Air-con (${PRESETS[1]} °C)` }, { value: 'other', label: 'Another temperature' }]}
+        options={[{ value: 'none', label: `No air-con (${PRESETS[0]}\u00a0°C)` }, { value: 'aircon', label: `Air-con (${PRESETS[1]}\u00a0°C)` }, { value: 'other', label: 'Other' }]}
         value={typing ? 'other' : value === PRESETS[0] ? 'none' : 'aircon'}
         onChange={(v) => { setTyping(v === 'other'); if (v !== 'other') save(v === 'none' ? PRESETS[0] : PRESETS[1]); }}
       />

@@ -107,7 +107,7 @@ a { color: var(--accent); }
 
 /* Cards, banners and lists */
 .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
-.banner { display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
+.banner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
 .banner.warn { background: var(--warn-soft); color: var(--warn-ink); }
 .banner.error { background: var(--error-soft); color: var(--error); font-weight: 600; }
 .banner.warn a:not(.button) { color: inherit; }
