@@ -600,6 +600,18 @@
     ],
     "cinnamon_roast_requires_next_word": "roast",
     "tag": "heuristic",
+    "not_roast_after": [
+      "away from",
+      "protect from",
+      "protected from",
+      "avoid",
+      "keep out of",
+      "keep in",
+      "store in",
+      "stored in",
+      "exposure to",
+      "exposed to"
+    ],
     "not_origin_after": [
       "roasted in",
       "packed in",

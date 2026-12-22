@@ -110,7 +110,7 @@ a { color: var(--accent); }
 .banner { display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
 .banner.warn { background: var(--warn-soft); color: var(--warn-ink); }
 .banner.error { background: var(--error-soft); color: var(--error); font-weight: 600; }
-.banner.warn a { color: inherit; }
+.banner.warn a:not(.button) { color: inherit; }
 .empty { display: grid; gap: 12px; justify-items: start; padding: 28px 0; }
 .list-head { margin: 8px 0 8px; font-size: 1rem; color: var(--muted); }
 .list { list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { recommend } from '../engine';
 import { backupFileName, backupReminder, describeBackup, makeBackup, readBackup, restoreBackup, type Backup } from './backup';
 import { beanInput, frozenDays, moveBag, userProfile } from './bags';
-import { CoffeeDb, defaultSettings, getSettings, STORES } from './db';
+import { changeSetting, CoffeeDb, defaultSettings, getSettings, STORES } from './db';
 import { bag, bean, roaster, shot } from './testData';
 
 const now = new Date('2026-12-22T09:30:00');
@@ -28,6 +28,20 @@ const edit = async (change: (b: Backup & { stores: Record<string, any[]> }) => v
   change(b);
   return readBackup(JSON.stringify(b));
 };
+
+describe('changing a setting', () => {
+  it('keeps both of two changes made at the same moment', async () => {
+    await Promise.all([changeSetting('basket_rated_g', 20, d), changeSetting('puck_screen', true, d)]);
+    expect(await getSettings(d)).toMatchObject({ basket_rated_g: 20, puck_screen: true, espresso_rpm: 1000 });
+  });
+  it('logs gear changes, but not the room or a change to the same value', async () => {
+    await changeSetting('basket_rated_g', 18, d);
+    await changeSetting('storage_temp_c', 24, d);
+    await changeSetting('basket_rated_g', 20, d);
+    const logged = (await d.events.toArray()).filter((e) => e.type === 'gear_changed');
+    expect(logged.map((e) => e.detail)).toEqual([{ field: 'basket_rated_g', from: 18, to: 20 }]);
+  });
+});
 
 describe('export and import', () => {
   it('gives back identical data on another phone', async () => {

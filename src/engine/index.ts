@@ -4,6 +4,7 @@ export { DRINK_TYPES, drinkTarget, isSteamedMilk, type DrinkTarget, type DrinkTy
 export { espresso, type EspressoOptions } from './espresso';
 export { features, modifierApplies } from './features';
 export {
+  limitYield,
   replayFeedback,
   type FeedbackBag,
   type FeedbackShot,
@@ -11,6 +12,7 @@ export {
   type Suggestion,
   type Taste,
   type TasteFlag,
+  yieldLimits,
 } from './feedback';
 export { filterRecipe, type FilterOptions } from './filter';
 export {
@@ -26,6 +28,6 @@ export {
 } from './recommend';
 export { pyRound, roundTo } from './round';
 export { defaultRules, type Rules } from './rules';
-export { flushPlan, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
+export { allowedState, flushPlan, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
 export type * from './types';
 export { timeWindow } from './window';

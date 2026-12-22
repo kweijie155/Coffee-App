@@ -271,6 +271,12 @@ describe('guardrails', () => {
       expect(changed.length, s.rule_id).toBe(s.kind === 'change' ? 1 : 0);
     });
   });
+  it('still says to go back from the chirp point when no other change is possible', () => {
+    const p = { ...plan, yield_g: 57, grind_setting: 1.6 };
+    const s = after([shot({ plan: p, grind_setting: 1.6, yield_g: 57, time_s: 34, s: 2 })], { ...bag, chirp_point: 1.45 });
+    expect(s).toMatchObject({ title: 'Keep this recipe', next: { grind_setting: 1.75 } });
+    expect(s.note).toMatch(/Go back to grind 1.75.*as long/);
+  });
   it('never goes finer than the chirp point plus its margin', () => {
     const chirpy = { ...bag, chirp_point: 1.45 };
     expect(after([shot({ time_s: 12, e: -2 })], chirpy)).toMatchObject({ title: 'Grind 0.5 steps finer', next: { grind_setting: 1.75 } });

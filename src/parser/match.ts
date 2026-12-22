@@ -58,8 +58,9 @@ export interface Labelled {
 }
 
 // "Label: value", "Label value" at the start of a line, or a label alone with
-// its value on the next line. stopAt lists other labels that end the value.
-export function labelledValues(text: string, labels: string[], stopAt: string[], wholeLine = false): Labelled[] {
+// its value on the next line. stopAt lists other labels that end the value,
+// except inside a notLabels phrase: "roasted almond" isn't a roast date.
+export function labelledValues(text: string, labels: string[], stopAt: string[], wholeLine = false, notLabels: string[] = []): Labelled[] {
   const out: Labelled[] = [];
   const bare = labels.map((l) => l.replace(/:$/, ''));
   const needsColon = new Set(labels.filter((l) => l.endsWith(':')).map((l) => l.slice(0, -1)));
@@ -86,7 +87,8 @@ export function labelledValues(text: string, labels: string[], stopAt: string[],
       }
     }
     const value = text.slice(start, end);
-    const stops = findWords(value, stopAt.map((l) => l.replace(/:$/, ''))).filter((h) => h.start > 0);
+    const phrases = findWords(value, notLabels);
+    const stops = findWords(value, stopAt.map((l) => l.replace(/:$/, ''))).filter((h) => h.start > 0 && !phrases.some((p) => h.start >= p.start && h.end <= p.end));
     const separator = wholeLine ? -1 : value.search(/\s*[|•·]|\t|\s{3,}/);
     const cut = Math.min(stops[0]?.start ?? value.length, separator > 0 ? separator : value.length);
     const trimmed = value.slice(0, cut).trimEnd().replace(/[,;]$/, '');

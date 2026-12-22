@@ -43,7 +43,11 @@ Naive substring matching misfires on almost every bag. `[heuristic, from expert 
 | Phrase on the bag | False match it would cause |
 |---|---|
 | "Store in a cool, dark place" | roast `dark` |
-| "Away from light", "light body" | roast `light` |
+| "Away from light", "keep away from heat, light and moisture", "light body" | roast `light` |
+| "Light \| Medium \| Dark" printed as a scale, "medium to dark" | roast `light` or `dark` |
+| "Roasted on a 1.5 kg roaster", "roasted 24/7" | a roast date |
+| An empty "Roast date:" above "Best before 01/08/2027" | the best-before date as the roast date |
+| Variety "Java" | origin Indonesia |
 | "French press", "Italian espresso" | roast `french`, `italian` |
 | "Ho Chi Minh City" | roast `city` |
 | Tasting note "cinnamon" or "honey" | roast `very_light`, honey process |
@@ -58,6 +62,9 @@ Rules (in `data/bean_glossary.json`, `matching_rules`):
 - Apply the stoplist phrases before matching.
 - `ea`, `co2` and `sugarcane` mean decaf only when "decaf" or "decaffeinated" is nearby.
 - "Cinnamon" is a roast word only when followed by "roast".
+- Storage advice (`not_roast_after`: "away from", "store in"...) never names a roast level, up to the end of the sentence.
+- "Roasted on" and "roast date" are about the date, so they are not context for a roast level nearby.
+- When a scale or a range names two or more roast levels, leave the field empty and ask.
 
 ## Dates
 

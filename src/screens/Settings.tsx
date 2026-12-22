@@ -6,8 +6,7 @@ import { APP_VERSION } from '../config';
 import { defaultRules, type FeedMethod } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { describeBackup, readBackup, restoreBackup, type Backup } from '../storage/backup';
-import { db, newId } from '../storage/db';
-import type { Settings as SettingsRow } from '../storage/types';
+import { changeSetting } from '../storage/db';
 import { Banner, Choice, NumberField, Page, Tick } from '../ui/bits';
 import { exportNow } from './exportNow';
 
@@ -17,36 +16,23 @@ export function Settings() {
   const { rpm, dial } = defaultRules.gear.grinder;
   const { storage } = defaultRules.gear;
 
-  async function change(changes: Partial<SettingsRow>) {
-    const [field] = Object.keys(changes) as (keyof SettingsRow)[];
-    if (settings[field] === changes[field]) return;
-    await db.transaction('rw', db.settings, db.events, async () => {
-      await db.settings.put({ ...settings, ...changes });
-      // Gear changes are logged, so learning can tell shots before and after
-      // apart later on.
-      if (field !== 'storage_temp_c') {
-        await db.events.add({ id: newId(), type: 'gear_changed', at: new Date().toISOString(), detail: { field, from: settings[field], to: changes[field] } });
-      }
-    });
-  }
-
   return (
     <Page title="Settings">
       <section className="card">
         <h2>Espresso gear</h2>
-        <SavedNumber label="Basket size" unit="g" saved={settings.basket_rated_g} valid={(n) => isAbove(n, 0)} problem="Enter the size in grams, for example 18." onSave={(n) => void change({ basket_rated_g: n === null ? null : Math.round(n * 10) / 10 })} hint="The number stamped on the basket. Leave it empty if you don't know it." />
+        <SavedNumber key={`basket_rated_g ${settings.basket_rated_g}`} label="Basket size" unit="g" saved={settings.basket_rated_g} valid={(n) => isAbove(n, 0)} problem="Enter the size in grams, for example 18." onSave={(n) => void changeSetting('basket_rated_g', n === null ? null : Math.round(n * 10) / 10)} hint="The number stamped on the basket. Leave it empty if you don't know it." />
         <details className="help">
           <summary>No number on it? Use the coin test</summary>
           <p>Tamp a dose, lay a clean coin on the puck, lock the portafilter in without brewing, then take it out. A slight mark is right. A deep mark means too much coffee, and no mark means there's room for more. Enter the largest dose that leaves only a slight mark.</p>
         </details>
-        <Choice label="How you feed the beans" options={Object.entries(FEED).map(([value, label]) => ({ value: value as FeedMethod, label }))} value={settings.feed_method} onChange={(feed_method) => void change({ feed_method })} />
-        <SavedNumber label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void change({ espresso_rpm })} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
-        <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={(puck_screen) => void change({ puck_screen })} />
-        <SavedNumber label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= dial.min && n <= dial.max} problem={`Enter a dial setting from ${dial.min} to ${dial.max}.`} onSave={(chirp_point) => void change({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
+        <Choice label="How you feed the beans" options={Object.entries(FEED).map(([value, label]) => ({ value: value as FeedMethod, label }))} value={settings.feed_method} onChange={(feed_method) => void changeSetting('feed_method', feed_method)} />
+        <SavedNumber key={`espresso_rpm ${settings.espresso_rpm}`} label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void changeSetting('espresso_rpm', espresso_rpm)} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
+        <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={(puck_screen) => void changeSetting('puck_screen', puck_screen)} />
+        <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= dial.min && n <= dial.max} problem={`Enter a dial setting from ${dial.min} to ${dial.max}.`} onSave={(chirp_point) => void changeSetting('chirp_point', chirp_point)} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
       </section>
       <section className="card">
         <h2>Where you keep your beans</h2>
-        <Choice label="Room" hideLabel options={[{ value: storage.default_if_unknown, label: `No air-con (${storage.default_if_unknown} °C)` }, { value: storage.aircon_default, label: `Air-con (${storage.aircon_default} °C)` }]} value={settings.storage_temp_c} onChange={(storage_temp_c) => void change({ storage_temp_c })} />
+        <Choice label="Room" hideLabel options={[{ value: storage.default_if_unknown, label: `No air-con (${storage.default_if_unknown} °C)` }, { value: storage.aircon_default, label: `Air-con (${storage.aircon_default} °C)` }]} value={settings.storage_temp_c} onChange={(storage_temp_c) => void changeSetting('storage_temp_c', storage_temp_c)} />
         <p className="hint">Warm rooms age beans faster, and the grind follows their age.</p>
       </section>
       <BackupSection />
@@ -55,7 +41,8 @@ export function Settings() {
   );
 }
 
-// Saves when K leaves the field, and only if the number makes sense.
+// Saves when K leaves the field, and only if the number makes sense. Its key
+// holds the saved number, so the field starts again when an import changes it.
 function SavedNumber({ label, unit, saved, valid, problem, onSave, hint }: { label: string; unit?: string; saved: number | null; valid: (n: number) => boolean; problem: string; onSave: (n: number | null) => void; hint: string }) {
   const [text, setText] = useState(saved === null ? '' : String(saved));
   const n = readNumber(text);

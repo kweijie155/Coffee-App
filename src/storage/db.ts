@@ -51,4 +51,20 @@ export async function getSettings(d: CoffeeDb = db): Promise<Settings> {
   return { ...defaultSettings, ...((await d.settings.get('main')) as Settings | undefined) };
 }
 
+// Changes one setting. The rest of the row is read inside the transaction, so
+// two changes made at the same moment (leaving a field by tapping a tick box)
+// can't undo each other.
+export async function changeSetting<K extends Exclude<keyof Settings, 'id'>>(field: K, value: Settings[K], d: CoffeeDb = db): Promise<void> {
+  await d.transaction('rw', d.settings, d.events, async () => {
+    const settings = await getSettings(d);
+    if (settings[field] === value) return;
+    await d.settings.put({ ...settings, [field]: value });
+    // Gear changes are logged, so learning can tell shots before and after
+    // apart later on.
+    if (field !== 'storage_temp_c') {
+      await d.events.add({ id: newId(), type: 'gear_changed', at: new Date().toISOString(), detail: { field, from: settings[field], to: value } });
+    }
+  });
+}
+
 export const newId = () => crypto.randomUUID();

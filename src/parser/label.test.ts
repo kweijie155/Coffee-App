@@ -59,6 +59,34 @@ describe('roast level', () => {
   it('prefers a kanji roast word to a katakana one', () => {
     expect(parse('焙煎 ミディアム 浅煎り').fields.roast_class).toMatchObject({ value: 'light', guessing: false });
   });
+  it.each([
+    'Keep away from heat, light and moisture.\nRoasted on 20/11/2026',
+    'Freshly roasted. Keep away from heat,\nlight and moisture',
+    'Protect from light. Roasted on 20/11/2026',
+    'Avoid light and heat\nRoast date: 20/11/2026',
+    'Keep out of direct light\nRoasted 20/11/2026',
+    'Store in an airtight jar, dark and dry. Fresh roast',
+  ])('is not fooled by storage advice: "%s"', (text) => {
+    expect(parse(text).fields.roast_class).toBeUndefined();
+  });
+  it('still reads the roast level next to storage advice and a roast date', () => {
+    expect(parse('Medium roast. Keep away from heat, light and moisture.\nRoasted on 20/11/2026').fields).toMatchObject({ roast_class: { value: 'medium' }, roast_date: { value: '2026-11-20' } });
+    expect(parse('Avoid heat\nLight roast').fields.roast_class?.value).toBe('light');
+    expect(parse('Medium roasted').fields.roast_class?.value).toBe('medium');
+    expect(parse('LIGHT ROAST\nDARK CHERRY, PLUM').fields.roast_class?.value).toBe('light');
+  });
+  it.each([
+    ['Roast: Light | Medium | Dark', 'Light | Medium | Dark'],
+    ['Roast level\nLight   Medium   Dark', 'Light Medium Dark'],
+    ['Medium to dark roast', 'Medium to dark roast'],
+    ['Light --o-- Dark roast', 'Light --o-- Dark roast'],
+    ['Light\nMedium\nDark\nRoast', 'Light Medium Dark'],
+    ['浅煎り・中煎り・深煎り', '浅煎り・中煎り・深煎り'],
+  ])('leaves a scale of roast levels for K to answer: "%s"', (text, quoted) => {
+    const r = parse(text);
+    expect(r.fields.roast_class).toBeUndefined();
+    expect(r.ignored).toContain(`"${quoted}": names more than one roast level`);
+  });
   it('trusts the Agtron number over words', () => {
     expect(parse('Dark roast\nAgtron 72').fields).toMatchObject({ roast_class: { value: 'light' }, agtron: { value: 72 } });
   });
@@ -121,6 +149,22 @@ describe('roast date', () => {
     expect(parse('Roasted 5 Dec').fields.roast_date).toMatchObject({ value: '2026-12-05', evidence: '5 Dec (no year printed)' });
     expect(parse('Roasted 28 Dec').fields.roast_date?.value).toBe('2025-12-28');
   });
+  it('asks when a date without a year could be either way round', () => {
+    expect(parse('Roasted 05/12')).toMatchObject({ dateChoice: { options: [{ iso: '2026-12-05' }, { iso: '2026-05-12' }] }, fields: {} });
+    expect(parse('Roasted 05/12', 'US').dateChoice?.options[0].iso).toBe('2026-05-12');
+    expect(parse('Roast date: 20/11').fields.roast_date).toMatchObject({ value: '2026-11-20', confidence: 0.7 });
+  });
+  it.each(['Roasted on a 1.5 kg roaster', 'Freshly roasted. 1/2 kg', 'Roasted 1.5 kg at a time', 'Roasted 24/7 in Singapore', 'Roasted 24/7'])('finds no date in "%s"', (text) => {
+    expect(parse(text)).toMatchObject({ dateChoice: null, dateProblem: null });
+    expect(parse(text).fields.roast_date).toBeUndefined();
+  });
+  it('does not take the best-before line for an empty roast date', () => {
+    const march = parseLabel('Roast date:\nBest before 01/08/2027', { today: '2027-03-10' });
+    expect(march).toMatchObject({ dateChoice: null, dateProblem: null, fields: { best_before: { value: '01/08/2027' } } });
+    expect(march.fields.roast_date).toBeUndefined();
+    expect(parse('Roast date:\nBest before 01/12/2026')).toMatchObject({ dateChoice: null, dateProblem: null });
+    expect(parse('Best before:\nRoasted 20/11/2026').fields).toEqual({ roast_date: expect.objectContaining({ value: '2026-11-20' }) });
+  });
   it('never uses best before', () => {
     const r = parse('Best before 20/11/2026');
     expect(r.fields.roast_date).toBeUndefined();
@@ -161,6 +205,9 @@ describe('origin, species and the rest', () => {
     expect(parse('China, Yunnan').fields.origin?.value).toBe('China (Yunnan)');
     expect(parse('Brazil and Colombia').fields.origin?.value).toBe(BLEND);
   });
+  it('does not take a variety for an origin', () => {
+    expect(parse('Costa Rica\nVariety: Java').fields).toMatchObject({ origin: { value: 'Costa Rica' }, variety: { value: 'Java' } });
+  });
   it('needs the species to tell the two Vietnams apart', () => {
     expect(parse('Vietnam 100% robusta').fields).toMatchObject({ origin: { value: 'Vietnam (robusta)' }, species: { value: ['robusta'] } });
     expect(parse('Vietnam').fields.origin).toBeUndefined();
@@ -181,6 +228,10 @@ describe('origin, species and the rest', () => {
       weight_g: { value: 250 }, intended_use: { value: 'filter' },
     });
     expect(parse('15 g coffee, 250 g water\n200g').fields.weight_g?.value).toBe(200);
+  });
+  it('keeps roasted nuts in the notes, but not a roast date', () => {
+    expect(parse('Notes: caramel, roasted almond, light florals\nRoast: Medium').fields).toMatchObject({ tasting_notes: { value: 'caramel, roasted almond, light florals' }, roast_class: { value: 'medium' } });
+    expect(parse('Notes: caramel, plum Roasted 20/11/2026').fields).toMatchObject({ tasting_notes: { value: 'caramel, plum' }, roast_date: { value: '2026-11-20' } });
   });
   it('warns about Nanyang kopi roasts', () => {
     expect(parse('Traditional kopi, butter roast').warnings).toHaveLength(1);

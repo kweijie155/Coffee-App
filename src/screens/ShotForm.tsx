@@ -24,7 +24,7 @@ export function ShotForm() {
   const { id } = useParams();
   const data = useData();
   const saved = id ? data.shots.find((s) => s.id === id) : undefined;
-  const draft = id ? null : readDraft();
+  const draft = id ? null : readDraft(data.bags);
   if (id ? !saved : !draft) return <Navigate to={id ? '/history' : '/'} replace />;
   return <Form key={id ?? 'new'} saved={saved} draft={draft} />;
 }

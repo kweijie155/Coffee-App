@@ -4,10 +4,11 @@ import { useData, bagTitle, useNow, useStored, type Data } from '../app/data';
 import { isInstalled, isPhone } from '../app/device';
 import { nextShot, suggestionsFor } from '../app/plan';
 import { sessionState } from '../app/session';
-import { saveDraft } from '../app/shotDraft';
+import { readDraft, saveDraft } from '../app/shotDraft';
 import { DRINK, FEED, PROCESS_SHORT, range, ROAST } from '../app/words';
 import { DRINK_TYPES, defaultRules, flushPlan, nextMoves, recommend, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
+import { shortDate } from '../lib/dates';
 import { beanInput, userProfile } from '../storage/bags';
 import { db, newId } from '../storage/db';
 import type { Bag, Bean } from '../storage/types';
@@ -39,7 +40,10 @@ export function Today() {
   }
 
   const rec = recommend(beanInput(bean, bag, data.settings, now), userProfile(data.settings), now);
-  const name = (b: Bag) => `${bagTitle(data.beans.get(b.bean_id), data.roasters)}${b.status === 'frozen' ? ' (in freezer)' : ''}`;
+  const title = (b: Bag) => bagTitle(data.beans.get(b.bean_id), data.roasters);
+  // Two bags of the same coffee are told apart by their roast dates.
+  const name = (b: Bag) =>
+    title(b) + (open.some((o) => o !== b && title(o) === title(b)) ? `, roasted ${shortDate(b.roast_date)}` : '') + (b.status === 'frozen' ? ' (in freezer)' : '');
   const days = rec.days_off_roast ?? 0;
   return (
     <main className="page">
@@ -54,6 +58,7 @@ export function Today() {
         <p>{ROAST[bean.roast_class_resolved]}, {PROCESS_SHORT[bean.process_normalised].toLowerCase()}, {days} {days === 1 ? 'day' : 'days'} off roast</p>
       </header>
       <InstallNote />
+      <UnfinishedShot data={data} />
       <Choice label="Recipe" hideLabel value={mode} onChange={setMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       {mode === 'espresso'
         ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} now={now} />
@@ -68,8 +73,8 @@ function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; be
   const [drink, setDrink] = useStored<DrinkType>('drink', 'straight');
   const [details, setDetails] = useState(false);
   const shots = data.shots.filter((s) => s.bag_id === bag.id);
-  const next = nextShot(rec, shots, suggestionsFor(shots, bean, data.settings), drink, bean.roast_class_resolved);
   const session = sessionState(data.shots, data.events, now);
+  const next = nextShot(rec, shots, suggestionsFor(shots, bean, data.settings), drink, bean.roast_class_resolved, session.warmupMinutes);
   const { plan, after, drink: target } = next;
   const flush = flushPlan(plan.flush_level, session);
   const moves = nextMoves(next.time_window_s);
@@ -109,6 +114,7 @@ function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; be
           <h2>TCA preset {plan.tca_preset}</h2>
           <p><strong>{flush.title}.</strong> {flush.instruction}</p>
           <p className="hint">{flush.why}</p>
+          {next.note && <p>{next.note}</p>}
         </section>
         <div className="drink">
           <label htmlFor="drink">Drink</label>
@@ -141,6 +147,23 @@ function EspressoToday({ data, bag, bean, rec, now }: { data: Data; bag: Bag; be
       <div className="action-bar"><button type="button" className="button primary" onClick={pull}>Pull shot</button></div>
       <RecipeDetails recipe="espresso" rec={rec} bean={bean} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
+  );
+}
+
+// A shot K started but hasn't saved, for example because the phone closed the
+// app. Pulling another one would replace it.
+function UnfinishedShot({ data }: { data: Data }) {
+  const [draft, setDraft] = useState(() => readDraft(data.bags));
+  if (!draft || (draft.lever_up_at === null && draft.time_s === null)) return null;
+  const coffee = bagTitle(data.beans.get(data.bags.find((b) => b.id === draft.bag_id)!.bean_id), data.roasters);
+  return (
+    <Banner tone="warn">
+      <span><strong>Unsaved shot.</strong> {draft.time_s === null ? `The timer is still running for ${coffee}.` : `${coffee}, ${draft.time_s} s.`}</span>
+      <div className="buttons">
+        <Link className="button small" to={draft.time_s === null ? '/timer' : '/shots/new'}>{draft.time_s === null ? 'Back to the timer' : 'Finish logging it'}</Link>
+        <button type="button" className="button small" onClick={() => { saveDraft(null); setDraft(null); }}>Discard</button>
+      </div>
+    </Banner>
   );
 }
 

@@ -209,10 +209,14 @@ export function timeFromLeverUp(shot: FeedbackShot, rules: Rules = defaultRules)
   return shot.time_s + (shot.first_drip_s ?? rules.esp.sensitivity_model.first_drip_default_s);
 }
 
-// Every suggested ratio stays inside the widest range any roast level uses.
-function ratioLimits(rules: Rules): [number, number] {
+// Every suggested yield stays inside the widest ratio range any roast level uses.
+export function yieldLimits(doseG: number, rules: Rules = defaultRules): [number, number] {
   const ranges = Object.values(rules.esp.roast_baselines).map((b) => b.ratio_range);
-  return [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))];
+  return [Math.ceil(doseG * Math.min(...ranges.map((r) => r[0]))), Math.floor(doseG * Math.max(...ranges.map((r) => r[1])))];
+}
+export function limitYield(yieldG: number, doseG: number, rules: Rules = defaultRules): number {
+  const [lowest, highest] = yieldLimits(doseG, rules);
+  return Math.max(lowest, Math.min(highest, yieldG));
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -278,12 +282,12 @@ function applyAction(
     // From the ratio this shot really had, because that is what K tasted. When
     // the shot missed its target by a lot, going back to the target is already
     // the change, so "longer" never lands below it and "shorter" never above.
-    const [lowest, highest] = ratioLimits(rules);
+    const [lowest, highest] = yieldLimits(kept.dose_g, rules);
     const wanted = pyRound(kept.dose_g * (shot.yield_g / shot.dose_g + action.delta));
     const longer = action.delta > 0;
     const yieldG = longer
-      ? Math.min(Math.floor(kept.dose_g * highest), Math.max(kept.yield_g, wanted))
-      : Math.max(Math.ceil(kept.dose_g * lowest), Math.min(kept.yield_g, wanted));
+      ? Math.min(highest, Math.max(kept.yield_g, wanted))
+      : Math.max(lowest, Math.min(kept.yield_g, wanted));
     if (longer ? yieldG <= shot.yield_g : yieldG >= shot.yield_g) return null;
     return {
       title: `Pull a ${longer ? 'longer' : 'shorter'} shot: stop at ${yieldG} g`,
@@ -342,6 +346,7 @@ function carriedOver(
     if (otherDrink || Math.abs(planned - skipped.next[key]) < Math.abs(planned - lastKept[key])) {
       keep.dose_g = pyRound(keep.dose_g - (skipped.next.dose_g - lastKept.dose_g), 1);
       keep.yield_g -= skipped.next.yield_g - lastKept.yield_g;
+      if (otherDrink) keep.yield_g = limitYield(keep.yield_g, keep.dose_g, rules);
     }
   }
   // Never repeat a setting the guardrails wouldn't suggest.
@@ -511,7 +516,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
           use(change);
           break;
         }
-        suggestion.note = cannot(action);
+        suggestion.note = [keepNote, cannot(action)].filter(Boolean).join(' ');
       }
       if (step >= actions.length) {
         step = actions.length - 1;

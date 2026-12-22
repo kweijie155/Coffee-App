@@ -57,14 +57,16 @@ export function readDates(text: string, today: string, market: Market = 'SG', g:
     return reading(fullYear(Number(y), y.length, g), monthNumber(m), Number(d), named[0]);
   }
 
+  const order = g.date_rules.default_order_by_market[market];
   const n = text.match(/(?<!\d)(\d{1,4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{4}|\d{1,2})(?!\d)/);
   if (!n) {
-    const short = text.match(/(?<![\d./-])(\d{1,2})\s*[/.]\s*(\d{1,2})(?![\d./-])/);
-    if (!short) return [];
-    return eitherWay(Number(short[1]), Number(short[2]), (m, d) => withoutYear(m, d, short[0]));
+    // "05/12" is only a date when it stands alone after the label. "1.5 kg" and
+    // "24/7" aren't.
+    const short = text.match(/^[\s:.,-]*(\d{1,2})\s*[/.]\s*(\d{1,2})(?![\d./-]|\s*[\p{L}%])/u);
+    if (!short || (short[1] === '24' && short[2] === '7')) return [];
+    return eitherWay(Number(short[1]), Number(short[2]), (m, d) => withoutYear(m, d, short[0].replace(/^[\s:.,-]+/, '')));
   }
   const [printed, a, b, c] = n;
-  const order = g.date_rules.default_order_by_market[market];
   // Year first: four digits, a Minguo year, or a market that writes it that way.
   if (a.length >= 3 || (c.length <= 2 && order === 'YMD')) {
     return reading(fullYear(Number(a), a.length, g), Number(b), Number(c), printed);

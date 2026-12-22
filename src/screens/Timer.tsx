@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
+import { useData } from '../app/data';
 import { holdScreenOn } from '../app/device';
 import { readDraft, saveDraft } from '../app/shotDraft';
 import { range } from '../app/words';
@@ -12,7 +13,8 @@ const PHASE = { ready: 'Tap as you lift the lever', early: 'Before the time wind
 
 export function Timer() {
   const navigate = useNavigate();
-  const [draft, setDraft] = useState(readDraft);
+  const { bags } = useData();
+  const [draft, setDraft] = useState(() => readDraft(bags));
   const [skipDrip, setSkipDrip] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const lastTap = useRef(0);
@@ -64,7 +66,7 @@ export function Timer() {
     <main className={`timer ${phase}`}>
       <header>
         <h1 className="visually-hidden">Shot timer</h1>
-        <Link to="/" className="link">Cancel</Link>
+        <Link to="/" className="link" onClick={() => saveDraft(null)}>Cancel</Link>
         {running && <button type="button" className="link" onClick={restart}>Start again</button>}
       </header>
       <div className="timer-face">

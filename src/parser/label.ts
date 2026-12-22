@@ -1,7 +1,7 @@
 // Reads bean fields out of pasted label text (SPEC 5.3, 08). A pure function:
 // the form decides what to do with the result, and nothing is saved here.
 import type { Process, RoastClass } from '../engine';
-import { longDate } from '../lib/dates';
+import { longDate, MONTHS } from '../lib/dates';
 import { readDates, roastDateProblem } from './date';
 import { BLEND, glossary, originAltitudes, type Glossary, type Market } from './glossary';
 import { findWords, gap, labelledValues, mask, restOfLine, type Hit } from './match';
@@ -41,6 +41,11 @@ export interface ParsedLabel {
   ignored: string[];
   warnings: string[];
 }
+
+// Between two roast levels on a printed scale: marks, spaces, digits, and the
+// letters a scanned circle or tick can turn into.
+const SCALE_GAP = /^(?:[\s\p{P}\p{S}\p{N}]|\b(?:roast|to|or|and|o|x)\b)*$/iu;
+const STARTS_A_DATE = new RegExp(`^[\\s:.,-]*(?:\\d|(?:${MONTHS.map((m) => m.slice(0, 3)).join('|')}))`, 'i');
 
 export function parseLabel(
   input: string,
@@ -83,7 +88,7 @@ export function parseLabel(
   let text = original;
 
   // Tasting notes come out first: "honey" or "cinnamon" in them is a flavour.
-  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true);
+  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases);
   for (const n of notes) {
     fields.tasting_notes ??= {
       value: n.value.replace(/\s+/g, ' ').replace(/^of\s+/i, ''),
@@ -140,17 +145,52 @@ export function parseLabel(
       fields.roast_class = { value: band[0] as RoastClass, confidence: conf.labelled_field, evidence, guessing: false };
     }
   }
-  const roastContexts = findWords(text, rules.roast_context_words, rules.roast_context_words);
-  const roastHits = findWords(text, [...roastWords.keys(), ...katakana.keys()], rules.roast_context_words).filter((h) => {
-    if (h.word !== 'cinnamon') return true;
-    const next = new RegExp(`^\\s+${rules.cinnamon_roast_requires_next_word}\\b`, 'i');
-    return next.test(text.slice(h.end));
-  });
-  const roastField = labelledValues(text, labels.roast_level, allLabels)
-    .map((v) => inside(v, roastHits)[0])
-    .find(Boolean);
+  let roastText = text;
+  // "Keep away from heat, light and moisture": storage advice runs to the end of
+  // the sentence, or of the line unless it clearly carries on.
+  for (const hit of findWords(text, rules.not_roast_after)) {
+    const advice = /^(?:[^\n.;!]|(?<=(?:,|&|\band|\bor)[^\S\n]*)\n|\n(?=[^\S\n]*(?:and\b|or\b|&)))*/i;
+    const end = hit.end + (text.slice(hit.end).match(advice)?.[0].length ?? 0);
+    for (const w of findWords(text.slice(hit.end, end), [...roastWords.keys()])) {
+      ignore(`"${quote(hit.end + w.start, hit.end + w.end)}" in "${quote(hit.start, end)}": not a roast level`);
+    }
+    roastText = mask(roastText, hit.start, end);
+  }
+  // "Roasted on 20/11/2026" is about the date, so it doesn't make a "light"
+  // nearby a roast level. "Medium roasted" does.
+  for (const hit of findWords(text, labels.roast_date.filter((l) => !l.endsWith(':')))) {
+    if (!rules.roast_context_words.includes(hit.word) || STARTS_A_DATE.test(text.slice(hit.end))) roastText = mask(roastText, hit.start, hit.end);
+  }
+  const roastContexts = findWords(roastText, rules.roast_context_words, rules.roast_context_words);
   // A kanji word beats a katakana one when both are printed.
   const kanjiFirst = (hits: Hit[]) => (hits.some((h) => roastWords.has(h.word)) ? hits.filter((h) => roastWords.has(h.word)) : hits);
+  let roastHits = findWords(roastText, [...roastWords.keys(), ...katakana.keys()], rules.roast_context_words).filter((h) => {
+    if (h.word !== 'cinnamon') return true;
+    const next = new RegExp(`^\\s+${rules.cinnamon_roast_requires_next_word}\\b`, 'i');
+    return next.test(roastText.slice(h.end));
+  });
+  // A printed scale ("Light | Medium | Dark") or a range ("medium to dark") says
+  // nothing certain, so K picks. "Light roast, dark cherry" is not a scale,
+  // because another word follows "dark".
+  const runs: Hit[][] = [];
+  for (const h of roastHits) {
+    const run = runs.at(-1);
+    if (run && SCALE_GAP.test(roastText.slice(run.at(-1)!.end, h.start))) run.push(h);
+    else runs.push([h]);
+  }
+  for (const run of runs) {
+    const levels = new Set(kanjiFirst(run).map((h) => roastWords.get(h.word) ?? katakana.get(h.word)));
+    const [start, end] = [run[0].start, run.at(-1)!.end];
+    const joined = run.some((h, i) => i > 0 && /\b(?:to|or|and)\b/i.test(roastText.slice(run[i - 1].end, h.start)));
+    const wordFollows = /^[^\S\n]*(?!roast)\p{L}/iu.test(roastText.slice(end));
+    if (levels.size >= 3 || (levels.size === 2 && (joined || !wordFollows))) {
+      roastHits = roastHits.filter((h) => !run.includes(h));
+      ignore(`"${quote(start, end)}": names more than one roast level`);
+    }
+  }
+  const roastField = labelledValues(roastText, labels.roast_level, allLabels)
+    .map((v) => inside(v, roastHits)[0])
+    .find(Boolean);
   const clearRoast = roastHits.find((h) => rules.no_context_needed.roast.includes(h.word));
   const roastHit = roastField && roastWords.has(roastField.word)
     ? roastField
@@ -210,14 +250,16 @@ export function parseLabel(
 
   // Roast date: only next to a roast-date label, never from best before.
   const today = opts.today;
+  // A label with nothing after it can have the next label as its "value".
+  const isNotLabel = (others: string[]) => (v: { value: string }) => findWords(v.value, others.map((l) => l.replace(/:$/, '')))[0]?.start !== 0;
   const bestBefore =
-    labelledValues(datesText, labels.best_before, labels.roast_date)[0] ??
+    labelledValues(datesText, labels.best_before, labels.roast_date).find(isNotLabel(labels.roast_date)) ??
     restOfLine(datesText, labels.best_before, labels.roast_date).find((v) => /\d/.test(v.value));
   if (bestBefore) {
     fields.best_before = { value: bestBefore.value, confidence: conf.labelled_field, evidence: quote(bestBefore.start, bestBefore.end) };
   }
   const dateValues = [
-    ...labelledValues(datesText, labels.roast_date, labels.best_before).map((v) => v.value),
+    ...labelledValues(datesText, labels.roast_date, labels.best_before).filter(isNotLabel(labels.best_before)).map((v) => v.value),
     ...restOfLine(datesText, labels.roast_date, labels.best_before).map((v) => v.value),
   ];
   for (const value of dateValues) {
@@ -284,6 +326,14 @@ export function parseLabel(
     fields.species = { value: [...species], confidence: conf.found_in_text, evidence: speciesEvidence.join(', ') };
   }
 
+  // Variety before origin, because "Java" and others name both.
+  const varieties = labelledValues(text, labels.variety, allLabels);
+  if (varieties.length) {
+    const [{ value, start, end }] = varieties;
+    fields.variety = { value, confidence: conf.labelled_field, evidence: quote(start, end) };
+  }
+  const originText = varieties.reduce((t, v) => mask(t, v.start, v.end), text);
+
   // Origin. "Indonesia (Sumatra)" is found by "Sumatra", or by "Indonesia" when
   // that leaves only one entry.
   const origins = Object.keys(originAltitudes(g)).map((name) => {
@@ -293,8 +343,8 @@ export function parseLabel(
   const found = new Map<string, string>(); // origin -> evidence
   const unclear = new Map<string, string>(); // country -> evidence
   for (const o of origins) {
-    const detail = o.detail && !g.species_flags[o.detail as 'robusta'] && o.detail !== 'arabica' ? findWords(text, [o.detail])[0] : undefined;
-    const country = findWords(text, [o.country])[0];
+    const detail = o.detail && !g.species_flags[o.detail as 'robusta'] && o.detail !== 'arabica' ? findWords(originText, [o.detail])[0] : undefined;
+    const country = findWords(originText, [o.country])[0];
     if (detail) found.set(o.name, quote(detail.start, detail.end));
     else if (country) {
       const same = origins.filter((x) => x.country === o.country);
@@ -312,9 +362,6 @@ export function parseLabel(
     const value = found.size === 1 ? [...found.keys()][0] : BLEND;
     fields.origin = { value, confidence: conf.found_in_text, evidence: [...found.values()].join(', ') };
   }
-
-  const variety = labelledValues(text, labels.variety, allLabels)[0];
-  if (variety) fields.variety = { value: variety.value, confidence: conf.labelled_field, evidence: quote(variety.start, variety.end) };
 
   // Decaf: "EA", "CO2" and "sugarcane" need the word decaf nearby.
   const { tokens, needs_one_of } = rules.require_nearby_for_decaf;

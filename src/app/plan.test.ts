@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recommend, type DrinkType } from '../engine';
+import { DRINK_TYPES, recommend, yieldLimits, type DrinkType } from '../engine';
 import { beanInput, userProfile } from '../storage/bags';
 import { defaultSettings } from '../storage/db';
 import { bag, bean, shot } from '../storage/testData';
@@ -9,9 +9,9 @@ import { sessionState } from './session';
 
 const now = new Date('2026-12-22T09:30:00');
 const settings = { ...defaultSettings, basket_rated_g: 18 };
-function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean()) {
+function next(shots: Shot[], drink: DrinkType = 'straight', b: Bean = bean(), warmup: number | null = 45) {
   const rec = recommend(beanInput(b, bag(), settings, now), userProfile(settings), now);
-  return nextShot(rec, shots, suggestionsFor(shots, b, settings), drink, b.roast_class_resolved);
+  return nextShot(rec, shots, suggestionsFor(shots, b, settings), drink, b.roast_class_resolved, warmup);
 }
 const taste = (extraction: number, strength = 0) => ({ extraction, strength, flags: [], tasted_in: 'straight' as const });
 const medium = bean({ roast_class_resolved: 'medium', origin_country: 'Brazil', altitude_masl: { min: 1300, max: 1500, defaulted_from_origin: false } });
@@ -56,12 +56,98 @@ describe('nextShot', () => {
     expect(next([milk], 'straight', natural).plan.flush_level).toBe(start.flush_level);
     expect(start.flush_level).not.toBe('hot');
   });
+  it('keeps a cooler step for a light roast in milk', () => {
+    // Bitter three times: grind coarser, brew cooler, then the next change must
+    // not put the drink's usual hot flush back.
+    const start = next([], 'flat_white').plan;
+    expect(start).toMatchObject({ tca_preset: 3, flush_level: 'hot' });
+    const cooler = { ...start, flush_level: 'standard' as const };
+    const s = shot({ drink_type: 'flat_white', plan: cooler, ...cooler, time_s: 40, taste: taste(1) });
+    const r = next([s], 'flat_white');
+    expect(r.after?.variable).toBe('grind');
+    expect(r.plan).toEqual(r.after?.next);
+    expect(r.plan.flush_level).toBe('standard');
+    expect(next([s], 'straight').plan.flush_level).toBe('standard');
+    const straight = shot({ plan: { ...cooler, yield_g: 45 }, ...cooler, yield_g: 45, time_s: 40, taste: taste(1) });
+    expect(next([straight], 'flat_white').plan.flush_level).toBe('standard');
+  });
+  it('uses preset 4 only with a cool flush on a warm machine', () => {
+    const veryLight = bean({ roast_class_resolved: 'very_light' });
+    const p4 = { ...next([], 'straight', veryLight).plan, tca_preset: 4, flush_level: 'cool' as const };
+    const s = shot({ plan: p4, ...p4, time_s: 32, warmup_minutes: 45, taste: taste(0) });
+    expect(next([s], 'straight', veryLight, 45)).toMatchObject({ plan: { tca_preset: 4, flush_level: 'cool' }, note: null });
+    expect(next([s], 'flat_white', veryLight, 45).plan).toMatchObject({ tca_preset: 4, flush_level: 'cool' });
+    for (const warmup of [null, 39]) {
+      const cold = next([s], 'straight', veryLight, warmup);
+      expect(cold.plan).toMatchObject({ tca_preset: 3, flush_level: 'hot' });
+      expect(cold.note).toMatch(/preset 4.*40 min/i);
+    }
+  });
+  it('keeps the yield inside the recipe limits when the drink changes', () => {
+    const short = mediumShot({ plan: { ...plan, yield_g: 27 }, yield_g: 27, time_s: 23 });
+    expect(next([short], 'flat_white', medium).plan.yield_g).toBe(27); // 1:1.5
+    expect(next([short], 'iced_latte', medium).plan.yield_g).toBe(27);
+    const long = mediumShot({ drink_type: 'flat_white', plan: { ...plan, yield_g: 57 }, yield_g: 57, time_s: 34 });
+    expect(next([long], 'straight', medium).plan.yield_g).toBe(57); // 1:3.2
+  });
   it('finds the last dialed shot', () => {
     const good = mediumShot({ id: 'good', timestamp: '2026-12-19T01:00:00Z' });
     const bad = mediumShot({ id: 'bad', timestamp: '2026-12-20T01:00:00Z', taste: taste(1) });
     const shots = [bad, good];
     expect(dialedShot(shots, suggestionsFor(shots, medium, settings))?.id).toBe('good');
     expect(dialedShot([bad], suggestionsFor([bad], medium, settings))).toBeNull();
+  });
+});
+
+// Hundreds of made-up bags, some with suggestions followed and some ignored. The
+// random numbers are the same on every run, so a failure can be repeated.
+describe('any run of shots', () => {
+  let seed = 1;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+
+  it('keeps the guardrails and changes one setting at a time', () => {
+    for (let run = 0; run < 400; run++) {
+      const b = bean({
+        roast_class_resolved: pick(['very_light', 'light', 'medium', 'dark'] as const),
+        process_normalised: pick(['washed', 'natural'] as const),
+        origin_country: pick(['Ethiopia', 'Brazil']),
+      });
+      const shots: Shot[] = [];
+      for (let i = 0; i < 8; i++) {
+        const drink = random() < 0.6 && shots.length ? shots.at(-1)!.drink_type : pick(DRINK_TYPES);
+        const warmup = pick([null, 20, 45]);
+        const r = next(shots, drink, b, warmup);
+        const where = `run ${run}, shot ${i + 1}, ${b.roast_class_resolved}, ${drink}: ${JSON.stringify(r.plan)} after ${JSON.stringify(shots.at(-1))}`;
+        const last = shots.at(-1);
+
+        if (r.plan.tca_preset === 4) expect([r.plan.flush_level, b.roast_class_resolved, warmup], where).toEqual(['cool', 'very_light', 45]);
+        const [low, high] = yieldLimits(r.plan.dose_g);
+        // A balanced shot is repeated as it was, whatever its ratio.
+        if (r.after?.kind !== 'dialed' && last?.plan.yield_g !== r.plan.yield_g) {
+          expect(r.plan.yield_g, where).toBeGreaterThanOrEqual(low);
+          expect(r.plan.yield_g, where).toBeLessThanOrEqual(high);
+        }
+        if (last && r.after && last.drink_type === drink && r.note === null) {
+          expect(r.plan, where).toEqual(r.after.next); // Today agrees with the suggestion screen
+          if (r.after.note === null) {
+            const changed = [
+              r.plan.grind_setting !== last.grind_setting && 'grind',
+              (r.plan.tca_preset !== last.tca_preset || r.plan.flush_level !== last.flush_level) && 'temperature',
+            ].filter(Boolean);
+            expect(changed, where).toEqual(changed.length ? [r.after.variable] : []);
+          }
+        }
+
+        const followed = random() < 0.75;
+        const used = followed || !last ? r.plan : { ...r.plan, grind_setting: last.grind_setting, tca_preset: last.tca_preset, flush_level: last.flush_level };
+        shots.push(shot({
+          id: `s${i}`, timestamp: new Date(now.getTime() - (20 - i) * 3_600_000).toISOString(), drink_type: drink, plan: r.plan, ...used,
+          yield_g: r.plan.yield_g + pick([-2, 0, 0, 1, 2]), time_s: pick([18, 24, 28, 31, 36, 42]), warmup_minutes: warmup,
+          taste: { extraction: pick([-2, -1, 0, 1, 2]), strength: pick([-1, 0, 0, 1]), flags: random() < 0.15 ? [pick(['drying', 'vegetal', 'salty', 'harsh'] as const)] : [], tasted_in: 'straight' },
+        }));
+      }
+    }
   });
 });
 

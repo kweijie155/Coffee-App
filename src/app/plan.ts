@@ -1,8 +1,10 @@
 // The settings for the next shot of a bag: the engine's recipe to begin with,
 // then whatever the last shot's suggestion says, adjusted for the drink.
 import {
+  allowedState,
   defaultRules,
   drinkTarget,
+  limitYield,
   pyRound,
   replayFeedback,
   timeWindow,
@@ -24,6 +26,7 @@ export interface NextShot {
   drink: DrinkTarget | null;
   after: Suggestion | null; // the suggestion this plan follows; null on a new bag
   headline: string | null; // that suggestion in a line, true for this drink
+  note: string | null; // why the card doesn't show the bag's own preset
 }
 
 export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
@@ -49,6 +52,7 @@ export function nextShot(
   suggestions: Suggestion[],
   drink: DrinkType,
   roast: RoastClass,
+  warmupMinutes: number | null, // null when K hasn't tapped Machine on
   rules: Rules = defaultRules,
 ): NextShot {
   const base = rec.espresso;
@@ -64,6 +68,10 @@ export function nextShot(
     return t ? (t.ratio_range[0] + t.ratio_range[1]) / 2 : base.ratio;
   };
 
+  const sameDrink = last?.drink_type === drink;
+  const baseState = { tca_preset: base.tca_preset, flush_level: base.flush_level };
+  const isAt = (state: typeof baseState, p: ShotPlan) => p.tca_preset === state.tca_preset && p.flush_level === state.flush_level;
+
   let plan: ShotPlan = {
     dose_g: base.dose_g,
     yield_g: base.yield_g,
@@ -75,24 +83,37 @@ export function nextShot(
   if (last && after) {
     plan = { ...after.next };
     learnedRatio = plan.yield_g / plan.dose_g - usualRatio(last.drink_type, plan.dose_g);
-    // A flush level that only the last drink asked for doesn't carry over.
-    if (after.variable !== 'temperature' && target(last.drink_type, plan.dose_g)?.flush_level) {
-      const own = ordered.findLast((s) => !target(s.drink_type, s.dose_g)?.flush_level);
-      plan.tca_preset = own?.tca_preset ?? base.tca_preset;
-      plan.flush_level = own?.flush_level ?? base.flush_level;
-    }
   }
 
+  // Some drinks ask for their own flush level. It comes and goes with the drink,
+  // but only while the shots haven't taught another temperature: a step cooler
+  // that K was told to take must not be undone by the next suggestion.
   const drinkFor = target(drink, plan.dose_g);
-  // For the same drink again, the suggestion's own number stands.
-  if (last?.drink_type !== drink) {
-    plan.yield_g = pyRound(plan.dose_g * (usualRatio(drink, plan.dose_g) + learnedRatio));
+  const wanted = drinkFor?.flush_level;
+  const lastWanted = last && target(last.drink_type, plan.dose_g)?.flush_level;
+  if (after?.variable !== 'temperature' && wanted !== lastWanted) {
+    if (lastWanted && isAt({ ...baseState, flush_level: lastWanted }, plan)) {
+      const own = ordered.findLast((s) => !target(s.drink_type, s.dose_g)?.flush_level) ?? baseState;
+      plan = { ...plan, tca_preset: own.tca_preset, flush_level: own.flush_level };
+    }
+    if (wanted && isAt(baseState, plan)) plan.flush_level = wanted;
   }
-  if (drinkFor?.flush_level && after?.variable !== 'temperature') plan.flush_level = drinkFor.flush_level;
+  // For the same drink again, the suggestion's own number stands.
+  if (!sameDrink) {
+    plan.yield_g = limitYield(pyRound(plan.dose_g * (usualRatio(drink, plan.dose_g) + learnedRatio)), plan.dose_g, rules);
+  }
+
+  // Preset 4 needs a very light roast and a well warmed machine, every time.
+  let note: string | null = null;
+  const state = allowedState({ preset: plan.tca_preset, level: plan.flush_level }, { roast_class: roast, warmup_minutes: warmupMinutes }, rules);
+  if (state.preset !== plan.tca_preset) {
+    const { warmup_minutes_ge: wait } = rules.esp.tca_mapping.preset_4_rule;
+    note = `Your last setting was preset ${plan.tca_preset}, which needs the machine on for ${wait} min. Use preset ${state.preset} until then.${warmupMinutes === null ? ' Tap Machine on when you switch it on, so the app can count.' : ''}`;
+    plan = { ...plan, tca_preset: state.preset, flush_level: state.level };
+  }
 
   // The suggestion was written for the last drink, whose yield may differ.
   let headline = after?.title ?? null;
-  const sameDrink = last?.drink_type === drink;
   if (after?.kind === 'dialed') headline = sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
   if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/stop at \d+ g/, `stop at ${plan.yield_g} g`);
 
@@ -104,6 +125,7 @@ export function nextShot(
     drink: drinkFor,
     after,
     headline,
+    note,
   };
 }
 

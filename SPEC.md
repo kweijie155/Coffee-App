@@ -86,6 +86,8 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 7. The suggestion screen shows one change and why, the puck prep checklist, or "Dialed in".
 8. Back on **Today**, the recipe card now shows the next shot.
 
+If the phone closes the app between steps 5 and 6, **Today** offers to go back to the unsaved shot or discard it.
+
 ### 4.3 Filter flow
 
 The same as espresso, from an Espresso / Filter toggle on **Today**. The brew timer shows the Hoffmann Switch steps as it runs (valve closed, bloom, pour to 250 g, stir at 2:00, open the valve at 2:15) and stops when K taps **Drained**. The brew form asks for drawdown (fast, normal, slow, stalled) and the two-axis taste.
@@ -258,7 +260,9 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
   - The fines-choke rule lowers the dose once per bag. The roast-defect advice (shorter, then cooler, then stop) holds for the whole run of vegetal shots.
   - Suggestions are worked out by replaying the bag's shots, never stored, so editing or deleting a shot corrects every later suggestion.
   - If K skips a suggestion, the next one doesn't add to it.
-  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it.
+  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it, within the lowest and highest ratio in the JSON.
+  - A drink's own flush level (light roasts in milk) comes and goes with the drink, but never undoes a temperature step K was told to take.
+  - Preset 4 needs its warm-up time on every shot. Until then the card shows preset 3 and says why.
 - **Filter**: `feedback_rules` in `filter_rules.json`, with the order fix and the added dialed rule from section 9.
   - Grind changes are 5 steps, or 10 on a large miss (`grind_step_defaults`); grind changes before temperature.
   - If no rule matches, the app says so plainly ("No rule covers this combination yet; keep the recipe and log another brew") and records it.
@@ -359,7 +363,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M2 | `bean_glossary.json` | `manual_entry.roast_confidence`: printed 0.9, guessing 0.5 | heuristic |
 | M2 | `bean_glossary.json` | `origin_species_hint`: "Vietnam (robusta)" pre-ticks robusta | heuristic |
 | M2 | `bean_glossary.json` | `field_labels.tasting_notes`: "tasting notes", "notes", "flavour notes", "flavor notes", "cup notes" | heuristic |
-| M2 | `bean_glossary.json` | `field_labels.best_before`, `field_labels_tags`, `paste_confidence`, and matching rules the parser needed: `not_origin_after`, `bag_weight_min_g`, `no_context_needed` | heuristic |
+| M2 | `bean_glossary.json` | `field_labels.best_before`, `field_labels_tags`, `paste_confidence`, and matching rules the parser needed: `not_origin_after`, `not_roast_after`, `bag_weight_min_g`, `no_context_needed` | heuristic |
 | M2 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `first_drip_default_s`, `chirp_margin`, `preset_4_rule`, `low_confidence`, and tags for the grind cap and feedback rules | as the rule they belong to |
 | M2 | `espresso_rules.json` | Feedback fixes from the review: one side running faster counts as channeling; drying and salty point the way `10` says; a `drying` rule for shots in time; an early first drip only counts until the checklist has been shown for it | heuristic |
 | M2 | `espresso_rules.json` | `time_window_model.min_width_s` 4. Above about 54 g out of 18 g, the 36 s cap turned the window inside out | heuristic |
