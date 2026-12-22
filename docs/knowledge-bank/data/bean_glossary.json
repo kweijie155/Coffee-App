@@ -539,7 +539,8 @@
       "烘焙度",
       "คั่ว",
       "sangrai",
-      "rang"
+      "rang",
+      "ロースト"
     ],
     "context_window_chars": 25,
     "stoplist_phrases": [
@@ -561,7 +562,19 @@
       "co2 valve",
       "degassing valve",
       "city of",
-      "ho chi minh city"
+      "ho chi minh city",
+      "medium body",
+      "medium-bodied",
+      "medium acidity",
+      "light acidity",
+      "roasted almond",
+      "roasted almonds",
+      "roasted hazelnut",
+      "roasted hazelnuts",
+      "roasted nut",
+      "roasted nuts",
+      "mexico city",
+      "quezon city"
     ],
     "require_nearby_for_decaf": {
       "tokens": [
@@ -589,7 +602,63 @@
       "made in",
       "roasted by"
     ],
-    "bag_weight_min_g": 50
+    "bag_weight_min_g": 50,
+    "no_context_needed": {
+      "roast": [
+        "浅煎り",
+        "中煎り",
+        "深煎り",
+        "中深煎り",
+        "中浅煎り",
+        "極深煎り",
+        "浅焙",
+        "中焙",
+        "深焙",
+        "中深焙",
+        "浅烘",
+        "浅烘焙",
+        "淺烘",
+        "淺烘焙",
+        "中浅烘",
+        "中淺烘",
+        "中烘",
+        "中烘焙",
+        "中深烘",
+        "中深烘焙",
+        "深烘",
+        "深烘焙"
+      ],
+      "process": [
+        "washed",
+        "fully washed",
+        "full washed",
+        "lavado",
+        "pulped natural",
+        "sun dried",
+        "sun-dried",
+        "anaerobic",
+        "anaerobic natural",
+        "anaerobic washed",
+        "carbonic maceration",
+        "thermal shock",
+        "co-ferment",
+        "co-fermented",
+        "double fermentation",
+        "extended fermentation",
+        "wet hulled",
+        "wet-hulled",
+        "giling basah",
+        "semi-washed",
+        "semi washed",
+        "水洗",
+        "日晒",
+        "蜜处理",
+        "厌氧",
+        "厭氧"
+      ],
+      "note": "Terms that mean only one thing on a coffee bag, so they count without a label or context word. Ambiguous ones such as natural, honey, light and dark are left out on purpose.",
+      "tag": "heuristic"
+    }
   },
   "date_rules": {
     "default_order_by_market": {

@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import { roastDateProblem } from './date';
+import { BLEND, roastFromNotes } from './glossary';
+import { parseLabel } from './label';
+
+const today = '2026-12-22';
+const parse = (text: string, market?: 'SG' | 'JP' | 'US' | 'TH' | 'TW') => parseLabel(text, { today, market });
+
+describe('the false-match table in 08', () => {
+  it.each([
+    ['Store in a cool, dark place', 'roast_class'],
+    ['Roasted fresh. Store in a cool dark place', 'roast_class'],
+    ['Keep away from light. Freshly roasted', 'roast_class'],
+    ['Light body, roasted weekly', 'roast_class'],
+    ['Try it in a French press. Roasted to order', 'roast_class'],
+    ['Italian espresso, roasted weekly', 'roast_class'],
+    ['Roasted in Ho Chi Minh City', 'roast_class'],
+    ['Tasting notes: cinnamon, honey\nRoasted weekly', 'roast_class'],
+    ['Tasting notes: cinnamon, honey\nProcess', 'process'],
+    ['Natural sweetness from careful processing', 'process'],
+    ['Great as cold brew. Roasted weekly', 'intended_use'],
+    ['Brew guide. Roasted weekly', 'intended_use'],
+    ['One-way CO2 valve', 'decaf'],
+    ['Pear, tea, peach', 'decaf'],
+  ])('"%s" sets no %s', (text, field) => {
+    expect(parse(text).fields).not.toHaveProperty(field);
+  });
+  it('says what it ignored and why', () => {
+    expect(parse('Store in a cool, dark place').ignored).toEqual(['"dark" in "cool, dark place": not a roast level']);
+    expect(parse('One-way CO2 valve').ignored).toEqual(['"CO2" in "CO2 valve": not a decaf method']);
+    expect(parse('Naturally grown. Natural goodness').ignored).toEqual(['"Natural": no process word next to it']);
+  });
+  it('does not take unlabelled flavours for a roast level', () => {
+    expect(parse('Dark chocolate, roasted almond, medium body').fields.roast_class).toBeUndefined();
+  });
+});
+
+describe('roast level', () => {
+  it.each([
+    ['Roast: Light', 'light', 0.9],
+    ['ROAST LEVEL\nMedium-Dark', 'medium_dark', 0.9],
+    ['Medium roast', 'medium', 0.8],
+    ['LIGHT\nROAST', 'light', 0.8],
+    ['Full City+ roast', 'medium_dark', 0.8],
+    ['Cinnamon roast', 'very_light', 0.8],
+    ['Agtron 72', 'light', 0.9],
+    ['Agtron #55/63', 'medium', 0.9],
+    ['エチオピア 浅煎り', 'light', 0.7],
+    ['烘焙度：中深烘焙', 'medium_dark', 0.9],
+    ['Tingkat sangrai: sangrai gelap', 'dark', 0.9],
+  ])('"%s" -> %s', (text, value, confidence) => {
+    expect(parse(text).fields.roast_class).toMatchObject({ value, confidence, guessing: false });
+  });
+  it('ticks "I\'m guessing" for Japanese katakana names', () => {
+    expect(parse('シティロースト').fields.roast_class).toMatchObject({ value: 'medium', confidence: 0.4, guessing: true });
+    expect(parse('焙煎度：ハイ').fields.roast_class).toMatchObject({ value: 'medium_light', guessing: true });
+    expect(parse('エチオピア ハイランド 焙煎').fields.roast_class).toBeUndefined(); // "highland"
+  });
+  it('prefers a kanji roast word to a katakana one', () => {
+    expect(parse('焙煎 ミディアム 浅煎り').fields.roast_class).toMatchObject({ value: 'light', guessing: false });
+  });
+  it('trusts the Agtron number over words', () => {
+    expect(parse('Dark roast\nAgtron 72').fields).toMatchObject({ roast_class: { value: 'light' }, agtron: { value: 72 } });
+  });
+});
+
+describe('process', () => {
+  it.each([
+    ['Process: Washed', 'washed'],
+    ['PROCESS\nNatural', 'natural'],
+    ['Honey processed', 'honey'],
+    ['Ethiopia Kochere, washed, 1950 masl', 'washed'],
+    ['Process: Anaerobic natural', 'experimental'],
+    ['Process: washed, 72 h carbonic maceration', 'experimental'],
+    ['Giling Basah', 'wet_hulled'],
+    ['精製：水洗', 'washed'],
+  ])('"%s" -> %s', (text, value) => {
+    expect(parse(text).fields.process?.value).toBe(value);
+  });
+  it('is not fooled by honey in the notes above the process line', () => {
+    expect(parse('Peach, honey\nProcess: Washed').fields.process?.value).toBe('washed');
+    expect(parse('Peach, honey\nProcess').fields.process).toBeUndefined();
+  });
+});
+
+describe('roast date', () => {
+  it.each([
+    ['Roasted on 13/11/2026', '2026-11-13'],
+    ['Roast date: 5 Dec 2026', '2026-12-05'],
+    ['Roasted: December 5th, 2026', '2026-12-05'],
+    ['ROASTED 05DEC26', '2026-12-05'],
+    ['R: 20.11.26', '2026-11-20'],
+    ['Roast date\n2026-12-01', '2026-12-01'],
+    ['焙煎日 2026年12月1日', '2026-12-01'],
+    ['Freshly roasted on 20 Nov 2026 in Singapore', '2026-11-20'],
+  ])('"%s"', (text, iso) => {
+    expect(parse(text).fields.roast_date?.value).toBe(iso);
+  });
+  it('converts Thai Buddhist Era and Taiwanese Minguo years', () => {
+    expect(parse('วันที่คั่ว 20/11/2569', 'TH').fields.roast_date?.value).toBe('2026-11-20');
+    expect(parse('烘焙日期 115/11/20', 'TW').fields.roast_date?.value).toBe('2026-11-20');
+  });
+  it('asks when day and month could be either way round, the market order first', () => {
+    const options = [{ iso: '2026-04-03', label: '3 April 2026' }, { iso: '2026-03-04', label: '4 March 2026' }];
+    expect(parse('Roasted on 03/04/2026')).toMatchObject({ dateChoice: { evidence: '03/04/2026', options }, fields: {} });
+    expect(parse('Roasted on 03/04/2026', 'US').dateChoice?.options).toEqual([options[1], options[0]]);
+  });
+  it('does not ask when only one reading is possible', () => {
+    // On 15 June, 3 September is still to come, so 03/09 can only be 9 March.
+    const inJune = parseLabel('Roasted on 03/09/2026', { today: '2026-06-15' });
+    expect(inJune).toMatchObject({ dateChoice: null, fields: { roast_date: { value: '2026-03-09' } } });
+    expect(parse('Roasted on 11/11/2026')).toMatchObject({ dateChoice: null, fields: { roast_date: { value: '2026-11-11' } } });
+    // Neither reading is possible.
+    expect(parse('Roasted on 02/10/2027')).toMatchObject({ dateChoice: null, dateProblem: expect.stringMatching(/future/) });
+    expect(parse('Roasted on 10/12/2025')).toMatchObject({ dateChoice: null, dateProblem: expect.stringMatching(/365 days/) });
+  });
+  it('reads year-first dates in Japan', () => {
+    expect(parse('焙煎日 26/11/05', 'JP').fields.roast_date?.value).toBe('2026-11-05');
+  });
+  it('assumes the latest possible year when none is printed, and says so', () => {
+    expect(parse('Roasted 5 Dec').fields.roast_date).toMatchObject({ value: '2026-12-05', evidence: '5 Dec (no year printed)' });
+    expect(parse('Roasted 28 Dec').fields.roast_date?.value).toBe('2025-12-28');
+  });
+  it('never uses best before', () => {
+    const r = parse('Best before 20/11/2026');
+    expect(r.fields.roast_date).toBeUndefined();
+    expect(r.fields.best_before?.value).toBe('20/11/2026');
+    expect(parse('Roasted 20/11/2026 Best before 20/05/2027').fields).toMatchObject({ roast_date: { value: '2026-11-20' }, best_before: { value: '20/05/2027' } });
+    expect(parse('Best before 20/05/2027\nRoasted 20/11/2026').fields.roast_date?.value).toBe('2026-11-20');
+  });
+  it('rejects dates in the future or over a year old', () => {
+    expect(parse('Roasted on 25/12/2026')).toMatchObject({ dateProblem: 'Found "25/12/2026" as the roast date, but 25 December 2026 is in the future.' });
+    expect(roastDateProblem('2025-12-22', today)).toBeNull(); // exactly 365 days
+    expect(roastDateProblem('2025-12-21', today)).toMatch(/more than 365/);
+    expect(roastDateProblem(today, today)).toBeNull();
+  });
+});
+
+describe('altitude', () => {
+  it.each([
+    ['1,950-2,200 masl', 1950, 2200],
+    ['Altitude: 1800', 1800, 1800],
+    ['Elevation 1500 - 1800 m', 1500, 1800],
+    ['2000m', 2000, 2000],
+    ['6,500 ft', 1981, 1981],
+    ['Altitude: 5,900-6,500 feet', 1798, 1981],
+    ['海拔 1900米', 1900, 1900],
+    ['1900 m.a.s.l.', 1900, 1900],
+  ])('"%s"', (text, min, max) => {
+    expect(parse(text).fields.altitude?.value).toEqual({ min, max });
+  });
+  it('leaves other numbers alone', () => {
+    expect(parse('Roasted 2026, 250 g, 100 m from the MRT').fields.altitude).toBeUndefined();
+  });
+});
+
+describe('origin, species and the rest', () => {
+  it('matches the origin list', () => {
+    expect(parse('Ethiopia Yirgacheffe').fields.origin?.value).toBe('Ethiopia');
+    expect(parse('Sumatra Mandheling, Indonesia').fields.origin?.value).toBe('Indonesia (Sumatra)');
+    expect(parse('China, Yunnan').fields.origin?.value).toBe('China (Yunnan)');
+    expect(parse('Brazil and Colombia').fields.origin?.value).toBe(BLEND);
+  });
+  it('needs the species to tell the two Vietnams apart', () => {
+    expect(parse('Vietnam 100% robusta').fields).toMatchObject({ origin: { value: 'Vietnam (robusta)' }, species: { value: ['robusta'] } });
+    expect(parse('Vietnam').fields.origin).toBeUndefined();
+    expect(parse('Vietnam').ignored).toEqual(['"Vietnam": pick which kind in the Origin list']);
+  });
+  it('does not take the roaster\'s country for the origin', () => {
+    expect(parse('Kenya AA\nRoasted in Thailand').fields.origin?.value).toBe('Kenya');
+  });
+  it('reads decaf, and its methods only near the word', () => {
+    expect(parse('Swiss Water').fields.decaf?.value).toBe(true);
+    expect(parse('Decaf, EA process').fields.decaf?.value).toBe(true);
+    expect(parse('Sugarcane, plum').fields.decaf).toBeUndefined();
+  });
+  it('reads variety, notes, weight and use', () => {
+    const { fields } = parse('Variety: Heirloom, 74110\nTasting notes: jasmine, bergamot,\npeach\nNet 0.25 kg\nFilter roast');
+    expect(fields).toMatchObject({
+      variety: { value: 'Heirloom, 74110' }, tasting_notes: { value: 'jasmine, bergamot, peach' },
+      weight_g: { value: 250 }, intended_use: { value: 'filter' },
+    });
+    expect(parse('15 g coffee, 250 g water\n200g').fields.weight_g?.value).toBe(200);
+  });
+  it('warns about Nanyang kopi roasts', () => {
+    expect(parse('Traditional kopi, butter roast').warnings).toHaveLength(1);
+    expect(parse('Kopi Liberika').warnings).toHaveLength(0);
+  });
+});
+
+it('reads a whole bag', () => {
+  const text = `NYLON-STYLE COFFEE
+ETHIOPIA KOCHERE
+Region Yirgacheffe
+Variety: Heirloom
+Process: Washed
+Altitude: 1,950 - 2,200 masl
+Tasting notes: Jasmine, bergamot, honey
+Light roast
+Roasted on 9 Dec 2026
+Best before: 9 Jun 2027
+250g
+Store in a cool, dark place. Heat-sealed bag with one-way valve.`;
+  const r = parse(text);
+  expect(Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [k, v.value]))).toEqual({
+    tasting_notes: 'Jasmine, bergamot, honey', roast_class: 'light', process: 'washed', best_before: '9 Jun 2027', roast_date: '2026-12-09',
+    altitude: { min: 1950, max: 2200 }, origin: 'Ethiopia', variety: 'Heirloom', weight_g: 250,
+  });
+  expect(r.ignored).toEqual(['"dark" in "cool, dark place": not a roast level']);
+});
+
+describe('the tasting-note hint', () => {
+  it('names the roast level most notes point to', () => {
+    expect(roastFromNotes('Jasmine, bergamot, caramel')).toBe('light');
+    expect(roastFromNotes('dark chocolate, walnut')).toBe('medium_dark');
+  });
+  it('stays quiet on a tie or unknown notes', () => {
+    expect(roastFromNotes('jasmine, caramel')).toBeNull();
+    expect(roastFromNotes('delicious')).toBeNull();
+    expect(roastFromNotes('rosehip')).toBeNull(); // not "rose"
+  });
+});
