@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Golden cases match the Python reference engine
+        run: |
+          python3 docs/knowledge-bank/reference/reference_engine.py --write
+          git diff --exit-code docs/knowledge-bank/tests/golden_cases.json
+      - run: npm test
+      - run: npm run build
