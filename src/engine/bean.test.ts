@@ -34,6 +34,14 @@ describe('aging', () => {
   it('uses the default storage temperature when unknown', () => {
     expect(effectiveAge({ roast_class: 'light', roast_confidence: 0.9, days_room: 10 })).toBeCloseTo(10 * climateFactor(30));
   });
+  it('treats 0 °C as a real storage temperature, not as unknown', () => {
+    const age = effectiveAge({ roast_class: 'light', roast_confidence: 0.9, days_room: 10, storage_temp_c: 0 });
+    expect(age).toBeCloseTo(10 * climateFactor(0));
+    expect(age).toBeLessThan(10);
+  });
+  it('falls back to days_off_roast when days_room is null', () => {
+    expect(effectiveAge({ roast_class: 'light', roast_confidence: 0.9, days_room: null, days_off_roast: 30, storage_temp_c: 21 })).toBeCloseTo(30);
+  });
   it('grind drifts finer only after day 21, capped at 4 steps', () => {
     expect(agingGrindDrift(21)).toBe(0);
     expect(agingGrindDrift(35)).toBeCloseTo(-1);

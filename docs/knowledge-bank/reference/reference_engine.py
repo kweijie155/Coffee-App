@@ -46,9 +46,17 @@ def climate_factor(storage_temp_c):
 
 
 def effective_age(bean):
-    """Room-temperature days scaled by the storage climate; frozen days count zero."""
-    room_days = bean.get("days_room", bean.get("days_off_roast", 0)) or 0
-    t = bean.get("storage_temp_c") or GEAR["storage"]["default_if_unknown"]
+    """Room-temperature days scaled by the storage climate; frozen days count zero.
+    A missing or None value falls back to the next one; 0 is a real value
+    (0 days, 0 C), so this checks for None rather than using `or`."""
+    room_days = bean.get("days_room")
+    if room_days is None:
+        room_days = bean.get("days_off_roast")
+    if room_days is None:
+        room_days = 0
+    t = bean.get("storage_temp_c")
+    if t is None:
+        t = GEAR["storage"]["default_if_unknown"]
     return room_days * climate_factor(t)
 
 
