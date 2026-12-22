@@ -4,6 +4,7 @@
 import espressoJson from '../../docs/knowledge-bank/data/espresso_rules.json';
 import filterJson from '../../docs/knowledge-bank/data/filter_rules.json';
 import gearJson from '../../docs/knowledge-bank/data/gear.json';
+import tastingJson from '../../docs/knowledge-bank/data/tasting.json';
 import type { AnchorContext, AltitudeBand, FlushLevel, RoastClass } from './types';
 
 export interface ModifierWhen {
@@ -48,7 +49,7 @@ export interface EspressoRules {
   modifiers: Modifier[];
   grind_offset_cap_steps: number;
   grind_offset_cap_tag: string;
-  anchor_context: { tag: string };
+  anchor_context: { fields: string[]; tag: string };
   yield_tolerance_g: { value: number; tag: string };
   altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number> & { tag: string };
@@ -83,6 +84,8 @@ export interface EspressoRules {
     grind_drift_cap_steps: number;
     dose_drift_after_day: number;
     dose_drift_g: number;
+    learned_min_shots: number;
+    learned_min_span_days: number;
     tag: string;
   };
   overlap_rules: {
@@ -91,8 +94,33 @@ export interface EspressoRules {
     tag: string;
   };
   dose_rules: { limits_vs_rating_g: number[]; tag: string };
-  sensitivity_model: { first_drip_default_s: number; b_prior_per_step: number; tag: string };
-  guardrails: { chirp_margin: number; max_grind_change_steps_per_shot: number; tag: string };
+  sensitivity_model: {
+    first_drip_default_s: number;
+    b_prior_per_step: number;
+    shrink_n: number;
+    pair_min_steps: number;
+    b_limits_per_step: number[];
+    tag: string;
+  };
+  guardrails: {
+    chirp_margin: number;
+    max_grind_change_steps_per_shot: number;
+    no_learning_after_change_of: string[];
+    no_sensitivity_update_if_time_s_outside: number[];
+    repeatability_max_gap_s: number;
+    first_shot_of_session_weight: number;
+    milk_or_iced_taste_weight: number;
+    post_maintenance_shots_excluded: number;
+    tag: string;
+  };
+  same_inputs: { dose_g: number; yield_g: number; max_days_apart: number; tag: string };
+  learning: {
+    re_anchor_on: string[];
+    dialed_offset: { tag: string };
+    window_centre: { tag: string };
+    similar_coffee: { must_match: string[]; rank_by: string[]; tag: string };
+    preferred_ratio: { last_shots: number; min_shots: number; drink_type: string; tag: string };
+  };
   fines_choke_rule: {
     when: { origin_any: string[]; or_decaf: boolean; choked_shots_in_bag_ge: number };
     then: { dose_g: number };
@@ -186,13 +214,32 @@ export interface GearRules {
     };
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
-  storage: { default_if_unknown: number; aircon_default: number };
+  machine: { baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
+  storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
+}
+
+export interface TasteWord {
+  value: number;
+  label: string;
+}
+
+export interface TastingRules {
+  extraction: TasteWord[];
+  strength: TasteWord[];
+  flags: Record<string, string>;
+  serve: { temp_c: number[] };
+  help_table: { label: string; when: string; feel: string; means: string; tag: string }[];
+  reference_cups: { minutes: number; repeat_every_months: number[]; cups: { id: string; label: string; recipe: string }[]; tag: string };
+  shot_ladder: { minutes: number; ratios: number[]; tag: string };
+  strength_ladder: { water_g: number; tag: string };
+  reliability_check: { max_grind_change_steps: number; tag: string };
 }
 
 export interface Rules {
   esp: EspressoRules;
   fil: FilterRules;
   gear: GearRules;
+  tasting: TastingRules;
 }
 
 // A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
@@ -207,4 +254,5 @@ export const defaultRules: Rules = {
   esp: espressoJson as EspressoRules,
   fil: filterJson as FilterRules,
   gear: gearJson as GearRules,
+  tasting: tastingJson as TastingRules,
 };

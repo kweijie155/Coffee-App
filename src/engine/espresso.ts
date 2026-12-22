@@ -2,8 +2,8 @@ import { features, nudges } from './features';
 import { ceilTo, pyRound, roundTo } from './round';
 import { defaultRules, type Rules } from './rules';
 import { flushInstruction, tcaSetting } from './tca';
-import type { AnchorContext, EspressoMode, EspressoRecipe, PreparedBean, TraceEntry } from './types';
-import { timeWindow } from './window';
+import type { AnchorContext, EspressoMode, EspressoRecipe, FeatureBean, Learned, PreparedBean, TraceEntry } from './types';
+import { shiftWindow, timeWindow } from './window';
 
 export interface EspressoOptions {
   anchor?: number | null; // the user's calibrated dial setting; null means uncalibrated
@@ -11,6 +11,20 @@ export interface EspressoOptions {
   mode?: EspressoMode;
   basketRatedG?: number | null; // stamped size or coin-test result; null if unknown
   chirpPoint?: number | null; // dial setting where the burrs first touch, if known
+  learned?: Learned; // what the user's shots taught; classic mode only
+}
+
+const limitOffset = (steps: number, rules: Rules) => {
+  const cap = rules.esp.grind_offset_cap_steps;
+  return Math.max(-cap, Math.min(cap, steps));
+};
+
+// The dial setting the anchor predicts for a bag, before rounding and before
+// anything learned from the bag itself. The learned offset is measured from it.
+export function predictedSetting(bean: FeatureBean, anchor: { setting: number; context: AnchorContext } | null, rules: Rules = defaultRules): number {
+  const defaults = rules.gear.grinder.default_anchors;
+  const offset = features(bean, rules).grind - features(anchor?.context ?? defaults.espresso_anchor_context, rules).grind;
+  return (anchor?.setting ?? defaults.espresso_anchor) + rules.gear.grinder.dial.step_unit * limitOffset(offset, rules);
 }
 
 // The finest dial setting the app may suggest.
@@ -61,8 +75,7 @@ export function espresso(
       effect: { set_grind_steps: grind, set_ratio: pyRound(ratio, 2) },
     });
   } else {
-    const cap = esp.grind_offset_cap_steps;
-    const capped = Math.max(-cap, Math.min(cap, grind));
+    const capped = limitOffset(grind, rules);
     if (capped !== grind) {
       trace.push({
         rule_id: 'grind_offset_cap',
@@ -71,6 +84,17 @@ export function espresso(
       });
     }
     grind = capped;
+    // What K's shots taught comes on top of the rules above.
+    const { grind_offset, ratio: preferred } = opts.learned ?? {};
+    if (grind_offset) {
+      grind += grind_offset.steps;
+      trace.push({ rule_id: grind_offset.source, tag: `learned: ${grind_offset.from}`, effect: nudges({ grind_steps: grind_offset.steps }) });
+    }
+    if (preferred) {
+      const change = preferred.value - esp.roast_baselines[bean.roast_class].ratio;
+      ratio += change;
+      trace.push({ rule_id: 'preferred_ratio', tag: `learned: ${preferred.from}`, effect: nudges({ ratio: change }) });
+    }
   }
 
   // Dose to the basket, within its limits.
@@ -89,6 +113,14 @@ export function espresso(
   } else {
     window = timeWindow(dose, yieldG, rules);
     trace.push({ rule_id: 'time_window_model', tag: esp.time_window_model.tag, effect: { time_window_s: window } });
+    const { window_shift, sensitivity, aging } = opts.learned ?? {};
+    if (window_shift) {
+      window = shiftWindow(window, window_shift.seconds);
+      trace.push({ rule_id: 'window_centre', tag: `learned: ${window_shift.from}`, effect: { time_window_s: window } });
+    }
+    // These two size the next change rather than this recipe.
+    if (sensitivity) trace.push({ rule_id: 'sensitivity_model', tag: `learned: ${sensitivity.from}`, effect: { time_per_step: Math.exp(sensitivity.b) - 1 } });
+    if (aging) trace.push({ rule_id: 'learned_aging', tag: `learned: ${aging.from}`, effect: { drift_per_10_days: pyRound(aging.steps_per_day * 10, 1) } });
   }
 
   const tca = tcaSetting(temp, rules);
@@ -114,6 +146,7 @@ export function espresso(
     setting = finest;
     trace.push({ rule_id: 'finest_setting', tag: esp.guardrails.tag, effect: { set_grind_setting: setting } });
   }
+  setting = Math.min(setting, dial.max);
 
   return {
     mode,

@@ -1,0 +1,149 @@
+{
+  "version": "1.1",
+  "updated": "2026-12-22",
+  "comment": "The words and exercises of 10-tasting-and-feedback.md, for the app.",
+  "extraction": [
+    {
+      "value": -2,
+      "label": "Very sour"
+    },
+    {
+      "value": -1,
+      "label": "A bit sour"
+    },
+    {
+      "value": 0,
+      "label": "Balanced"
+    },
+    {
+      "value": 1,
+      "label": "A bit bitter"
+    },
+    {
+      "value": 2,
+      "label": "Very bitter"
+    }
+  ],
+  "strength": [
+    {
+      "value": -2,
+      "label": "Weak"
+    },
+    {
+      "value": -1,
+      "label": "A bit weak"
+    },
+    {
+      "value": 0,
+      "label": "Just right"
+    },
+    {
+      "value": 1,
+      "label": "A bit intense"
+    },
+    {
+      "value": 2,
+      "label": "Intense"
+    }
+  ],
+  "flags": {
+    "sour_and_bitter": "Sour and bitter",
+    "drying": "Drying",
+    "vegetal": "Vegetal",
+    "harsh": "Harsh",
+    "salty": "Salty",
+    "stale": "Stale"
+  },
+  "scale_tag": "heuristic",
+  "serve": {
+    "temp_c": [
+      50,
+      60
+    ],
+    "tag": "consensus"
+  },
+  "help_table": [
+    {
+      "label": "Sour",
+      "when": "Right away, at the front of the mouth",
+      "feel": "Mouth-watering and lemony, with a short finish",
+      "means": "under-extracted",
+      "tag": "sourced: Clive"
+    },
+    {
+      "label": "Salty, savoury or thin",
+      "when": "Early",
+      "feel": "Brothy and hollow, with no sweetness",
+      "means": "under-extracted",
+      "tag": "sourced: Barista Hustle"
+    },
+    {
+      "label": "Bitter",
+      "when": "Late, after you swallow",
+      "feel": "Lingers at the back of the tongue",
+      "means": "over-extracted",
+      "tag": "sourced: Clive"
+    },
+    {
+      "label": "Drying",
+      "when": "During and after",
+      "feel": "A feeling, not a taste: dry, chalky gums, like tea steeped too long",
+      "means": "channeling first, then over-extraction, then the roast",
+      "tag": "sourced: Rao 2019"
+    },
+    {
+      "label": "Vegetal",
+      "when": "All the way through",
+      "feel": "Green and hay-like, or raw peanut. Grinding finer or coarser barely changes it",
+      "means": "possibly an underdeveloped roast",
+      "tag": "sourced: Rao 2019"
+    }
+  ],
+  "reference_cups": {
+    "minutes": 5,
+    "repeat_every_months": [
+      2,
+      3
+    ],
+    "cups": [
+      {
+        "id": "sour",
+        "label": "Sour",
+        "recipe": "About 1 tsp of lemon juice in 200 ml of water"
+      },
+      {
+        "id": "bitter",
+        "label": "Bitter",
+        "recipe": "Tonic water, left to go flat"
+      },
+      {
+        "id": "drying",
+        "label": "Drying",
+        "recipe": "Black tea, steeped for 10 minutes"
+      }
+    ],
+    "swapped_if": "the sour cup is called bitter, or the bitter cup is called sour",
+    "note": "Exercise B. When sour and bitter are swapped, show the help table on every taste prompt.",
+    "tag": "heuristic"
+  },
+  "shot_ladder": {
+    "minutes": 15,
+    "ratios": [
+      1.5,
+      2.5,
+      3.5
+    ],
+    "note": "Exercise A. Same dose and grind; add hot water to the shorter shots until all three weigh the same. The short shot is the sour reference, the long one the bitter and drying reference.",
+    "tag": "heuristic, adapted from Barista Hustle"
+  },
+  "strength_ladder": {
+    "water_g": 15,
+    "note": "Exercise C. Split one shot and add the water to one half.",
+    "tag": "heuristic"
+  },
+  "reliability_check": {
+    "max_grind_change_steps": 2,
+    "note": "If sour turns to bitter, or bitter to sour, after a grind change no larger than this and nothing else changed, the earlier label is unreliable: suggest the reference cups and show the help table.",
+    "tag": "heuristic"
+  }
+}

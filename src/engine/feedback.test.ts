@@ -238,7 +238,7 @@ describe('ratio changes', () => {
 describe('what carries over', () => {
   it('drops a yield change that was skipped, so only one thing changes', () => {
     const a = shot({ e: -1 }); // suggests 40 g
-    const b = shot({ e: -1, time_s: 21, plan: { ...plan, yield_g: 40 } }); // pulled 36 g again
+    const b = shot({ e: -1, time_s: 23.5, plan: { ...plan, yield_g: 40 } }); // pulled 36 g again
     expect(after([a, b])).toMatchObject({ variable: 'grind', next: { yield_g: 36 } });
   });
   it('never repeats a grind or preset the guardrails rule out', () => {

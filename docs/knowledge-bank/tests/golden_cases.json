@@ -35,7 +35,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -132,6 +149,113 @@
               "effect": {
                 "tca_preset": 3,
                 "flush_level": "hot"
+              }
+            }
+          ]
+        },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 17.0,
+          "dose_note": null,
+          "ratio": 2.5,
+          "yield_g": 42,
+          "yield_range_g": [
+            40,
+            44
+          ],
+          "time_window_s": [
+            29.0,
+            34.0
+          ],
+          "target_temp_c": 95.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, nothing extra, then wait 30 s",
+          "grind_setting": 1.65,
+          "grind_offset_steps": -4.86,
+          "effective_age_days": 18.7,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction",
+              "effect": {
+                "grind_steps": -2,
+                "set_temp_c": 95,
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction",
+              "effect": {}
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic",
+              "effect": {
+                "temp_c": 0.25
+              }
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": -0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 17.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  40,
+                  44
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  29.0,
+                  34.0
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 3,
+                "flush_level": "hot"
+              }
+            },
+            {
+              "rule_id": "finest_setting",
+              "tag": "heuristic",
+              "effect": {
+                "set_grind_setting": 1.65
               }
             }
           ]
@@ -292,7 +416,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -388,6 +529,101 @@
             }
           ]
         },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 17.0,
+          "dose_note": null,
+          "ratio": 2.0,
+          "yield_g": 34,
+          "yield_range_g": [
+            32,
+            36
+          ],
+          "time_window_s": [
+            25.0,
+            30.0
+          ],
+          "target_temp_c": 92.5,
+          "tca_preset": 2,
+          "flush_level": "cool",
+          "flush_instruction": "flush until the stream runs steady, then 6 s more, then wait 30 s",
+          "grind_setting": 1.95,
+          "grind_offset_steps": -0.86,
+          "effective_age_days": 13.0,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus",
+              "effect": {
+                "set_temp_c": 93,
+                "set_ratio": 2.0
+              }
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -0.5
+              }
+            },
+            {
+              "rule_id": "altitude_low",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 17.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  32,
+                  36
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  25.0,
+                  30.0
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 2,
+                "flush_level": "cool"
+              }
+            }
+          ]
+        },
         "espresso_fast_flow": null,
         "filter_v60_1cup": {
           "recipe_id": "hoffmann_1cup_v60",
@@ -451,7 +687,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -552,6 +805,106 @@
             }
           ]
         },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 17.0,
+          "dose_note": null,
+          "ratio": 1.5,
+          "yield_g": 26,
+          "yield_range_g": [
+            24,
+            28
+          ],
+          "time_window_s": [
+            21.0,
+            26.0
+          ],
+          "target_temp_c": 88.5,
+          "tca_preset": 1,
+          "flush_level": "cool",
+          "flush_instruction": "flush until the stream runs steady, then 6 s more, then wait 30 s",
+          "grind_setting": 2.15,
+          "grind_offset_steps": 1.09,
+          "effective_age_days": 28.8,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_dark",
+              "tag": "sourced_ratio",
+              "effect": {
+                "grind_steps": 2,
+                "set_temp_c": 90.5,
+                "set_ratio": 1.7
+              }
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -1
+              }
+            },
+            {
+              "rule_id": "robusta_or_liberica",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -1,
+                "ratio": -0.2
+              }
+            },
+            {
+              "rule_id": "aging_model",
+              "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)",
+              "effect": {
+                "grind_steps": -0.56
+              }
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 17.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  24,
+                  28
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  21.0,
+                  26.0
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 1,
+                "flush_level": "cool"
+              }
+            }
+          ]
+        },
         "espresso_fast_flow": null,
         "filter_v60_1cup": {
           "recipe_id": "hoffmann_1cup_v60",
@@ -614,7 +967,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -712,6 +1082,110 @@
             }
           ]
         },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 18,
+          "dose_note": null,
+          "ratio": 1.9,
+          "yield_g": 34,
+          "yield_range_g": [
+            32,
+            36
+          ],
+          "time_window_s": [
+            24.0,
+            29.0
+          ],
+          "target_temp_c": 91.5,
+          "tca_preset": 1,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 1.65,
+          "grind_offset_steps": -4.46,
+          "effective_age_days": 50.4,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus",
+              "effect": {
+                "set_temp_c": 93,
+                "set_ratio": 2.0
+              }
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction",
+              "effect": {}
+            },
+            {
+              "rule_id": "decaf",
+              "tag": "sourced_direction",
+              "effect": {
+                "temp_c": -1.5,
+                "ratio": -0.1,
+                "dose_g": 0.5
+              }
+            },
+            {
+              "rule_id": "aging_model",
+              "tag": "heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)",
+              "effect": {
+                "grind_steps": -2.1,
+                "dose_g": 0.5
+              }
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 18
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  32,
+                  36
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  24.0,
+                  29.0
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 1,
+                "flush_level": "standard"
+              }
+            },
+            {
+              "rule_id": "finest_setting",
+              "tag": "heuristic",
+              "effect": {
+                "set_grind_setting": 1.65
+              }
+            }
+          ]
+        },
         "espresso_fast_flow": null,
         "filter_v60_1cup": {
           "recipe_id": "hoffmann_1cup_v60",
@@ -773,7 +1247,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -841,6 +1332,103 @@
                 "yield_range_g": [
                   41,
                   45
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  28.5,
+                  33.5
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 3,
+                "flush_level": "standard"
+              }
+            },
+            {
+              "rule_id": "min_rest_days",
+              "tag": "consensus",
+              "effect": {
+                "min_rest_days": 7
+              }
+            }
+          ]
+        },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 17.0,
+          "dose_note": null,
+          "ratio": 2.4,
+          "yield_g": 41,
+          "yield_range_g": [
+            39,
+            43
+          ],
+          "time_window_s": [
+            28.5,
+            33.5
+          ],
+          "target_temp_c": 94.0,
+          "tca_preset": 3,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 1.7,
+          "grind_offset_steps": -3.36,
+          "effective_age_days": 4.7,
+          "rest_warning": "4 days off roast; minimum 7 for this roast as espresso",
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction",
+              "effect": {
+                "grind_steps": -2,
+                "set_temp_c": 95,
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "experimental",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -1.0,
+                "ratio": -0.1
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 17.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  39,
+                  43
                 ]
               }
             },
@@ -1025,7 +1613,24 @@
           "roast_confidence": 0.9
         },
         "filter_anchor": 9.0,
-        "basket_rated_g": 18
+        "basket_rated_g": 18,
+        "calibrated": {
+          "anchor": 2.05,
+          "anchor_context": {
+            "roast_class": "medium_dark",
+            "roast_confidence": 0.5,
+            "process": "natural",
+            "altitude_band": "low",
+            "decaf": false,
+            "species": [
+              "arabica"
+            ],
+            "frozen": false,
+            "effective_age_days": 30
+          },
+          "basket_rated_g": 17,
+          "chirp_point": 1.32
+        }
       },
       "expected": {
         "espresso": {
@@ -1110,6 +1715,113 @@
                 "yield_range_g": [
                   48,
                   52
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  32.0,
+                  36
+                ]
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 3,
+                "flush_level": "hot"
+              }
+            }
+          ]
+        },
+        "espresso_calibrated": {
+          "mode": "classic",
+          "dose_g": 17.0,
+          "dose_note": null,
+          "ratio": 2.8,
+          "yield_g": 48,
+          "yield_range_g": [
+            46,
+            50
+          ],
+          "time_window_s": [
+            32.0,
+            36
+          ],
+          "target_temp_c": 96.2,
+          "tca_preset": 3,
+          "flush_level": "hot",
+          "flush_instruction": "flush until the stream runs steady, nothing extra, then wait 30 s",
+          "grind_setting": 1.65,
+          "grind_offset_steps": -3.86,
+          "effective_age_days": 14.1,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_very_light",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -3,
+                "set_temp_c": 96,
+                "set_ratio": 2.8
+              }
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction",
+              "effect": {}
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic",
+              "effect": {
+                "temp_c": 0.25
+              }
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": -0.5
+              }
+            },
+            {
+              "rule_id": "frozen",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 2
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {
+                "grind_steps": -2.36
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 17.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  46,
+                  50
                 ]
               }
             },

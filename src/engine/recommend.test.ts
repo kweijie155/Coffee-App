@@ -11,11 +11,13 @@ import type { AnchorContext, BeanInput, TraceEntry } from './types';
 // A tag that is new to the JSON fails the test below until it is added here,
 // so someone decides what it may claim.
 const DATA_TAGS: Record<string, TraceTag> = {
+  'coin sourced: Barista Hustle; doses heuristic': 'heuristic',
   consensus: 'consensus',
   consensus_direction: 'heuristic',
   heuristic: 'heuristic',
   'heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)': 'heuristic',
   'heuristic except milk temperature': 'heuristic',
+  'heuristic, adapted from Barista Hustle': 'heuristic',
   'heuristic, direction from Rao 2024': 'heuristic',
   'heuristic, within sourced ranges (CoffeeGeek, Blue Bottle)': 'heuristic',
   sourced: 'sourced',
@@ -24,7 +26,10 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'sourced ranges, heuristic rule': 'heuristic',
   'sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic': 'heuristic',
   'sourced, secondary transcription': 'sourced',
+  'sourced: Barista Hustle': 'sourced',
+  'sourced: Clive': 'sourced',
   'sourced: Clive, Rao': 'sourced',
+  'sourced: Rao 2019': 'sourced',
   'sourced: Rao 2024': 'sourced',
   sourced_anecdote_heuristic: 'heuristic',
   sourced_chart_values: 'heuristic',
@@ -46,8 +51,8 @@ function tagsIn(value: unknown): string[] {
 
 describe('normaliseTag', () => {
   it('never overstates a tag from the data files', () => {
-    const { esp, fil, gear } = defaultRules;
-    const found = new Set([esp, fil, gear, glossary].flatMap(tagsIn));
+    const { esp, fil, gear, tasting } = defaultRules;
+    const found = new Set([esp, fil, gear, tasting, glossary].flatMap(tagsIn));
     const shown = Object.fromEntries([...found].map((tag) => [tag, normaliseTag(tag)]));
     expect(shown).toEqual(DATA_TAGS);
   });
@@ -89,6 +94,7 @@ describe('recommend', () => {
       esp: { ...esp, aging_model: { ...esp.aging_model, climate_q10: 2 }, yield_tolerance_g: { ...esp.yield_tolerance_g, value: 3 } },
       fil: { ...fil, rpm: { ...fil.rpm, default: 820 } },
       gear,
+      tasting: defaultRules.tasting,
     };
 
     const rec = recommend(

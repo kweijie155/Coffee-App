@@ -19,7 +19,7 @@ const filterCases = {
   iced_v60: 'iced_v60_app_default',
   filter_switch: 'hoffmann_switch',
 } as const;
-const testedOutputs = ['espresso', 'espresso_fast_flow', ...Object.keys(filterCases)].sort();
+const testedOutputs = ['espresso', 'espresso_calibrated', 'espresso_fast_flow', ...Object.keys(filterCases)].sort();
 
 // Fields the engine returns but the reference engine doesn't write.
 const espressoExtras = ['flush_s', 'uncalibrated', 'anchor_setting'];
@@ -60,6 +60,13 @@ describe('golden cases', () => {
       it('espresso (classic)', () => {
         const want = goldenOutput('espresso');
         expectExact(espresso(bean, espressoOptions), want, espressoExtras);
+      });
+
+      it('espresso (calibrated on another bag)', () => {
+        const { anchor, anchor_context, basket_rated_g, chirp_point } = a.calibrated;
+        const got = espresso(bean, { anchor, anchorContext: anchor_context as AnchorContext, basketRatedG: basket_rated_g, chirpPoint: chirp_point });
+        expectExact(got, goldenOutput('espresso_calibrated'), espressoExtras);
+        expect(got.uncalibrated).toBe(false);
       });
 
       it('espresso (fast flow)', () => {

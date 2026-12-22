@@ -3,7 +3,7 @@ import { espresso } from './espresso';
 import { ruleActions } from './feedback';
 import { filterRecipe } from './filter';
 import { defaultRules, type Rules } from './rules';
-import type { AnchorContext, BeanInput, EspressoRecipe, FilterRecipe, TraceEntry } from './types';
+import type { AnchorContext, BeanInput, EspressoRecipe, FilterRecipe, Learned, TraceEntry } from './types';
 
 // The five tags the Recommendation schema allows (data/schemas.json).
 export const TRACE_TAGS = ['sourced', 'consensus', 'heuristic', 'sourced_direction', 'learned'] as const;
@@ -29,6 +29,7 @@ export interface UserProfile {
   chirp_point?: number | null;
   feed_method?: FeedMethod;
   espresso_rpm?: number | null; // null when K hasn't said; there is no sourced default
+  learned?: Learned; // about this bag, from the shot log
 }
 
 export type FeedMethod = 'slow' | 'dump';
@@ -110,6 +111,8 @@ export function describeEffect({ rule_id, effect: e }: TraceEntry, rules: Rules 
   if (e.tca_preset !== undefined) parts.push(`preset ${e.tca_preset}, flush level ${e.flush_level}`);
   if (e.min_rest_days !== undefined) parts.push(`rest at least ${e.min_rest_days} days`);
   if (e.rpm !== undefined) parts.push(`${e.rpm} RPM`);
+  if (e.time_per_step !== undefined) parts.push(`one grind step changes the flow time by about ${Math.round(e.time_per_step * 100)}%`);
+  if (e.drift_per_10_days !== undefined) parts.push(`${steps(e.drift_per_10_days)} for every 10 days of age`);
   return parts.length ? parts.join(', ') : 'no change for this bag';
 }
 
@@ -144,6 +147,7 @@ export function recommend(
       anchorContext: profile.anchor_context,
       basketRatedG: profile.basket_rated_g,
       chirpPoint: profile.chirp_point,
+      learned: profile.learned,
     },
     rules,
   );

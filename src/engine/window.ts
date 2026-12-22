@@ -12,3 +12,6 @@ export function timeWindow(doseG: number, yieldG: number, rules: Rules = default
   const lower = Math.min(tw.base_window_s_at_ratio_2[0] + shift, upper - tw.min_width_s);
   return [pyRound(lower, 1), pyRound(upper, 1)];
 }
+
+// The window moved by what a bag's balanced shots taught (learning.window_centre).
+export const shiftWindow = ([low, high]: [number, number], seconds: number): [number, number] => [pyRound(low + seconds, 1), pyRound(high + seconds, 1)];

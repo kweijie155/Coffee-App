@@ -6,11 +6,12 @@
 // Nothing here is stored. The app replays a bag's shots from the first one, so
 // editing or deleting a shot in History corrects every later suggestion.
 import { finestSetting } from './espresso';
+import { fitSensitivity, logFlow, onlyGrindChanged, pauseUnrepeatable, repeatGap, stepsToTarget, tasteWeight, timeFromLeverUp } from './learn';
 import { pyRound, roundTo } from './round';
 import { defaultRules, type FeedbackRule, type Rules } from './rules';
 import { allowedState, stepTemperature, tcaStates, type TcaState } from './tca';
 import type { FlushLevel, RoastClass } from './types';
-import { timeWindow } from './window';
+import { shiftWindow, timeWindow } from './window';
 
 export type TasteFlag = 'sour_and_bitter' | 'drying' | 'vegetal' | 'harsh' | 'salty' | 'stale';
 
@@ -46,6 +47,10 @@ export interface FeedbackShot {
   warmup_minutes?: number | null;
   drink_type?: string;
   plan: ShotPlan; // what the app had asked for
+  grind_rpm?: number | null;
+  frozen?: boolean;
+  timestamp?: string;
+  weight?: { time: number; taste: number }; // how much it teaches; see learn.ts
 }
 
 export interface FeedbackBag {
@@ -71,6 +76,8 @@ export interface Suggestion {
   note: string | null;
   roast_defect_suspected: boolean;
   time_window_s: [number, number]; // for the yield this shot actually had
+  window_shift_s: number; // how far this bag's balanced shots have moved the window
+  taste_unreliable: boolean; // sour turned to bitter, or back, on a small grind change
   next: ShotPlan;
 }
 
@@ -192,21 +199,26 @@ function matches(rule: FeedbackRule, facts: Facts): boolean {
   return (all.length > 0 && all.every(Boolean)) || any.some(Boolean);
 }
 
-// Grind steps between this shot and the middle of its window, from the
-// sensitivity model. Positive means the shot ran slow.
-function stepsToTarget(shot: FeedbackShot, window: [number, number], rules: Rules): number {
-  const model = rules.esp.sensitivity_model;
-  const drip = shot.first_drip_s ?? model.first_drip_default_s;
-  // Number.EPSILON keeps the logarithm finite; the result is clamped anyway.
-  const flow = (t: number) => Math.log(Math.max(t - drip, Number.EPSILON));
-  return pyRound((flow(shot.time_s) - flow((window[0] + window[1]) / 2)) / model.b_prior_per_step);
+// How far the bag's balanced shots have moved the time window: the middle goes
+// to the time of the shot K liked (learning.window_centre).
+function windowShift(shots: FeedbackShot[], suggestions: Suggestion[], rules: Rules): number {
+  let sum = 0;
+  let total = 0;
+  pauseUnrepeatable(shots, rules).forEach((s, i) => {
+    const weight = suggestions[i].kind === 'dialed' ? tasteWeight(s) : 0;
+    const [low, high] = timeWindow(s.dose_g, s.yield_g, rules);
+    sum += weight * (s.time_s - (low + high) / 2);
+    total += weight;
+  });
+  return total > 0 ? pyRound(sum / total, 1) : 0;
 }
 
-// Seconds from lever up. A scale that starts at the first drip misses the fill
-// (guardrails.timer_source_correction).
-export function timeFromLeverUp(shot: FeedbackShot, rules: Rules = defaultRules): number {
-  if (shot.timer_source !== 'first_drip') return shot.time_s;
-  return shot.time_s + (shot.first_drip_s ?? rules.esp.sensitivity_model.first_drip_default_s);
+// Sour turned to bitter, or bitter to sour, after a small grind change and
+// nothing else (10). Then the earlier label is the likelier mistake.
+function flippedTaste(last: FeedbackShot | undefined, shot: FeedbackShot, rules: Rules): boolean {
+  if (!last?.taste || !shot.taste || last.taste.extraction * shot.taste.extraction >= 0) return false;
+  const moved = pyRound(Math.abs(shot.grind_setting - last.grind_setting) / rules.gear.grinder.dial.step_unit, 6);
+  return moved > 0 && moved <= rules.tasting.reliability_check.max_grind_change_steps && onlyGrindChanged(last, shot, rules);
 }
 
 // Every suggested yield stays inside the widest ratio range any roast level uses.
@@ -247,6 +259,7 @@ function applyAction(
   window: [number, number],
   kept: ShotPlan, // the settings that carry over
   bag: FeedbackBag,
+  sensitivity: () => number, // how much a grind step changes the time
   rules: Rules,
 ): Applied | null {
   const { esp, gear } = rules;
@@ -257,7 +270,8 @@ function applyAction(
     if (action.kind === 'grind') {
       steps = Math.max(-max, Math.min(max, action.steps));
     } else {
-      const size = Math.abs(stepsToTarget(shot, window, rules));
+      const target = logFlow((window[0] + window[1]) / 2, shot.first_drip_s, rules);
+      const size = Math.abs(stepsToTarget(logFlow(shot.time_s, shot.first_drip_s, rules), target, sensitivity()));
       steps = action.sign * Math.min(max, Math.max(action.min, Math.min(action.max, size)));
     }
     const { dial } = gear.grinder;
@@ -409,13 +423,15 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
   let lastKept: ShotPlan | undefined; // what the last suggestion started from
   const prepChecked = new Set<string>();
 
-  shots.forEach((logged, i) => {
-    const shot = { ...logged, time_s: timeFromLeverUp(logged, rules) };
-    const window = timeWindow(shot.dose_g, shot.yield_g, rules);
+  // Every time counted from lever up.
+  const timed = shots.map((s) => ({ ...s, time_s: timeFromLeverUp(s, rules), timer_source: 'lever_up' as const }));
+  timed.forEach((shot, i) => {
+    const soFar = timed.slice(0, i + 1); // a suggestion only knows the shots before it
+    const window = shiftWindow(timeWindow(shot.dose_g, shot.yield_g, rules), out[i - 1]?.window_shift_s ?? 0);
     const timing: Timing =
       shot.time_s < window[0] ? 'below_window' : shot.time_s > window[1] ? 'above_window' : 'in_window';
     const last = out[i - 1];
-    const lastShot = shots[i - 1];
+    const lastShot = timed[i - 1];
     const applied = last !== undefined && wasApplied(last, lastShot, shot, rules);
     vegetalRun = shot.taste?.flags?.includes('vegetal') ? vegetalRun + 1 : 0;
     const raised =
@@ -466,6 +482,8 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
       note: keepNote,
       roast_defect_suspected: rule.then.mark === 'roast_defect_suspected',
       time_window_s: window,
+      window_shift_s: 0, // worked out below, once this shot is judged
+      taste_unreliable: flippedTaste(lastShot, shot, rules),
       next: keep,
     };
     lastIncreased = false;
@@ -484,7 +502,22 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
     const rated = bag.basket_rated_g ?? esp.default_recipe.dose_g;
     const lowerDose = pyRound(Math.max(rated + esp.dose_rules.limits_vs_rating_g[0], keep.dose_g + fines.then.dose_g), 1);
 
-    if (rule.id === 'choked' && finesProne && !doseLowered && chokedShots >= fines.when.choked_shots_in_bag_ge && lowerDose < keep.dose_g) {
+    // Two shots pulled the same way should take the same time. If they don't, no
+    // recipe change can be judged, so prep comes first (guardrails). Asked once:
+    // after that the taste rules go on, though the shots still don't teach.
+    const gap = repeatGap(soFar, i, rules);
+    const fixPrep = gap !== null && rule.id !== 'choked' && last?.rule_id !== 'repeatability_check';
+
+    if (fixPrep) {
+      step = 0;
+      suggestion.rule_id = 'repeatability_check';
+      suggestion.tag = esp.guardrails.tag;
+      suggestion.reason = `Pulled the same way as an earlier shot, but the time was ${oneDecimal(gap)} s different.`;
+      suggestion.explain = 'That usually means the puck was uneven. The app learns nothing from these shots until a repeat agrees.';
+      suggestion.checks = [];
+      suggestion.roast_defect_suspected = false;
+      suggestion.checklist = esp.puck_prep_checklist;
+    } else if (rule.id === 'choked' && finesProne && !doseLowered && chokedShots >= fines.when.choked_shots_in_bag_ge && lowerDose < keep.dose_g) {
       const ratio = keep.yield_g / keep.dose_g;
       suggestion.tag = fines.tag;
       suggestion.explain = 'This kind of coffee makes many fines and can choke even after grinding coarser, so lower the dose first.';
@@ -508,7 +541,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
           suggestion.checklist = esp.puck_prep_checklist;
           break;
         }
-        const change = applyAction(action, shot, window, keep, bag, rules);
+        const change = applyAction(action, shot, window, keep, bag, () => fitSensitivity(soFar, shot.grind_rpm ?? null, rules).b, rules);
         if (change) {
           use(change);
           break;
@@ -527,6 +560,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
     }
     if (suggestion.checklist.length > 0) signs.forEach((s) => prepChecked.add(s));
     out.push(suggestion);
+    suggestion.window_shift_s = windowShift(soFar, out, rules);
   });
   return out;
 }

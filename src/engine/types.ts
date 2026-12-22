@@ -56,6 +56,17 @@ export interface AnchorContext {
   roast_confidence: number;
 }
 
+// What K's own shots taught about a bag (07, step 5). app/learning.ts works it
+// out from the log every time; nothing here is stored. "from" says which shots,
+// for "How this was worked out".
+export interface Learned {
+  grind_offset?: { source: 'dialed_offset' | 'similar_coffee'; steps: number; from: string };
+  ratio?: { value: number; from: string }; // replaces the roast level's usual ratio
+  window_shift?: { seconds: number; from: string };
+  sensitivity?: { b: number; from: string };
+  aging?: { steps_per_day: number; from: string };
+}
+
 // What a rule did to the recipe. A plain name is a nudge (added to what was
 // there) and zeros are left out. "set_" names, and everything below them, are
 // the value itself.
@@ -76,6 +87,8 @@ export interface RuleEffect {
   min_rest_days?: number;
   water_g?: number;
   rpm?: number;
+  time_per_step?: number; // learned: how much one step changes the flow time, as a fraction
+  drift_per_10_days?: number; // learned: grind steps for every 10 days of age
 }
 
 // A raw tag is whatever the JSON says, e.g. "consensus_direction".

@@ -220,6 +220,7 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
         setting = finest
         trace.append({"rule_id": "finest_setting", "tag": ESP["guardrails"]["tag"],
                       "effect": {"set_grind_setting": setting}})
+    setting = min(setting, dial["max"])
 
     return {
         "mode": mode,
@@ -287,6 +288,18 @@ SAMPLES = [
 ]
 
 
+# A made-up user whose anchor was dialed on another kind of bag, so the golden
+# cases also cover a calibrated anchor, a coin-test basket and a chirp point.
+CALIBRATED = {
+    "anchor": 2.05,
+    "anchor_context": {"roast_class": "medium_dark", "roast_confidence": 0.5, "process": "natural",
+                       "altitude_band": "low", "decaf": False, "species": ["arabica"], "frozen": False,
+                       "effective_age_days": 30},
+    "basket_rated_g": 17,
+    "chirp_point": 1.32,
+}
+
+
 def prepare(sample):
     bean = dict(sample)
     bean.setdefault("species", ["arabica"])
@@ -305,9 +318,10 @@ def build_cases():
             "assumptions": {"espresso_anchor": GEAR["grinder"]["default_anchors"]["espresso_anchor"],
                             "anchor_context": DEFAULT_ANCHOR_CONTEXT,
                             "filter_anchor": GEAR["grinder"]["default_anchors"]["filter_anchor"],
-                            "basket_rated_g": 18},
+                            "basket_rated_g": 18, "calibrated": CALIBRATED},
             "expected": {
                 "espresso": espresso(bean, basket_rated_g=18),
+                "espresso_calibrated": espresso(bean, **CALIBRATED),
                 "espresso_fast_flow": espresso(bean, basket_rated_g=18, mode="fast_flow")
                 if bean["roast_class"] in ESP["fast_flow_mode"]["applies_to"] else None,
                 "filter_v60_1cup": filter_recipe(bean),
