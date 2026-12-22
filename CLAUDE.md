@@ -48,4 +48,11 @@ Read these before writing or changing any recipe logic. They are referenced in b
 
 ## Commands
 
-Fill in once the project is scaffolded: install, dev server, test, single test file, build, deploy.
+- Install: `npm install`
+- Dev server: `npm run dev`, then open the localhost URL it prints
+- All tests: `npm test`
+- One test file: `npx vitest run src/engine/espresso.test.ts`
+- Tests in watch mode: `npm run test:watch` (in your own terminal; in a Claude session it runs once and exits)
+- Type check and build: `npm run build` (output in `dist/`)
+- After changing a JSON rule file: `npm run golden`, then `git diff docs/knowledge-bank/tests/golden_cases.json`, and explain any change in the PR
+- Deploy: not set up yet; GitHub Pages deploy arrives in milestone 2

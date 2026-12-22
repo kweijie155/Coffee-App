@@ -246,6 +246,8 @@ Banners shown on the card:
 
 **How this was worked out** lists every `rule_trace` entry with its tag (`sourced`, `consensus`, `heuristic`, `sourced_direction`, `learned`). Learned rules say what they learned from, for example "from 6 shots of this bag".
 
+The JSON's tags are richer than these five, for example `consensus_direction` or `sourced: Rao 2024`. The engine shows one of the five only when the tag starts with exactly that word and doesn't mention heuristic. Everything else shows as `heuristic`, so the app never claims more certainty than the JSON does. The original text is kept as `tag_detail`, which the details sheet shows. One exception to fix in M3: for `aging_model` both engines write plain `heuristic`, so the source named in the JSON's tag is lost. Each entry also says which recipe it belongs to (`espresso` or `filter`).
+
 ### 6.4 Feedback
 
 - **Espresso**: the ordered `feedback_rules` in `espresso_rules.json`, first match wins.
@@ -340,12 +342,15 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 
 ## 9. Changes to the knowledge bank JSON
 
-`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden case; M1 adds one new case.
+`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M4's `target_total` if a sourced value is found. M1 adds one new output, `filter_switch`, to every case.
 
 | Milestone | File | Change | Tag |
 |---|---|---|---|
 | M1 | `gear.json` | Set `filter_brewer` to the Hario Switch 02 with Hario V60 tabbed paper. Update the gear list in `CLAUDE.md` to match | none (K's gear) |
 | M1 | `reference/reference_engine.py`, `tests/golden_cases.json` | Add a `filter_switch` output (Hoffmann Switch) to every case and regenerate the golden cases. Existing outputs must not change | none (generated) |
+| M1 | `espresso_rules.json`, `filter_rules.json`, `gear.json` | Numbers the reference engine had hardcoded, now read from the JSON: aging constants, time-window base ratio, yield tolerance ±2 g, water ceiling 100 °C, default anchor context | as the rule they belong to |
+| M1 | `reference/reference_engine.py` | Altitude midpoint taken in whole metres, so 1800.5 can't fall between the medium and high bands | heuristic |
+| M1 | `reference/reference_engine.py` | Fixes found in review: 0 °C storage counts as a real value; a null `days_room` falls back to `days_off_roast`; the default anchor is always compared with its own context; "1 day" wording; a zero grind offset is never written as -0.0 | none (fixes) |
 | M2 | `bean_glossary.json` | `manual_entry.roast_confidence`: printed 0.9, guessing 0.5 | heuristic |
 | M2 | `bean_glossary.json` | `origin_species_hint`: "Vietnam (robusta)" pre-ticks robusta | heuristic |
 | M2 | `bean_glossary.json` | `field_labels.tasting_notes`: "tasting notes", "notes", "flavour notes", "flavor notes", "cup notes" | heuristic |
@@ -393,6 +398,12 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - Done when: tests pass, the deployed URL loads on the iPhone, and screenshots of each screen at an iPhone viewport are in the PR.
 - Prompt: "Build M2 from SPEC.md."
 
+Carried over from the M1 reviews:
+
+- Tighten the `Recommendation` schema in `schemas.json` before the export format uses it. An empty object passes today. Add a `required` list and the fields it doesn't know yet: `uncalibrated` (per recipe), `ratio`, `flush_level`, `flush_instruction`, `dose_note`, `grind_offset_steps`, `effective_age_days`, `rest_warning` (the copy inside `espresso`), `ice_g`, and `recipe` and `tag_detail` in the trace.
+- Work out `days_off_roast` from the same `now` that is passed to `recommend()`, in local time, as a whole number.
+- On import, check that a basket size is above 0, that an empty number is stored as null and not 0, and that `filter_recipe_id` is a known recipe. An unknown one makes `recommend()` throw, which loses the espresso recipe too.
+
 ### M3. Espresso: recipe, timer, shot log, feedback
 
 - Today screen with bag switching, the espresso recipe card, banners, rule trace sheet.
@@ -406,12 +417,25 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - Done when: tests pass and screenshots of each screen are in the PR.
 - Prompt: "Build M3 from SPEC.md."
 
+Carried over from the M1 reviews:
+
+- **Rule trace.** Overlap damping, the time window, TCA mapping, dose limits, yield tolerance and grind cap change the recipe but aren't in `rule_trace` yet, and `grind_offset_cap_steps` has no tag. Add them, plus the effect of each rule, in the reference engine and the TypeScript engine together.
+- **Recipe card.** `recommend()` doesn't return the espresso RPM, feed method, `if_fast`, `if_slow` or the anchor in use yet.
+- **Banners.** Each card reads its own recipe's `uncalibrated` flag; the top-level one is true when either anchor is missing. `07` shows the low-confidence note below 0.5, but a guessed roast is stored as exactly 0.5, so use "at or below" and keep the cutoff in the JSON.
+- **Basket size.** Above 0, entered to 0.1 g; an empty field means unknown (null), not 0. Show the dose to one decimal.
+- **Flush wording.** The `hot` level means no extra flushing, so "hot flush" can be misread. Show the instruction, and reword "then 0 s more".
+- **Screens.** Call `recommend()` inside a component, not once when the file loads, so the bag's age stays current. Keep number ranges such as "29.5-34.5 s" on one line.
+
 ### M4. Filter: Switch recipe, brew log, feedback
 
 - Filter mode on Today, the Switch recipe card, a brew timer with the recipe steps, the brew form, filter feedback with the section 9 order fix and dialed rule.
 - Tests: one per filter rule, including the no-match case.
 - Done when: tests pass and screenshots are in the PR.
 - Prompt: "Build M4 from SPEC.md."
+
+Carried over from the M1 reviews:
+
+- The 88 °C floor raises the water temperature for some dark, medium-dark, decaf and experimental coffees without a trace entry (a dark washed decaf goes from 86 to 88 °C). Add the entry before the filter card shows its trace.
 
 ### M5. Onboarding and learning
 
@@ -422,6 +446,10 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - Done when: tests pass and screenshots are in the PR.
 - This is the largest milestone. If the PR gets hard to review, split it into M5a (onboarding and anchors) and M5b (learning and guardrails).
 - Prompt: "Build M5 from SPEC.md."
+
+Carried over from the M1 reviews:
+
+- Add `tasting.json` to the list of data files in the tag test in `recommend.test.ts`.
 
 Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). Prompts 2-5 there predate this spec; for v1, use the prompts above.
 
@@ -438,6 +466,13 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 - **Bean details.** Blend component percentages, and pre-ground, capsule or instant coffee.
 - **Sync and devices.** Accounts, cloud sync, merge-on-import, use on more than one device.
 - **Notifications and other formats.** Push notifications (the backup reminder is an in-app banner), CSV export, shot photos, languages other than English, Android testing.
+
+Before another filter recipe or fast-flow mode is offered, fix what the M1 reviews found:
+
+- The recipe-to-brewer mapping sits in both engines' code. Move it into `filter_rules.json`.
+- Batch brewer misses its +10 steps, and cold brew needs its own 14-16 dial range. Both also have no fixed dose or water, which the `Recommendation` schema rejects.
+- Recipes with their own water temperature, such as `rao_v60` and `kasuya_4_6`, currently get the roast-based one. That is deliberate only for the Hoffmann Switch (section 6.2).
+- In fast-flow mode the trace lists rules whose grind effect isn't used.
 
 ## 12. Testing and definition of done
 
