@@ -31,10 +31,21 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'sourced: Clive, Rao': 'sourced',
   'sourced: Rao 2019': 'sourced',
   'sourced: Rao 2024': 'sourced',
+  'sourced: Rao; r/Coffee advice': 'sourced',
+  'sourced: SCA 25 Magazine': 'sourced',
+  'sourced: Square Mile Switch guide': 'sourced',
+  'sourced: Vibrant paper test (paper); heuristic (burrs)': 'heuristic',
   sourced_anecdote_heuristic: 'heuristic',
   sourced_chart_values: 'heuristic',
   'sourced_concept_heuristic_values (expert review: +6 prior)': 'heuristic',
   sourced_direction: 'sourced_direction',
+  'sourced_direction: Rao 2024; heuristic step size': 'heuristic',
+  'sourced_direction: Rao; heuristic step sizes': 'heuristic',
+  'sourced_direction: Square Mile, Hoffmann; heuristic step sizes': 'heuristic',
+  'sourced_direction: Square Mile, Kasuya; heuristic size': 'heuristic',
+  'sourced_direction: Square Mile; heuristic rounding': 'heuristic',
+  'sourced_direction: Square Mile; heuristic size': 'heuristic',
+  'sourced_direction: Square Mile; heuristic step sizes': 'heuristic',
   sourced_direction_heuristic_values: 'heuristic',
   sourced_mapping_low_confidence: 'heuristic',
   sourced_ratio: 'heuristic',
@@ -153,7 +164,9 @@ describe('recommend', () => {
   });
 
   it('copes with details it does not have', () => {
-    const rec = recommend({ roast_class: 'light', roast_confidence: 0.5 }, { filter_recipe_id: 'hoffmann_switch' }, now);
+    const recipes = defaultRules.fil.recipes.map((r) => ({ ...r, target_total: undefined }));
+    const rules: Rules = { ...defaultRules, fil: { ...defaultRules.fil, recipes } };
+    const rec = recommend({ roast_class: 'light', roast_confidence: 0.5 }, { filter_recipe_id: 'hoffmann_switch' }, now, rules);
     expect('bean_id' in rec).toBe(false);
     expect('target_total' in rec.filter).toBe(false);
     expect(rec.days_off_roast).toBeNull();

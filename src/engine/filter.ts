@@ -1,5 +1,5 @@
 import { nudges } from './features';
-import { roundTo } from './round';
+import { pyRound, roundTo } from './round';
 import { defaultRules, type Rules } from './rules';
 import type { FilterRecipe, PreparedBean, TraceEntry } from './types';
 
@@ -17,6 +17,39 @@ const RECIPE_TO_BREWER: Record<string, string> = {
 export interface FilterOptions {
   recipeId: string; // an id from filter_rules.json recipes
   anchor?: number | null; // calibrated filter anchor; null means uncalibrated
+}
+
+// Grind steps from the filter anchor for one bag: roast, process, altitude and
+// brewer.
+function grindOffset(bean: PreparedBean, recipeId: string, { fil, gear }: Rules): { steps: number; trace: TraceEntry[] } {
+  const go = fil.grind_offsets_steps;
+  const proc = bean.process ?? 'washed';
+  let steps = go.roast[bean.roast_class];
+  const trace: TraceEntry[] = [{ rule_id: `filter_grind_${bean.roast_class}`, tag: go.tag, effect: nudges({ grind_steps: steps }) }];
+  const procSteps = go.process[proc] ?? 0;
+  if (procSteps !== 0) {
+    steps += procSteps;
+    trace.push({ rule_id: `filter_grind_${proc}`, tag: go.tag, effect: nudges({ grind_steps: procSteps }) });
+  }
+  if (bean.altitude_band) {
+    const altitudeSteps = go.altitude_band[bean.altitude_band];
+    steps += altitudeSteps;
+    trace.push({ rule_id: `filter_grind_altitude_${bean.altitude_band}`, tag: go.tag, effect: nudges({ grind_steps: altitudeSteps }) });
+  }
+  const brewerOffsets = gear.grinder.brewer_offsets_steps_from_filter_anchor;
+  const brewer = RECIPE_TO_BREWER[recipeId];
+  const brewerSteps = brewer === undefined ? undefined : brewerOffsets[brewer];
+  if (typeof brewerSteps === 'number' && brewerSteps !== 0) {
+    steps += brewerSteps;
+    trace.push({ rule_id: `filter_brewer_${brewer}`, tag: String(brewerOffsets.tag), effect: nudges({ grind_steps: brewerSteps }) });
+  }
+  return { steps, trace };
+}
+
+// The filter anchor a dialed setting points at: the same setting with this bag's
+// offsets taken out, so the next coffee can add its own (SPEC 6.5).
+export function normaliseFilterAnchor(setting: number, bean: PreparedBean, recipeId: string, rules: Rules = defaultRules): number {
+  return pyRound(setting - rules.gear.grinder.dial.step_unit * grindOffset(bean, recipeId, rules).steps, 2);
 }
 
 // The filter recipe for one bag (07, step 3). Mirrors filter_recipe() in
@@ -65,35 +98,8 @@ export function filterRecipe(
   }
   temp = limited;
 
-  // Grind steps from the filter anchor: roast, process, altitude, brewer.
-  const go = fil.grind_offsets_steps;
-  let steps = go.roast[roast];
-  trace.push({ rule_id: `filter_grind_${roast}`, tag: go.tag, effect: nudges({ grind_steps: steps }) });
-  const procSteps = go.process[proc] ?? 0;
-  if (procSteps !== 0) {
-    steps += procSteps;
-    trace.push({ rule_id: `filter_grind_${proc}`, tag: go.tag, effect: nudges({ grind_steps: procSteps }) });
-  }
-  if (bean.altitude_band) {
-    const altitudeSteps = go.altitude_band[bean.altitude_band];
-    steps += altitudeSteps;
-    trace.push({
-      rule_id: `filter_grind_altitude_${bean.altitude_band}`,
-      tag: go.tag,
-      effect: nudges({ grind_steps: altitudeSteps }),
-    });
-  }
-  const brewerOffsets = gear.grinder.brewer_offsets_steps_from_filter_anchor;
-  const brewer = RECIPE_TO_BREWER[opts.recipeId];
-  const brewerSteps = brewer === undefined ? undefined : brewerOffsets[brewer];
-  if (typeof brewerSteps === 'number' && brewerSteps !== 0) {
-    steps += brewerSteps;
-    trace.push({
-      rule_id: `filter_brewer_${brewer}`,
-      tag: String(brewerOffsets.tag),
-      effect: nudges({ grind_steps: brewerSteps }),
-    });
-  }
+  const { steps, trace: grindTrace } = grindOffset(bean, opts.recipeId, rules);
+  trace.push(...grindTrace);
   trace.push({ rule_id: 'filter_rpm', tag: fil.rpm.tag, effect: { rpm: fil.rpm.default } });
   const dial = gear.grinder.dial;
 

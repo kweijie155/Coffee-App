@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
-import { filterRecipe } from './filter';
+import { filterRecipe, normaliseFilterAnchor } from './filter';
 import { defaultRules } from './rules';
 
 const medium = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: 'washed', days_room: 10 });
@@ -13,7 +13,6 @@ describe('filterRecipe', () => {
     expect(r.water_temp_c).toBe(94);
     expect(r.dose_g).toBe(15);
     expect(r.water_g).toBe(250);
-    expect(r.target_total).toBeNull();
     expect(r.uncalibrated).toBe(true);
     expect(r.rule_trace.map((t) => t.rule_id)).toContain('filter_brewer_hario_switch');
   });
@@ -62,7 +61,29 @@ describe('filterRecipe', () => {
       { rule_id: 'filter_rpm', tag: 'sourced', effect: { rpm: 850 } },
     ]);
   });
+  it('has the total time of the Switch recipe', () => {
+    expect(filterRecipe(medium, sw).target_total).toBe('3:15-4:15');
+  });
   it('rejects an unknown recipe', () => {
     expect(() => filterRecipe(medium, { recipeId: 'nope' })).toThrow(/Unknown filter recipe/);
+  });
+});
+
+describe('normaliseFilterAnchor', () => {
+  it('takes this bag\'s offsets out, back to a medium washed coffee in a V60', () => {
+    expect(normaliseFilterAnchor(9.5, medium, 'hoffmann_switch')).toBe(9);
+    const natural = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'natural', altitude_min: 1000 });
+    expect(normaliseFilterAnchor(9.4, natural, 'hoffmann_switch')).toBe(9.4 - 0.1 * (-5 + 2 + 2 + 5) );
+  });
+  it('gives the same bag its own setting back, whatever the coffee', () => {
+    for (const roast_class of ['very_light', 'light', 'medium_light', 'medium', 'medium_dark', 'dark'] as const) {
+      for (const process of ['washed', 'natural', 'honey', 'experimental', 'wet_hulled'] as const) {
+        for (const altitude_min of [null, 800, 1500, 2100]) {
+          const bean = prepareBean({ roast_class, roast_confidence: 0.9, process, altitude_min });
+          const anchor = normaliseFilterAnchor(9.35, bean, 'hoffmann_switch');
+          expect(filterRecipe(bean, { ...sw, anchor }).grind_setting).toBe(9.35);
+        }
+      }
+    }
   });
 });

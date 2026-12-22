@@ -153,13 +153,15 @@ export interface DrinkPreset {
   ice_g?: number[];
 }
 
-// One ordered next-shot rule. feedback.ts reads these conditions and actions.
+// One ordered next-shot or next-brew rule. feedback.ts reads the espresso
+// conditions and actions, brewFeedback.ts the filter ones.
 export interface FeedbackRule {
   id: string;
   order: number;
   if: Record<string, unknown>;
   then: Record<string, unknown>;
   explain: string;
+  tag?: string; // filter rules only; the others use the file's feedback_rules_tag
 }
 
 export interface FilterRecipeRule {
@@ -170,12 +172,14 @@ export interface FilterRecipeRule {
   hot_water_g?: number;
   ice_g?: number;
   target_total?: string;
+  drawdown_s?: number[];
   steps?: FilterStep[];
   tag: string;
 }
 
 export interface FilterStep {
   t: string;
+  at_s?: number; // for the brew timer; only the Switch recipe has it
   action: string;
   to_g?: number;
   to_g_range?: number[];
@@ -200,6 +204,15 @@ export interface FilterRules {
   };
   rpm: { default: number; tag: string };
   recipes: FilterRecipeRule[];
+  pouring: { bloom_s: number[] };
+  papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
+  feedback_rules: FeedbackRule[];
+  feedback_rules_tag: string;
+  techniques: Record<string, { title: string; steps: string[]; tag: string }>;
+  ratio_change: { moves: string; dose_step_g: number; ratio_limits: number[]; tag: string };
+  drawdown_from_time: { tag: string };
+  grind_step_defaults: { large_miss_threshold_s: number; halfway: { min_change_steps: number; tag: string }; tag: string };
+  learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string };
 }
 
 export interface GearRules {
@@ -214,6 +227,7 @@ export interface GearRules {
     };
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
+  filter_brewer: { id: string; paper: string };
   machine: { baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
   storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
 }

@@ -238,6 +238,7 @@
       "steps": [
         {
           "t": "0:00",
+          "at_s": 0,
           "action": "valve closed, pour",
           "to_g_range": [
             30,
@@ -247,19 +248,30 @@
         },
         {
           "t": "after bloom",
+          "at_s": 30,
           "action": "pour",
           "to_g": 250
         },
         {
           "t": "2:00",
+          "at_s": 120,
           "action": "stir both directions"
         },
         {
           "t": "2:15",
+          "at_s": 135,
           "action": "open valve, drain"
         }
       ],
       "paper": "Sibarist or V60 02",
+      "steps_note": "at_s is the second each step starts, for the brew timer. The recipe says to pour the rest after the bloom but gives no time, so that step uses the short end of pouring.bloom_s [heuristic].",
+      "drawdown_s": [
+        60,
+        120
+      ],
+      "target_total": "3:15-4:15",
+      "target_total_note": "The valve opens at 2:15; drawdown_s is added to that. Square Mile's Switch guide says the drawdown takes around 2 minutes, Seattle Coffee Gear says 1-2 minutes, and a home-barista.com owner of this recipe reports 1 to 1.5 minutes. Others see 30-60 s, so a quick drain that tastes balanced is fine.",
+      "target_total_tag": "sourced, derived",
       "tag": "sourced"
     },
     {
@@ -457,96 +469,26 @@
   },
   "feedback_rules": [
     {
-      "id": "fast_sour",
-      "if": {
-        "drawdown": "fast",
-        "extraction_le": -1
-      },
-      "then": {
-        "grind_steps": -5,
-        "if_total_time_short_by_s_gt": 45,
-        "then_grind_steps": -10
-      }
-    },
-    {
-      "id": "slow_bitter",
-      "if": {
-        "drawdown": "slow",
-        "extraction_ge": 1
-      },
-      "then": {
-        "grind_steps": 5,
-        "if_total_time_long_by_s_gt": 45,
-        "then_grind_steps": 10
-      }
-    },
-    {
-      "id": "sour_intense",
-      "if": {
-        "extraction_le": -1,
-        "strength_ge": 1
-      },
-      "then": {
-        "ratio": 1
-      },
-      "explain": "Sourness rises with strength in filter; lengthen the ratio first."
-    },
-    {
       "id": "uneven",
+      "order": 1,
       "if": {
         "flags_any": [
           "sour_and_bitter"
         ]
       },
       "then": {
-        "technique": "lower, gentler pours; swirl after the last pour; check the paper is seated"
-      }
-    },
-    {
-      "id": "hollow",
-      "if": {
-        "extraction_le": -1,
-        "drawdown": "normal"
-      },
-      "then": {
-        "grind_steps": -5,
-        "next_if_still": "temp_c +2"
-      }
-    },
-    {
-      "id": "drying",
-      "if": {
-        "flags_any": [
-          "drying"
+        "technique": "gentle_pour",
+        "next_if_still": [
+          "grind_steps +5",
+          "temp_c +2"
         ]
       },
-      "then": {
-        "grind_steps": 5,
-        "note": "Rao: use the finest grind that doesn't taste astringent"
-      }
-    },
-    {
-      "id": "weak_clean",
-      "if": {
-        "extraction": 0,
-        "strength_le": -1
-      },
-      "then": {
-        "ratio": -1
-      }
-    },
-    {
-      "id": "heavy_slow",
-      "if": {
-        "strength_ge": 1,
-        "drawdown": "slow"
-      },
-      "then": {
-        "grind_steps": 5
-      }
+      "explain": "Sour and bitter at once means part of the coffee gave too much and part too little. Even out the pour before touching the grinder.",
+      "tag": "consensus"
     },
     {
       "id": "past_peak",
+      "order": 2,
       "if": {
         "flags_any": [
           "drying"
@@ -555,10 +497,40 @@
       },
       "then": {
         "grind_steps": "revert_last"
-      }
+      },
+      "explain": "Drying right after a finer grind means that step went too far, so go back.",
+      "tag": "sourced: Rao; r/Coffee advice"
+    },
+    {
+      "id": "drying",
+      "order": 3,
+      "if": {
+        "flags_any": [
+          "drying"
+        ]
+      },
+      "then": {
+        "grind_steps": 5,
+        "next_if_still": "temp_c -2"
+      },
+      "explain": "Drying usually means the grind is too fine for this coffee. Scott Rao's rule: use the finest grind that doesn't taste drying.",
+      "tag": "sourced_direction: Rao; heuristic step sizes"
+    },
+    {
+      "id": "dialed",
+      "order": 4,
+      "if": {
+        "extraction": 0,
+        "strength": 0
+      },
+      "then": {
+        "save": "dialed_recipe"
+      },
+      "explain": "Balanced, so this is the recipe for this bag, however fast or slow it drained."
     },
     {
       "id": "natural_stall",
+      "order": 5,
       "if": {
         "process_any": [
           "natural",
@@ -568,10 +540,193 @@
       },
       "then": {
         "grind_steps": 5,
+        "next_if_still": [
+          "temp_c -2",
+          "technique water_first"
+        ]
+      },
+      "explain": "Naturals and experimental coffees shed fine particles that clog the paper. A coarser grind makes fewer of them."
+    },
+    {
+      "id": "stalled",
+      "order": 6,
+      "if": {
+        "drawdown": "stalled"
+      },
+      "then": {
+        "grind_steps": 5,
+        "next_if_still": "technique water_first"
+      },
+      "explain": "Fine particles clogged the paper, and a clogged brew is hard to judge by taste. Go coarser first.",
+      "tag": "sourced_direction: Rao 2024; heuristic step size"
+    },
+    {
+      "id": "sour_intense",
+      "order": 7,
+      "if": {
+        "extraction_le": -1,
+        "strength_ge": 1
+      },
+      "then": {
+        "ratio": 1,
+        "next_if_still": "grind_steps -5"
+      },
+      "explain": "In filter coffee, sourness rises with strength. Use less coffee before grinding finer.",
+      "tag": "sourced: SCA 25 Magazine"
+    },
+    {
+      "id": "fast_sour",
+      "order": 8,
+      "if": {
+        "drawdown": "fast",
+        "extraction_le": -1
+      },
+      "then": {
+        "grind_steps": -5,
+        "if_total_time_short_by_s_gt": 45,
+        "then_grind_steps": -10,
+        "next_if_still": [
+          "grind_steps -5",
+          "temp_c +2"
+        ]
+      },
+      "explain": "Too little came out of the coffee. A finer grind gives up its flavour faster and drains more slowly.",
+      "tag": "sourced_direction: Square Mile, Hoffmann; heuristic step sizes"
+    },
+    {
+      "id": "slow_bitter",
+      "order": 9,
+      "if": {
+        "drawdown": "slow",
+        "extraction_ge": 1
+      },
+      "then": {
+        "grind_steps": 5,
+        "if_total_time_long_by_s_gt": 45,
+        "then_grind_steps": 10,
+        "next_if_still": [
+          "grind_steps +5",
+          "technique gentle_pour"
+        ]
+      },
+      "explain": "Too much came out of the coffee. A coarser grind gives up less and drains faster.",
+      "tag": "sourced_direction: Square Mile, Hoffmann; heuristic step sizes"
+    },
+    {
+      "id": "bitter",
+      "order": 10,
+      "if": {
+        "extraction_ge": 1
+      },
+      "then": {
+        "grind_steps": 5,
         "next_if_still": "temp_c -2"
-      }
+      },
+      "explain": "Bitter means too much came out of the coffee, even though it didn't drain slowly. Go coarser first, then cooler.",
+      "tag": "sourced_direction: Square Mile; heuristic step sizes"
+    },
+    {
+      "id": "hollow",
+      "order": 11,
+      "if": {
+        "extraction_le": -1,
+        "drawdown": "normal"
+      },
+      "then": {
+        "grind_steps": -5,
+        "next_if_still": "temp_c +2"
+      },
+      "explain": "Sour at a normal speed means too little came out of the coffee. Go finer first, then hotter.",
+      "tag": "sourced_direction: Square Mile; heuristic step sizes"
+    },
+    {
+      "id": "heavy_slow",
+      "order": 12,
+      "if": {
+        "strength_ge": 1,
+        "drawdown": "slow"
+      },
+      "then": {
+        "grind_steps": 5,
+        "next_if_still": "ratio +1"
+      },
+      "explain": "Strong and slow to drain points at too many fine particles. A coarser grind makes fewer of them."
+    },
+    {
+      "id": "weak_clean",
+      "order": 13,
+      "if": {
+        "extraction": 0,
+        "strength_le": -1
+      },
+      "then": {
+        "ratio": -1
+      },
+      "explain": "The flavour is right but thin. Use more coffee and leave the grind alone.",
+      "tag": "sourced_direction: Square Mile; heuristic size"
+    },
+    {
+      "id": "strong_clean",
+      "order": 14,
+      "if": {
+        "extraction": 0,
+        "strength_ge": 1
+      },
+      "then": {
+        "ratio": 1,
+        "note": "For the cup in front of you, add a little hot water."
+      },
+      "explain": "The flavour is right but too strong. Use less coffee and leave the grind alone.",
+      "tag": "sourced_direction: Square Mile, Kasuya; heuristic size"
     }
   ],
+  "feedback_rules_note": "First match wins, by order. next_if_still is tried when the same rule matches again after the last change was made; after the last one it starts from the first again. dialed comes before the stall rules because taste decides (README, rule 1). No rule covers a slow, sour brew that isn't intense: the app says so and records it.",
+  "feedback_rules_tag": "heuristic",
+  "techniques": {
+    "gentle_pour": {
+      "title": "Pour more gently, same recipe",
+      "steps": [
+        "Pour low and gently",
+        "Swirl once after the last pour",
+        "Check that the paper sits flat against the glass"
+      ],
+      "tag": "consensus"
+    },
+    "water_first": {
+      "title": "Pour the water first, then the coffee",
+      "steps": [
+        "Close the valve and pour in all the water",
+        "Add the coffee and stir until it is all wet",
+        "Stir and open the valve at the usual times"
+      ],
+      "tag": "sourced: Square Mile Switch guide"
+    }
+  },
+  "ratio_change": {
+    "moves": "dose",
+    "dose_step_g": 0.5,
+    "ratio_limits": [
+      14,
+      18
+    ],
+    "note": "A ratio change moves the coffee and leaves the water, because the Switch 02 holds about 250 g with the valve closed (Coffee Chronicler; Hario rates it at 200 ml of finished coffee). Square Mile also changes strength by 1 g of coffee either way. The limits are the shortest and longest sourced filter ratios in this file: Kasuya's hybrid at 1:14 and the SCA Golden Cup at about 1:18.",
+    "tag": "sourced_direction: Square Mile; heuristic rounding"
+  },
+  "drawdown_from_time": {
+    "note": "A first guess for the brew form, which K can change: quicker than target_total is fast, longer is slow, and longer by more than grind_step_defaults.large_miss_threshold_s is stalled.",
+    "tag": "heuristic"
+  },
+  "learning": {
+    "anchor_per": [
+      "brewer",
+      "filter_paper"
+    ],
+    "re_anchor_on": [
+      "burrs"
+    ],
+    "note": "A balanced brew becomes the filter anchor for its brewer and paper. It is moved back to the baseline the formula counts from (a medium washed coffee in a V60): anchor = dialed setting - step_unit x that bag's offsets. Another paper needs its own anchor. Burr work starts all filter learning again.",
+    "tag": "sourced: Vibrant paper test (paper); heuristic (burrs)"
+  },
   "papers": {
     "relative_total_time_vs_hario_tabbed": {
       "hario_tabbed": 1.0,
@@ -589,6 +744,11 @@
     "default_change_steps": 5,
     "large_miss_change_steps": 10,
     "large_miss_threshold_s": 45,
+    "halfway": {
+      "min_change_steps": 2,
+      "note": "When the setting a change would reach or pass has already tasted the opposite way for this bag, go halfway instead. If halfway is closer than min_change_steps, the grind is as good as it gets and the rule's next step is used.",
+      "tag": "heuristic"
+    },
     "tag": "heuristic"
   },
   "temperature_policy": "Change grind first; use temperature for defects or for roast class. With TDS and EY matched, 87-93 C drip brews tasted the same (Batali 2020).",

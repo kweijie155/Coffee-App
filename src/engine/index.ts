@@ -30,7 +30,18 @@ export {
   type CoinMark,
   type Sensitivity,
 } from './learn';
-export { filterRecipe, type FilterOptions } from './filter';
+export { filterRecipe, normaliseFilterAnchor, type FilterOptions } from './filter';
+export {
+  DRAWDOWNS,
+  drawdownFromTime,
+  replayBrews,
+  totalTimeRange,
+  type BrewBag,
+  type BrewPlan,
+  type BrewSuggestion,
+  type Drawdown,
+  type FeedbackBrew,
+} from './brewFeedback';
 export {
   nextMoves,
   normaliseTag,
