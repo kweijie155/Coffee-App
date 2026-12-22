@@ -67,7 +67,16 @@ def aging_grind_drift(eff_age):
     return max(AGING["grind_drift_cap_steps"], -(eff_age - start) / AGING["grind_drift_days_per_step"])
 
 
+# The conditions modifier_applies() can check. An unknown one must stop the
+# engine: ignoring it would apply the rule to bags it wasn't written for.
+KNOWN_CONDITIONS = ["process", "altitude_band", "decaf", "frozen", "species_includes"]
+
+
 def modifier_applies(when, bean):
+    for key in when:
+        if key not in KNOWN_CONDITIONS:
+            raise ValueError(f'Unknown rule condition "{key}" in espresso_rules.json: '
+                             "the engine needs to support it first")
     for key, val in when.items():
         if key == "process" and bean.get("process") != val:
             return False
@@ -133,7 +142,7 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     anchor = GEAR["grinder"]["default_anchors"]["espresso_anchor"] if anchor is None else anchor
     new, ref = features(bean), features(ctx)
     grind = new["grind"] - ref["grind"]
-    trace = new["trace"] + [{"rule_id": "minus_anchor_context", "tag": "heuristic"}]
+    trace = new["trace"] + [{"rule_id": "minus_anchor_context", "tag": ESP["anchor_context"]["tag"]}]
     ratio, temp = new["ratio"], new["temp"]
 
     if mode == "fast_flow" and bean["roast_class"] in ESP["fast_flow_mode"]["applies_to"]:

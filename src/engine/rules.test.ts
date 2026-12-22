@@ -32,6 +32,24 @@ describe('defaultRules', () => {
     }
   });
 
+  // TypeScript misses a mistake in a single modifier or brewer offset, so these
+  // two tests look at each one.
+  it('has numbers in every modifier', () => {
+    for (const m of defaultRules.esp.modifiers) {
+      for (const key of ['grind_steps', 'temp_c', 'ratio', 'dose_g'] as const) {
+        expect(typeof m[key], `${m.id} ${key}`).toBe('number');
+      }
+    }
+  });
+
+  it('has a number for every brewer offset', () => {
+    const offsets = Object.entries(defaultRules.gear.grinder.brewer_offsets_steps_from_filter_anchor);
+    for (const [key, value] of offsets) {
+      if (key === 'tag' || key.endsWith('_note')) continue;
+      expect(typeof value, key).toBe('number');
+    }
+  });
+
   it('has the Hoffmann Switch recipe', () => {
     expect(defaultRules.fil.recipes.some((r) => r.id === 'hoffmann_switch')).toBe(true);
   });

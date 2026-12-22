@@ -35,6 +35,21 @@ describe('every modifier in espresso_rules.json', () => {
   }
 });
 
+describe('a rule condition the engine does not know', () => {
+  const unknown = { variety: 'geisha' } as unknown as ModifierWhen;
+
+  it('throws even when a known condition in the same rule does not match', () => {
+    const when = { process: 'natural', ...unknown };
+    expect(() => modifierApplies(when, beanFor({ process: 'washed' }))).toThrow(/"variety".*needs to support it first/);
+  });
+  it('stops features() instead of applying the rule to every bag', () => {
+    const { esp } = defaultRules;
+    const geisha = { ...esp.modifiers[0], id: 'geisha', when: unknown };
+    const rules: Rules = { ...defaultRules, esp: { ...esp, modifiers: [...esp.modifiers, geisha] } };
+    expect(() => features(beanFor({ process: 'washed' }), rules)).toThrow(/"variety"/);
+  });
+});
+
 describe('overlap damping', () => {
   it('halves altitude nudges when the roast level is printed (confidence 0.9)', () => {
     const printed = features({ ...beanFor({ altitude_band: 'high' }), roast_confidence: 0.9 });

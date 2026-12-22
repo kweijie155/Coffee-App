@@ -131,9 +131,13 @@ export interface Rules {
 }
 
 // A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
-// with its interface: a renamed key or a number that became a string is a
-// type error. That is also why ranges are number[]: JSON arrays have no
-// fixed length.
+// with its interface, so most renamed keys, and most numbers that became
+// strings, are type errors. That is also why ranges are number[]: JSON arrays
+// have no fixed length.
+// It misses a mistake in one entry of a list (one modifier, one filter recipe,
+// one end of a range) and in the brewer offsets, which may also hold text.
+// rules.test.ts checks every modifier and brewer offset. Filter recipes and
+// ranges have no such check yet.
 export const defaultRules: Rules = {
   esp: espressoJson as EspressoRules,
   fil: filterJson as FilterRules,

@@ -42,6 +42,8 @@ export interface Recommendation {
   rest_warning: string | null;
   espresso: Omit<EspressoRecipe, 'rule_trace'>;
   filter: Omit<FilterRecipe, 'rule_trace' | 'target_total'> & { target_total?: string };
+  // How sure the roast level is (the bag's roast_confidence, 0 to 1). It says
+  // nothing about how good the recipe is.
   confidence: number;
   // True when either anchor is missing. A recipe card should read the flag on
   // its own recipe instead (espresso.uncalibrated or filter.uncalibrated).

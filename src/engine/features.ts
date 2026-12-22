@@ -2,7 +2,16 @@ import { agingGrindDrift } from './bean';
 import { defaultRules, type ModifierWhen, type Rules } from './rules';
 import type { FeatureBean, Features } from './types';
 
+// The conditions modifierApplies() can check. An unknown one must stop the
+// engine: ignoring it would apply the rule to bags it wasn't written for.
+const KNOWN_CONDITIONS = ['process', 'altitude_band', 'decaf', 'frozen', 'species_includes'];
+
 export function modifierApplies(when: ModifierWhen, bean: FeatureBean): boolean {
+  for (const key of Object.keys(when)) {
+    if (!KNOWN_CONDITIONS.includes(key)) {
+      throw new Error(`Unknown rule condition "${key}" in espresso_rules.json: the engine needs to support it first`);
+    }
+  }
   if (when.process !== undefined && bean.process !== when.process) return false;
   if (when.altitude_band !== undefined && bean.altitude_band !== when.altitude_band) return false;
   if (when.decaf !== undefined && Boolean(bean.decaf) !== when.decaf) return false;
