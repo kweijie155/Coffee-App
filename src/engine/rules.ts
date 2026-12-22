@@ -4,7 +4,7 @@
 import espressoJson from '../../docs/knowledge-bank/data/espresso_rules.json';
 import filterJson from '../../docs/knowledge-bank/data/filter_rules.json';
 import gearJson from '../../docs/knowledge-bank/data/gear.json';
-import type { AnchorContext, AltitudeBand, RoastClass } from './types';
+import type { AnchorContext, AltitudeBand, FlushLevel, RoastClass } from './types';
 
 export interface ModifierWhen {
   process?: string;
@@ -46,22 +46,32 @@ export interface EspressoRules {
   };
   modifiers: Modifier[];
   grind_offset_cap_steps: number;
+  grind_offset_cap_tag: string;
   anchor_context: { tag: string };
   yield_tolerance_g: { value: number; tag: string };
   altitude_bands_masl: Record<AltitudeBand, number[]>;
-  min_rest_days: Record<RoastClass, number>;
+  min_rest_days: Record<RoastClass, number> & { tag: string };
   tca_mapping: {
     preset_temps_c_nominal: Record<string, number>;
     auto_select_presets: number[];
     flush_levels: Record<string, { extra_s: number }>;
     deg_c_per_extra_s: number;
     rebound_wait_s: number;
+    idle_threshold_min: number;
+    recent_shot_window_min: number;
+    recent_shot_flush: string;
+    flush_endpoint_after_idle: string;
+    temperature_step_order: string[];
+    warmup_warning_below_min: number;
+    preset_4_rule: { roast_class_any: string[]; from_state: string; to_state: string; warmup_minutes_ge: number };
+    tag: string;
   };
   time_window_model: {
     base_ratio: number;
     base_window_s_at_ratio_2: number[];
     late_flow_g_per_s: number;
     upper_cap_s: number;
+    tag: string;
   };
   aging_model: {
     climate_q10: number;
@@ -71,12 +81,55 @@ export interface EspressoRules {
     grind_drift_cap_steps: number;
     dose_drift_after_day: number;
     dose_drift_g: number;
+    tag: string;
   };
   overlap_rules: {
     altitude_grind_multiplier_if_roast_from_label_conf_ge: { threshold: number; multiplier: number };
     process_temp_and_ratio_multiplier: number;
+    tag: string;
   };
-  dose_rules: { limits_vs_rating_g: number[] };
+  dose_rules: { limits_vs_rating_g: number[]; tag: string };
+  sensitivity_model: { first_drip_default_s: number; b_prior_per_step: number; tag: string };
+  guardrails: { chirp_margin: number; max_grind_change_steps_per_shot: number; tag: string };
+  fines_choke_rule: {
+    when: { origin_any: string[]; or_decaf: boolean; choked_shots_in_bag_ge: number };
+    then: { dose_g: number };
+    tag: string;
+  };
+  feedback_rules: FeedbackRule[];
+  feedback_rules_tag: string;
+  drink_presets: Record<'flat_white' | 'latte' | 'cappuccino' | 'iced_latte' | 'iced_americano', DrinkPreset> & {
+    light_roast_in_milk: {
+      applies_to_roast: string[];
+      applies_to_drinks: string[];
+      ratio_range: number[];
+      flush_level: FlushLevel;
+      warning: string;
+      tag: string;
+    };
+    tag: string;
+  };
+  puck_prep_checklist: string[];
+  session_gap_min: { value: number; tag: string };
+  low_confidence: { roast_confidence_at_or_below: number };
+}
+
+export interface DrinkPreset {
+  ratio_range: number[];
+  milk_g?: number[];
+  milk_temp_c?: number[];
+  cold_milk_g?: number[];
+  cold_water_g?: number[];
+  ice_g?: number[];
+}
+
+// One ordered next-shot rule. feedback.ts reads these conditions and actions.
+export interface FeedbackRule {
+  id: string;
+  order: number;
+  if: Record<string, unknown>;
+  then: Record<string, unknown>;
+  explain: string;
 }
 
 export interface FilterRecipeRule {
@@ -87,7 +140,16 @@ export interface FilterRecipeRule {
   hot_water_g?: number;
   ice_g?: number;
   target_total?: string;
+  steps?: FilterStep[];
   tag: string;
+}
+
+export interface FilterStep {
+  t: string;
+  action: string;
+  to_g?: number;
+  to_g_range?: number[];
+  note?: string;
 }
 
 export interface FilterRules {
@@ -112,7 +174,8 @@ export interface FilterRules {
 
 export interface GearRules {
   grinder: {
-    dial: { step_unit: number; recommended_resolution: number };
+    dial: { min: number; max: number; step_unit: number; recommended_resolution: number };
+    rpm: { min: number; max: number };
     default_anchors: {
       espresso_anchor: number;
       filter_anchor: number;
@@ -121,7 +184,7 @@ export interface GearRules {
     };
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
-  storage: { default_if_unknown: number };
+  storage: { default_if_unknown: number; aircon_default: number };
 }
 
 export interface Rules {

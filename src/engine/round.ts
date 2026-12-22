@@ -24,6 +24,13 @@ export function pyRound(x: number, ndigits = 0): number {
   return Math.sign(x) * Number(result) + 0;
 }
 
+// Round up to a multiple of step, for limits that must not be crossed. The
+// inner rounding stops 1.5 stored as 1.5000000001 from going up a step.
+// Mirrors ceil_to() in reference_engine.py.
+export function ceilTo(x: number, step: number): number {
+  return pyRound(Math.ceil(pyRound(x / step, 6)) * step, 4);
+}
+
 // Round to the nearest multiple of step, e.g. 0.05 on the grinder dial.
 // Mirrors round_to() in reference_engine.py.
 export function roundTo(x: number, step: number): number {

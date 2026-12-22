@@ -3,9 +3,9 @@ import glossary from '../../docs/knowledge-bank/data/bean_glossary.json';
 import { prepareBean } from './bean';
 import { espresso } from './espresso';
 import { filterRecipe } from './filter';
-import { normaliseTag, recommend, type TraceTag } from './recommend';
+import { nextMoves, normaliseTag, recommend, type TraceTag } from './recommend';
 import { defaultRules, type Rules } from './rules';
-import type { AnchorContext, BeanInput } from './types';
+import type { AnchorContext, BeanInput, TraceEntry } from './types';
 
 // Every distinct tag in the four data files, and what the app shows for it.
 // A tag that is new to the JSON fails the test below until it is added here,
@@ -93,22 +93,23 @@ describe('recommend', () => {
 
     const rec = recommend(
       fresh,
-      { espresso_anchor: 2.4, anchor_context: anchorContext, filter_anchor: 8.3, filter_recipe_id: 'hoffmann_1cup_v60', basket_rated_g: 20 },
+      { espresso_anchor: 2.4, anchor_context: anchorContext, filter_anchor: 8.3, filter_recipe_id: 'hoffmann_1cup_v60', basket_rated_g: 20, chirp_point: 0.5, espresso_rpm: 900, feed_method: 'dump' },
       now,
       rules,
     );
 
     const prepared = prepareBean(fresh, rules);
-    const { rule_trace: espTrace, ...espRecipe } = espresso(prepared, { anchor: 2.4, anchorContext, basketRatedG: 20 }, rules);
+    const { rule_trace: espTrace, ...espRecipe } = espresso(prepared, { anchor: 2.4, anchorContext, basketRatedG: 20, chirpPoint: 0.5 }, rules);
     const { rule_trace: filTrace, ...filRecipe } = filterRecipe(prepared, { recipeId: 'hoffmann_1cup_v60', anchor: 8.3 }, rules);
-    expect(rec.espresso).toEqual(espRecipe);
+    expect(rec.espresso).toEqual({ ...espRecipe, grind_rpm: 900, feed_method: 'dump', ...nextMoves(espRecipe.time_window_s, rules) });
     expect(rec.filter).toEqual(filRecipe);
 
     // One merged trace, which splits back into each recipe's own.
     const traceOf = (recipe: string) =>
       rec.rule_trace.filter((t) => t.recipe === recipe).map((t) => ({ rule_id: t.rule_id, tag: t.tag_detail }));
-    expect(traceOf('espresso')).toEqual(espTrace);
-    expect(traceOf('filter')).toEqual(filTrace);
+    const bare = (trace: TraceEntry[]) => trace.map(({ rule_id, tag }) => ({ rule_id, tag }));
+    expect(traceOf('espresso')).toEqual(bare(espTrace));
+    expect(traceOf('filter')).toEqual(bare(filTrace));
     expect(rec.rule_trace).toHaveLength(espTrace.length + filTrace.length);
 
     expect(rec.bean_id).toBe('bag-2');
@@ -122,7 +123,27 @@ describe('recommend', () => {
   it('shows the normalised tag and keeps the raw one as detail', () => {
     const rec = recommend(bean, { filter_recipe_id: 'hoffmann_switch' }, now);
     const baseline = rec.rule_trace.find((t) => t.rule_id === 'baseline_light');
-    expect(baseline).toEqual({ recipe: 'espresso', rule_id: 'baseline_light', tag: 'heuristic', tag_detail: 'consensus_direction' });
+    expect(baseline).toEqual({ recipe: 'espresso', rule_id: 'baseline_light', tag: 'heuristic', tag_detail: 'consensus_direction', effect: 'ratio 1:2.5, 95 °C, grind 2 steps finer' });
+  });
+
+  it('describes what every rule did, in plain words', () => {
+    const aged: BeanInput = { roast_class: 'light', roast_confidence: 0.9, process: 'experimental', altitude_min: 1950, decaf: true, days_off_roast: 60, days_room: 60 };
+    const rec = recommend(aged, { filter_recipe_id: 'hoffmann_switch' }, now);
+    for (const t of rec.rule_trace) expect(t.effect, t.rule_id).not.toBe('');
+    const effect = (id: string) => rec.rule_trace.find((t) => t.rule_id === id)?.effect;
+    expect(effect('overlap_damping')).toMatch(/halved/);
+    expect(effect('dose_rules')).toBe('dose 19 g');
+    expect(effect('time_window_model')).toMatch(/^time [\d.]+-[\d.]+ s$/);
+    expect(effect('aging_model')).toMatch(/^dose \+0.5 g, grind [\d.]+ steps finer$/);
+  });
+
+  it('says which way to move, with sizes from the feedback rules', () => {
+    const rec = recommend(bean, { filter_recipe_id: 'hoffmann_switch' }, now);
+    const [lo, hi] = rec.espresso.time_window_s;
+    expect(rec.espresso.if_fast).toBe(`Faster than ${lo} s and sour: grind 1-4 steps finer.`);
+    expect(rec.espresso.if_slow).toBe(`Slower than ${hi} s and bitter: grind 1-4 steps coarser.`);
+    expect(rec.espresso.grind_rpm).toBeNull(); // no sourced default
+    expect(rec.espresso.feed_method).toBe('slow');
   });
 
   it('copes with details it does not have', () => {

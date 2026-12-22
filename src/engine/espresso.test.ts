@@ -62,6 +62,31 @@ describe('espresso', () => {
   });
   it('writes the flush instruction from the JSON', () => {
     expect(espresso(light).flush_s).toBe(0);
-    expect(espresso(light).flush_instruction).toBe('flush until the stream runs steady, then 0 s more, wait 30 s');
+    expect(espresso(light).flush_instruction).toBe('flush until the stream runs steady, nothing extra, then wait 30 s');
+    const medium = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, days_room: 10 });
+    expect(espresso(medium).flush_instruction).toBe('flush until the stream runs steady, then 3 s more, then wait 30 s');
+  });
+  it('gives the dose to one decimal', () => {
+    const decaf = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, decaf: true, days_room: 10 });
+    expect(espresso(decaf, { basketRatedG: 18.1 }).dose_g).toBe(18.6);
+  });
+  it('never goes finer than the chirp point plus its margin', () => {
+    const r = espresso(light, { anchor: 1.4, chirpPoint: 1.02 });
+    expect(r.grind_setting).toBe(1.35); // 1.15 wanted; 1.32 is the limit, rounded up to the dial
+    expect(r.rule_trace.map((t) => t.rule_id)).toContain('finest_setting');
+    expect(espresso(light, { anchor: 1.4 }).grind_setting).toBe(1.15);
+  });
+  it('traces the grind cap only when it applies', () => {
+    const veryLight = prepareBean({ roast_class: 'very_light', roast_confidence: 0.5, altitude_min: 2000, days_room: 60, storage_temp_c: 30 });
+    const cap = espresso(veryLight).rule_trace.find((t) => t.rule_id === 'grind_offset_cap');
+    expect(cap?.effect.grind_steps).toBeGreaterThan(0);
+    expect(espresso(light).rule_trace.map((t) => t.rule_id)).not.toContain('grind_offset_cap');
+  });
+  it('has trace effects that add up to the grind offset', () => {
+    for (const bean of [light, prepareBean({ roast_class: 'dark', roast_confidence: 0.5, process: 'experimental', altitude_min: 600, frozen: true, species: ['robusta'], days_room: 5 })]) {
+      const r = espresso(bean);
+      const sum = r.rule_trace.reduce((n, t) => n + (t.effect.grind_steps ?? 0), 0);
+      expect(sum).toBeCloseTo(r.grind_offset_steps);
+    }
   });
 });

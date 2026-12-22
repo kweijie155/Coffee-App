@@ -252,6 +252,7 @@
     }
   ],
   "grind_offset_cap_steps": 5,
+  "grind_offset_cap_tag": "heuristic",
   "yield_tolerance_g": {
     "value": 2,
     "note": "The yield range shown is the target yield plus or minus this (07, Output).",
@@ -296,6 +297,16 @@
       3
     ],
     "preset_4_allowed_when": "very_light and extraction <= -1 at preset 3 hot level and warmup_minutes >= 40; use with cool level",
+    "preset_4_rule": {
+      "roast_class_any": [
+        "very_light"
+      ],
+      "from_state": "3-hot",
+      "to_state": "4-cool",
+      "warmup_minutes_ge": 40,
+      "note": "preset_4_allowed_when as numbers. The engine reads this; the feedback rule that asks for a hotter shot already needs extraction <= -1.",
+      "tag": "heuristic"
+    },
     "flush_levels": {
       "hot": {
         "extra_s": 0
@@ -353,7 +364,8 @@
           "headspace"
         ]
       },
-      "explain": "Choked: much coarser, then check feeding and dose."
+      "explain": "Choked: much coarser, then check feeding and dose.",
+      "note": "guardrails.max_grind_change_steps_per_shot also applies, so the app suggests that many steps."
     },
     {
       "id": "channeling",
@@ -522,6 +534,7 @@
       "explain": "Dialed in. Saved for this bag, whatever the time."
     }
   ],
+  "feedback_rules_tag": "heuristic",
   "puck_prep_checklist": [
     "Weigh dose to 0.1 g and match it to the basket size",
     "WDT with fine needles, reaching the bottom of the basket",
@@ -568,6 +581,7 @@
   },
   "sensitivity_model": {
     "flow_time": "t_flow_s = time_s - first_drip_s (use 7 if first_drip_s is null)",
+    "first_drip_default_s": 7,
     "form": "ln(t_flow_s) = a - b * setting_steps",
     "b_prior_per_step": 0.13,
     "fit_scope": [
@@ -577,6 +591,7 @@
     ],
     "fit_method": "median of pairwise slopes where only grind changed, shrunk toward prior with weight n / (n + 3)",
     "steps_to_target": "round((ln(t_flow_actual) - ln(t_flow_target)) / b)",
+    "steps_note": "t_flow_target uses the middle of the time window for the yield the shot actually had. The engine reads first_drip_default_s and b_prior_per_step.",
     "fast_flow_offset_steps_prior": 6,
     "fast_flow_offset_range_steps": [
       4,
@@ -625,6 +640,7 @@
   },
   "guardrails": {
     "min_setting": "chirp_point + 0.3 when chirp_point is known",
+    "chirp_margin": 0.3,
     "max_grind_change_steps_per_shot": 4,
     "dose_limits_vs_basket_g": [
       -1,
@@ -724,6 +740,25 @@
         180
       ]
     },
+    "light_roast_in_milk": {
+      "applies_to_roast": [
+        "very_light",
+        "light"
+      ],
+      "applies_to_drinks": [
+        "flat_white",
+        "latte",
+        "cappuccino",
+        "iced_latte"
+      ],
+      "ratio_range": [
+        2.0,
+        2.3
+      ],
+      "flush_level": "hot",
+      "warning": "Delicate floral notes may not survive in milk.",
+      "tag": "heuristic"
+    },
     "milk_temp_source": "Barista Hustle: serve 55-60 C, above 70 C scalds",
     "tag": "heuristic except milk temperature"
   },
@@ -735,5 +770,15 @@
       1
     ],
     "tag": "sourced: Clive, Rao"
+  },
+  "session_gap_min": {
+    "value": 60,
+    "note": "A new session starts at Machine on, or when this many minutes have passed since the last shot.",
+    "tag": "heuristic"
+  },
+  "low_confidence": {
+    "roast_confidence_at_or_below": 0.5,
+    "note": "Show the low-confidence note at or below this. A guessed roast level is stored as exactly 0.5 (bean_glossary.json manual_entry).",
+    "tag": "heuristic"
   }
 }

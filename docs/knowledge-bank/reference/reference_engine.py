@@ -28,6 +28,11 @@ def round_to(x, step):
     return round(round(x / step) * step, 4)
 
 
+def ceil_to(x, step):
+    """Round up to a multiple of step, for limits that must not be crossed."""
+    return round(math.ceil(round(x / step, 6)) * step, 4)
+
+
 def altitude_band(alt_min, alt_max):
     vals = [v for v in (alt_min, alt_max) if v is not None]
     if not vals:
@@ -91,11 +96,19 @@ def modifier_applies(when, bean):
     return True
 
 
+def nudges(**values):
+    """The effect part of a trace entry: what a rule added, leaving out zeros."""
+    return {k: round(v, 2) for k, v in values.items() if round(v, 2) != 0}
+
+
 def features(bean):
     """Sum of grind steps, temp and ratio nudges for one bean (before anchor subtraction)."""
     base = ESP["roast_baselines"][bean["roast_class"]]
     out = {"grind": base["grind_steps"], "temp": base["temp_c"], "ratio": base["ratio"],
-           "dose": 0.0, "trace": [{"rule_id": f"baseline_{bean['roast_class']}", "tag": base["tag"]}]}
+           "dose": 0.0, "trace": [{"rule_id": f"baseline_{bean['roast_class']}", "tag": base["tag"],
+                                   "effect": {**nudges(grind_steps=base["grind_steps"]),
+                                              "set_temp_c": base["temp_c"], "set_ratio": base["ratio"]}}]}
+    damped = False
     ov = ESP["overlap_rules"]
     damp = bean.get("roast_confidence", 0) >= ov["altitude_grind_multiplier_if_roast_from_label_conf_ge"]["threshold"]
     for m in ESP["modifiers"]:
@@ -108,17 +121,25 @@ def features(bean):
         if damp and "process" in m["when"] and "altitude_band" not in m["when"]:
             t *= ov["process_temp_and_ratio_multiplier"]
             r *= ov["process_temp_and_ratio_multiplier"]
+        if (g, t, r) != (m["grind_steps"], m["temp_c"], m["ratio"]):
+            damped = True
         out["grind"] += g
         out["temp"] += t
         out["ratio"] += r
         out["dose"] += m["dose_g"]
-        out["trace"].append({"rule_id": m["id"], "tag": m["tag"]})
-    drift = aging_grind_drift(bean.get("effective_age_days", effective_age(bean)))
-    if drift:
-        out["grind"] += drift
-        out["trace"].append({"rule_id": "aging_model", "tag": "heuristic"})
-    if bean.get("effective_age_days", effective_age(bean)) > AGING["dose_drift_after_day"]:
-        out["dose"] += AGING["dose_drift_g"]
+        out["trace"].append({"rule_id": m["id"], "tag": m["tag"],
+                             "effect": nudges(grind_steps=g, temp_c=t, ratio=r, dose_g=m["dose_g"])})
+    # The nudges above are already the halved ones; this entry says why.
+    if damped:
+        out["trace"].append({"rule_id": "overlap_damping", "tag": ov["tag"], "effect": {}})
+    age = bean.get("effective_age_days", effective_age(bean))
+    drift = aging_grind_drift(age)
+    dose_drift = AGING["dose_drift_g"] if age > AGING["dose_drift_after_day"] else 0
+    out["grind"] += drift
+    out["dose"] += dose_drift
+    if drift or dose_drift:
+        out["trace"].append({"rule_id": "aging_model", "tag": AGING["tag"],
+                             "effect": nudges(grind_steps=drift, dose_g=dose_drift)})
     return out
 
 
@@ -135,30 +156,39 @@ def tca_setting(target_c):
     return preset, level, levels[level]["extra_s"]
 
 
-def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rated_g=None):
+def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rated_g=None, chirp_point=None):
     # A context only means something with its own anchor, so a leftover one is
     # ignored when there is no calibrated anchor (07, "Anchor context").
     ctx = dict(DEFAULT_ANCHOR_CONTEXT if anchor is None or anchor_context is None else anchor_context)
     anchor = GEAR["grinder"]["default_anchors"]["espresso_anchor"] if anchor is None else anchor
     new, ref = features(bean), features(ctx)
     grind = new["grind"] - ref["grind"]
-    trace = new["trace"] + [{"rule_id": "minus_anchor_context", "tag": ESP["anchor_context"]["tag"]}]
+    trace = new["trace"] + [{"rule_id": "minus_anchor_context", "tag": ESP["anchor_context"]["tag"],
+                             "effect": nudges(grind_steps=-ref["grind"])}]
     ratio, temp = new["ratio"], new["temp"]
 
     if mode == "fast_flow" and bean["roast_class"] in ESP["fast_flow_mode"]["applies_to"]:
         ff = ESP["fast_flow_mode"]
         grind = ff["grind_steps_from_anchor"]
         ratio = sum(ff["ratio_range"]) / 2
-        trace.append({"rule_id": "fast_flow_mode", "tag": ff["tag"]})
+        trace.append({"rule_id": "fast_flow_mode", "tag": ff["tag"],
+                      "effect": {"set_grind_steps": grind, "set_ratio": round(ratio, 2)}})
     else:
         cap = ESP["grind_offset_cap_steps"]
-        grind = max(-cap, min(cap, grind))
+        capped = max(-cap, min(cap, grind))
+        if capped != grind:
+            trace.append({"rule_id": "grind_offset_cap", "tag": ESP["grind_offset_cap_tag"],
+                          "effect": nudges(grind_steps=capped - grind)})
+        grind = capped
 
     rated = basket_rated_g if basket_rated_g is not None else ESP["default_recipe"]["dose_g"]
     lo, hi = ESP["dose_rules"]["limits_vs_rating_g"]
-    dose = max(rated + lo, min(rated + hi, rated + new["dose"]))
+    dose = round(max(rated + lo, min(rated + hi, rated + new["dose"])), 1)
+    trace.append({"rule_id": "dose_rules", "tag": ESP["dose_rules"]["tag"], "effect": {"set_dose_g": dose}})
     yield_g = round(dose * ratio)
     tol = ESP["yield_tolerance_g"]["value"]
+    trace.append({"rule_id": "yield_tolerance", "tag": ESP["yield_tolerance_g"]["tag"],
+                  "effect": {"yield_range_g": [yield_g - tol, yield_g + tol]}})
 
     if mode == "fast_flow":
         window = list(ESP["fast_flow_mode"]["time_s"])
@@ -167,12 +197,28 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
         shift = (yield_g - tw["base_ratio"] * dose) / tw["late_flow_g_per_s"]
         window = [round(tw["base_window_s_at_ratio_2"][0] + shift, 1),
                   round(min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift), 1)]
+        trace.append({"rule_id": "time_window_model", "tag": tw["tag"], "effect": {"time_window_s": window}})
 
     preset, level, extra_s = tca_setting(temp)
+    trace.append({"rule_id": "tca_mapping", "tag": ESP["tca_mapping"]["tag"],
+                  "effect": {"tca_preset": preset, "flush_level": level}})
     rest_min = ESP["min_rest_days"][bean["roast_class"]]
     days = bean.get("days_off_roast")
     rest_warning = (f"{days} {'day' if days == 1 else 'days'} off roast; minimum {rest_min} for this roast as espresso"
                     if days is not None and days < rest_min else None)
+    if rest_warning:
+        trace.append({"rule_id": "min_rest_days", "tag": ESP["min_rest_days"]["tag"],
+                      "effect": {"min_rest_days": rest_min}})
+    extra = f"then {extra_s} s more" if extra_s else "nothing extra"
+
+    dial = GEAR["grinder"]["dial"]
+    setting = round_to(anchor + dial["step_unit"] * grind, dial["recommended_resolution"])
+    finest = dial["min"] if chirp_point is None else max(dial["min"], chirp_point + ESP["guardrails"]["chirp_margin"])
+    finest = ceil_to(finest, dial["recommended_resolution"])
+    if setting < finest:
+        setting = finest
+        trace.append({"rule_id": "finest_setting", "tag": ESP["guardrails"]["tag"],
+                      "effect": {"set_grind_setting": setting}})
 
     return {
         "mode": mode,
@@ -185,10 +231,9 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
         "target_temp_c": round(temp, 1),
         "tca_preset": preset,
         "flush_level": level,
-        "flush_instruction": f"flush until the stream runs steady, then {extra_s} s more, "
-                             f"wait {ESP['tca_mapping']['rebound_wait_s']} s",
-        "grind_setting": round_to(anchor + GEAR["grinder"]["dial"]["step_unit"] * grind,
-                                  GEAR["grinder"]["dial"]["recommended_resolution"]),
+        "flush_instruction": f"flush until the stream runs steady, {extra}, "
+                             f"then wait {ESP['tca_mapping']['rebound_wait_s']} s",
+        "grind_setting": setting,
         # "+ 0" stops a zero offset being written as -0.0.
         "grind_offset_steps": round(grind, 2) + 0,
         "effective_age_days": round(bean.get("effective_age_days", effective_age(bean)), 1),

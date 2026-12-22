@@ -50,15 +50,16 @@ describe('filterRecipe', () => {
     const r = filterRecipe(bean, sw);
     expect(r.water_temp_c).toBe(88);
     expect(r.rule_trace).toEqual([
-      { rule_id: 'filter_recipe_hoffmann_switch', tag: 'sourced' },
-      { rule_id: 'filter_temp_dark', tag: 'sourced_direction_heuristic_values' },
-      { rule_id: 'filter_temp_natural', tag: 'sourced_direction' },
-      { rule_id: 'filter_temp_decaf', tag: 'sourced_direction' },
-      { rule_id: 'filter_grind_dark', tag: 'heuristic' },
-      { rule_id: 'filter_grind_natural', tag: 'heuristic' },
-      { rule_id: 'filter_grind_altitude_high', tag: 'heuristic' },
-      { rule_id: 'filter_brewer_hario_switch', tag: 'heuristic' },
-      { rule_id: 'filter_rpm', tag: 'sourced' },
+      { rule_id: 'filter_recipe_hoffmann_switch', tag: 'sourced', effect: { set_dose_g: 15, water_g: 250 } },
+      { rule_id: 'filter_temp_dark', tag: 'sourced_direction_heuristic_values', effect: { set_temp_c: 89 } },
+      { rule_id: 'filter_temp_natural', tag: 'sourced_direction', effect: { temp_c: -1 } },
+      { rule_id: 'filter_temp_decaf', tag: 'sourced_direction', effect: { temp_c: -3 } },
+      { rule_id: 'filter_temp_limits', tag: 'sourced_direction', effect: { set_temp_c: 88 } }, // 89 - 1 - 3 = 85, below the floor
+      { rule_id: 'filter_grind_dark', tag: 'heuristic', effect: { grind_steps: 5 } },
+      { rule_id: 'filter_grind_natural', tag: 'heuristic', effect: { grind_steps: 2 } },
+      { rule_id: 'filter_grind_altitude_high', tag: 'heuristic', effect: { grind_steps: -2 } },
+      { rule_id: 'filter_brewer_hario_switch', tag: 'heuristic', effect: { grind_steps: 5 } },
+      { rule_id: 'filter_rpm', tag: 'sourced', effect: { rpm: 850 } },
     ]);
   });
   it('rejects an unknown recipe', () => {

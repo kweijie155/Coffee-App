@@ -1,6 +1,19 @@
 import { agingGrindDrift } from './bean';
+import { pyRound } from './round';
 import { defaultRules, type ModifierWhen, type Rules } from './rules';
-import type { FeatureBean, Features } from './types';
+import type { FeatureBean, Features, RuleEffect } from './types';
+
+type Nudge = 'grind_steps' | 'temp_c' | 'ratio' | 'dose_g';
+
+// The effect part of a trace entry: what a rule added, leaving out zeros.
+export function nudges(values: Partial<Record<Nudge, number>>): RuleEffect {
+  const out: RuleEffect = {};
+  for (const [key, value] of Object.entries(values) as [Nudge, number][]) {
+    const rounded = pyRound(value, 2);
+    if (rounded !== 0) out[key] = rounded;
+  }
+  return out;
+}
 
 // The conditions modifierApplies() can check. An unknown one must stop the
 // engine: ignoring it would apply the rule to bags it wasn't written for.
@@ -33,8 +46,15 @@ export function features(bean: FeatureBean, rules: Rules = defaultRules): Featur
     temp: base.temp_c,
     ratio: base.ratio,
     dose: 0,
-    trace: [{ rule_id: `baseline_${bean.roast_class}`, tag: base.tag }],
+    trace: [
+      {
+        rule_id: `baseline_${bean.roast_class}`,
+        tag: base.tag,
+        effect: { ...nudges({ grind_steps: base.grind_steps }), set_temp_c: base.temp_c, set_ratio: base.ratio },
+      },
+    ],
   };
+  let damped = false;
 
   // Overlap damping: a roaster who printed the roast level already roasted
   // dense coffees lighter, so altitude and process nudges are halved.
@@ -57,21 +77,31 @@ export function features(bean: FeatureBean, rules: Rules = defaultRules): Featur
       temp *= processMultiplier;
       ratio *= processMultiplier;
     }
+    if (grind !== m.grind_steps || temp !== m.temp_c || ratio !== m.ratio) damped = true;
     out.grind += grind;
     out.temp += temp;
     out.ratio += ratio;
     out.dose += m.dose_g;
-    out.trace.push({ rule_id: m.id, tag: m.tag });
+    out.trace.push({
+      rule_id: m.id,
+      tag: m.tag,
+      effect: nudges({ grind_steps: grind, temp_c: temp, ratio, dose_g: m.dose_g }),
+    });
   }
+  // The nudges above are already the halved ones; this entry says why.
+  if (damped) out.trace.push({ rule_id: 'overlap_damping', tag: esp.overlap_rules.tag, effect: {} });
 
+  const aging = esp.aging_model;
   const drift = agingGrindDrift(bean.effective_age_days, rules);
-  if (drift !== 0) {
-    out.grind += drift;
-    // The golden cases expect the short tag here, as the reference writes it.
-    out.trace.push({ rule_id: 'aging_model', tag: 'heuristic' });
-  }
-  if (bean.effective_age_days > esp.aging_model.dose_drift_after_day) {
-    out.dose += esp.aging_model.dose_drift_g;
+  const doseDrift = bean.effective_age_days > aging.dose_drift_after_day ? aging.dose_drift_g : 0;
+  out.grind += drift;
+  out.dose += doseDrift;
+  if (drift !== 0 || doseDrift !== 0) {
+    out.trace.push({
+      rule_id: 'aging_model',
+      tag: aging.tag,
+      effect: nudges({ grind_steps: drift, dose_g: doseDrift }),
+    });
   }
   return out;
 }

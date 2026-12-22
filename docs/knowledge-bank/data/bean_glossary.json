@@ -209,6 +209,29 @@
       "tingkat sangrai",
       "mức độ rang",
       "ระดับการคั่ว"
+    ],
+    "tasting_notes": [
+      "tasting notes",
+      "notes",
+      "flavour notes",
+      "flavor notes",
+      "cup notes"
+    ],
+    "best_before": [
+      "best before",
+      "best by",
+      "use by",
+      "expiry",
+      "expiry date",
+      "expires",
+      "exp",
+      "bb",
+      "bbd",
+      "賞味期限",
+      "保质期",
+      "baik digunakan sebelum",
+      "hạn sử dụng",
+      "ควรบริโภคก่อน"
     ]
   },
   "tasting_note_priors": {
@@ -559,7 +582,14 @@
       "honey process"
     ],
     "cinnamon_roast_requires_next_word": "roast",
-    "tag": "heuristic"
+    "tag": "heuristic",
+    "not_origin_after": [
+      "roasted in",
+      "packed in",
+      "made in",
+      "roasted by"
+    ],
+    "bag_weight_min_g": 50
   },
   "date_rules": {
     "default_order_by_market": {
@@ -591,5 +621,26 @@
     "tag": "heuristic"
   },
   "decaf_methods_note": "Tokens ea, co2, sugarcane count as decaf only near the word decaf (see matching_rules).",
-  "peaberry_note": "PB is peaberry (bean shape), AA/AB are screen sizes."
+  "peaberry_note": "PB is peaberry (bean shape), AA/AB are screen sizes.",
+  "manual_entry": {
+    "roast_confidence": {
+      "printed": 0.9,
+      "guessing": 0.5
+    },
+    "note": "roast_confidence stored when K picks the roast level: printed on the bag, or the \"I'm guessing\" box ticked.",
+    "tag": "heuristic"
+  },
+  "origin_species_hint": {
+    "Vietnam (robusta)": [
+      "robusta"
+    ],
+    "tag": "heuristic"
+  },
+  "paste_confidence": {
+    "labelled_field": 0.9,
+    "near_context_word": 0.8,
+    "found_in_text": 0.7,
+    "note": "Confidence given to a field read from pasted label text, by how it was found. Katakana roast words use roast_words_ja_katakana.confidence instead.",
+    "tag": "heuristic"
+  }
 }

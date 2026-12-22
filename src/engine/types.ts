@@ -56,10 +56,33 @@ export interface AnchorContext {
   roast_confidence: number;
 }
 
+// What a rule did to the recipe. A plain name is a nudge (added to what was
+// there) and zeros are left out. "set_" names, and everything below them, are
+// the value itself.
+export interface RuleEffect {
+  grind_steps?: number;
+  temp_c?: number;
+  ratio?: number;
+  dose_g?: number;
+  set_grind_steps?: number;
+  set_grind_setting?: number;
+  set_temp_c?: number;
+  set_ratio?: number;
+  set_dose_g?: number;
+  yield_range_g?: number[];
+  time_window_s?: number[];
+  tca_preset?: number;
+  flush_level?: FlushLevel;
+  min_rest_days?: number;
+  water_g?: number;
+  rpm?: number;
+}
+
 // A raw tag is whatever the JSON says, e.g. "consensus_direction".
 export interface TraceEntry {
   rule_id: string;
   tag: string;
+  effect: RuleEffect;
 }
 
 export interface Features {
@@ -88,6 +111,7 @@ export interface EspressoRecipe {
   flush_instruction: string;
   grind_setting: number;
   grind_offset_steps: number;
+  anchor_setting: number; // the dial setting the offset starts from
   effective_age_days: number;
   rest_warning: string | null;
   uncalibrated: boolean;
@@ -102,6 +126,7 @@ export interface FilterRecipe {
   water_temp_c: number;
   grind_setting: number;
   grind_rpm: number;
+  anchor_setting: number;
   target_total: string | null;
   uncalibrated: boolean;
   rule_trace: TraceEntry[];

@@ -65,6 +65,15 @@ describe('overlap damping', () => {
   });
 });
 
+describe('the overlap damping trace', () => {
+  const ids = (b: FeatureBean) => features(b).trace.map((t) => t.rule_id);
+  it('appears only when a nudge was really halved', () => {
+    expect(ids({ ...beanFor({ process: 'natural' }), roast_confidence: 0.9 })).toContain('overlap_damping');
+    expect(ids(beanFor({ process: 'natural' }))).not.toContain('overlap_damping');
+    expect(ids({ ...beanFor({ process: 'washed' }), roast_confidence: 0.9 })).not.toContain('overlap_damping');
+  });
+});
+
 describe('aging in features', () => {
   it('adds the aging drift and dose bump for an old bag', () => {
     const f = features({ roast_class: 'medium', roast_confidence: 0.9, effective_age_days: 50 });

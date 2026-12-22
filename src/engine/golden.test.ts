@@ -22,8 +22,8 @@ const filterCases = {
 const testedOutputs = ['espresso', 'espresso_fast_flow', ...Object.keys(filterCases)].sort();
 
 // Fields the engine returns but the reference engine doesn't write.
-const espressoExtras = ['flush_s', 'uncalibrated'];
-const filterExtras = ['uncalibrated', 'rule_trace'];
+const espressoExtras = ['flush_s', 'uncalibrated', 'anchor_setting'];
+const filterExtras = ['uncalibrated', 'anchor_setting', 'rule_trace'];
 
 // Checks the fields of both sides, so one that only the engine or only the
 // golden file has also fails, unless it is a listed extra.
