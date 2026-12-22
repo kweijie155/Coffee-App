@@ -76,8 +76,11 @@ export async function changeSettings(changes: Changes, { log = true } = {}, d: C
   });
 }
 
-export async function logEvent(type: AppEvent['type'], detail?: AppEvent['detail'], d: CoffeeDb = db): Promise<void> {
-  await d.events.add({ id: newId(), type, at: new Date().toISOString(), ...(detail ? { detail } : {}) });
+// Gives back the event's id, so it can be undone.
+export async function logEvent(type: AppEvent['type'], detail?: AppEvent['detail'], d: CoffeeDb = db): Promise<string> {
+  const id = newId();
+  await d.events.add({ id, type, at: new Date().toISOString(), ...(detail ? { detail } : {}) });
+  return id;
 }
 
 export const newId = () => crypto.randomUUID();
