@@ -146,7 +146,7 @@ button, summary, select { cursor: pointer; }
 .button:disabled { opacity: 0.5; cursor: default; }
 .action-bar .button { min-height: 54px; font-size: 1.125rem; box-shadow: 0 0 0 6px var(--bg); }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.icon-button { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
+.icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
 .link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 a { color: var(--accent); }
 
@@ -164,6 +164,7 @@ a { color: var(--accent); }
 .list a > .icon, .list button > .icon { color: var(--muted); }
 .row-main { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .row-note { color: var(--muted); font-size: 0.9375rem; }
+.section-head > .link { justify-content: flex-end; min-width: 44px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .facts { display: grid; gap: 8px; }
 .facts > div { display: grid; grid-template-columns: minmax(min(7rem, 40%), 2fr) minmax(0, 5fr); gap: 12px; }
@@ -304,7 +305,9 @@ details.card[open] { padding-bottom: 16px; }
 details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .help > p { color: var(--muted); }
 .from-label { font-size: 0.875rem; color: var(--accent); }
-.from-label summary { min-height: 32px; margin: -6px 0; font-weight: 600; }
+/* 44 px to tap, less to look at, so it doesn't push the fields apart. */
+.from-label summary { position: relative; min-height: 32px; margin: -6px 0; font-weight: 600; }
+.from-label summary::before { content: ''; position: absolute; inset: -6px -10px; }
 .from-label summary::after { display: none; }
 .from-label span { display: block; color: var(--muted); padding-bottom: 6px; overflow-wrap: anywhere; }
 .label-result { display: grid; gap: 12px; }
@@ -317,6 +320,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .page.no-tabs { --tabs: env(safe-area-inset-bottom); }
 .step-count { color: var(--muted); font-size: 0.9375rem; }
 .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.guide h2 { font-size: 1rem; }
 .guide ol, .guide-list, .plain { display: grid; gap: 6px; padding-left: 1.4em; }
 .help dl { margin-top: 10px; }
 .setting-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
@@ -325,7 +329,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .setting-row > div { display: grid; gap: 2px; min-width: 0; }
 .setting-row > div > span { color: var(--muted); font-size: 0.9375rem; }
 .setting-row > .button { flex: none; }
-.anchor summary { gap: 12px; }
+.anchor summary { flex-wrap: wrap; gap: 0 12px; }
+.anchor summary > span { flex: 1 1 8rem; }
 .anchor summary::after { margin-left: 0; }
 .anchor summary > strong { margin-left: auto; font-size: 1.25rem; white-space: nowrap; }
 .anchor + .anchor { padding-top: 6px; border-top: 1px solid var(--line); }
@@ -401,9 +406,9 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* The brew timer: the same screen, with the step to do now under the time. */
 .timer.brew .timer-phase { text-wrap: balance; }
 .timer.brew:not(.ready) .timer-phase { min-height: 2.4em; }
-.brew-prepare { max-width: 24rem; margin: 10px auto 0; color: var(--quiet); font-size: min(1.0625rem, 7vw); text-wrap: pretty; }
+.brew-prepare { max-width: 24rem; margin: 10px auto 0; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: pretty; }
 .valve { display: inline-block; margin-top: 10px; padding: 4px 16px; border: 2px solid currentColor; border-radius: 99px; font-size: min(1.0625rem, 6vw); font-weight: 600; }
-.brew-next { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 26dvh; padding: 12px; border-radius: 24px; background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 7vw); font-weight: 600; line-height: 1.25; }
+.brew-next { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 26dvh; padding: 12px; border-radius: 24px; background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 6vw); font-weight: 600; line-height: 1.25; }
 .brew-next p:first-child { font-weight: 400; }
 .brew-next strong { font-size: 1.6em; }
 @media (orientation: landscape) and (max-height: 500px) {

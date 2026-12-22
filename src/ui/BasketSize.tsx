@@ -44,7 +44,7 @@ function CoinTest({ stamped, puckScreen, onSave }: { stamped: number | null; puc
     <div className="guide" aria-live="polite">
       {next !== null && (
         <>
-          <h3>Coin test: {next} g</h3>
+          <h2>Coin test: {next} g</h2>
           <ol>
             <li>Dose {next} g at your usual espresso grind, then tamp.</li>
             <li>{puckScreen ? 'Put the puck screen on, and lay' : 'Lay'} a clean coin about {coin_test.coin_mm} mm thick on top.</li>
@@ -56,7 +56,7 @@ function CoinTest({ stamped, puckScreen, onSave }: { stamped: number | null; puc
       )}
       {next === null && largest !== null && (
         <>
-          <h3>{largest} g fits your basket</h3>
+          <h2>{largest} g fits your basket</h2>
           <p>{roomy
             ? `So there's room to spare. Your recipes stay at ${stamped} g, the size stamped on it.`
             : 'That\'s the largest dose that didn\'t leave a deep mark, so your recipes will be built around it.'}</p>
