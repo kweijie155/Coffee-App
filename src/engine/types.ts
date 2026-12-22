@@ -1,0 +1,108 @@
+export type RoastClass =
+  | 'very_light'
+  | 'light'
+  | 'medium_light'
+  | 'medium'
+  | 'medium_dark'
+  | 'dark';
+
+export type Process = 'washed' | 'natural' | 'honey' | 'experimental' | 'wet_hulled';
+
+export type AltitudeBand = 'low' | 'medium' | 'high';
+
+// What the app knows about a bag. Field names match the golden case inputs.
+export interface BeanInput {
+  id?: string;
+  roast_class: RoastClass;
+  roast_confidence: number;
+  process?: Process | null;
+  altitude_min?: number | null;
+  altitude_max?: number | null;
+  decaf?: boolean;
+  species?: string[];
+  frozen?: boolean;
+  days_off_roast?: number | null;
+  days_room?: number | null; // days at room temperature; frozen days excluded
+  storage_temp_c?: number | null;
+}
+
+// The minimum features() needs. Both a prepared bean and an anchor context fit.
+export interface FeatureBean {
+  roast_class: RoastClass;
+  roast_confidence: number;
+  process?: Process | string | null;
+  altitude_band?: AltitudeBand | null;
+  decaf?: boolean;
+  species?: string[];
+  frozen?: boolean;
+  effective_age_days: number;
+}
+
+export interface PreparedBean extends BeanInput {
+  species: string[];
+  altitude_band: AltitudeBand | null;
+  effective_age_days: number;
+}
+
+// The bag the espresso anchor was dialed on (07, "Anchor context").
+export interface AnchorContext {
+  roast_class: RoastClass;
+  process: Process | string | null;
+  altitude_band: AltitudeBand | null;
+  decaf: boolean;
+  species: string[];
+  frozen: boolean;
+  effective_age_days: number;
+  roast_confidence: number;
+}
+
+// A raw tag is whatever the JSON says, e.g. "consensus_direction".
+export interface TraceEntry {
+  rule_id: string;
+  tag: string;
+}
+
+export interface Features {
+  grind: number;
+  temp: number;
+  ratio: number;
+  dose: number;
+  trace: TraceEntry[];
+}
+
+export type EspressoMode = 'classic' | 'fast_flow';
+export type FlushLevel = 'hot' | 'standard' | 'cool';
+
+export interface EspressoRecipe {
+  mode: EspressoMode;
+  dose_g: number;
+  dose_note: string | null;
+  ratio: number;
+  yield_g: number;
+  yield_range_g: [number, number];
+  time_window_s: [number, number];
+  target_temp_c: number;
+  tca_preset: number;
+  flush_level: FlushLevel;
+  flush_s: number;
+  flush_instruction: string;
+  grind_setting: number;
+  grind_offset_steps: number;
+  effective_age_days: number;
+  rest_warning: string | null;
+  uncalibrated: boolean;
+  rule_trace: TraceEntry[];
+}
+
+export interface FilterRecipe {
+  recipe_id: string;
+  dose_g: number | null;
+  water_g: number | null;
+  ice_g: number | null;
+  water_temp_c: number;
+  grind_setting: number;
+  grind_rpm: number;
+  target_total: string | null;
+  uncalibrated: boolean;
+  rule_trace: TraceEntry[];
+}
