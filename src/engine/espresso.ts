@@ -28,7 +28,9 @@ export function espresso(
 
   const uncalibrated = opts.anchor == null;
   const anchor = opts.anchor ?? defaults.espresso_anchor;
-  const context = opts.anchorContext ?? defaults.espresso_anchor_context;
+  // A context only means something with its own anchor, so a leftover one is
+  // ignored when there is no calibrated anchor (07, "Anchor context").
+  const context = (uncalibrated ? null : opts.anchorContext) ?? defaults.espresso_anchor_context;
 
   // Grind is an offset from the anchor, relative to the bag the anchor was dialed on.
   const next = features(bean, rules);
@@ -75,7 +77,7 @@ export function espresso(
   const days = bean.days_off_roast;
   const restWarning =
     days != null && days < restMin
-      ? `${days} days off roast; minimum ${restMin} for this roast as espresso`
+      ? `${days} ${days === 1 ? 'day' : 'days'} off roast; minimum ${restMin} for this roast as espresso`
       : null;
   const dial = gear.grinder.dial;
 

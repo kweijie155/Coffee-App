@@ -127,8 +127,10 @@ def tca_setting(target_c):
 
 
 def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rated_g=None):
+    # A context only means something with its own anchor, so a leftover one is
+    # ignored when there is no calibrated anchor (07, "Anchor context").
+    ctx = dict(DEFAULT_ANCHOR_CONTEXT if anchor is None or anchor_context is None else anchor_context)
     anchor = GEAR["grinder"]["default_anchors"]["espresso_anchor"] if anchor is None else anchor
-    ctx = dict(DEFAULT_ANCHOR_CONTEXT if anchor_context is None else anchor_context)
     new, ref = features(bean), features(ctx)
     grind = new["grind"] - ref["grind"]
     trace = new["trace"] + [{"rule_id": "minus_anchor_context", "tag": "heuristic"}]
@@ -160,7 +162,7 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     preset, level, extra_s = tca_setting(temp)
     rest_min = ESP["min_rest_days"][bean["roast_class"]]
     days = bean.get("days_off_roast")
-    rest_warning = (f"{days} days off roast; minimum {rest_min} for this roast as espresso"
+    rest_warning = (f"{days} {'day' if days == 1 else 'days'} off roast; minimum {rest_min} for this roast as espresso"
                     if days is not None and days < rest_min else None)
 
     return {
