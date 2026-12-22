@@ -1,6 +1,8 @@
 # UI and UX review
 
-22 December 2026, app version 0.1.0. This is step 1 of the polish pass: findings only, no code changed.
+22 December 2026, app version 0.1.0. This was step 1 of the polish pass: findings only.
+
+**Update, step 2:** findings 1 to 13 are fixed. See [After the fixes](#after-the-fixes) for the results. 14 to 16 are still open. Everything between here and that section describes the app before the fixes.
 
 ## In short
 
@@ -208,11 +210,43 @@ I used Chromium at iPhone size, not a real iPhone. Please try these on your phon
 3. Does the keyboard cover Save shot when you type the yield?
 4. Change the text size in the iPhone's settings. Does the app change?
 
+## After the fixes
+
+I ran the same steps through the old and the new app. The new one is shown at 17 px text, the iPhone's normal size, because it now follows that setting.
+
+![Stopping the shot, and Undo after Cancel](screenshots/ui-fixes/1-timer-stop.jpg)
+![Today after a shot, and with three warnings](screenshots/ui-fixes/2-today.jpg)
+![In and past the time window](screenshots/ui-fixes/3-timer-window.jpg)
+![The shot form](screenshots/ui-fixes/4-form.jpg)
+![A small phone, and large text on the timer](screenshots/ui-fixes/5-small-and-large.jpg)
+
+| # | Before | After |
+|---|---|---|
+| 1 | One tap at 28 s, first drip missed: 31.3 s saved | 28.2 s saved, first drip left empty |
+| 2 | Dose, yield and time 24 px, preset 18 px | All 36 px. "Stop at" is 64 px. Preset and flush stay above Pull shot, also after a shot |
+| 3 | Today opened up to 500 px down | Every new screen opens at 0 |
+| 4 | Warnings at 962 and 1212 px | Tags beside the grind. A tap goes to the reason |
+| 5 | Cancel and Start again lost the shot | Undo for 10 s. The clock doesn't lose time |
+| 6 | Tapping a tab lost the answers | Answers are kept, even if the app closes. No tab bar on the form |
+| 7 | Words 15 px, buttons 4 px apart | Words 17 px, buttons 8 px apart, with clues under both ends |
+| 8 | Machine on took up to 14.7 s to show | 0.03 s. Undo after Machine off keeps the warm-up count |
+| 9 | Whole loop 12 taps | 8 taps, or 9 if you mark the first drip |
+| 10 | In and past the window: contrast 1.1 to 1 without colour | 3.9 to 1, and the whole screen changes |
+| 11 | Roaster first, cut off | Coffee first, on up to two lines |
+| 12 | 360 px phone: two long lists | Five buttons side by side |
+| 13 | 200% text: 67 px of the timer button cut off | The whole button is on screen, up to the iPhone's largest text |
+
+I also added one thing that finding 1 made necessary. The big button now stops the shot at any time, so a mis-tap could end it early. If a shot stops before its time window, the form offers "Keep timing this shot" for a minute.
+
+The accessibility check found no new kinds of problem in 43 screens and states, run five times. What is left is in finding 16, plus controls half hidden behind the bottom bars until you scroll.
+
+Two limits. With text set much larger than normal, you have to scroll to see the flush line. And the iPhone text size setting needs a check on your real phone, because I only have Chromium here.
+
 ## How the review was done
 
 - **ui-ux-pro-max:** its guidelines for tap size, spacing, undo, colour and forms. It had nothing on thumb reach or reading distance, so I used the source linked in finding 2 and my own judgement.
 - **impeccable:** its critique and audit scoring, plus its automatic code scan, which found nothing. I ran it with the network off, so nothing was sent anywhere.
-- **frontend-design:** not installed, so not used.
+- **frontend-design:** I first thought it wasn't installed. It turned up during step 2, so I used it for the fixes, not for the review.
 
 Degraded: single-context. impeccable asks for two independent reviewers. I did both parts myself, so the scores below are one opinion, and I also built the app.
 

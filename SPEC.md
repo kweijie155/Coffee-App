@@ -77,16 +77,16 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 
 ### 4.2 Daily espresso flow
 
-1. Open the app. **Today** shows the active bag, with a chip at the top to switch to another active bag.
-2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached.
-3. Read the recipe card: grind, dose, yield, time window, preset and flush instruction.
+1. Open the app. **Today** shows the active bag, coffee name first. Tap the name to switch to another active bag.
+2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached. **Machine off** offers Undo for 10 s, so a mis-tap doesn't restart the count.
+3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**.
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
-5. Tap **Pull shot**. Timer screen: tap at lever up, at first drip, at lever down.
-6. The shot form opens, pre-filled with the recipe. K types the yield from the scale, corrects anything done differently, and rates the taste.
+5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
+6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), corrects anything done differently, and rates the taste. Answers are saved as they are given.
 7. The suggestion screen shows one change and why, the puck prep checklist, or "Dialed in".
 8. Back on **Today**, the recipe card now shows the next shot.
 
-If the phone closes the app between steps 5 and 6, **Today** offers to go back to the unsaved shot or discard it.
+If K leaves or the phone closes the app during steps 5 and 6, **Today** offers to go back to the unsaved shot, with its answers, or discard it.
 
 ### 4.3 Filter flow
 
@@ -98,8 +98,8 @@ The same as espresso, from an Espresso / Filter toggle on **Today**. The brew ti
 |---|---|---|
 | Today | Active bag chip, Espresso/Filter toggle, recipe card, banners (section 6.3), Machine on, Pull shot or Start brew, backup reminder | M3, filter M4 |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
-| Shot timer | Full screen. Big button cycling Lever up, First drip, Lever down. Live seconds, target window, target yield. "Type the time instead" link | M3 |
-| Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes | M3 |
+| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, target window, target yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
+| Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
 | Suggestion | One change with its reason, or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
 | Brew timer and brew form | Switch steps with a timer; drawdown, total time, taste, flags, notes | M4 |
 | Bags | Active bags, frozen bags, finished bags. Add bag | M2 |
@@ -113,7 +113,8 @@ The same as espresso, from an Espresso / Filter toggle on **Today**. The brew ti
 
 - **Taste** (from `10-tasting-and-feedback.md`):
   - Extraction, five buttons: Very sour, A bit sour, Balanced, A bit bitter, Very bitter (-2 to +2).
-  - Strength, five buttons: Weak to Intense (-2 to +2).
+  - Strength, five buttons: Weak to Intense (-2 to +2), with rising bars so the two rows don't look alike.
+  - The middle answer is outlined as the goal. What each end tastes like is written under the row, from `help_table` in `tasting.json`.
 - **Flags**, as chips: sour and bitter, drying, vegetal, harsh, salty, stale.
 - **Cues**: spurts, one side runs faster, channeling seen. First drip time comes from the timer.
 - **How did you taste it?** Straight spoonful, in the milk drink, or iced. This maps to `Taste.tasted_in`; milk and iced count half in learning. The form reminds K to taste a spoonful straight before adding milk.
@@ -236,7 +237,7 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 
 ### 6.3 Banners and transparency
 
-Banners shown on the card:
+Banners shown on the card. Rest warning, low confidence and uncalibrated also show as short tags beside the grind; tapping one goes to its banner:
 
 | Banner | When |
 |---|---|
