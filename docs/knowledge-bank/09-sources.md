@@ -36,6 +36,9 @@ Checked 21 Dec 2026. Grouped by topic.
 - Barista Hustle on the Rao spin: https://www.baristahustle.com/?p=322416
 - Perfect Daily Grind, hybrid brewers (Hoffmann Switch recipe); experimental processes: https://perfectdailygrind.com/2026/03/hybrid-coffee-brewers-making-comeback/, https://perfectdailygrind.com/2022/11/should-you-brew-experimentally-processed-coffees-differently/
 - Honest Coffee Guide, Kasuya hybrid Switch: https://honestcoffeeguide.com/brew-recipes/tetsu-kasuya-hybrid-method/
+- Square Mile (James Hoffmann's roastery), Switch brew guide (drawdown, what to change by taste, water first when it stalls): https://shop.squaremilecoffee.com/blogs/all/brew-guide-v60-switch
+- Switch drawdown times: Seattle Coffee Gear, https://www.seattlecoffeegear.com/pages/product-resources/hario-switch-v60-immersion-dripper-ceramic-white-product-guide; an owner's 3:30-4:00 in total, https://www.home-barista.com/brewing/hario-switch-users-fine-grind-and-short-steep-or-coarser-grind-and-long-steep-t84330.html; 30 s to 1 min, https://jeangalea.com/hario-switch/
+- Switch 02 capacity: Hario (200 ml), https://www.hario.co.uk/products/hario-switch-v60-immersion-dripper-size-02; Coffee Chronicler (about 250 ml with the valve closed), https://coffeechronicler.com/hario-switch/
 - SCA Certified Home Brewer list; Moccamaster on the standard: https://sca.coffee/certified-home-brewer?page=cert2, https://us.moccamaster.com/blogs/blog/certified-by-the-sca-moccamaster-and-the-golden-cup-standard
 - Seattle Coffee Gear, Gold Cup standard: https://www.seattlecoffeegear.com/blogs/learning-center/achieving-the-gold-cup-standard-your-guide-to-brewing-excellence
 

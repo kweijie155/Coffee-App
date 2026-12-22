@@ -166,7 +166,19 @@ A ratio change starts from the ratio the shot really had, but "longer" never lan
 
 Grind step size for rules 4-5 comes from the sensitivity model, clamped to 1-4 steps. One variable per suggestion, with the reason shown ("ran 9 s fast and sour: 3 steps finer").
 
-Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and intense → longer ratio first", because sourness in filter rises with strength (UC Davis data behind the 2024 SCA chart). `[sourced]`
+Filter rules: `feedback_rules` in `filter_rules.json`. They work the same way, in this order:
+
+1. sour and bitter at once → pour more gently, no grind change
+2. drying right after a finer grind → undo it; drying otherwise → coarser, then cooler
+3. balanced and the right strength → save as dialed, whatever the time
+4. stalled → coarser, then water first
+5. sour and intense → less coffee first, because sourness in filter rises with strength (UC Davis data behind the 2024 SCA chart) `[sourced]`
+6. fast and sour → finer; slow and bitter → coarser; twice as far when the time misses by more than 45 s
+7. bitter at any other speed → coarser, then cooler; sour at a normal speed → finer, then hotter
+8. slow and strong → coarser
+9. weak or strong but otherwise right → more or less coffee, grind unchanged
+
+A grind change that would reach a setting which already tasted the opposite way goes halfway instead (`grind_step_defaults.halfway`). A ratio change moves the coffee, not the water (`ratio_change`). `[heuristic]`
 
 ## Step 5. Learning
 

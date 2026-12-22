@@ -97,6 +97,10 @@ Rao's filter rules: use the finest grind that doesn't taste astringent, and star
 
 Hoffmann: 15 g, 250 g, medium grind, 95 °C, Sibarist or V60 02 paper. Valve closed from the start. Bloom with 30-45 g and swirl, pour to 250 g, stir both directions at 2:00, open the valve at 2:15. `[sourced: Perfect Daily Grind]`
 
+- Total time: about 3:15-4:15. The valve opens at 2:15 and the drawdown takes 1-2 minutes: "around 2 minutes" in Square Mile's Switch guide, 1-2 minutes at Seattle Coffee Gear, and 3:30-4:00 in total from an owner on home-barista.com. Others report 30-60 s, so a quick drawdown that tastes balanced is fine. `[sourced, derived]`
+- Capacity: Hario rates the size 02 at 200 ml of finished coffee; Coffee Chronicler measures about 250 ml with the valve closed. So 250 g is the most that fits, and a stronger or weaker cup changes the coffee, not the water. `[sourced]`
+- If it stalls: close the valve, pour the water first, then add the coffee and stir. `[sourced: Square Mile]`
+
 Kasuya hybrid: 20 g, 280 g (1:14), medium-fine. `[sourced: Honest Coffee Guide]`
 
 1. Valve open: pour 60 g at 93 °C (bloom), then pour to 120 g. Meanwhile cool the kettle to 70 °C.
@@ -119,16 +123,23 @@ If a brew is clean but too strong, add hot water after brewing instead of changi
 
 ## Troubleshooting rules (filter)
 
+The app's version is `feedback_rules` in `data/filter_rules.json`, where the first rule that fits wins.
+
 Grind changes default to 5 steps (0.5 on the dial) and 10 steps when total time misses by more than 45 s. Smaller changes are below what most people can taste at filter grind sizes. `[heuristic]`
+
+When a change would reach or pass a setting that already tasted the opposite way, go halfway. Closer than 2 steps, leave the grind and change the temperature. `[heuristic]`
 
 | Observation | Likely cause | First fix | If that fails |
 |---|---|---|---|
-| Fast drawdown, sour, thin | Under-extracted | 5 steps finer | Hotter water |
-| Slow or stalled, bitter or drying | Over-extracted or clogged | 5 steps coarser | Gentler pours |
+| Fast drawdown, sour, thin | Under-extracted | 5 steps finer | 5 more, then hotter water |
+| Slow, bitter or drying | Over-extracted | 5 steps coarser | 5 more, then gentler pours |
+| Stalled | Clogged by fines | 5 steps coarser | Water first, then the coffee `[sourced: Square Mile]` |
+| Bitter without a slow drawdown | Over-extracted | 5 steps coarser | 2 °C cooler |
 | Sour and intense | Sourness rises with strength in filter (UC Davis data behind the 2024 SCA chart) | Longer ratio (e.g. 1:15 to 1:16) before grinding finer `[sourced: SCA 25 Magazine]` | |
 | Sour and bitter together | Uneven bed, channels, fines | Lower, gentler pours; swirl after the last pour; check the paper is seated | Coarser plus hotter |
 | Hollow, little sweetness, slightly sharp, normal time | Under-extracted | 5 steps finer | +2 °C |
 | Drying (astringent) | Too fine, or past the peak | 5 steps coarser; revert the last finer step if that caused it `[sourced: Rao; r/Coffee advice]` | |
 | Weak but clean | Ratio too long | Shorter ratio (e.g. 1:16 to 1:15) | |
+| Strong but clean | Ratio too short | Longer ratio (e.g. 1:16 to 1:17); for this cup, add hot water | |
 | Heavy and slow | Too fine or too many fines | 5 steps coarser | |
 | Natural or anaerobic coffee stalls | Fines, high solubility | 5 steps coarser | 2 °C cooler |

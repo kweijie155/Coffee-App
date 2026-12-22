@@ -68,6 +68,7 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 - The app calls `navigator.storage.persist()` once, after install.
 - The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
 - Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
+- Safari draws a scroll bar beside any page that scrolls, and a page can't turn it off. It leaves the bar out for a scrolling area inside a page. So the page itself stays still and the app scrolls inside `#root` (`src/app/scroll.ts`), which also starts each screen at its top and finds a list where it was after going back.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
 
 ## 4. Screens and user flow
@@ -91,7 +92,15 @@ If K leaves or the phone closes the app during steps 5 and 6, **Today** offers t
 
 ### 4.3 Filter flow
 
-The same as espresso, from an Espresso / Filter toggle on **Today**. The brew timer shows the Hoffmann Switch steps as it runs (valve closed, bloom, pour to 250 g, stir at 2:00, open the valve at 2:15) and stops when K taps **Drained**. The brew form asks for drawdown (fast, normal, slow, stalled) and the two-axis taste.
+The same loop as espresso, from an Espresso / Filter toggle on **Today**.
+
+1. The card shows the grind, coffee, water, temperature and time, then how to get ready and the four steps of the recipe.
+2. **Start brew** opens the brew timer. Tap **Start pouring** with the first pour. The timer says what to do now (pour, stir, open the valve), whether the valve is open or closed, and what comes next and when.
+3. **Drained** stops it. The button shows once the valve is open; until then there is a small **Already done? Stop the timer** link, so a stray tap can't end a brew that is still steeping.
+4. The brew form asks how it drained (fast, normal, slow or stalled) and the same two taste questions as espresso. The drain answer is filled in from the time, and K can change it.
+5. The next screen shows one change and why, a different way to pour, or "Dialed in". **Today** then shows the next brew.
+
+As with a shot, an unsaved brew waits on **Today** if K leaves or the phone closes the app, and **Cancel** and **Start again** offer Undo.
 
 ### 4.4 Screens
 
@@ -102,12 +111,14 @@ The same as espresso, from an Espresso / Filter toggle on **Today**. The brew ti
 | Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, target window, target yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
 | Suggestion | One change with its reason, or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
-| Brew timer and brew form | Switch steps with a timer; drawdown, total time, taste, flags, notes | M4 |
+| Brew timer | Full screen. The time in minutes and seconds, the step to do now, the valve, what comes next, water, kettle and when it should be done. "Type the time instead" link | M4 |
+| Brew form | Time, drawdown, two-axis taste, flags, notes, and what was used (coffee, water, temperature, grind) | M4 |
+| Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
 | Bags | Active bags, frozen bags, finished bags. Add bag | M2 |
 | Add or edit bag | Paste box, roaster, bean fields (section 5) | M2 |
 | Bag details | Bean fields, days off roast, effective age, rest status, dialed settings, this bag's shots and brews. Finish bag, move to freezer, take out of freezer | M2, history M3 |
 | History | All shots and brews, newest first; tap to view or edit one | M3 |
-| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
+| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
 | Onboarding | Section 7 | M5 |
 
 ### 4.5 The shot form in detail
@@ -129,7 +140,8 @@ The screen moves the way the equipment does. Each movement answers a tap or show
 | Where | What moves |
 |---|---|
 | Grinder dial, on Today and Next shot | Turns from the last setting shown to the new one, once. On Today it also follows K's thumb |
-| Timer | Coffee rises up the screen and is full as the shot enters the time window |
+| Shot timer | Coffee rises up the screen and is full as the shot enters the time window |
+| Brew timer | The same coffee rises while the valve is closed, and sinks once it is open |
 | Dialed in | The two halves of a bean join |
 | Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
 | Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across |
@@ -255,16 +267,24 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - K's setting goes into the shot form as the grind used. The recipe itself doesn't change, and the shot keeps both.
 - It counts until a shot of that bag is logged. The next suggestion starts from the grind that shot really used.
 - With a chirp point saved, the dial stops before the burrs touch.
-- The filter card slides too, and keeps its own setting for each bag. Until M4 there is no brew log, so it stays until K changes it.
+- The filter card slides too, and keeps its own setting for each bag until a brew of that bag is logged.
 
 ![Sliding the dial. The grey dot is the thumb](docs/screenshots/slide-grind.gif)
+
+**Finer, coarser or keep it.** The card says something about the grind at every stage, for espresso and filter:
+
+- Before anything is logged for this bag: start here, then log the taste, and what would make the app say finer or coarser.
+- After a shot or brew: the one change to make. When that change isn't the grind, the card says to keep the grind as it is.
+- Dialed in: repeat this.
 
 ### 6.2 Filter recipe card (Hario Switch 02, Hoffmann Switch)
 
 - Dose and water from the `hoffmann_switch` recipe.
 - Water temperature from `water_temp_by_roast_c` and its modifiers, not the recipe's fixed 95 °C, as in `07` step 3.
 - Grind: filter anchor + 0.1 × (roast + process + altitude offsets + the `hario_switch` brewer offset). Example: a medium washed bean before calibration gets 9.0 + 0.5 = 9.5.
-- RPM from `filter_rules.rpm`, and the recipe steps.
+- RPM from `filter_rules.rpm`, how to get ready (`prepare`), and the recipe steps in plain words (`say`).
+- The total time is 2:15 plus the drawdown (`target_total`). It is what "fast", "normal" and "slow" are measured against.
+- After a brew, the card shows the next one: the last brew's settings with one change (section 6.4).
 
 ### 6.3 Banners and transparency
 
@@ -296,9 +316,12 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
   - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it, within the lowest and highest ratio in the JSON.
   - A drink's own flush level (light roasts in milk) comes and goes with the drink, but never undoes a temperature step K was told to take.
   - Preset 4 needs its warm-up time on every shot. Until then the card shows preset 3 and says why.
-- **Filter**: `feedback_rules` in `filter_rules.json`, with the order fix and the added dialed rule from section 9.
-  - Grind changes are 5 steps, or 10 on a large miss (`grind_step_defaults`); grind changes before temperature.
-  - If no rule matches, the app says so plainly ("No rule covers this combination yet; keep the recipe and log another brew") and records it.
+- **Filter**: the ordered `feedback_rules` in `filter_rules.json`, worked out the same way: first match wins, one change, replayed from the bag's brews, never stored (`src/engine/brewFeedback.ts`).
+  - Grind changes are 5 steps, or 10 when a fast or slow brew misses the total time by more than 45 s (`grind_step_defaults`). Grind changes before temperature.
+  - When the grind a change would reach has already tasted the opposite way for this bag, the app goes halfway instead of bouncing between the two. Once halfway is less than 2 steps, the grind is as good as it gets, and the rule's next step (temperature) is used.
+  - A ratio change moves the coffee, 0.5 g at a time, and leaves the water, because the Switch 02 holds about 250 g with the valve closed. It stays between 1:14 and 1:18.
+  - Two rules answer with a way to pour instead of a number (`techniques`): pour more gently, and pour the water first, then the coffee.
+  - If no rule matches, the app says so plainly and keeps the recipe.
 - **Dialed in**: a balanced shot or brew is saved as the bag's dialed recipe, whatever the time.
 
 ### 6.5 Learning (M5)
@@ -310,7 +333,7 @@ In v1:
 - **Anchors.**
   - Espresso: one anchor per feed method, saved with the full `anchor_context`. Any balanced straight shot can become the anchor, and a newer one replaces it.
   - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it. Nothing else removes it.
-  - Filter (built with M4's brew log): one anchor per brewer and paper. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
+  - Filter: one anchor per brewer and paper. Another paper starts from the default setting and is marked Uncalibrated; going back to the old paper brings its anchor back. Burr work and **Start calibrating again** start filter learning again too, and a new basket or puck screen doesn't. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
 - **Per-bag dialed offset.** The dialed setting minus the predicted setting, averaged over the bag's balanced shots and used for the rest of that bag.
 - **Grinder sensitivity.** The log-scale model in `sensitivity_model`, fitted per bag, feed method and RPM, shrunk toward the prior.
 - **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ balanced shots spanning 7+ days. When a dialed recipe is repeated, the grind and dose move by what the beans aged since that shot, and the card says so.
@@ -334,7 +357,7 @@ Re-anchor prompts:
 - Basket change (and re-run the coin test).
 - Puck screen added or removed (re-run the coin test).
 - Burrs cleaned, reassembled or swapped, or the dial zero reset. This is a hard step, as `12` says.
-- Filter paper change (with the filter anchor, M4).
+- Filter paper change (the new paper needs its own filter anchor).
 
 A basket, puck screen, burr or flow-control change resets the learned layer for both feed methods. Settings has **Start calibrating again** for anything else, and a **Did something change?** list to record burr work, a machine clean and new water. Burr work also clears the chirp point, because it was measured from the old zero.
 
@@ -372,7 +395,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   - Each shot and brew links to the recommendation it was pulled from.
   - Events record gear changes, re-anchors and Machine on.
 - **Shapes:**
-  - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`.
+  - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`. Both keep what the app asked for (`plan`) next to what K used.
   - Bean fields follow `BeanProfile`. Typed fields are stored as plain values; pasted fields also keep their confidence and evidence.
 - **Export:** one JSON file, `coffee-backup-YYYY-MM-DD.json`, containing `app_version`, `schema_version`, `knowledge_bank_version`, `exported_at` and every store.
   - The app saves it through the iPhone share sheet (Save to Files, iCloud Drive or AirDrop), falling back to a download.
@@ -387,7 +410,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 
 ## 9. Changes to the knowledge bank JSON
 
-`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total` if a sourced value is found. M1 adds one new output, `filter_switch`, to every case.
+`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total`. M1 adds one new output, `filter_switch`, to every case.
 
 | Milestone | File | Change | Tag |
 |---|---|---|---|
@@ -408,9 +431,12 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M2 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
 | M2 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
 | After M3 | `bean_glossary.json` | `varieties`: the list to pick from, other spellings, words that need a label, and the common ones per origin. No recipe number depends on them | heuristic |
-| M4 | `filter_rules.json` | `hoffmann_switch.target_total`: add if a sourced value is found. Otherwise null, in which case the large-miss rule is skipped and drawdown alone drives feedback | sourced or null |
-| M4 | `filter_rules.json` | Add explicit `order` to `feedback_rules`: uneven, past_peak, drying, natural_stall, sour_intense, fast_sour, slow_bitter, hollow, heavy_slow, weak_clean, dialed. Today's listed order means past_peak can never fire, because drying catches it first | heuristic |
-| M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |
+| M4 | `filter_rules.json` | `hoffmann_switch.drawdown_s` 60-120 and `target_total` 3:15-4:15, added to the valve opening at 2:15. Six golden cases gain the total time | sourced (Square Mile, Seattle Coffee Gear), derived |
+| M4 | `filter_rules.json` | Explicit `order` for `feedback_rules`. In the old listed order past_peak could never fire, because drying caught it first | heuristic |
+| M4 | `filter_rules.json` | New rules: `dialed` (before the stall rules, so a balanced cup is never "fixed"), `stalled`, `bitter` (at any speed) and `strong_clean` | as noted on each rule |
+| M4 | `filter_rules.json` | What a rule's answer means in numbers: `techniques`, `ratio_change`, `grind_step_defaults.halfway`, `drawdown_from_time`, `learning` | as noted on each |
+| M4 | `filter_rules.json` | `hoffmann_switch`: `prepare`, and `at_s`, `say` and `valve` on each step, for the timer | consensus (prepare), as the recipe (steps) |
+| M4 | `schemas.json` | `BrewLog` gains `plan`, `bag_id`, `recommendation_id`, `timestamp` and the state of the beans (age, frozen, storage temperature), as shots already have | none (shape) |
 | M5 | `espresso_rules.json` | `learning.similar_coffee`: must match roast level, process, decaf, bean state and species group (arabica only, or includes robusta, liberica or excelsa). Ranked by same coffee, then same roaster, then same altitude band, then most recent. Use the match's dialed offset | heuristic |
 | M5 | `espresso_rules.json` | `learning.preferred_ratio`: mean ratio of the last 10 balanced shots with drink type Straight for that roast level, used once there are at least 3, clamped to `ratio_range` | heuristic |
 | M5 | `espresso_rules.json` | `learning.re_anchor_on`, `dialed_offset`, `window_centre`: what resets learning, and how the offset and time window are averaged | heuristic |
@@ -422,7 +448,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M5 | `tests/golden_cases.json` | New `espresso_calibrated` output for every case: the same bean with a calibrated anchor. Existing outputs don't change. The learning fits are covered by unit tests | none (generated) |
 | M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
 
-Filter rule gaps to note, not fix, in v1: no rule covers bitter with normal or fast drawdown, or a balanced but intense cup. These fall through to "No rule covers this combination yet".
+Every combination of drawdown and taste now has a filter rule. The two gaps noted earlier (bitter without a slow drawdown, balanced but too strong) were closed in M4.
 
 ## 10. Milestones
 
@@ -444,9 +470,9 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 ### Status
 
 - **M1** is done.
-- **M2 was built with all of M3 and the filter recipe card from M4**, at K's request. The filter card shows the recipe only.
-- **M5 is done for espresso.** `docs/PROMPTS.md` calls it milestone 3.
-- **Still to build:** the brew timer, brew form and filter feedback (rest of M4). The filter anchor needs a balanced brew, so it comes with them. Until then the filter card is marked Uncalibrated.
+- **M2 was built with all of M3 and the filter recipe card from M4**, at K's request.
+- **M5 is done.** It was built before the rest of M4; `docs/PROMPTS.md` calls it milestone 3. Its filter anchor came with M4.
+- **M4 is done**: brew timer, brew form, filter feedback, brews in History, and an anchor for each paper. With it, every milestone of v1 is built.
 
 ### M2. Bean entry, paste box, roasters, storage
 
@@ -494,8 +520,8 @@ Carried over from the M1 reviews (all done):
 
 ### M4. Filter: Switch recipe, brew log, feedback
 
-- Filter mode on Today, the Switch recipe card, a brew timer with the recipe steps, the brew form, filter feedback with the section 9 order fix and dialed rule.
-- Tests: one per filter rule, including the no-match case.
+- Filter mode on Today, the Switch recipe card, a brew timer with the recipe steps, the brew form, filter feedback with the rules in section 9, and the filter anchor (section 6.5).
+- Tests: at least one per filter rule, including the no-match case, and every combination of drawdown and taste.
 - Done when: tests pass and screenshots are in the PR.
 - Prompt: "Build M4 from SPEC.md."
 
@@ -562,4 +588,5 @@ For every milestone (from `CLAUDE.md`):
 - Chromium screenshots can differ from Safari. K's on-phone check after each deploy is the real test.
 - The TCA flush magnitudes are unverified on this machine (`06`). Learning by taste corrects for them.
 - There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
-- The Switch has no sourced target total time yet (section 9, M4).
+- The Switch's total time (3:15-4:15) is the recipe's 2:15 plus the 1-2 minutes that brew guides give for the drawdown. Some people see 30-60 s, so a quick brew that tastes balanced counts as dialed in.
+- The drawdown answer is filled in from the total time, so tapping **Drained** late makes a normal brew look slow. K can change the answer.
