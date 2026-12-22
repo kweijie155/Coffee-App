@@ -66,13 +66,13 @@ export interface Recommendation {
   rule_trace: RecommendationTraceEntry[]; // the rules behind both recipes
 }
 
-function toTrace(recipe: RecommendationTraceEntry['recipe'], trace: TraceEntry[]): RecommendationTraceEntry[] {
+function toTrace(recipe: RecommendationTraceEntry['recipe'], trace: TraceEntry[], rules: Rules): RecommendationTraceEntry[] {
   return trace.map((t) => ({
     recipe,
     rule_id: t.rule_id,
     tag: normaliseTag(t.tag),
     tag_detail: t.tag,
-    effect: describeEffect(t),
+    effect: describeEffect(t, rules),
   }));
 }
 
@@ -80,9 +80,14 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const range = (r: number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
 
 // A trace entry's effect in plain words, for "How this was worked out".
-export function describeEffect({ rule_id, effect: e }: TraceEntry): string {
+export function describeEffect({ rule_id, effect: e }: TraceEntry, rules: Rules = defaultRules): string {
   if (rule_id === 'overlap_damping') {
-    return 'altitude and process nudges halved, because the roast level is printed on the bag';
+    const o = rules.esp.overlap_rules;
+    const percent = (n: number) => `${Math.round(n * 100)}%`;
+    return (
+      `the roast level is printed on the bag, so altitude counts for ${percent(o.altitude_grind_multiplier_if_roast_from_label_conf_ge.multiplier)} ` +
+      `and the process's ratio and temperature for ${percent(o.process_temp_and_ratio_multiplier)}. The process's grind change stays whole`
+    );
   }
   const steps = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'step' : 'steps'} ${n < 0 ? 'finer' : 'coarser'}`;
   const parts: string[] = [];
@@ -91,14 +96,18 @@ export function describeEffect({ rule_id, effect: e }: TraceEntry): string {
   if (e.water_g !== undefined) parts.push(`water ${e.water_g} g`);
   if (e.set_ratio !== undefined) parts.push(`ratio 1:${e.set_ratio}`);
   if (e.ratio !== undefined) parts.push(`ratio ${signed(e.ratio)}`);
-  if (e.set_temp_c !== undefined) parts.push(`${e.set_temp_c} °C`);
-  if (e.temp_c !== undefined) parts.push(`${signed(e.temp_c)} °C`);
+  // No decimal degrees: neither machine nor kettle can be set that finely (06).
+  if (e.set_temp_c !== undefined) parts.push(`${Number.isInteger(e.set_temp_c) ? '' : 'about '}${Math.round(e.set_temp_c)} °C`);
+  if (e.temp_c !== undefined) {
+    const words = `${Math.abs(e.temp_c) < 1 ? 'slightly ' : ''}${e.temp_c > 0 ? 'hotter' : 'cooler'}`;
+    parts.push(Number.isInteger(e.temp_c) ? `${signed(e.temp_c)} °C` : words);
+  }
   if (e.set_grind_setting !== undefined) parts.push(`grind no finer than ${e.set_grind_setting}`);
   if (e.set_grind_steps !== undefined) parts.push(`grind ${steps(e.set_grind_steps)} than your anchor`);
   if (e.grind_steps !== undefined) parts.push(`grind ${steps(e.grind_steps)}`);
   if (e.yield_range_g) parts.push(`yield ${range(e.yield_range_g, 'g')}`);
   if (e.time_window_s) parts.push(`time ${range(e.time_window_s, 's')}`);
-  if (e.tca_preset !== undefined) parts.push(`preset ${e.tca_preset}, ${e.flush_level} flush`);
+  if (e.tca_preset !== undefined) parts.push(`preset ${e.tca_preset}, flush level ${e.flush_level}`);
   if (e.min_rest_days !== undefined) parts.push(`rest at least ${e.min_rest_days} days`);
   if (e.rpm !== undefined) parts.push(`${e.rpm} RPM`);
   return parts.length ? parts.join(', ') : 'no change for this bag';
@@ -160,7 +169,7 @@ export function recommend(
     filter,
     confidence: input.roast_confidence,
     uncalibrated: esp.uncalibrated || filter.uncalibrated,
-    rule_trace: [...toTrace('espresso', espressoTrace), ...toTrace('filter', filterTrace)],
+    rule_trace: [...toTrace('espresso', espressoTrace, rules), ...toTrace('filter', filterTrace, rules)],
   };
   if (input.id !== undefined) rec.bean_id = input.id;
   return rec;

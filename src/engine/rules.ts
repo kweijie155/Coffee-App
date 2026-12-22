@@ -72,6 +72,7 @@ export interface EspressoRules {
     base_window_s_at_ratio_2: number[];
     late_flow_g_per_s: number;
     upper_cap_s: number;
+    min_width_s: number;
     tag: string;
   };
   aging_model: {

@@ -323,7 +323,7 @@
     "flush_endpoint_after_idle": "until sputtering stops and the stream runs steady",
     "idle_threshold_min": 10,
     "recent_shot_window_min": 5,
-    "recent_shot_flush": "about a quarter of the idle flush",
+    "recent_shot_flush": "about a quarter of the full flush",
     "after_steaming": "treat as idle",
     "rebound_wait_s": 30,
     "rebound_wait_range_s": [
@@ -378,6 +378,9 @@
         "or_any": [
           "channeling_seen",
           "spurts",
+          "uneven_side"
+        ],
+        "or_any_first_time": [
           "first_drip_s_lt_5"
         ]
       },
@@ -385,7 +388,8 @@
         "grind_steps": 0,
         "show": "puck_prep_checklist"
       },
-      "explain": "Signs of channeling. Fix prep before touching grind."
+      "explain": "Signs of channeling. Fix prep before touching grind.",
+      "note": "uneven_side is in 02 (cues). An early first drip can also mean the grind is far too coarse (02), so it only counts until the prep checklist has been shown for it. After that the other rules decide."
     },
     {
       "id": "roast_defect",
@@ -410,7 +414,8 @@
       "order": 4,
       "if": {
         "time": "below_window",
-        "extraction_le": -1
+        "extraction_le": -1,
+        "or_balanced_with_flag": "salty"
       },
       "then": {
         "grind_steps": "-clamp(abs(steps_to_target), 1, 4)"
@@ -422,7 +427,8 @@
       "order": 5,
       "if": {
         "time": "above_window",
-        "extraction_ge": 1
+        "extraction_ge": 1,
+        "or_balanced_with_flag": "drying"
       },
       "then": {
         "grind_steps": "+clamp(abs(steps_to_target), 1, 4)"
@@ -434,7 +440,8 @@
       "order": 6,
       "if": {
         "time": "above_window",
-        "extraction_le": -1
+        "extraction_le": -1,
+        "or_balanced_with_flag": "salty"
       },
       "then": {
         "check": [
@@ -452,9 +459,7 @@
       "if": {
         "time": "below_window",
         "extraction_ge": 1,
-        "or_flags_any": [
-          "drying"
-        ]
+        "or_balanced_with_flag": "drying"
       },
       "then": {
         "show": "puck_prep_checklist",
@@ -466,11 +471,25 @@
       "explain": "Fast and bitter usually means a channel or a hot shot."
     },
     {
-      "id": "in_window_sour",
+      "id": "drying",
       "order": 8,
       "if": {
         "time": "in_window",
-        "extraction_le": -1
+        "flag_first_time": "drying"
+      },
+      "then": {
+        "show": "puck_prep_checklist"
+      },
+      "explain": "Drying can come from channeling, so check your prep before changing the recipe.",
+      "note": "10: check channeling first, then over-extraction. Once the checklist has been shown, a drying shot that isn't sour goes on to in_window_bitter."
+    },
+    {
+      "id": "in_window_sour",
+      "order": 9,
+      "if": {
+        "time": "in_window",
+        "extraction_le": -1,
+        "or_balanced_with_flag": "salty"
       },
       "then": {
         "ratio": 0.25,
@@ -483,10 +502,11 @@
     },
     {
       "id": "in_window_bitter",
-      "order": 9,
+      "order": 10,
       "if": {
         "time": "in_window",
-        "extraction_ge": 1
+        "extraction_ge": 1,
+        "or_balanced_with_flag": "drying"
       },
       "then": {
         "ratio": -0.25,
@@ -499,7 +519,7 @@
     },
     {
       "id": "weak",
-      "order": 10,
+      "order": 11,
       "if": {
         "extraction": 0,
         "strength_le": -1
@@ -511,7 +531,7 @@
     },
     {
       "id": "intense",
-      "order": 11,
+      "order": 12,
       "if": {
         "extraction": 0,
         "strength_ge": 1
@@ -523,7 +543,7 @@
     },
     {
       "id": "dialed",
-      "order": 12,
+      "order": 13,
       "if": {
         "extraction": 0
       },
@@ -535,6 +555,7 @@
     }
   ],
   "feedback_rules_tag": "heuristic",
+  "feedback_rules_note": "or_balanced_with_flag: a shot scored balanced (0) with this flag counts as if the taste condition held. Salty reads as under-extracted and drying as over-extracted (10). _first_time: only until the prep checklist has been shown for that sign, and again once a shot comes without it.",
   "puck_prep_checklist": [
     "Weigh dose to 0.1 g and match it to the basket size",
     "WDT with fine needles, reaching the bottom of the basket",
@@ -575,8 +596,9 @@
     "formula": "window_s = base_window_s_at_ratio_2 + (yield_g - 2 * dose_g) / late_flow_g_per_s",
     "use_actual_yield_for_feedback": true,
     "upper_cap_s": 36,
+    "min_width_s": 4,
     "applies_to_mode": "classic",
-    "note": "base_window_s_at_ratio_2 is the window at base_ratio. Change the two together.",
+    "note": "base_window_s_at_ratio_2 is the window at base_ratio. Change the two together. min_width_s keeps the window open once the cap applies: the lower end stays at least that far below the upper end.",
     "tag": "heuristic"
   },
   "sensitivity_model": {
@@ -666,7 +688,8 @@
     "milk_or_iced_taste_weight": 0.5,
     "post_maintenance_shots_excluded": 2,
     "timer_source_correction": "if timer_source == first_drip: time_s += first_drip_s or 7",
-    "tag": "heuristic"
+    "tag": "heuristic",
+    "ratio_limits_note": "A suggested ratio stays within the lowest and highest ratio_range in roast_baselines."
   },
   "drink_presets": {
     "flat_white": {

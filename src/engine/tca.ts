@@ -86,6 +86,23 @@ export function stepTemperature(
   return next;
 }
 
+// A state the app may recommend: the state itself, or the hottest ordinary one
+// when it is preset 4 without the conditions for it.
+export function allowedState(
+  state: TcaState,
+  bean: { roast_class: RoastClass; warmup_minutes?: number | null },
+  rules: Rules = defaultRules,
+): TcaState {
+  const t = rules.esp.tca_mapping;
+  const p4 = t.preset_4_rule;
+  if (t.auto_select_presets.includes(state.preset)) return state;
+  const ok =
+    p4.roast_class_any.includes(bean.roast_class) &&
+    `${state.preset}-${state.level}` === p4.to_state &&
+    (bean.warmup_minutes ?? 0) >= p4.warmup_minutes_ge;
+  return ok ? state : tcaStates(rules).find((s) => `${s.preset}-${s.level}` === p4.from_state)!;
+}
+
 export interface FlushPlan {
   kind: 'full' | 'short';
   title: string;
@@ -111,7 +128,7 @@ export function flushPlan(
       kind: 'short',
       title: 'Short flush',
       instruction: `Flush for ${t.recent_shot_flush}${extra}, then wait ${t.rebound_wait_s} s.`,
-      why: `You pulled a shot ${Math.floor(mins)} min ago, so the water has had little time to overheat.`,
+      why: `You pulled a shot ${mins < 1 ? 'less than a minute' : `${Math.floor(mins)} min`} ago, so the water has had little time to overheat.`,
     };
   }
   let why = `The machine has been idle for ${t.idle_threshold_min} min or more.`;

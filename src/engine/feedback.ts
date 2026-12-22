@@ -8,7 +8,7 @@
 import { finestSetting } from './espresso';
 import { pyRound, roundTo } from './round';
 import { defaultRules, type FeedbackRule, type Rules } from './rules';
-import { stepTemperature, tcaStates, type TcaState } from './tca';
+import { allowedState, stepTemperature, tcaStates, type TcaState } from './tca';
 import type { FlushLevel, RoastClass } from './types';
 import { timeWindow } from './window';
 
@@ -39,8 +39,10 @@ export interface FeedbackShot {
   tca_preset: number;
   flush_level: FlushLevel;
   taste: Taste | null; // null when the shot choked and there was nothing to taste
+  timer_source?: 'app' | 'lever_up' | 'first_drip'; // what started the clock
   channeling_seen?: boolean;
   spurts?: boolean | null;
+  uneven_side?: boolean | null;
   warmup_minutes?: number | null;
   drink_type?: string;
   plan: ShotPlan; // what the app had asked for
@@ -112,9 +114,8 @@ export function ruleActions(rule: FeedbackRule): Action[] {
   }
   if (typeof t.ratio === 'number') actions.push({ kind: 'ratio', delta: t.ratio });
   if (t.show === 'puck_prep_checklist') actions.push({ kind: 'checklist' });
-  // roast_defect suggests two things. One change at a time: the first is the
-  // suggestion and the second is mentioned as the alternative.
-  if (Array.isArray(t.suggest)) actions.push(parseActionText(String(t.suggest[0])));
+  // roast_defect suggests two things. One change at a time, in this order.
+  if (Array.isArray(t.suggest)) actions.push(...t.suggest.map((x) => parseActionText(String(x))));
   if (t.save === 'dialed_recipe') actions.push({ kind: 'dialed' });
   if (t.next_if_still !== undefined) {
     const later = Array.isArray(t.next_if_still) ? t.next_if_still : [t.next_if_still];
@@ -130,23 +131,40 @@ interface Facts {
   shot: FeedbackShot;
   timing: Timing;
   vegetalRun: number; // vegetal shots in a row, this one included
-  afterExtractionIncrease: boolean;
+  afterExtractionIncrease: boolean; // at some point in that run
+  prepChecked: Set<string>; // signs the prep checklist has been shown for
+}
+
+// The shot's cues, by the names the rules use.
+function hasCue(name: string, shot: FeedbackShot): boolean {
+  if (name === 'channeling_seen') return shot.channeling_seen === true;
+  if (name === 'spurts') return shot.spurts === true;
+  if (name === 'uneven_side') return shot.uneven_side === true;
+  const drip = name.match(/^first_drip_s_lt_(\d+)$/);
+  if (drip) return shot.first_drip_s != null && shot.first_drip_s < Number(drip[1]);
+  throw new Error(`The feedback rules have a cue "${name}" the app doesn't know`);
+}
+
+const hasFlag = (name: string, shot: FeedbackShot) => shot.taste?.flags?.includes(name as TasteFlag) === true;
+
+// The signs in this shot that a rule only acts on the first time.
+function firstTimeSigns(shot: FeedbackShot, rules: Rules): string[] {
+  return rules.esp.feedback_rules.flatMap((r) => {
+    const cues = ((r.if.or_any_first_time as string[] | undefined) ?? []).filter((c) => hasCue(c, shot));
+    const flag = r.if.flag_first_time as string | undefined;
+    return flag !== undefined && hasFlag(flag, shot) ? [...cues, flag] : cues;
+  });
 }
 
 function matches(rule: FeedbackRule, facts: Facts): boolean {
   const { shot, timing } = facts;
   const taste = shot.taste;
-  const flags = taste?.flags ?? [];
   const extraction = taste?.extraction;
   const strength = taste?.strength;
-
-  const cue = (name: string): boolean => {
-    if (name === 'channeling_seen') return shot.channeling_seen === true;
-    if (name === 'spurts') return shot.spurts === true;
-    const drip = name.match(/^first_drip_s_lt_(\d+)$/);
-    if (drip) return shot.first_drip_s != null && shot.first_drip_s < Number(drip[1]);
-    throw new Error(`Feedback rule "${rule.id}" has a cue "${name}" the app doesn't know`);
-  };
+  // or_balanced_with_flag: balanced, but with a flag that points the same way
+  // as this rule's extraction condition. Drying alone counts as bitter.
+  const asFlag = rule.if.or_balanced_with_flag as string | undefined;
+  const flagged = extraction === 0 && asFlag !== undefined && hasFlag(asFlag, shot);
 
   // Everything in "all" must hold, or else anything in "any".
   const all: boolean[] = [];
@@ -157,15 +175,18 @@ function matches(rule: FeedbackRule, facts: Facts): boolean {
     else if (key === 'time_s_gt') all.push(shot.time_s > Number(want));
     else if (key === 'time') all.push(timing === want);
     else if (key === 'extraction') all.push(extraction === want);
-    else if (key === 'extraction_le') all.push(extraction !== undefined && extraction <= Number(want));
-    else if (key === 'extraction_ge') all.push(extraction !== undefined && extraction >= Number(want));
+    else if (key === 'extraction_le') all.push(flagged || (extraction !== undefined && extraction <= Number(want)));
+    else if (key === 'extraction_ge') all.push(flagged || (extraction !== undefined && extraction >= Number(want)));
+    else if (key === 'or_balanced_with_flag') continue; // part of the extraction condition
     else if (key === 'strength_le') all.push(strength !== undefined && strength <= Number(want));
     else if (key === 'strength_ge') all.push(strength !== undefined && strength >= Number(want));
-    else if (key === 'flag') all.push(flags.includes(want as TasteFlag));
+    else if (key === 'flag') all.push(hasFlag(String(want), shot));
+    else if (key === 'flag_first_time') all.push(hasFlag(String(want), shot) && !facts.prepChecked.has(String(want)));
     else if (key === 'consecutive_shots_ge') all.push(facts.vegetalRun >= Number(want));
     else if (key === 'after_extraction_increase') all.push(facts.afterExtractionIncrease === want);
-    else if (key === 'flags_any' || key === 'or_flags_any') any.push(list.some((f) => flags.includes(f as TasteFlag)));
-    else if (key === 'or_any') any.push(list.some(cue));
+    else if (key === 'flags_any') any.push(list.some((f) => hasFlag(f, shot)));
+    else if (key === 'or_any') any.push(list.some((c) => hasCue(c, shot)));
+    else if (key === 'or_any_first_time') any.push(list.some((c) => hasCue(c, shot) && !facts.prepChecked.has(c)));
     else throw new Error(`Feedback rule "${rule.id}" has a condition "${key}" the app doesn't know`);
   }
   return (all.length > 0 && all.every(Boolean)) || any.some(Boolean);
@@ -181,12 +202,26 @@ function stepsToTarget(shot: FeedbackShot, window: [number, number], rules: Rule
   return pyRound((flow(shot.time_s) - flow((window[0] + window[1]) / 2)) / model.b_prior_per_step);
 }
 
+// Seconds from lever up. A scale that starts at the first drip misses the fill
+// (guardrails.timer_source_correction).
+export function timeFromLeverUp(shot: FeedbackShot, rules: Rules = defaultRules): number {
+  if (shot.timer_source !== 'first_drip') return shot.time_s;
+  return shot.time_s + (shot.first_drip_s ?? rules.esp.sensitivity_model.first_drip_default_s);
+}
+
+// Every suggested ratio stays inside the widest range any roast level uses.
+function ratioLimits(rules: Rules): [number, number] {
+  const ranges = Object.values(rules.esp.roast_baselines).map((b) => b.ratio_range);
+  return [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))];
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const oneDecimal = (n: number) => String(pyRound(n, 1));
 
 function reasonFor(ruleId: string, shot: FeedbackShot, timing: Timing, window: [number, number]): string {
   const e = shot.taste?.extraction ?? 0;
-  const taste = e < 0 ? 'sour' : e > 0 ? 'bitter' : 'balanced';
+  const flag = e === 0 && (['drying', 'salty'] as const).find((f) => hasFlag(f, shot));
+  const taste = e < 0 ? 'sour' : e > 0 ? 'bitter' : flag ? `balanced, but ${flag}` : 'balanced';
   if (ruleId === 'choked') return `Only ${oneDecimal(shot.yield_g)} g came out in ${oneDecimal(shot.time_s)} s.`;
   if (timing === 'below_window') return `Ran ${oneDecimal(window[0] - shot.time_s)} s fast and ${taste}.`;
   if (timing === 'above_window') return `Ran ${oneDecimal(shot.time_s - window[1])} s slow and ${taste}.`;
@@ -206,19 +241,11 @@ function applyAction(
   action: Action,
   shot: FeedbackShot,
   window: [number, number],
+  kept: ShotPlan, // the settings that carry over
   bag: FeedbackBag,
   rules: Rules,
 ): Applied | null {
   const { esp, gear } = rules;
-  // Settings carry over as K used them; dose and yield carry over as planned,
-  // because small misses on the scale aren't decisions.
-  const kept: ShotPlan = {
-    dose_g: shot.plan.dose_g,
-    yield_g: shot.plan.yield_g,
-    grind_setting: shot.grind_setting,
-    tca_preset: shot.tca_preset,
-    flush_level: shot.flush_level,
-  };
 
   if (action.kind === 'grind' || action.kind === 'grind_model') {
     const max = esp.guardrails.max_grind_change_steps_per_shot;
@@ -230,7 +257,12 @@ function applyAction(
       steps = action.sign * Math.min(max, Math.max(action.min, Math.min(action.max, size)));
     }
     const { dial } = gear.grinder;
-    const wanted = roundTo(shot.grind_setting + dial.step_unit * steps, dial.recommended_resolution);
+    const resolution = dial.recommended_resolution;
+    let wanted = roundTo(shot.grind_setting + dial.step_unit * steps, resolution);
+    // Rounding to a mark on the dial must not go past the largest change.
+    if (pyRound(Math.abs(wanted - shot.grind_setting) / dial.step_unit, 6) > max) {
+      wanted = pyRound(wanted - Math.sign(steps) * resolution, 2);
+    }
     const setting = Math.min(dial.max, Math.max(finestSetting(bag.chirp_point, rules), wanted));
     const moved = pyRound((setting - shot.grind_setting) / dial.step_unit, 1);
     if (moved === 0 || Math.sign(moved) !== Math.sign(steps)) return null;
@@ -243,22 +275,29 @@ function applyAction(
   }
 
   if (action.kind === 'ratio') {
-    // From the ratio this shot really had, because that is what K tasted.
-    const ratio = shot.yield_g / shot.dose_g + action.delta;
-    const yieldG = pyRound(kept.dose_g * ratio);
+    // From the ratio this shot really had, because that is what K tasted. When
+    // the shot missed its target by a lot, going back to the target is already
+    // the change, so "longer" never lands below it and "shorter" never above.
+    const [lowest, highest] = ratioLimits(rules);
+    const wanted = pyRound(kept.dose_g * (shot.yield_g / shot.dose_g + action.delta));
+    const longer = action.delta > 0;
+    const yieldG = longer
+      ? Math.min(Math.floor(kept.dose_g * highest), Math.max(kept.yield_g, wanted))
+      : Math.max(Math.ceil(kept.dose_g * lowest), Math.min(kept.yield_g, wanted));
+    if (longer ? yieldG <= shot.yield_g : yieldG >= shot.yield_g) return null;
     return {
-      title: `Pull a ${action.delta > 0 ? 'longer' : 'shorter'} shot: stop at ${yieldG} g`,
+      title: `Pull a ${longer ? 'longer' : 'shorter'} shot: stop at ${yieldG} g`,
       variable: 'yield',
       next: { ...kept, yield_g: yieldG },
-      increasesExtraction: action.delta > 0,
+      increasesExtraction: longer,
     };
   }
 
   if (action.kind === 'temperature') {
-    const from: TcaState = { preset: shot.tca_preset, level: shot.flush_level };
+    const from: TcaState = { preset: kept.tca_preset, level: kept.flush_level };
     const to = stepTemperature(from, action.direction, { roast_class: bag.roast_class, warmup_minutes: shot.warmup_minutes }, rules);
     if (!to) return null;
-    const what = to.preset === from.preset ? `${to.level} flush on preset ${to.preset}` : `preset ${to.preset} with the ${to.level} flush`;
+    const what = to.preset === from.preset ? `flush level ${to.level}` : `preset ${to.preset}, flush level ${to.level}`;
     return {
       title: `Brew one step ${action.direction > 0 ? 'hotter' : 'cooler'}: ${what}`,
       variable: 'temperature',
@@ -267,6 +306,58 @@ function applyAction(
     };
   }
   return null;
+}
+
+// Why an action wasn't possible.
+function cannot(action: Action): string {
+  if (action.kind === 'temperature') return `The temperature can't go any ${action.direction > 0 ? 'hotter' : 'cooler'} for this coffee.`;
+  if (action.kind === 'ratio') return `The shot is already as ${action.delta > 0 ? 'long' : 'short'} as the recipes in this app go.`;
+  return 'The grinder is already as fine as is safe.';
+}
+
+// The settings that stay the same after a shot. Grind, preset and flush carry
+// over as K used them. Dose and yield carry over as planned, because small
+// misses on the scale aren't decisions.
+function carriedOver(
+  shot: FeedbackShot,
+  skipped: Suggestion | undefined, // the last suggestion, if K didn't follow it
+  lastKept: ShotPlan | undefined,
+  otherDrink: boolean, // each drink has its own yield, so the plans can't be compared
+  bag: FeedbackBag,
+  rules: Rules,
+): { keep: ShotPlan; note: string | null } {
+  const keep: ShotPlan = {
+    dose_g: shot.plan.dose_g,
+    yield_g: shot.plan.yield_g,
+    grind_setting: shot.grind_setting,
+    tca_preset: shot.tca_preset,
+    flush_level: shot.flush_level,
+  };
+  // If the plan included a dose or yield change K skipped, take it out again,
+  // or the next suggestion would change two things at once. The plan may not
+  // include it when an older shot was edited afterwards.
+  if (skipped && lastKept && (skipped.variable === 'dose' || skipped.variable === 'yield')) {
+    const key = skipped.variable === 'dose' ? 'dose_g' : 'yield_g';
+    const planned = shot.plan[key];
+    if (otherDrink || Math.abs(planned - skipped.next[key]) < Math.abs(planned - lastKept[key])) {
+      keep.dose_g = pyRound(keep.dose_g - (skipped.next.dose_g - lastKept.dose_g), 1);
+      keep.yield_g -= skipped.next.yield_g - lastKept.yield_g;
+    }
+  }
+  // Never repeat a setting the guardrails wouldn't suggest.
+  const notes: string[] = [];
+  const finest = finestSetting(bag.chirp_point, rules);
+  if (keep.grind_setting < finest) {
+    keep.grind_setting = finest;
+    notes.push(`Go back to grind ${finest} as well: finer than that is too close to where the burrs touch.`);
+  }
+  const state = allowedState({ preset: keep.tca_preset, level: keep.flush_level }, { roast_class: bag.roast_class, warmup_minutes: shot.warmup_minutes }, rules);
+  if (state.preset !== keep.tca_preset) {
+    notes.push(`Go back to preset ${state.preset} as well: preset ${keep.tca_preset} is only for very light roasts on a fully warm machine.`);
+    keep.tca_preset = state.preset;
+    keep.flush_level = state.level;
+  }
+  return { keep, note: notes.length ? notes.join(' ') : null };
 }
 
 const stateIndex = (preset: number, level: FlushLevel, rules: Rules) =>
@@ -308,10 +399,16 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
   const out: Suggestion[] = [];
   let step = 0; // which of the rule's actions the last suggestion used
   let vegetalRun = 0;
+  let raisedInRun = false; // extraction went up during the run of vegetal shots
+  let defectStep = 0; // how far the roast defect advice got in that run
   let chokedShots = 0;
+  let doseLowered = false; // the fines rule lowers the dose once per bag
   let lastIncreased = false; // the last suggestion was meant to raise extraction
+  let lastKept: ShotPlan | undefined; // what the last suggestion started from
+  const prepChecked = new Set<string>();
 
-  shots.forEach((shot, i) => {
+  shots.forEach((logged, i) => {
+    const shot = { ...logged, time_s: timeFromLeverUp(logged, rules) };
     const window = timeWindow(shot.dose_g, shot.yield_g, rules);
     const timing: Timing =
       shot.time_s < window[0] ? 'below_window' : shot.time_s > window[1] ? 'above_window' : 'in_window';
@@ -319,14 +416,23 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
     const lastShot = shots[i - 1];
     const applied = last !== undefined && wasApplied(last, lastShot, shot, rules);
     vegetalRun = shot.taste?.flags?.includes('vegetal') ? vegetalRun + 1 : 0;
-    const afterExtractionIncrease =
+    const raised =
       lastShot !== undefined &&
       ((applied && lastIncreased) ||
         shot.grind_setting < lastShot.grind_setting ||
         stateIndex(shot.tca_preset, shot.flush_level, rules) >
           stateIndex(lastShot.tca_preset, lastShot.flush_level, rules));
 
-    const facts: Facts = { shot, timing, vegetalRun, afterExtractionIncrease };
+    if (vegetalRun <= 1) {
+      raisedInRun = false;
+      defectStep = 0;
+    } else if (raised) raisedInRun = true;
+    if (applied && last.variable === 'dose') doseLowered = true;
+    // A sign that went away counts as new if it comes back.
+    const signs = firstTimeSigns(shot, rules);
+    for (const sign of prepChecked) if (!signs.includes(sign)) prepChecked.delete(sign);
+
+    const facts: Facts = { shot, timing, vegetalRun, afterExtractionIncrease: raisedInRun, prepChecked };
     // No taste means K said it choked, whatever the numbers were.
     const rule = shot.taste === null ? choked : ordered.find((r) => matches(r, facts));
     if (!rule) throw new Error('No feedback rule covers this shot');
@@ -334,15 +440,16 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
 
     // next_if_still: move on only if the last suggestion was tried and the same
     // rule still applies. A dialed or checklist-only rule has one action.
-    step = last?.rule_id === rule.id ? Math.min(step + (applied ? 1 : 0), actions.length - 1) : 0;
+    const isDefect = rule.id === 'roast_defect';
+    if (isDefect) {
+      if (last?.rule_id === rule.id && applied) defectStep += 1;
+      step = defectStep;
+    } else {
+      step = last?.rule_id === rule.id ? Math.min(step + (applied ? 1 : 0), actions.length - 1) : 0;
+    }
 
-    const keep: ShotPlan = {
-      dose_g: shot.plan.dose_g,
-      yield_g: shot.plan.yield_g,
-      grind_setting: shot.grind_setting,
-      tca_preset: shot.tca_preset,
-      flush_level: shot.flush_level,
-    };
+    const { keep, note: keepNote } = carriedOver(shot, applied ? undefined : last, lastKept, shot.drink_type !== lastShot?.drink_type, bag, rules);
+    lastKept = keep;
     const suggestion: Suggestion = {
       rule_id: rule.id,
       // feedback_rules carry no tags of their own; 07 marks the whole loop heuristic.
@@ -354,7 +461,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
       variable: null,
       checks: ((rule.then.check as string[] | undefined) ?? []).map((c) => CHECKS[c] ?? c),
       checklist: [],
-      note: null,
+      note: keepNote,
       roast_defect_suspected: rule.then.mark === 'roast_defect_suspected',
       time_window_s: window,
       next: keep,
@@ -375,7 +482,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
     const rated = bag.basket_rated_g ?? esp.default_recipe.dose_g;
     const lowerDose = pyRound(Math.max(rated + esp.dose_rules.limits_vs_rating_g[0], keep.dose_g + fines.then.dose_g), 1);
 
-    if (rule.id === 'choked' && finesProne && chokedShots >= fines.when.choked_shots_in_bag_ge && lowerDose < keep.dose_g) {
+    if (rule.id === 'choked' && finesProne && !doseLowered && chokedShots >= fines.when.choked_shots_in_bag_ge && lowerDose < keep.dose_g) {
       const ratio = keep.yield_g / keep.dose_g;
       suggestion.tag = fines.tag;
       suggestion.explain = 'This kind of coffee makes many fines and can choke even after grinding coarser, so lower the dose first.';
@@ -399,24 +506,24 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
           suggestion.checklist = esp.puck_prep_checklist;
           break;
         }
-        const change = applyAction(action, shot, window, bag, rules);
+        const change = applyAction(action, shot, window, keep, bag, rules);
         if (change) {
           use(change);
           break;
         }
-        suggestion.note =
-          action.kind === 'temperature'
-            ? `The temperature can't go any ${action.direction > 0 ? 'hotter' : 'cooler'} for this coffee.`
-            : 'The grinder is already as fine as is safe.';
+        suggestion.note = cannot(action);
       }
       if (step >= actions.length) {
         step = actions.length - 1;
-        suggestion.checklist = esp.puck_prep_checklist;
-      }
-      if (rule.id === 'roast_defect' && Array.isArray(rule.then.suggest) && rule.then.suggest.length > 1) {
-        suggestion.note = `If that doesn't help, try: ${String(rule.then.suggest[1])}.`;
+        if (isDefect) {
+          suggestion.title = 'Stop adjusting: it\'s probably the roast';
+        } else if (rule.if.extraction === 0) {
+          // Balanced already; prep isn't the problem.
+          suggestion.title = 'Keep this recipe';
+        } else suggestion.checklist = esp.puck_prep_checklist;
       }
     }
+    if (suggestion.checklist.length > 0) signs.forEach((s) => prepChecked.add(s));
     out.push(suggestion);
   });
   return out;

@@ -433,7 +433,10 @@
           "feed_method",
           "if_fast",
           "if_slow",
-          "uncalibrated"
+          "uncalibrated",
+          "dose_note",
+          "rest_warning",
+          "target_temp_c"
         ]
       },
       "filter": {
@@ -481,7 +484,8 @@
           "grind_setting",
           "grind_rpm",
           "anchor_setting",
-          "uncalibrated"
+          "uncalibrated",
+          "ice_g"
         ]
       },
       "confidence": {

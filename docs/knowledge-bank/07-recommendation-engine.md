@@ -97,7 +97,7 @@ Dose = basket rating (stamped, or the largest dose that passes the coin test) + 
 
 ```
 yield_g  = round(dose * ratio)
-window_s = [25, 30] + (yield_g - 2 * dose) / 2.0      // upper bound capped at 36
+window_s = [25, 30] + (yield_g - 2 * dose) / 2.0      // upper bound capped at 36; the lower bound then stays at least 4 s below it
 ```
 
 At 18 g: light 45 g → 29.5-34.5 s; dark 1:1.7 (31 g) → 22.5-27.5 s. Feedback always uses the shot's actual yield. Fast-flow mode uses a fixed 15-22 s. `[heuristic; Rao: avoid shots over ~35 s]`
@@ -147,17 +147,22 @@ Only the extraction axis feeds grind, ratio and temperature rules. The strength 
 Espresso rules run in this order; first match wins (full JSON in `espresso_rules.json`):
 
 1. choked
-2. channeling (sour_and_bitter or harsh flag, spurts, channeling_seen, first drip < 5 s): prep checklist, no grind change
-3. roast defect (vegetal twice after raising extraction)
+2. channeling (sour_and_bitter or harsh flag, spurts, uneven_side, channeling_seen, first drip < 5 s): prep checklist, no grind change. An early first drip can also mean a far too coarse grind (`02`), so it counts only until the checklist has been shown for it
+3. roast defect (vegetal twice after raising extraction): ratio -0.2, then one step cooler, then stop adjusting. It stays in force for the whole run of vegetal shots
 4. fast and sour → finer
 5. slow and bitter → coarser
 6. slow and sour → check dose/headspace, then 2 steps coarser, then hotter
 7. fast and bitter → prep checklist, then cooler, then ratio -0.2
-8. in window, sour → ratio +0.25, then hotter, then finer
-9. in window, bitter → ratio -0.25, then cooler, then coarser
-10. balanced, weak → ratio -0.2
-11. balanced, intense → ratio +0.2
-12. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
+8. in window, drying → prep checklist once, then on to rule 9 or 10 by taste
+9. in window, sour → ratio +0.25, then hotter, then finer
+10. in window, bitter → ratio -0.25, then cooler, then coarser
+11. balanced, weak → ratio -0.2
+12. balanced, intense → ratio +0.2
+13. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
+
+A balanced score with the salty flag counts as sour in rules 4, 6 and 9, and with the drying flag as bitter in rules 5, 7 and 10 (`10`).
+
+A ratio change starts from the ratio the shot really had, but "longer" never lands below the planned yield and "shorter" never above it. The result stays within the lowest and highest `ratio_range` of any roast level. `[heuristic]`
 
 Grind step size for rules 4-5 comes from the sensitivity model, clamped to 1-4 steps. One variable per suggestion, with the reason shown ("ran 9 s fast and sour: 3 steps finer").
 

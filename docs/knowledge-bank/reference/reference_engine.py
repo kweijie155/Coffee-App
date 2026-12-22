@@ -195,8 +195,9 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     else:
         tw = ESP["time_window_model"]
         shift = (yield_g - tw["base_ratio"] * dose) / tw["late_flow_g_per_s"]
-        window = [round(tw["base_window_s_at_ratio_2"][0] + shift, 1),
-                  round(min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift), 1)]
+        upper = min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift)
+        lower = min(tw["base_window_s_at_ratio_2"][0] + shift, upper - tw["min_width_s"])
+        window = [round(lower, 1), round(upper, 1)]
         trace.append({"rule_id": "time_window_model", "tag": tw["tag"], "effect": {"time_window_s": window}})
 
     preset, level, extra_s = tca_setting(temp)

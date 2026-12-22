@@ -88,7 +88,7 @@ export function features(bean: FeatureBean, rules: Rules = defaultRules): Featur
       effect: nudges({ grind_steps: grind, temp_c: temp, ratio, dose_g: m.dose_g }),
     });
   }
-  // The nudges above are already the halved ones; this entry says why.
+  // The nudges above are already the damped ones; this entry says why.
   if (damped) out.trace.push({ rule_id: 'overlap_damping', tag: esp.overlap_rules.tag, effect: {} });
 
   const aging = esp.aging_model;

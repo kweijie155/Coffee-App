@@ -246,7 +246,7 @@ Banners shown on the card:
 
 **How this was worked out** lists every `rule_trace` entry with its tag (`sourced`, `consensus`, `heuristic`, `sourced_direction`, `learned`). Learned rules say what they learned from, for example "from 6 shots of this bag".
 
-The JSON's tags are richer than these five, for example `consensus_direction` or `sourced: Rao 2024`. The engine shows one of the five only when the tag starts with exactly that word and doesn't mention heuristic. Everything else shows as `heuristic`, so the app never claims more certainty than the JSON does. The original text is kept as `tag_detail`, which the details sheet shows. One exception to fix in M3: for `aging_model` both engines write plain `heuristic`, so the source named in the JSON's tag is lost. Each entry also says which recipe it belongs to (`espresso` or `filter`).
+The JSON's tags are richer than these five, for example `consensus_direction` or `sourced: Rao 2024`. The engine shows one of the five only when the tag starts with exactly that word and doesn't mention heuristic. Everything else shows as `heuristic`, so the app never claims more certainty than the JSON does. The original text is kept as `tag_detail`, which the details sheet shows. Each entry also says which recipe it belongs to (`espresso` or `filter`).
 
 ### 6.4 Feedback
 
@@ -255,7 +255,10 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
   - Each suggestion changes one variable and gives the reason, for example "Ran 6 s fast and sour: 2 steps finer".
   - Rules with `next_if_still` remember their step. If the next shot matches the same rule after K applied the suggestion, the app moves to the next step.
   - Temperature changes move one state at a time through `temperature_step_order`. Preset 4 is reached only under `preset_4_allowed_when`.
-  - The fines-choke rule and the roast-defect rule apply as written.
+  - The fines-choke rule lowers the dose once per bag. The roast-defect advice (shorter, then cooler, then stop) holds for the whole run of vegetal shots.
+  - Suggestions are worked out by replaying the bag's shots, never stored, so editing or deleting a shot corrects every later suggestion.
+  - If K skips a suggestion, the next one doesn't add to it.
+  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it.
 - **Filter**: `feedback_rules` in `filter_rules.json`, with the order fix and the added dialed rule from section 9.
   - Grind changes are 5 steps, or 10 on a large miss (`grind_step_defaults`); grind changes before temperature.
   - If no rule matches, the app says so plainly ("No rule covers this combination yet; keep the recipe and log another brew") and records it.
@@ -275,6 +278,7 @@ In v1:
 - **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ shots spanning 7+ days.
 - **Similar-coffee start.** A new bag starts from the dialed offset of the closest past bag (rules in section 9). The same coffee bought again is the closest possible match.
 - **Preferred ratio per roast level.** From balanced shots with drink type Straight, clamped to that roast level's `ratio_range` (section 9).
+- **Time window per bag.** The centre moves to the time of the bag's dialed shot (`learn_window_centre_from` in the dialed rule, `07` step 4). Until then a bag that is dialed in outside the usual window can still be called slow or fast on the next shot.
 - **Taste reliability check.** If the extraction score flips sign after a 1-2 step grind change with nothing else changed, the app suggests redoing exercise B and shows the help table.
 - **Every guardrail in `espresso_rules.json`**:
   - chirp point limit, if K enters one
@@ -355,11 +359,16 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M2 | `bean_glossary.json` | `manual_entry.roast_confidence`: printed 0.9, guessing 0.5 | heuristic |
 | M2 | `bean_glossary.json` | `origin_species_hint`: "Vietnam (robusta)" pre-ticks robusta | heuristic |
 | M2 | `bean_glossary.json` | `field_labels.tasting_notes`: "tasting notes", "notes", "flavour notes", "flavor notes", "cup notes" | heuristic |
-| M3 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
-| M3 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
+| M2 | `bean_glossary.json` | `field_labels.best_before`, `field_labels_tags`, `paste_confidence`, and matching rules the parser needed: `not_origin_after`, `bag_weight_min_g`, `no_context_needed` | heuristic |
+| M2 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `first_drip_default_s`, `chirp_margin`, `preset_4_rule`, `low_confidence`, and tags for the grind cap and feedback rules | as the rule they belong to |
+| M2 | `espresso_rules.json` | Feedback fixes from the review: one side running faster counts as channeling; drying and salty point the way `10` says; a `drying` rule for shots in time; an early first drip only counts until the checklist has been shown for it | heuristic |
+| M2 | `espresso_rules.json` | `time_window_model.min_width_s` 4. Above about 54 g out of 18 g, the 36 s cap turned the window inside out | heuristic |
+| M2 | `schemas.json` | `Recommendation` lists its required fields; `ShotLog` gains `plan` and `recommendation_id`, and `taste` may be null (choked) | none (shape) |
+| M2 | `espresso_rules.json` | `session_gap_min`: starting value 60 | heuristic |
+| M2 | `espresso_rules.json` | `drink_presets.light_roast_in_milk`: ratio range 2.0-2.3, hot flush level, florals warning (from `11`) | heuristic |
 | M4 | `filter_rules.json` | `hoffmann_switch.target_total`: add if a sourced value is found. Otherwise null, in which case the large-miss rule is skipped and drawdown alone drives feedback | sourced or null |
 | M4 | `filter_rules.json` | Add explicit `order` to `feedback_rules`: uneven, past_peak, drying, natural_stall, sour_intense, fast_sour, slow_bitter, hollow, heavy_slow, weak_clean, dialed. Today's listed order means past_peak can never fire, because drying catches it first | heuristic |
-| M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching espresso rule 12 | heuristic |
+| M4 | `filter_rules.json` | Add a `dialed` rule (extraction 0 and strength 0 saves the dialed recipe), matching the last espresso rule | heuristic |
 | M5 | `espresso_rules.json` | `learning.similar_coffee`: must match roast level, process, decaf, bean state and species group (arabica only, or includes robusta, liberica or excelsa). Ranked by same coffee, then same roaster, then same altitude band, then most recent. Use the match's dialed offset | heuristic |
 | M5 | `espresso_rules.json` | `learning.preferred_ratio`: mean ratio of the last 10 balanced shots with drink type Straight for that roast level, used once there are at least 3, clamped to `ratio_range` | heuristic |
 | M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`) | sourced (coin), heuristic (doses) |
@@ -384,6 +393,12 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - Done when: `npm test` passes, with the output shown in the PR.
 - Prompt: "Build M1 from SPEC.md."
 
+### Status
+
+- **M1** is done.
+- **M2 was built with all of M3 and the filter recipe card from M4**, at K's request. The filter card shows the recipe only.
+- **Still to build:** the brew timer, brew form and filter feedback (rest of M4), then onboarding, anchors and learning (M5). Until M5 every recipe is marked Uncalibrated.
+
 ### M2. Bean entry, paste box, roasters, storage
 
 - Dexie database and stores. Bags, Add or edit bag, and Bag details screens.
@@ -399,7 +414,7 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - Done when: tests pass, the deployed URL loads on the iPhone, and screenshots of each screen at an iPhone viewport are in the PR.
 - Prompt: "Build M2 from SPEC.md."
 
-Carried over from the M1 reviews:
+Carried over from the M1 reviews (all done):
 
 - Tighten the `Recommendation` schema in `schemas.json` before the export format uses it. An empty object passes today. Add a `required` list and the fields it doesn't know yet: `uncalibrated` (per recipe), `ratio`, `flush_level`, `flush_instruction`, `dose_note`, `grind_offset_steps`, `effective_age_days`, `rest_warning` (the copy inside `espresso`), `ice_g`, and `recipe` and `tag_detail` in the trace.
 - Work out `days_off_roast` from the same `now` that is passed to `recommend()`, in local time, as a whole number.
@@ -418,7 +433,7 @@ Carried over from the M1 reviews:
 - Done when: tests pass and screenshots of each screen are in the PR.
 - Prompt: "Build M3 from SPEC.md."
 
-Carried over from the M1 reviews:
+Carried over from the M1 reviews (all done, except the rest warning, which waits for K):
 
 - **Rule trace.** Overlap damping, the time window, TCA mapping, dose limits, yield tolerance and grind cap change the recipe but aren't in `rule_trace` yet, and `grind_offset_cap_steps` has no tag. Add them, plus the effect of each rule, in the reference engine and the TypeScript engine together.
 - **Recipe card.** `recommend()` doesn't return the espresso RPM, feed method, `if_fast`, `if_slow` or the anchor in use yet.
@@ -435,7 +450,7 @@ Carried over from the M1 reviews:
 - Done when: tests pass and screenshots are in the PR.
 - Prompt: "Build M4 from SPEC.md."
 
-Carried over from the M1 reviews:
+Carried over from the M1 reviews (done in M2):
 
 - The 88 °C floor raises the water temperature for some dark, medium-dark, decaf and experimental coffees without a trace entry (a dark washed decaf goes from 86 to 88 °C). Add the entry before the filter card shows its trace.
 

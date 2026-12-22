@@ -155,6 +155,10 @@
       ]
     }
   },
+  "field_labels_tags": {
+    "tasting_notes": "heuristic",
+    "best_before": "heuristic"
+  },
   "field_labels": {
     "roast_date": [
       "roasted on",

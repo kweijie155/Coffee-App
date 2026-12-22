@@ -131,7 +131,7 @@ describe('recommend', () => {
     const rec = recommend(aged, { filter_recipe_id: 'hoffmann_switch' }, now);
     for (const t of rec.rule_trace) expect(t.effect, t.rule_id).not.toBe('');
     const effect = (id: string) => rec.rule_trace.find((t) => t.rule_id === id)?.effect;
-    expect(effect('overlap_damping')).toMatch(/halved/);
+    expect(effect('overlap_damping')).toMatch(/altitude counts for 50%/);
     expect(effect('dose_rules')).toBe('dose 19 g');
     expect(effect('time_window_model')).toMatch(/^time [\d.]+-[\d.]+ s$/);
     expect(effect('aging_model')).toMatch(/^dose \+0.5 g, grind [\d.]+ steps finer$/);

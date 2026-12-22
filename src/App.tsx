@@ -1,53 +1,88 @@
-import { recommend } from './engine';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { HashRouter, NavLink, Navigate, Outlet, Route, Routes } from 'react-router';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { DataProvider } from './app/data';
+import { BagDetails, Bags } from './screens/Bags';
+import { BagForm } from './screens/BagForm';
+import { exportNow } from './screens/exportNow';
+import { History } from './screens/History';
+import { Settings } from './screens/Settings';
+import { ShotDetails } from './screens/ShotDetails';
+import { ShotForm } from './screens/ShotForm';
+import { Timer } from './screens/Timer';
+import { Today } from './screens/Today';
+import { Banner } from './ui/bits';
+import { Icon, type IconName } from './ui/Icon';
 
-// Milestone 1 placeholder: proves the engine runs in the browser. The real
-// screens arrive in milestones 2-4 (SPEC.md section 10).
-//
-// The sample matches the eth_washed_light golden case. Keep the description in
-// the page text below in step with it. Real screens should call recommend()
-// inside a component, not once when the file loads, so the bag's age stays
-// current.
-const sample = recommend(
-  {
-    roast_class: 'light',
-    roast_confidence: 0.9,
-    process: 'washed',
-    altitude_min: 1950,
-    altitude_max: 2200,
-    days_off_roast: 13,
-    days_room: 13,
-    storage_temp_c: 30,
-  },
-  { filter_recipe_id: 'hoffmann_switch', basket_rated_g: 18 },
-  new Date(),
-);
+const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', 'Bags', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
 
+// GitHub Pages can't send every address to index.html, so the page address
+// lives after a "#", as in /#/bags.
 export function App() {
-  const e = sample.espresso;
-  const f = sample.filter;
   return (
-    <main>
-      <h1>Coffee</h1>
-      <p>Engine check, sample bag: Ethiopia, washed, light roast, 13 days off roast.</p>
-      <h2>Espresso</h2>
-      <p>
-        Grind {e.grind_setting}, {e.dose_g} g in, {e.yield_g} g out ({e.yield_range_g[0]}-{e.yield_range_g[1]} g),{' '}
-        {e.time_window_s[0]}-{e.time_window_s[1]} s, preset {e.tca_preset}, {e.flush_level} flush.
-      </p>
-      {e.uncalibrated && (
-        <p className="note">
-          Uncalibrated: no espresso grinder setting saved yet, so treat the grind as a starting point.
-        </p>
-      )}
-      <h2>Filter (Hario Switch)</h2>
-      <p>
-        Grind {f.grind_setting}, {f.dose_g} g coffee, {f.water_g} g water at {f.water_temp_c} °C.
-      </p>
-      {f.uncalibrated && (
-        <p className="note">
-          Uncalibrated: no filter grinder setting saved yet, so treat the grind as a starting point.
-        </p>
-      )}
-    </main>
+    <ErrorBoundary>
+      <DataProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/timer" element={<Timer />} />
+            <Route element={<Tabs />}>
+              <Route index element={<Today />} />
+              <Route path="/bags" element={<Bags />} />
+              <Route path="/bags/new" element={<BagForm />} />
+              <Route path="/bags/:id" element={<BagDetails />} />
+              <Route path="/bags/:id/edit" element={<BagForm />} />
+              <Route path="/shots/new" element={<ShotForm />} />
+              <Route path="/shots/:id" element={<ShotDetails />} />
+              <Route path="/shots/:id/edit" element={<ShotForm />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </DataProvider>
+    </ErrorBoundary>
   );
+}
+
+function Tabs() {
+  const { needRefresh: [waiting], updateServiceWorker } = useRegisterSW();
+  return (
+    <>
+      {waiting && (
+        <div className="page update">
+          <Banner><span>A new version is ready.</span><button type="button" className="button small" onClick={() => void updateServiceWorker(true)}>Update</button></Banner>
+        </div>
+      )}
+      <Outlet />
+      <nav className="tabs" aria-label="Main">
+        {TABS.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>)}
+      </nav>
+    </>
+  );
+}
+
+// If a screen breaks, K can still get their data out.
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error(error, info.componentStack);
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <main className="page">
+        <h1>Something went wrong</h1>
+        <p>Your data is still on this phone. Save a backup, then open the app again.</p>
+        <p className="hint">{this.state.error.message}</p>
+        <div className="buttons">
+          <button type="button" className="button primary" onClick={() => void exportNow()}>Save a backup</button>
+          <button type="button" className="button" onClick={() => { location.hash = '#/'; location.reload(); }}>Open the app again</button>
+        </div>
+      </main>
+    );
+  }
 }

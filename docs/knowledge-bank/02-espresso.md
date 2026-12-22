@@ -109,17 +109,18 @@ Rules run in this order; the first match wins. One change per shot. The full rul
 | # | Observation | Likely cause | First fix | If that fails |
 |---|---|---|---|---|
 | 1 | Choked (under half the yield after 45 s) | Far too fine, dump feeding, overdose | 5 steps coarser | Check feed method, dose vs basket, headspace |
-| 2 | Sour and bitter together, harsh, spurts, first drip under 5 s | Channeling | Puck-prep checklist; don't touch grind `[consensus]` | Puck screen; clean shower screen |
-| 3 | Vegetal or grassy on 2 shots after extraction was raised | Roast defect, not grind | Stop grind changes; shorter ratio or one step cooler `[sourced direction: Rao]` | |
-| 4 | Fast and sour | Under-extracted, low resistance | Finer, steps from the sensitivity model (1-4) | Raise dose 0.5 g within basket limits |
-| 5 | Slow and bitter or drying | Over-extracted | Coarser (1-4 steps) | Lower dose 0.5 g |
+| 2 | Sour and bitter together, harsh, spurts, one side faster, first drip under 5 s (until the checklist has been shown for it) | Channeling | Puck-prep checklist; don't touch grind `[consensus]` | Puck screen; clean shower screen |
+| 3 | Vegetal or grassy on 2 shots after extraction was raised | Roast defect, not grind | Stop grind changes; shorter ratio `[sourced direction: Rao]` | One step cooler, then stop adjusting |
+| 4 | Fast and sour | Under-extracted, low resistance | Finer, steps from the sensitivity model (1-4) | Raise dose 0.5 g within basket limits (by hand; the app only changes grind here) |
+| 5 | Slow and bitter or drying | Over-extracted | Coarser (1-4 steps) | Lower dose 0.5 g (by hand, as in row 4) |
 | 6 | Slow but sour | Past the point where flow stays even, or overdosed `[sourced direction: Cameron et al.]` | Check dose and headspace, then 2 steps coarser | One temperature step hotter |
 | 7 | Fast but bitter or drying | Channel, or a hot shot | Prep checklist | One step cooler, then ratio -0.2 |
-| 8 | In window but sour | Under-extracted | Ratio +0.25 | One step hotter, then 1 step finer |
-| 9 | In window but bitter | Over-extracted | Ratio -0.25 | One step cooler, then 1 step coarser |
-| 10 | Balanced but weak | Strength too low | Ratio -0.2 | |
-| 11 | Balanced but intense | Strength too high | Ratio +0.2 | |
-| 12 | Balanced | Dialed | Save, whatever the time | |
+| 8 | In window but drying | Channeling first, then over-extraction | Prep checklist, once | Rows 9 or 10, by taste |
+| 9 | In window but sour | Under-extracted | Ratio +0.25 | One step hotter, then 1 step finer |
+| 10 | In window but bitter | Over-extracted | Ratio -0.25 | One step cooler, then 1 step coarser |
+| 11 | Balanced but weak | Strength too low | Ratio -0.2 | |
+| 12 | Balanced but intense | Strength too high | Ratio +0.2 | |
+| 13 | Balanced | Dialed | Save, whatever the time | |
 
 Other notes:
 

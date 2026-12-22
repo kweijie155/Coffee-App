@@ -1,3 +1,5 @@
+# Tests every pull request. On main it also publishes the app to GitHub Pages,
+# but only after the tests and the build pass.
 name: CI
 
 on:
@@ -26,3 +28,25 @@ jobs:
           git diff --exit-code -- docs/knowledge-bank/tests/golden_cases.json
       - run: npm test
       - run: npm run build
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time, and never stop one half way.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -86,7 +86,7 @@ export interface Shot {
   yield_g: number;
   time_s: number;
   first_drip_s: number | null;
-  timer_source: 'app' | 'lever_up';
+  timer_source: 'app' | 'lever_up' | 'first_drip';
   grind_setting: number;
   grind_rpm?: number;
   feed_method: FeedMethod;

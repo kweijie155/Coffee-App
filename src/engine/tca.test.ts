@@ -25,7 +25,7 @@ describe('flushPlan (flush by idle time)', () => {
     expect(plan(45).instruction).toBe('Flush until the stream runs steady, then 3 s more, then wait 30 s.');
   });
   it('asks for about a quarter of it within 5 minutes of a shot', () => {
-    expect(plan(4)).toMatchObject({ kind: 'short', instruction: 'Flush for about a quarter of the idle flush, then 3 s more, then wait 30 s.' });
+    expect(plan(4)).toMatchObject({ kind: 'short', instruction: 'Flush for about a quarter of the full flush, then 3 s more, then wait 30 s.' });
     expect(plan(5).kind).toBe('short');
   });
   it('keeps the full flush between 5 and 10 minutes, and says it may settle sooner', () => {

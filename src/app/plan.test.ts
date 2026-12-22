@@ -45,6 +45,8 @@ describe('nextShot', () => {
   it('carries a longer ratio over to other drinks', () => {
     const sour = mediumShot({ taste: taste(-1) }); // in time but sour: ratio +0.25
     expect(next([sour], 'straight', medium).plan.yield_g).toBe(40);
+    expect(next([sour], 'straight', medium).headline).toBe('Pull a longer shot: stop at 40 g');
+    expect(next([sour], 'flat_white', medium).headline).toBe('Pull a longer shot: stop at 36 g');
     expect(next([sour], 'flat_white', medium).plan.yield_g).toBe(36); // 18 x (1.8 + 40/18 - 2) = 36.4
   });
   it('drops a hot flush that only the milk drink asked for', () => {

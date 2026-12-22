@@ -23,6 +23,7 @@ export interface NextShot {
   time_window_s: [number, number];
   drink: DrinkTarget | null;
   after: Suggestion | null; // the suggestion this plan follows; null on a new bag
+  headline: string | null; // that suggestion in a line, true for this drink
 }
 
 export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
@@ -89,6 +90,12 @@ export function nextShot(
   }
   if (drinkFor?.flush_level && after?.variable !== 'temperature') plan.flush_level = drinkFor.flush_level;
 
+  // The suggestion was written for the last drink, whose yield may differ.
+  let headline = after?.title ?? null;
+  const sameDrink = last?.drink_type === drink;
+  if (after?.kind === 'dialed') headline = sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
+  if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/stop at \d+ g/, `stop at ${plan.yield_g} g`);
+
   const tolerance = rules.esp.yield_tolerance_g.value;
   return {
     plan,
@@ -96,6 +103,7 @@ export function nextShot(
     time_window_s: timeWindow(plan.dose_g, plan.yield_g, rules),
     drink: drinkFor,
     after,
+    headline,
   };
 }
 

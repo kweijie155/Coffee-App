@@ -7,8 +7,8 @@ import { defaultRules, type Rules } from './rules';
 export function timeWindow(doseG: number, yieldG: number, rules: Rules = defaultRules): [number, number] {
   const tw = rules.esp.time_window_model;
   const shift = (yieldG - tw.base_ratio * doseG) / tw.late_flow_g_per_s;
-  return [
-    pyRound(tw.base_window_s_at_ratio_2[0] + shift, 1),
-    pyRound(Math.min(tw.upper_cap_s, tw.base_window_s_at_ratio_2[1] + shift), 1),
-  ];
+  const upper = Math.min(tw.upper_cap_s, tw.base_window_s_at_ratio_2[1] + shift);
+  // Past the cap, only the lower end would keep moving and the two would cross.
+  const lower = Math.min(tw.base_window_s_at_ratio_2[0] + shift, upper - tw.min_width_s);
+  return [pyRound(lower, 1), pyRound(upper, 1)];
 }
