@@ -87,7 +87,7 @@ grind_drift_steps  = 0 if effective_age <= 21 else max(-4, -(effective_age - 21)
 dose_drift_g       = +0.5 if effective_age > 42 (within basket limits)
 ```
 
-The Q10 of 1.5 for whole-bean degassing comes from Labuza (2001) via the SCA staling review. `storage_temp_c` defaults to 30 (no air conditioning) or 25 (air conditioned). Once a bag has 3+ shots spread over 7+ days, use its fitted slope instead. Rest warnings use real days off roast, unscaled. `[heuristic]`
+The Q10 of 1.5 for whole-bean degassing comes from Labuza (2001) via the SCA staling review. `storage_temp_c` defaults to 30 (no air conditioning) or 25 (air conditioned). Once a bag has 3+ shots spread over 7+ days, use its fitted slope instead. Rest warnings use real days at room temperature, unscaled: days in the freezer don't count as rest. `[heuristic]`
 
 ### Dose
 

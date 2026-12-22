@@ -1654,7 +1654,7 @@
           "grind_setting": 1.65,
           "grind_offset_steps": -1.5,
           "effective_age_days": 14.1,
-          "rest_warning": null,
+          "rest_warning": "12 days of rest, not counting the freezer; minimum 14 for this roast as espresso",
           "rule_trace": [
             {
               "rule_id": "baseline_very_light",
@@ -1735,6 +1735,13 @@
                 "tca_preset": 3,
                 "flush_level": "hot"
               }
+            },
+            {
+              "rule_id": "min_rest_days",
+              "tag": "consensus",
+              "effect": {
+                "min_rest_days": 14
+              }
             }
           ]
         },
@@ -1759,7 +1766,7 @@
           "grind_setting": 1.65,
           "grind_offset_steps": -3.86,
           "effective_age_days": 14.1,
-          "rest_warning": null,
+          "rest_warning": "12 days of rest, not counting the freezer; minimum 14 for this roast as espresso",
           "rule_trace": [
             {
               "rule_id": "baseline_very_light",
@@ -1842,6 +1849,13 @@
                 "tca_preset": 3,
                 "flush_level": "hot"
               }
+            },
+            {
+              "rule_id": "min_rest_days",
+              "tag": "consensus",
+              "effect": {
+                "min_rest_days": 14
+              }
             }
           ]
         },
@@ -1866,7 +1880,7 @@
           "grind_setting": 2.4,
           "grind_offset_steps": 6,
           "effective_age_days": 14.1,
-          "rest_warning": null,
+          "rest_warning": "12 days of rest, not counting the freezer; minimum 14 for this roast as espresso",
           "rule_trace": [
             {
               "rule_id": "baseline_very_light",
@@ -1944,6 +1958,13 @@
               "effect": {
                 "tca_preset": 3,
                 "flush_level": "hot"
+              }
+            },
+            {
+              "rule_id": "min_rest_days",
+              "tag": "consensus",
+              "effect": {
+                "min_rest_days": 14
               }
             }
           ]

@@ -47,6 +47,13 @@ describe('espresso', () => {
     const dayOld = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', days_off_roast: 1, days_room: 1, storage_temp_c: 25 });
     expect(espresso(dayOld).rest_warning).toBe('1 day off roast; minimum 7 for this roast as espresso');
   });
+  it('rest warning leaves out days in the freezer', () => {
+    // Roasted 31 days ago, frozen after 1 day: it has only rested for 1.
+    const early = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', days_off_roast: 31, days_room: 1, frozen: true });
+    expect(espresso(early).rest_warning).toBe('1 day of rest, not counting the freezer; minimum 7 for this roast as espresso');
+    const rested = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', days_off_roast: 31, days_room: 7, frozen: true });
+    expect(espresso(rested).rest_warning).toBeNull();
+  });
   it('does not warn at exactly the minimum rest', () => {
     const rested = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', days_off_roast: 7, days_room: 7, storage_temp_c: 25 });
     expect(espresso(rested).rest_warning).toBeNull();

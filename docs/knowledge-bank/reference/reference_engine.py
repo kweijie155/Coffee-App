@@ -204,8 +204,14 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     trace.append({"rule_id": "tca_mapping", "tag": ESP["tca_mapping"]["tag"],
                   "effect": {"tca_preset": preset, "flush_level": level}})
     rest_min = ESP["min_rest_days"][bean["roast_class"]]
-    days = bean.get("days_off_roast")
-    rest_warning = (f"{days} {'day' if days == 1 else 'days'} off roast; minimum {rest_min} for this roast as espresso"
+    # Days in the freezer don't count as rest.
+    off_roast, days = bean.get("days_off_roast"), bean.get("days_room")
+    if days is None:
+        days = off_roast
+    was_frozen = off_roast is not None and days < off_roast
+    rested = (f"{days} {'day' if days == 1 else 'days'} "
+              f"{'of rest, not counting the freezer' if was_frozen else 'off roast'}")
+    rest_warning = (f"{rested}; minimum {rest_min} for this roast as espresso"
                     if days is not None and days < rest_min else None)
     if rest_warning:
         trace.append({"rule_id": "min_rest_days", "tag": ESP["min_rest_days"]["tag"],

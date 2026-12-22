@@ -136,10 +136,12 @@ export function espresso(
     effect: { tca_preset: tca.preset, flush_level: tca.level },
   });
   const restMin = esp.min_rest_days[bean.roast_class];
-  const days = bean.days_off_roast;
+  // Days in the freezer don't count as rest.
+  const days = bean.days_room ?? bean.days_off_roast;
+  const wasFrozen = days != null && bean.days_off_roast != null && days < bean.days_off_roast;
   const restWarning =
     days != null && days < restMin
-      ? `${days} ${days === 1 ? 'day' : 'days'} off roast; minimum ${restMin} for this roast as espresso`
+      ? `${days} ${days === 1 ? 'day' : 'days'} ${wasFrozen ? 'of rest, not counting the freezer' : 'off roast'}; minimum ${restMin} for this roast as espresso`
       : null;
   if (restWarning) {
     trace.push({ rule_id: 'min_rest_days', tag: esp.min_rest_days.tag, effect: { min_rest_days: restMin } });

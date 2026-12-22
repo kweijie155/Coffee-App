@@ -281,7 +281,8 @@
     "medium_dark": 3,
     "dark": 2,
     "tag": "consensus",
-    "note": "Oily dark roasts may peak within 1-3 days (Rao). Ultra-light 3-4 week figures are roaster advice, not a class default."
+    "note": "Oily dark roasts may peak within 1-3 days (Rao). Ultra-light 3-4 week figures are roaster advice, not a class default.",
+    "frozen_days_note": "Compared with days at room temperature (days_room). Days in the freezer don't count as rest, because frozen beans barely change (04)."
   },
   "tca_mapping": {
     "preset_temps_c_nominal": {

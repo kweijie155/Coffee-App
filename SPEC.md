@@ -242,7 +242,7 @@ Banners shown on the card:
 |---|---|
 | Uncalibrated | No anchor for this feed method (espresso), or for this brewer and paper (filter) |
 | Low confidence | Roast level guessed |
-| Rest warning | Days off roast below `min_rest_days` for the roast level |
+| Rest warning | Days at room temperature since roasting below `min_rest_days` for the roast level. Days in the freezer don't count |
 | Basket unknown | Run the coin test first (dose 18 g) |
 | Warm-up | Machine on for less than 30 min |
 | Taste not calibrated | Exercise B not done. Small, dismissible |
@@ -355,7 +355,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 
 ## 9. Changes to the knowledge bank JSON
 
-`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M4's `target_total` if a sourced value is found. M1 adds one new output, `filter_switch`, to every case.
+`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total` if a sourced value is found. M1 adds one new output, `filter_switch`, to every case.
 
 | Milestone | File | Change | Tag |
 |---|---|---|---|
@@ -383,6 +383,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M5 | `espresso_rules.json` | `learning.re_anchor_on`, `dialed_offset`, `window_centre`: what resets learning, and how the offset and time window are averaged | heuristic |
 | M5 | `espresso_rules.json` | Values `07` states in words, as numbers the engine can read: `sensitivity_model.shrink_n`, `aging_model.learned_min_shots` and `learned_min_span_days`, `guardrails.repeatability_max_gap_s` | as the rule they belong to |
 | M5 | `espresso_rules.json` | New limits the fits needed: `sensitivity_model.pair_min_steps` and `b_limits_per_step` (an odd pair of shots can't give a useless slope), and `same_inputs` (how close two shots must be to count as the same recipe) | heuristic |
+| M5 | `espresso_rules.json`, `reference/reference_engine.py`, `tests/golden_cases.json` | `min_rest_days.frozen_days_note`: days in the freezer don't count as rest (K's decision). This is the one existing golden output that changes: the frozen Kenya case gains its rest warning | sourced (frozen beans age very slowly, `04`) |
 | M5 | `espresso_rules.json` | `anchor_context.fields`: `frozen` and `roast_confidence`, the names both engines read | heuristic |
 | M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`). `storage.valid_range_c` catches typing mistakes | sourced (coin), heuristic (doses, range) |
 | M5 | `tests/golden_cases.json` | New `espresso_calibrated` output for every case: the same bean with a calibrated anchor. Existing outputs don't change. The learning fits are covered by unit tests | none (generated) |
@@ -448,7 +449,7 @@ Carried over from the M1 reviews (all done):
 - Done when: tests pass and screenshots of each screen are in the PR.
 - Prompt: "Build M3 from SPEC.md."
 
-Carried over from the M1 reviews (all done, except the rest warning, which waits for K):
+Carried over from the M1 reviews (all done):
 
 - **Rule trace.** Overlap damping, the time window, TCA mapping, dose limits, yield tolerance and grind cap change the recipe but aren't in `rule_trace` yet, and `grind_offset_cap_steps` has no tag. Add them, plus the effect of each rule, in the reference engine and the TypeScript engine together.
 - **Recipe card.** `recommend()` doesn't return the espresso RPM, feed method, `if_fast`, `if_slow` or the anchor in use yet.
@@ -456,7 +457,7 @@ Carried over from the M1 reviews (all done, except the rest warning, which waits
 - **Basket size.** Above 0, entered to 0.1 g; an empty field means unknown (null), not 0. Show the dose to one decimal.
 - **Flush wording.** The `hot` level means no extra flushing, so "hot flush" can be misread. Show the instruction, and reword "then 0 s more".
 - **Screens.** Call `recommend()` inside a component, not once when the file loads, so the bag's age stays current. Keep number ranges such as "29.5-34.5 s" on one line.
-- **Rest warning for frozen bags (K to decide).** `days_off_roast` includes days in the freezer, so a light roast frozen after 1 day and used on day 31 gets no rest warning, although the aging model counts freezer days as zero. `04` says to freeze after the rest period. If freezer days shouldn't count as rest, use `days_room` when it is known, update `07` and section 6.3, and regenerate the golden cases (the frozen Kenya case changes).
+- **Rest warning for frozen bags.** K decided on 22 December 2026 that days in the freezer don't count as rest. The warning compares `min_rest_days` with `days_room`, and says "not counting the freezer" when that makes a difference. The frozen Kenya golden case now carries the warning (12 of its 30 days were at room temperature, and a very light roast needs 14).
 
 ### M4. Filter: Switch recipe, brew log, feedback
 

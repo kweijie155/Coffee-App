@@ -121,7 +121,7 @@ describe('recommend', () => {
     expect(rec.bean_id).toBe('bag-2');
     expect(rec.created_at).toBe('2026-12-21T08:00:00.000Z');
     expect(rec.days_off_roast).toBe(4);
-    expect(rec.rest_warning).toBe('4 days off roast; minimum 7 for this roast as espresso');
+    expect(rec.rest_warning).toBe('2 days of rest, not counting the freezer; minimum 7 for this roast as espresso');
     expect(rec.confidence).toBe(0.6);
     expect(rec.filter.target_total).toBe('3:00');
   });
