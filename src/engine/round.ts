@@ -2,16 +2,22 @@
 // rounding"): round(2.5) == 2, round(3.5) == 4, round(95.25, 1) == 95.2.
 // JavaScript's Math.round always sends halves up. The golden cases come from
 // the Python reference engine, so the engine copies Python's rule.
-// Known limit: when x * 10^ndigits lands exactly on .5 in floating point
-// but x itself sits just below the half (2.675 is stored as 2.67499...),
-// this rounds to even (2.68) where Python gives 2.67. No engine value hits this.
+// Known limit: Python rounds the exact decimal value; this rounds the
+// floating-point product x * 10^ndigits. For inputs that are not exact binary
+// fractions (0.95, 2.675) the two can differ by one in the last digit, in
+// either direction. Engine temperatures, time windows and grind offsets are
+// multiples of 0.25 or 0.5, which are exact, so they always match.
 export function pyRound(x: number, ndigits = 0): number {
   const scale = 10 ** ndigits;
   const scaled = x * scale;
+  // Math.round sends halves towards +infinity: 2.5 -> 3, -2.5 -> -2.
   const rounded = Math.round(scaled);
+  // abs() because % keeps the sign: -2.5 % 1 is -0.5.
   const isHalf = Math.abs(scaled % 1) === 0.5;
+  // On a half, step back down if Math.round landed on an odd number.
   const even = isHalf && rounded % 2 !== 0 ? rounded - 1 : rounded;
-  return even / scale;
+  // "+ 0" turns -0 into 0, so a zero offset never shows as "-0".
+  return even / scale + 0;
 }
 
 // Round to the nearest multiple of step, e.g. 0.05 on the grinder dial.
