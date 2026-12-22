@@ -3,6 +3,7 @@ import { HashRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useN
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
 import { moveBetween, takeBackTap } from './app/move';
+import { scrollArea } from './app/scroll';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
 import { BagDetails, Bags } from './screens/Bags';
@@ -70,19 +71,25 @@ export function App() {
   );
 }
 
-// A new screen starts at its top. The browser would keep the last screen's
-// scroll position. Going back is left alone, so a long list stays where it was.
-// It also slides in, from the side it belongs to (styles.css).
+// A new screen starts at its top, and going back finds a long list where it was
+// left. It also slides in, from the side it belongs to (styles.css).
 function ScreenChange() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const how = useNavigationType();
   const last = useRef<string | null>(null);
+  const places = useRef(new Map<string, number>()); // how far each visit was scrolled
+  useLayoutEffect(() => {
+    const area = scrollArea();
+    area.scrollTop = how === 'POP' ? (places.current.get(key) ?? 0) : 0;
+    const keep = () => places.current.set(key, area.scrollTop);
+    area.addEventListener('scroll', keep, { passive: true });
+    return () => area.removeEventListener('scroll', keep);
+  }, [key, how]);
   useLayoutEffect(() => {
     if (last.current === pathname) return;
     const tapped = takeBackTap();
     document.documentElement.dataset.move = moveBetween(last.current, pathname, how === 'POP' && !tapped);
     last.current = pathname;
-    if (how !== 'POP') window.scrollTo(0, 0);
   }, [pathname, how]);
   return null;
 }

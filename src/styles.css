@@ -73,10 +73,14 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
-/* A screen sliding in must not make the page bigger, or the phone zooms out to
-   fit it. On body this would count for the whole window and not clip at all. */
-#root { overflow: clip; }
+/* The app scrolls in #root and the page never does (scroll.ts), so there is no
+   scroll bar. Nothing sticks out sideways either: a screen sliding in would make
+   the page bigger, and the phone would zoom out to fit it. relative: what is
+   placed by hand inside it, such as hidden labels, scrolls along. */
+html, body { height: 100%; margin: 0; overflow: hidden; }
+#root { position: relative; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 h1, h2, h3, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; }
 h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
 h1 { font-size: 1.5rem; }
@@ -346,7 +350,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .next-settings .changed dt { color: inherit; }
 
 /* Panel over the screen */
-.sheet { width: 100%; max-width: 34rem; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--surface); color: var(--ink); }
+.sheet { width: 100%; max-width: 34rem; max-height: 88dvh; overscroll-behavior: contain; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--surface); color: var(--ink); }
 .sheet::backdrop { background: rgb(0 0 0 / 0.5); }
 .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
 .sheet header { display: flex; align-items: center; justify-content: space-between; }

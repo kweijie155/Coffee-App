@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from '../app/data';
+import { scrollToTop } from '../app/scroll';
 import { defaultRules } from '../engine';
 import { changeSettings } from '../storage/db';
 import type { TasteCalibration } from '../storage/types';
@@ -19,7 +20,7 @@ export function TasteCheck() {
   function done(taste_calibration: TasteCalibration) {
     setResult(taste_calibration);
     void changeSettings({ taste_calibration });
-    window.scrollTo(0, 0);
+    scrollToTop();
   }
   return (
     <Page title="Taste check" back="/settings">
