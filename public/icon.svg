@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0b6b57"/>
-  <g fill="none" stroke="#fff" stroke-linecap="round">
-    <path stroke-width="22" stroke-opacity=".55" d="M136 352a156 156 0 1 1 240 0"/>
-    <g stroke-width="16"><path d="M256 96v34M146 142l24 24M366 142l-24 24M100 252h34M378 252h34"/></g>
-    <path stroke-width="28" d="m256 252 62-82"/>
+  <clipPath id="bean"><ellipse cx="256" cy="256" rx="128" ry="178"/></clipPath>
+  <rect width="512" height="512" fill="#2a150c"/>
+  <g transform="rotate(38 256 256)" clip-path="url(#bean)">
+    <path fill="#e3a455" d="M100 60h312v400H100z"/>
+    <path fill="#b8722f" d="M256 60v18c-60 72 60 122 0 178s-60 106 0 178v26h156V60z"/>
+    <path fill="none" stroke="#2a150c" stroke-width="26" d="M256 60v18c-60 72 60 122 0 178s-60 106 0 178v26"/>
   </g>
-  <circle cx="256" cy="252" r="30" fill="#fff"/>
 </svg>
