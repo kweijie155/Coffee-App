@@ -57,7 +57,7 @@ const feel = (t: Taste | null) => (!t ? '' : t.extraction < 0 ? 'sour' : t.extra
 
 function LogRow({ entry: e, mark, day, children }: { entry: LogEntry; mark: ReactNode; day?: string; children: ReactNode }) {
   const [to, what, note] = 'yield_g' in e
-    ? [`/shots/${e.id}`, `${e.time_s}\u00a0s, ${e.dose_g}\u00a0g in, ${e.yield_g}\u00a0g out`, e.drink_type !== 'straight' && DRINK[e.drink_type]]
+    ? [`/shots/${e.id}`, `${e.time_s}\u00a0s, ${e.dose_g}\u00a0g\u00a0in, ${e.yield_g}\u00a0g\u00a0out`, e.drink_type !== 'straight' && DRINK[e.drink_type]]
     : [`/brews/${e.id}`, `${e.total_time_s === null ? 'not timed' : clock(e.total_time_s)}, ${e.dose_g}\u00a0g to ${e.water_g}\u00a0g`, e.drawdown !== 'normal' && `drained ${DRAWDOWN[e.drawdown].toLowerCase()}`];
   return (
     <Link to={to}>

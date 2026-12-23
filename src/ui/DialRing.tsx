@@ -10,6 +10,7 @@ const STEP = 26; // how wide one step is in the picture
 const HEIGHT = 56;
 const SLOP = 6; // a thumb moves this many pixels in a tap
 const CARRY_MS = 80; // let go while it moves, and the ring goes on for this much longer
+const GLIDE_MS = 300; // the same for the page, when K scrolls it from the ring
 const FURTHEST = 1.2; // a longer turn starts from here, so K can follow it
 
 // Where a setting is on the ring: in the picture, and as a part of its width.
@@ -33,7 +34,7 @@ const SCALE = (
 // there, so it turns the way K has to turn the grinder, and only once.
 let stoodAt: number | null = null;
 
-interface Hold { id: number; x: number; at: number; before: number; notch: number; sliding: boolean; path: { t: number; x: number }[]; taps: ReturnType<typeof notchTaps> }
+interface Hold { id: number; x: number; y: number; at: number; before: number; notch: number; sliding: boolean; scrolls: number | null; path: { t: number; x: number; y: number }[]; taps: ReturnType<typeof notchTaps> }
 
 // The ring of the grinder. The pointer stays still and the ring turns behind it,
 // as on the real one. earlier: the settings before this one, each a small circle,
@@ -41,8 +42,8 @@ interface Hold { id: number; x: number; at: number; before: number; notch: numbe
 // else.
 // With onChange it can be turned: it follows the thumb exactly, a flick carries
 // it a bit further, and it always comes to rest in a notch. Each notch gives the
-// thumb a small tap, on phones that can. The number is right
-// at once; only the ring takes a moment. K can catch it while it still turns.
+// thumb a small tap, on phones that can. The number is right at once; only the
+// ring takes a moment. K can catch it while it still turns.
 export function DialRing({ value, earlier = [], recipe, limits = [min, max], onChange }: { value: number; earlier?: number[]; recipe?: number; limits?: [number, number]; onChange?: (v: number) => void }) {
   const ring = useRef<HTMLDivElement>(null);
   const turning = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     if (!onChange || !e.isPrimary || e.button !== 0) return;
     // Where the ring is right now, also half way through a turn: it stops there.
     const at = min - new DOMMatrix(getComputedStyle(turning.current!).transform).m41 * perPixel();
-    hold.current = { id: e.pointerId, x: e.clientX, at, before: value, notch: value, sliding: false, path: [], taps: notchTaps(felt.current) };
+    hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at, before: value, notch: value, sliding: false, scrolls: null, path: [], taps: notchTaps(felt.current) };
     hold.current.taps.land(e.clientX);
     smooth(false);
     place(at);
@@ -86,15 +87,26 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
     if (e.buttons === 0) return cancel(); // let go outside the ring
+    h.path.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
     const moved = e.clientX - h.x;
+    const up = Math.abs(e.clientY - h.y);
+    // Up or down is for the page. Android scrolls it and takes the touch away. An
+    // iPhone can't scroll from its own switch, so there the page is moved here.
+    if (!h.sliding && h.scrolls === null && up > SLOP * 2 && up > Math.abs(moved)) {
+      h.scrolls = page().scrollTop;
+      delete ring.current!.dataset.press;
+    }
+    if (h.scrolls !== null) {
+      if (HAS_SWITCH) page().scrollTop = h.scrolls + h.y - e.clientY;
+      return h.taps.follow(e.clientX);
+    }
     if (!h.sliding) {
-      if (Math.abs(moved) < SLOP) return;
+      if (Math.abs(moved) < SLOP || Math.abs(moved) < up) return;
       h.sliding = true;
       h.x += Math.sign(moved) * SLOP; // starts from here, without a jump
       ring.current!.setPointerCapture(e.pointerId);
       ring.current!.dataset.press = 'slide';
     }
-    h.path.push({ t: e.timeStamp, x: e.clientX });
     const at = h.at - (e.clientX - h.x) * perPixel();
     place(within(at) + (at - within(at)) / 5); // past the end it gives way a little
     const to = snapGrind(at, limits);
@@ -106,13 +118,17 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
   function up(e: PointerEvent) {
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
+    const recent = h.path.find((p) => e.timeStamp - p.t < CARRY_MS);
+    const speed = (along: 'x' | 'y') => (recent && !matchMedia('(prefers-reduced-motion: reduce)').matches ? ((along === 'x' ? e.clientX : e.clientY) - recent[along]) / Math.max(1, e.timeStamp - recent.t) : 0);
+    if (h.scrolls !== null) {
+      if (HAS_SWITCH && speed('y') !== 0) page().scrollBy({ top: -speed('y') * GLIDE_MS, behavior: 'smooth' });
+      return cancel();
+    }
     let to = notch(value, side(e), limits);
     if (!h.sliding) {
       if (!HAS_SWITCH) buzz();
     } else {
-      const recent = h.path.find((p) => e.timeStamp - p.t < CARRY_MS);
-      const speed = recent && !matchMedia('(prefers-reduced-motion: reduce)').matches ? (e.clientX - recent.x) / Math.max(1, e.timeStamp - recent.t) : 0;
-      to = snapGrind(h.at - (e.clientX - h.x + speed * CARRY_MS) * perPixel(), limits);
+      to = snapGrind(h.at - (e.clientX - h.x + speed('x') * CARRY_MS) * perPixel(), limits);
     }
     rest(to);
   }
@@ -128,6 +144,7 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     place(v);
     set(v);
   }
+  const page = () => ring.current!.closest('#root')!;
   const side = (e: PointerEvent) => { const r = ring.current!.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? -1 : 1; };
   const set = (v: number) => { if (v !== value) onChange!(v); };
 
