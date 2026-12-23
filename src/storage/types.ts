@@ -1,6 +1,6 @@
 // What the app saves on the phone. Shots follow ShotLog, brews BrewLog and beans
 // BeanProfile in docs/knowledge-bank/data/schemas.json.
-import type { AnchorContext, BrewPlan, Drawdown, DrinkType, FeedMethod, FlushLevel, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
+import type { AnchorContext, BrewPlan, Drawdown, DrinkType, FeedMethod, FlushLevel, FoundRecipe, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
 import type { Market } from '../parser/glossary';
 
 export interface Settings {
@@ -71,6 +71,8 @@ export interface Bean {
   roaster_recipe: string;
   notes: string;
   from_label: Record<string, LabelEvidence>;
+  recipes?: FoundRecipe[]; // from elsewhere
+  recipe_in_use?: Partial<Record<FoundRecipe['kind'], string>>; // the id of one of them, instead of the app's own
 }
 
 export interface FreezerStay {
@@ -99,6 +101,7 @@ export interface Shot {
   bean_id: string;
   bag_id: string;
   timestamp: string;
+  recipe_id?: string; // one of the coffee's recipes from elsewhere; not there for the app's own
   plan: ShotPlan;
   dose_g: number;
   yield_g: number;

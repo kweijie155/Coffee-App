@@ -4,6 +4,7 @@ import { defaultRules, normaliseFilterAnchor, prepareBean, replayBrews, type Bre
 import { beanInput } from '../storage/bags';
 import type { AppEvent, Bag, Brew, FilterAnchor } from '../storage/types';
 import { byTime, eraOf, ms, type LogData } from './log';
+import { recipeInUse } from './recipes';
 
 // The brews of one bag that can be compared: the same recipe, brewer and paper,
 // and nothing in between that starts the learning again. Each has the suggestion
@@ -18,7 +19,7 @@ type Gear = Pick<Brew, 'recipe_id' | 'brewer' | 'filter_paper'>;
 
 export interface FilterLog {
   data: LogData;
-  gear: Gear; // what the next brew uses
+  gear: Gear; // what the next brew uses, when its coffee has no recipe of its own
   starts: number[]; // when the learning started again
   logs: Map<string, BrewLog>;
 }
@@ -51,8 +52,14 @@ export function buildFilterLog(data: LogData, rules: Rules = defaultRules): Filt
 // The log a brew belongs to, also from before the learning started again.
 export const brewLogOf = (log: FilterLog, brew: Brew): BrewLog => log.logs.get(keyOf(brew, log.starts)) ?? EMPTY;
 
+// The recipe for the next brew of a coffee: K's own from elsewhere, or the app's.
+const recipeId = (log: FilterLog, beanId: string | undefined) => recipeInUse(log.data.beans.get(beanId ?? ''), 'filter')?.id ?? log.gear.recipe_id;
+
 // The log the next brew of a bag follows.
-export const currentBrewLog = (log: FilterLog, bagId: string): BrewLog => log.logs.get(logKey(bagId, log.gear, log.starts.length)) ?? EMPTY;
+export function currentBrewLog(log: FilterLog, bagId: string): BrewLog {
+  const recipe_id = recipeId(log, log.data.bags.find((b) => b.id === bagId)?.bean_id);
+  return log.logs.get(logKey(bagId, { ...log.gear, recipe_id }, log.starts.length)) ?? EMPTY;
+}
 
 // What followed a brew.
 function suggestionFor(log: FilterLog, brew: Brew): BrewSuggestion | undefined {
@@ -107,6 +114,7 @@ export const normalised = (a: FilterAnchor, rules: Rules = defaultRules): number
 // --- One bag ---------------------------------------------------------------------
 
 export interface FilterLearning {
+  recipe_id: string;
   anchor: FilterAnchor | null;
   otherPaper: FilterAnchor | null; // what the recipe starts from while there is no anchor
   again: { brew: Brew; plan: BrewPlan } | null; // K's last balanced brew of this coffee, from another bag
@@ -114,9 +122,10 @@ export interface FilterLearning {
 }
 
 export function learnFilterFor(log: FilterLog, bag: Bag): FilterLearning {
+  const recipe_id = recipeId(log, bag.bean_id);
   const [brew] = log.data.brews
-    .filter((b) => b.bean_id === bag.bean_id && b.bag_id !== bag.id && b.recipe_id === log.gear.recipe_id && sameGear(b, log.gear) && isCurrent(log, b.timestamp) && isBalancedBrew(log, b))
+    .filter((b) => b.bean_id === bag.bean_id && b.bag_id !== bag.id && b.recipe_id === recipe_id && sameGear(b, log.gear) && isCurrent(log, b.timestamp) && isBalancedBrew(log, b))
     .sort((a, b) => byTime(b, a));
   const again = brew ? { brew, plan: suggestionFor(log, brew)!.next } : null;
-  return { anchor: activeFilterAnchor(log), otherPaper: otherPaperAnchor(log), again, log: currentBrewLog(log, bag.id) };
+  return { recipe_id, anchor: activeFilterAnchor(log), otherPaper: otherPaperAnchor(log), again, log: currentBrewLog(log, bag.id) };
 }

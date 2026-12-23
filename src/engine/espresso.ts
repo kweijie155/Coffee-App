@@ -2,7 +2,7 @@ import { features, nudges } from './features';
 import { ceilTo, pyRound, roundTo } from './round';
 import { defaultRules, type Rules } from './rules';
 import { flushInstruction, tcaSetting } from './tca';
-import type { AnchorContext, EspressoMode, EspressoRecipe, FeatureBean, Learned, PreparedBean, TraceEntry } from './types';
+import type { AnchorContext, EspressoMode, EspressoRecipe, EspressoSource, FeatureBean, Learned, PreparedBean, TraceEntry } from './types';
 import { shiftWindow, timeWindow } from './window';
 
 export interface EspressoOptions {
@@ -12,6 +12,7 @@ export interface EspressoOptions {
   basketRatedG?: number | null; // stamped size or coin-test result; null if unknown
   chirpPoint?: number | null; // dial setting where the burrs first touch, if known
   learned?: Learned; // what the user's shots taught; classic mode only
+  source?: EspressoSource | null; // a recipe from elsewhere (convert.ts); classic mode only
 }
 
 const limitOffset = (steps: number, rules: Rules) => {
@@ -19,11 +20,15 @@ const limitOffset = (steps: number, rules: Rules) => {
   return Math.max(-cap, Math.min(cap, steps));
 };
 
+// The grind steps already in an anchor: the bag's own, and those of the recipe it
+// was dialed with.
+const stepsIn = (context: AnchorContext, rules: Rules) => features(context, rules).grind + (context.recipe_grind_steps ?? 0);
+
 // The dial setting the anchor predicts for a bag, before rounding and before
 // anything learned from the bag itself. The learned offset is measured from it.
 export function predictedSetting(bean: FeatureBean, anchor: { setting: number; context: AnchorContext } | null, rules: Rules = defaultRules): number {
   const defaults = rules.gear.grinder.default_anchors;
-  const offset = features(bean, rules).grind - features(anchor?.context ?? defaults.espresso_anchor_context, rules).grind;
+  const offset = features(bean, rules).grind - stepsIn(anchor?.context ?? defaults.espresso_anchor_context, rules);
   return (anchor?.setting ?? defaults.espresso_anchor) + rules.gear.grinder.dial.step_unit * limitOffset(offset, rules);
 }
 
@@ -63,14 +68,16 @@ export function espresso(
 
   // Grind is an offset from the anchor, relative to the bag the anchor was dialed on.
   const next = features(bean, rules);
-  const ref = features(context, rules);
-  let grind = next.grind - ref.grind;
+  const ref = stepsIn(context, rules);
+  let grind = next.grind - ref;
   const trace: TraceEntry[] = [
     ...next.trace,
-    { rule_id: 'minus_anchor_context', tag: esp.anchor_context.tag, effect: nudges({ grind_steps: -ref.grind }) },
+    { rule_id: 'minus_anchor_context', tag: esp.anchor_context.tag, effect: nudges({ grind_steps: -ref }) },
   ];
   let ratio = next.ratio;
-  const temp = next.temp;
+  let temp = next.temp;
+  const source = mode === 'classic' ? opts.source : null;
+  const theirs = `sourced: ${source?.by}`;
 
   if (mode === 'fast_flow') {
     grind = ff.grind_steps_from_anchor;
@@ -96,18 +103,32 @@ export function espresso(
       grind += grind_offset.steps;
       trace.push({ rule_id: grind_offset.source, tag: `learned: ${grind_offset.from}`, effect: nudges({ grind_steps: grind_offset.steps }) });
     }
-    if (preferred) {
+    if (preferred && source?.ratio == null) {
       const change = preferred.value - esp.roast_baselines[bean.roast_class].ratio;
       ratio += change;
       trace.push({ rule_id: 'preferred_ratio', tag: `learned: ${preferred.from}`, effect: nudges({ ratio: change }) });
     }
   }
+  // A recipe from elsewhere replaces what the roast level would ask for.
+  if (source) {
+    grind += source.grind_steps;
+    if (source.ratio !== null) {
+      ratio = source.ratio;
+      trace.push({ rule_id: 'recipe_ratio', tag: theirs, effect: { set_ratio: ratio } });
+    }
+    if (source.temp_c !== null) {
+      temp = source.temp_c;
+      trace.push({ rule_id: 'recipe_temp', tag: theirs, effect: { set_temp_c: temp } });
+    }
+  }
 
-  // Dose to the basket, within its limits.
+  // Dose to the basket, within its limits. Another recipe's dose counts when the
+  // basket takes it.
   const rated = opts.basketRatedG ?? esp.default_recipe.dose_g;
   const [lowest, highest] = doseLimits(rated, rules);
-  const dose = pyRound(Math.max(lowest, Math.min(highest, rated + next.dose)), 1);
-  trace.push({ rule_id: 'dose_rules', tag: esp.dose_rules.tag, effect: { set_dose_g: dose } });
+  const fits = source?.dose_g != null && source.dose_g >= lowest && source.dose_g <= highest;
+  const dose = fits ? source.dose_g! : pyRound(Math.max(lowest, Math.min(highest, rated + next.dose)), 1);
+  trace.push({ rule_id: fits ? 'recipe_dose' : 'dose_rules', tag: fits ? theirs : esp.dose_rules.tag, effect: { set_dose_g: dose } });
   const yieldG = pyRound(dose * ratio);
   const tolerance = esp.yield_tolerance_g.value;
   const yieldRange: [number, number] = [yieldG - tolerance, yieldG + tolerance];
@@ -123,6 +144,10 @@ export function espresso(
     if (window_shift) {
       window = shiftWindow(window, window_shift.seconds);
       trace.push({ rule_id: 'window_centre', tag: `learned: ${window_shift.from}`, effect: { time_window_s: window } });
+    }
+    if (source && source.window_shift_s !== 0) {
+      if (!window_shift) window = shiftWindow(window, source.window_shift_s);
+      trace.push({ rule_id: 'recipe_time', tag: rules.conv.espresso.tag, effect: { ...(window_shift ? {} : { time_window_s: window }), ...nudges({ grind_steps: source.grind_steps }) } });
     }
     // These two size the next change rather than this recipe.
     if (sensitivity) trace.push({ rule_id: 'sensitivity_model', tag: `learned: ${sensitivity.from}`, effect: { time_per_step: Math.exp(sensitivity.b) - 1 } });

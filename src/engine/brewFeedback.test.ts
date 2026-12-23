@@ -1,8 +1,10 @@
 // One test per filter feedback rule, including no match, then the step
 // sequences, the halfway rule and the limits (SPEC 6.4).
 import { describe, expect, it } from 'vitest';
-import { brewMoves, drawdownFromTime, replayBrews, totalTimeRange, type BrewBag, type BrewSuggestion, type FeedbackBrew } from './brewFeedback';
+import { brewMoves, drawdownFromTime, replayBrews, totalTimeRange, valveOpensAt, type BrewBag, type BrewSuggestion, type FeedbackBrew } from './brewFeedback';
+import { withRecipes } from './convert';
 import { defaultRules, type Rules } from './rules';
+import { hybridFound, switchFound, v60Found } from './testRecipes';
 
 // A medium washed coffee before calibration: 15 g, 250 g at 94 °C, grind 9.5.
 const plan = { dose_g: 15, water_g: 250, water_temp_c: 94, grind_setting: 9.5 };
@@ -443,6 +445,36 @@ describe('time', () => {
   });
   it('has no guess without a target', () => {
     expect(drawdownFromTime(200, 'hoffmann_iced_aeropress')).toBeNull();
+  });
+});
+
+describe('a recipe from elsewhere', () => {
+  const rules = withRecipes([v60Found, switchFound, hybridFound]);
+  const on = (id: string): BrewBag => ({ ...bag, recipe_id: id });
+  const next = (id: string, changes: Changes, length: number) => {
+    const brews = [brew(changes)];
+    while (brews.length < length) brews.push(follow(after(brews, on(id), rules), changes));
+    return after(brews, on(id), rules);
+  };
+
+  it('goes by its own total time', () => {
+    expect(totalTimeRange('f1', {}, rules)).toEqual([165, 195]);
+    expect(drawdownFromTime(160, 'f1', {}, rules)).toBe('fast');
+  });
+  it('knows when a closed valve opens, also when it was open before', () => {
+    expect(['s1', 'h1', 'f1'].map((id) => valveOpensAt(id, {}, rules))).toEqual([150, 105, null]);
+    expect(valveOpensAt('hoffmann_switch')).toBe(135);
+  });
+  it('can keep a closed valve closed for longer', () => {
+    const slow: Changes = { drawdown: 'slow', e: -1 };
+    expect(next('s1', slow, 2)).toMatchObject({ title: 'Keep the valve closed 30 seconds longer', next: { steep_s: 180 } });
+    expect(totalTimeRange('s1', { steep_s: 180 }, rules)).toEqual([220, 260]);
+    expect(next('f1', slow, 2)).toMatchObject({ title: 'Grind 5 steps finer', note: 'This recipe has no valve to keep closed.' });
+  });
+  it('only puts the water in first when the valve starts closed', () => {
+    const stalled: Changes = { drawdown: 'stalled', e: 1 };
+    expect(next('s1', stalled, 2).title).toBe('Pour the water first, then the coffee');
+    for (const id of ['f1', 'h1']) expect(next(id, stalled, 2)).toMatchObject({ title: 'Grind 5 steps coarser', note: null });
   });
 });
 

@@ -1,0 +1,315 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-23",
+  "note": "How a recipe from elsewhere is carried over to this app's gear (07, \"Recipes from elsewhere\"). src/engine/convert.ts and reference_engine.py read it. The dial of the grinder itself is in gear.json.",
+  "filter_grind": {
+    "note": "Honest Coffee Guide puts every grinder on one size chart and says which of its settings are right for a V60. The place of their setting in their range gives the place in the range of this grinder (gear.json published_settings.v60_chart). 24 clicks on a Comandante, 0.9 of the way from 15 to 25, becomes 8.7.",
+    "place_limits": [-0.25, 2],
+    "place_limits_note": "Outside this, the setting was for another drink, or written another way. 0 is the finest V60 setting of the chart and 1 the coarsest.",
+    "chart_share": 0.5,
+    "chart_share_note": "How far the grind moves from this app's own setting towards the converted one. The chart is rough: the V60 settings people commonly use on seven grinders land anywhere from 6.3 to 10.7 on the 064S, and the guide itself calls its sizes for conical burrs estimates. The user's own anchor knows the grinder better, their setting knows the recipe better, so the app starts halfway.",
+    "tag": "heuristic: Honest Coffee Guide chart"
+  },
+  "grinders": [
+    {
+      "name": "Timemore Sculptor 064S",
+      "names": ["sculptor 064s", "timemore 064s", "064s"],
+      "v60": [3.3, 9.3],
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-064s-grind-settings/"
+    },
+    {
+      "name": "Timemore Sculptor 064",
+      "names": ["sculptor 064", "timemore 064", "064"],
+      "v60": [1, 5.5],
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-064-grind-settings/"
+    },
+    {
+      "name": "Timemore Sculptor 078S",
+      "names": ["sculptor 078s", "timemore 078s", "078s"],
+      "v60": [3, 8.3],
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-078s-grind-settings/"
+    },
+    {
+      "name": "Timemore Sculptor 078",
+      "names": ["sculptor 078", "timemore 078", "078"],
+      "v60": [1, 6.5],
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-078-grind-settings/"
+    },
+    {
+      "name": "Comandante C40",
+      "names": ["comandante", "c40"],
+      "v60": [15, 25],
+      "unit": "clicks",
+      "source": "https://honestcoffeeguide.com/comandante-c40-mk4-grind-settings/"
+    },
+    {
+      "name": "1Zpresso K-Ultra",
+      "names": ["k ultra"],
+      "v60": [5.3, 9.2],
+      "dotted": [10, 1, 0.1],
+      "units": {
+        "rotation": 10,
+        "click": 0.1
+      },
+      "source": "https://honestcoffeeguide.com/1zpresso-k-ultra-grind-settings/"
+    },
+    {
+      "name": "1Zpresso J-Ultra",
+      "names": ["j ultra"],
+      "v60": [16.3, 28.4],
+      "dotted": [10, 1, 0.1],
+      "units": {
+        "rotation": 10,
+        "click": 0.1
+      },
+      "source": "https://honestcoffeeguide.com/1zpresso-j-ultra-grind-settings/"
+    },
+    {
+      "name": "1Zpresso JX-Pro",
+      "names": ["jx pro"],
+      "v60": [88, 153],
+      "unit": "clicks",
+      "dotted": [40, 4, 1],
+      "units": {
+        "rotation": 40,
+        "number": 4
+      },
+      "source": "https://honestcoffeeguide.com/1zpresso-jx-pro-grind-settings/"
+    },
+    {
+      "name": "1Zpresso ZP6 Special",
+      "names": ["zp6"],
+      "v60": [1.8, 5.1],
+      "units": {
+        "click": 0.1
+      },
+      "source": "https://honestcoffeeguide.com/1zpresso-zp6-special-grind-settings/"
+    },
+    {
+      "name": "Timemore C2",
+      "names": ["c2"],
+      "v60": [13, 22],
+      "unit": "clicks",
+      "source": "https://honestcoffeeguide.com/timemore-c2-grind-settings/"
+    },
+    {
+      "name": "Timemore C3",
+      "names": ["c3", "c3s"],
+      "v60": [11, 18],
+      "unit": "clicks",
+      "source": "https://honestcoffeeguide.com/timemore-c3-grind-settings/"
+    },
+    {
+      "name": "Timemore S3",
+      "names": ["s3"],
+      "v60": [0.9, 4.2],
+      "source": "https://honestcoffeeguide.com/timemore-s3-grind-settings/"
+    },
+    {
+      "name": "KINGrinder K6",
+      "names": ["k6"],
+      "v60": [48, 82],
+      "unit": "clicks",
+      "dotted": [60, 1],
+      "units": {
+        "rotation": 60
+      },
+      "source": "https://honestcoffeeguide.com/kingrinder-k6-grind-settings/"
+    },
+    {
+      "name": "KINGrinder P2",
+      "names": ["p2"],
+      "v60": [38, 65],
+      "unit": "clicks",
+      "source": "https://honestcoffeeguide.com/kingrinder-p2-grind-settings/"
+    },
+    {
+      "name": "Mahlkönig EK43 S",
+      "names": ["ek 43 s"],
+      "v60": [5.7, 13.3],
+      "source": "https://honestcoffeeguide.com/mahlkonig-ek43-s-grind-settings/"
+    },
+    {
+      "name": "Mahlkönig EK43",
+      "names": ["ek 43"],
+      "v60": [5.2, 11.3],
+      "source": "https://honestcoffeeguide.com/mahlkonig-ek43-0-16-grind-settings/ and https://honestcoffeeguide.com/mahlkonig-ek43-1-11-grind-settings/",
+      "note": "The EK43 is sold with two dials, 0-16 (V60 at 5.7-13.3) and 1-11 (4.6-9.3), and recipes don't say which. These are the numbers halfway between the two."
+    },
+    {
+      "name": "Niche Zero",
+      "names": ["niche"],
+      "v60": [33, 56],
+      "source": "https://honestcoffeeguide.com/niche-zero-grind-settings/"
+    },
+    {
+      "name": "DF64 Gen 1",
+      "names": ["df64 gen 1"],
+      "v60": [22, 47],
+      "source": "https://honestcoffeeguide.com/turin-df64-gen-1-grind-settings/"
+    },
+    {
+      "name": "DF64V",
+      "names": ["df64v"],
+      "v60": [30, 59],
+      "source": "https://honestcoffeeguide.com/turin-df64v-grind-settings/"
+    },
+    {
+      "name": "DF64 Gen 2",
+      "names": ["df64"],
+      "v60": [23, 53],
+      "source": "https://honestcoffeeguide.com/turin-df64-gen-2-grind-settings/"
+    },
+    {
+      "name": "Fellow Ode Gen 1",
+      "names": ["ode gen 1", "ode 1"],
+      "v60": [1, 2.6667],
+      "dotted": [1, 0.3333],
+      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-1-grind-settings/"
+    },
+    {
+      "name": "Fellow Ode Gen 2",
+      "names": ["ode"],
+      "v60": [2.6667, 5.6667],
+      "dotted": [1, 0.3333],
+      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-2-grind-settings/"
+    },
+    {
+      "name": "Fellow Opus",
+      "names": ["opus"],
+      "v60": [3, 6],
+      "source": "https://honestcoffeeguide.com/fellow-opus-grind-settings/"
+    },
+    {
+      "name": "Baratza Encore",
+      "names": ["encore"],
+      "v60": [7, 18],
+      "source": "https://honestcoffeeguide.com/baratza-encore-grind-settings/"
+    },
+    {
+      "name": "Baratza Encore ESP",
+      "names": ["encore esp"],
+      "v60": [15, 25],
+      "source": "https://honestcoffeeguide.com/baratza-encore-esp-grind-settings/"
+    },
+    {
+      "name": "Wilfa Svart",
+      "names": ["svart"],
+      "v60": [3, 9],
+      "source": "https://honestcoffeeguide.com/wilfa-svart-grind-settings/"
+    },
+    {
+      "name": "Wilfa Balance",
+      "names": ["wilfa balance"],
+      "v60": [3, 13],
+      "source": "https://honestcoffeeguide.com/wilfa-balance-grind-settings/"
+    },
+    {
+      "name": "Wilfa Uniform",
+      "names": ["wilfa uniform"],
+      "v60": [11, 25],
+      "source": "https://honestcoffeeguide.com/wilfa-uniform-grind-settings/"
+    },
+    {
+      "name": "OXO Conical",
+      "names": ["oxo"],
+      "v60": [4.1, 8.2],
+      "source": "https://honestcoffeeguide.com/oxo-conical-burr-coffee-grinder-grind-settings/"
+    },
+    {
+      "name": "microns",
+      "names": [],
+      "v60": [400, 700],
+      "unit": "µm",
+      "source": "https://honestcoffeeguide.com/coffee-grind-size-chart/",
+      "note": "For a recipe that gives the size itself. The guide calls 400-700 µm right for a V60, whatever the grinder."
+    }
+  ],
+  "grinders_note": "v60 is the range the guide gives, in the unit of the grinder's own dial. names are looked for in lower case, with any sign or none where there is a space; the longest one wins. dotted says what each part of a setting such as 2.2.0 is worth (rotation, number, tick). units says what a click or a rotation is worth.",
+  "grinders_tag": "sourced: Honest Coffee Guide, read 2026-12-23",
+  "other_grinders": ["c3 esp", "c3s esp", "encore pro"],
+  "other_grinders_note": "Close in name to one above, but with another dial, so nothing is converted.",
+  "grind_words": [
+    {
+      "words": ["extra coarse", "very coarse", "coarse"],
+      "offset_as": "kasuya_4_6"
+    },
+    {
+      "words": ["medium coarse", "coarse medium"],
+      "offset_as": "batch_brewer"
+    },
+    {
+      "words": ["medium"],
+      "offset_as": "hario_switch"
+    },
+    {
+      "words": ["medium fine", "fine medium"],
+      "offset_as": "v60_1cup"
+    },
+    {
+      "words": ["fine"],
+      "offset_as": "iced_v60"
+    }
+  ],
+  "grind_words_note": "A recipe that only says \"medium-fine\". Each word takes the offset of the recipe in filter_rules.json that is described with it (gear.json brewer_offsets_steps_from_filter_anchor). The longest one wins.",
+  "grind_words_tag": "heuristic",
+  "brewers": [
+    {
+      "kind": "switch",
+      "names": ["switch", "clever"],
+      "without_pours": "hoffmann_switch"
+    },
+    {
+      "kind": "other",
+      "names": ["aeropress", "french press", "cafetiere", "moka", "batch", "drip machine", "moccamaster", "syphon", "siphon", "cold brew", "cupping"],
+      "without_pours": "hoffmann_switch"
+    },
+    {
+      "kind": "cone",
+      "names": ["v60", "pour over", "dripper", "origami", "kono", "kalita", "wave", "april", "orea", "chemex", "stagg", "flower", "filter"],
+      "without_pours": "hoffmann_1cup_v60"
+    }
+  ],
+  "brewers_note": "A cone is brewed on the Switch with its valve open all along: then it is a V60 02. An immersion brewer with a valve takes the valve steps. For the others only the ratio and the temperature carry over, into the recipe named in without_pours, because the way of brewing differs. A recipe that names no brewer counts as a cone.",
+  "brewers_tag": "heuristic",
+  "valve_open": {
+    "prepare": {
+      "text": "Rinse the paper with hot water to warm the brewer, then empty it. Leave the valve open all the time. Add the coffee, shake it level, put the server underneath and set the scale to zero.",
+      "check": "Paper rinsed, valve open, coffee in, scale at zero.",
+      "tag": "heuristic"
+    },
+    "prepare_for_later": {
+      "text": "Rinse the paper with hot water to warm the brewer, then empty it. Open the valve: this recipe closes it later. Add the coffee, shake it level, put the server underneath and set the scale to zero.",
+      "check": "Paper rinsed, valve open, coffee in, scale at zero.",
+      "tag": "heuristic"
+    },
+    "max_water_g": 500,
+    "max_water_note": "The largest V60 recipe in filter_rules.json. A bigger one is scaled down.",
+    "large_from_g": 25,
+    "large_offset_as": "v60_ultimate_30g",
+    "offset_as": "v60_1cup",
+    "drain_s": [45, 105],
+    "drain_note": "From the start of the last pour until it has drained, for a recipe without a total time. The V60 recipes in filter_rules.json take 50 to 135 s.",
+    "tag": "heuristic"
+  },
+  "valve_closed": {
+    "max_water_g": 250,
+    "max_water_note": "What the Switch 02 holds with the valve closed (filter_rules.json ratio_change). A bigger recipe is scaled down.",
+    "offset_as": "hario_switch",
+    "tag": "sourced: Coffee Chronicler"
+  },
+  "rounding": {
+    "dose_g": 0.5,
+    "water_g": 5,
+    "tag": "heuristic"
+  },
+  "total_time": {
+    "tolerance_s": 20,
+    "note": "Either side of a total time that is a single number.",
+    "tag": "heuristic"
+  },
+  "espresso": {
+    "note": "Ratio, temperature and time carry over. The dose does when the basket takes it. Their grinder setting does not: one click decides a shot, and zero differs between two grinders of the same model. The time moves the window by learning.window_centre at most, and the grind along with it by the sensitivity model.",
+    "tag": "heuristic"
+  }
+}

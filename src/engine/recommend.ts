@@ -3,7 +3,7 @@ import { espresso } from './espresso';
 import { ruleActions } from './feedback';
 import { filterRecipe, type OwnRecipe } from './filter';
 import { defaultRules, type Rules } from './rules';
-import type { AnchorContext, BeanInput, EspressoRecipe, FilterRecipe, Learned, TraceEntry } from './types';
+import type { AnchorContext, BeanInput, EspressoRecipe, EspressoSource, FilterRecipe, Learned, TraceEntry } from './types';
 
 // The five tags the Recommendation schema allows (data/schemas.json).
 export const TRACE_TAGS = ['sourced', 'consensus', 'heuristic', 'sourced_direction', 'learned'] as const;
@@ -23,6 +23,7 @@ export function normaliseTag(raw: string): TraceTag {
 export interface UserProfile {
   espresso_anchor?: number | null;
   anchor_context?: AnchorContext | null;
+  espresso_source?: EspressoSource | null; // a recipe from elsewhere
   filter_anchor?: number | null;
   filter_prior?: number | null; // another paper's anchor
   filter_again?: OwnRecipe | null; // from another bag of the same coffee
@@ -152,6 +153,7 @@ export function recommend(
       basketRatedG: profile.basket_rated_g,
       chirpPoint: profile.chirp_point,
       learned: profile.learned,
+      source: profile.espresso_source,
     },
     rules,
   );

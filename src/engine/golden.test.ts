@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import golden from '../../docs/knowledge-bank/tests/golden_cases.json';
 import { prepareBean } from './bean';
+import { espressoSource, onDial, withRecipes } from './convert';
 import { espresso } from './espresso';
 import { filterRecipe } from './filter';
-import type { AnchorContext, BeanInput } from './types';
+import type { AnchorContext, BeanInput, FoundRecipe } from './types';
 
 // Every field must match exactly. The golden file also lists small tolerances,
 // but this test leaves them out on purpose: the engine copies the reference's
@@ -85,4 +86,23 @@ describe('golden cases', () => {
       }
     });
   }
+});
+
+// The same made-up recipes from elsewhere, carried over by both programs.
+describe('golden conversions', () => {
+  const { grind, espresso: shots, filter: brews } = golden.conversions;
+  const beanOf = (id: string) => prepareBean(golden.cases.find((c) => c.id === id)!.input as BeanInput);
+  const found = (recipe: unknown) => recipe as FoundRecipe; // JSON has no pairs, only lists
+
+  it.each(grind)('$grinder at $grind', ({ grinder, grind: text, theirs, setting }) => {
+    expect(onDial(grinder === 'microns' ? '' : grinder, text)).toMatchObject({ grinder, theirs, setting });
+  });
+  it.each(shots)('an espresso of $recipe.dose_g g to $recipe.out_g g for $bean', ({ bean, recipe, source, expected }) => {
+    expect(espressoSource(found(recipe))).toEqual(source);
+    expectExact(espresso(beanOf(bean), { basketRatedG: 18, source: espressoSource(found(recipe)) }), expected, espressoExtras);
+  });
+  it.each(brews)('a V60 recipe for $bean', ({ bean, anchor, recipe, expected }) => {
+    const rules = withRecipes([found(recipe)]);
+    expectExact(filterRecipe(beanOf(bean), { recipeId: 'golden', anchor }, rules), expected, filterExtras);
+  });
 });

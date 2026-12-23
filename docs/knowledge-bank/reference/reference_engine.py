@@ -18,6 +18,7 @@ DATA = ROOT / "data"
 ESP = json.loads((DATA / "espresso_rules.json").read_text())
 FIL = json.loads((DATA / "filter_rules.json").read_text())
 GEAR = json.loads((DATA / "gear.json").read_text())
+CONV = json.loads((DATA / "conversion.json").read_text())
 
 # The context the default anchor (1.8) was defined in: 07, "Espresso anchor".
 DEFAULT_ANCHOR_CONTEXT = GEAR["grinder"]["default_anchors"]["espresso_anchor_context"]
@@ -156,7 +157,40 @@ def tca_setting(target_c):
     return preset, level, levels[level]["extra_s"]
 
 
-def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rated_g=None, chirp_point=None):
+def time_window(dose, yield_g):
+    tw = ESP["time_window_model"]
+    shift = (yield_g - tw["base_ratio"] * dose) / tw["late_flow_g_per_s"]
+    upper = min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift)
+    lower = min(tw["base_window_s_at_ratio_2"][0] + shift, upper - tw["min_width_s"])
+    return [round(lower, 1), round(upper, 1)]
+
+
+def on_dial(grinder, theirs):
+    """Another grinder's V60 setting, in the unit of its own dial, at the same place in the
+    V60 range of this grinder (conversion.json, filter_grind)."""
+    low, high = next(g["v60"] for g in CONV["grinders"] if g["name"] == grinder)
+    mine, up_to = GEAR["grinder"]["published_settings"]["v60_chart"]["range"]
+    dial = GEAR["grinder"]["dial"]
+    return max(dial["min"], min(dial["max"], round(mine + (theirs - low) / (high - low) * (up_to - mine), 1)))
+
+
+def espresso_source(recipe):
+    """What an espresso recipe from elsewhere asks for on this gear: dose, ratio and
+    temperature, how far its time moves the window, and the grind that goes with that time."""
+    ranges = [b["ratio_range"] for b in ESP["roast_baselines"].values() if isinstance(b, dict)]
+    ratio = recipe["out_g"] / recipe["dose_g"]
+    usual = sum(time_window(recipe["dose_g"], recipe["out_g"])) / 2
+    most = ESP["learning"]["window_centre"]["max_shift_s"]
+    shift = max(-most, min(most, round(sum(recipe["time_s"]) / 2 - usual)))
+    flow = ESP["sensitivity_model"]
+    log_flow = lambda time_s: math.log(time_s - flow["first_drip_default_s"])
+    return {"by": recipe["by"], "dose_g": recipe["dose_g"],
+            "ratio": round(max(min(r[0] for r in ranges), min(max(r[1] for r in ranges), ratio)), 2),
+            "temp_c": recipe["temp_c"], "window_shift_s": shift,
+            "grind_steps": round((log_flow(usual) - log_flow(usual + shift)) / flow["b_prior_per_step"], 2) + 0}
+
+
+def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rated_g=None, chirp_point=None, source=None):
     # A context only means something with its own anchor, so a leftover one is
     # ignored when there is no calibrated anchor (07, "Anchor context").
     ctx = dict(DEFAULT_ANCHOR_CONTEXT if anchor is None or anchor_context is None else anchor_context)
@@ -181,10 +215,22 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
                           "effect": nudges(grind_steps=capped - grind)})
         grind = capped
 
+    # A recipe from elsewhere replaces what the roast level would ask for.
+    theirs = f"sourced: {source['by']}" if source else None
+    if source:
+        grind += source["grind_steps"]
+        ratio, temp = source["ratio"], source["temp_c"]
+        trace += [{"rule_id": "recipe_ratio", "tag": theirs, "effect": {"set_ratio": ratio}},
+                  {"rule_id": "recipe_temp", "tag": theirs, "effect": {"set_temp_c": temp}}]
+
     rated = basket_rated_g if basket_rated_g is not None else ESP["default_recipe"]["dose_g"]
     lo, hi = ESP["dose_rules"]["limits_vs_rating_g"]
-    dose = round(max(rated + lo, min(rated + hi, rated + new["dose"])), 1)
-    trace.append({"rule_id": "dose_rules", "tag": ESP["dose_rules"]["tag"], "effect": {"set_dose_g": dose}})
+    if source and rated + lo <= source["dose_g"] <= rated + hi:
+        dose = source["dose_g"]
+        trace.append({"rule_id": "recipe_dose", "tag": theirs, "effect": {"set_dose_g": dose}})
+    else:
+        dose = round(max(rated + lo, min(rated + hi, rated + new["dose"])), 1)
+        trace.append({"rule_id": "dose_rules", "tag": ESP["dose_rules"]["tag"], "effect": {"set_dose_g": dose}})
     yield_g = round(dose * ratio)
     tol = ESP["yield_tolerance_g"]["value"]
     trace.append({"rule_id": "yield_tolerance", "tag": ESP["yield_tolerance_g"]["tag"],
@@ -193,12 +239,13 @@ def espresso(bean, anchor=None, anchor_context=None, mode="classic", basket_rate
     if mode == "fast_flow":
         window = list(ESP["fast_flow_mode"]["time_s"])
     else:
-        tw = ESP["time_window_model"]
-        shift = (yield_g - tw["base_ratio"] * dose) / tw["late_flow_g_per_s"]
-        upper = min(tw["upper_cap_s"], tw["base_window_s_at_ratio_2"][1] + shift)
-        lower = min(tw["base_window_s_at_ratio_2"][0] + shift, upper - tw["min_width_s"])
-        window = [round(lower, 1), round(upper, 1)]
-        trace.append({"rule_id": "time_window_model", "tag": tw["tag"], "effect": {"time_window_s": window}})
+        window = time_window(dose, yield_g)
+        trace.append({"rule_id": "time_window_model", "tag": ESP["time_window_model"]["tag"],
+                      "effect": {"time_window_s": window}})
+        if source and source["window_shift_s"]:
+            window = [round(t + source["window_shift_s"], 1) for t in window]
+            trace.append({"rule_id": "recipe_time", "tag": CONV["espresso"]["tag"],
+                          "effect": {"time_window_s": window, **nudges(grind_steps=source["grind_steps"])}})
 
     preset, level, extra_s = tca_setting(temp)
     trace.append({"rule_id": "tca_mapping", "tag": ESP["tca_mapping"]["tag"],
@@ -255,8 +302,11 @@ RECIPE_TO_BREWER = {"hoffmann_1cup_v60": "v60_1cup", "hoffmann_ultimate_v60": "v
                     "kasuya_switch_hybrid": "hario_switch", "iced_v60_app_default": "iced_v60"}
 
 
-def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None):
-    anchor = GEAR["grinder"]["default_anchors"]["filter_anchor"] if anchor is None else anchor
+def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None, found=None, theirs=None):
+    """found: a recipe from elsewhere for a cone, with pours that add up, so it is brewed as
+    it is. theirs: its grind, read as a number in the unit of that grinder's dial."""
+    default_anchor = GEAR["grinder"]["default_anchors"]["filter_anchor"]
+    anchor = default_anchor if anchor is None else anchor
     rc, proc = bean["roast_class"], bean.get("process") or "washed"
     mods = FIL["water_temp_modifiers_c"]
     temp = FIL["water_temp_by_roast_c"][rc] + mods.get(proc, 0) + (mods["decaf"] if bean.get("decaf") else 0)
@@ -265,10 +315,17 @@ def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None):
     steps = go["roast"][rc] + go["process"].get(proc, 0)
     if bean.get("altitude_band"):
         steps += go["altitude_band"][bean["altitude_band"]]
-    steps += GEAR["grinder"]["brewer_offsets_steps_from_filter_anchor"].get(RECIPE_TO_BREWER.get(recipe_id, ""), 0)
+    brewer = CONV["valve_open"]["offset_as"] if found else RECIPE_TO_BREWER.get(recipe_id, "")
+    steps += GEAR["grinder"]["brewer_offsets_steps_from_filter_anchor"].get(brewer, 0)
     dial = GEAR["grinder"]["dial"]
+    if found:
+        temp = found["temp_c"]
+        converted = (on_dial(found["grinder"], theirs) - default_anchor) / dial["step_unit"]
+        steps += CONV["filter_grind"]["chart_share"] * (converted - steps)
     setting = round_to(anchor + dial["step_unit"] * steps, dial["recommended_resolution"])
-    r = next(x for x in FIL["recipes"] if x["id"] == recipe_id)
+    r = {"dose_g": found["dose_g"], "water_g": found["out_g"],
+         "target_total": "-".join(f"{s // 60}:{s % 60:02d}" for s in found["time_s"])} if found else next(
+             x for x in FIL["recipes"] if x["id"] == recipe_id)
     return {"recipe_id": recipe_id, "dose_g": r.get("dose_g"), "water_g": r.get("water_g", r.get("hot_water_g")),
             "ice_g": r.get("ice_g"), "water_temp_c": temp,
             "grind_setting": min(dial["max"], max(dial["min"], setting)),
@@ -339,6 +396,36 @@ def build_cases():
     return cases
 
 
+# Made-up recipes from elsewhere (07, "Recipes from elsewhere"), in the form the app saves
+# them. The third number of a grinder is its setting in the unit of its dial.
+FOUND = {"id": "golden", "added_at": "2026-12-23T00:00:00.000Z", "by": "Paper Boat Roasters", "url": None,
+         "fit": "this_coffee", "why": "", "ratio": None, "from_first_drip": False, "gear": "", "grinder": "",
+         "grind": "", "steps": [], "notes": ""}
+OTHER_GRINDERS = [("Comandante C40", "24 clicks", 24), ("1Zpresso J-Ultra", "2.2.0", 22),
+                  ("1Zpresso K-Ultra", "7.5", 7.5), ("KINGrinder K6", "90 clicks", 90),
+                  ("Fellow Ode Gen 2", "4", 4), ("Baratza Encore", "15", 15), ("Mahlkönig EK43", "8", 8),
+                  ("microns", "600 microns", 600)]
+OTHER_ESPRESSOS = [{**FOUND, "kind": "espresso", "dose_g": 18, "out_g": 45, "temp_c": 94, "time_s": [35, 40]},
+                   {**FOUND, "kind": "espresso", "dose_g": 20, "out_g": 34, "temp_c": 91, "time_s": [20, 22]}]
+OTHER_FILTERS = [({**FOUND, "kind": "filter", "gear": "Hario V60", "dose_g": 16, "out_g": 260, "temp_c": 96,
+                   "time_s": [160, 185], "grinder": "Comandante C40", "grind": "24 clicks",
+                   "steps": [{"at_s": 0, "to_g": 60, "say": "Pour to {g}", "valve": None},
+                             {"at_s": 40, "to_g": 260, "say": "Pour to {g}", "valve": None}]}, 24)]
+
+
+def build_conversions():
+    beans = {s["id"]: prepare(s) for s in SAMPLES}
+    return {
+        "grind": [{"grinder": g, "grind": text, "theirs": x, "setting": on_dial(g, x)} for g, text, x in OTHER_GRINDERS],
+        "espresso": [{"bean": b, "recipe": r, "source": espresso_source(r),
+                      "expected": espresso(beans[b], basket_rated_g=18, source=espresso_source(r))}
+                     for b in ("eth_washed_light", "brazil_natural_medium") for r in OTHER_ESPRESSOS],
+        "filter": [{"bean": b, "anchor": a, "recipe": r,
+                    "expected": filter_recipe(beans[b], "golden", a, r, theirs)}
+                   for b, a in (("eth_washed_light", 9.0), ("brazil_natural_medium", 8.4)) for r, theirs in OTHER_FILTERS],
+    }
+
+
 if __name__ == "__main__":
     cases = build_cases()
     if "--write" in sys.argv:
@@ -348,7 +435,7 @@ if __name__ == "__main__":
             "generated_by": "reference/reference_engine.py",
             "engine_version": "1.1",
             "tolerance": {"grind_setting": 0.05, "target_temp_c": 0.1, "time_window_s": 0.5},
-            "cases": cases}, indent=2, ensure_ascii=False) + "\n")
+            "cases": cases, "conversions": build_conversions()}, indent=2, ensure_ascii=False) + "\n")
         print(f"wrote {out} ({len(cases)} cases)")
     for c in cases:
         e, f, i = c["expected"]["espresso"], c["expected"]["filter_v60_1cup"], c["expected"]["iced_v60"]

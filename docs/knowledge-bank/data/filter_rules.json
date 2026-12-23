@@ -66,43 +66,58 @@
       "steps": [
         {
           "t": "0:00",
+          "at_s": 0,
+          "say": "Pour {g} to wet all the coffee",
           "action": "pour",
           "to_g": 50,
           "note": "bloom"
         },
         {
           "t": "0:10",
+          "at_s": 10,
+          "say": "Swirl gently",
           "action": "gentle swirl"
         },
         {
           "t": "0:45",
+          "at_s": 45,
+          "say": "Pour slowly, up to {g}",
           "action": "pour",
           "to_g": 100,
           "until": "1:00"
         },
         {
           "t": "1:10",
+          "at_s": 70,
+          "say": "Pour slowly, up to {g}",
           "action": "pour",
           "to_g": 150,
           "until": "1:20"
         },
         {
           "t": "1:30",
+          "at_s": 90,
+          "say": "Pour slowly, up to {g}",
           "action": "pour",
           "to_g": 200,
           "until": "1:40"
         },
         {
           "t": "1:50",
+          "at_s": 110,
+          "say": "Pour the last of it, up to {g}",
           "action": "pour",
           "to_g": 250,
           "until": "2:00"
         },
         {
           "t": "2:00",
+          "at_s": 120,
+          "say": "Swirl gently and let it drain",
           "action": "gentle swirl, drain"
         }
       ],
+      "steps_note": "at_s and say are for the brew timer, as in hoffmann_switch. This recipe also stands in for a V60 recipe from elsewhere that gives no pours (conversion.json).",
       "target_total": "3:00",
       "adjust": {
         "fast_or_acidic": "finer",
@@ -895,6 +910,7 @@
     "water_first": {
       "title": "Pour the water first, then the coffee",
       "stays": true,
+      "needs_closed_valve": true,
       "steps": [
         "Close the valve and pour in all the water",
         "Add the coffee and stir until it is all wet",

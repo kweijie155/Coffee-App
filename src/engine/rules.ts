@@ -1,6 +1,7 @@
 // Loads the knowledge-bank JSON. Every coffee number the engine uses comes from
 // these files (CLAUDE.md). Vite bundles them at build time, so there is one
 // source of truth and the app works offline.
+import conversionJson from '../../docs/knowledge-bank/data/conversion.json';
 import espressoJson from '../../docs/knowledge-bank/data/espresso_rules.json';
 import filterJson from '../../docs/knowledge-bank/data/filter_rules.json';
 import gearJson from '../../docs/knowledge-bank/data/gear.json';
@@ -178,14 +179,27 @@ export interface FilterRecipeRule {
   ice_g?: number;
   target_total?: string;
   drawdown_s?: number[];
-  prepare?: { text: string; check: string; tag: string }; // check: the same, in short, for the timer
+  prepare?: Prepare;
   steps?: FilterStep[];
+  // Only in a recipe from elsewhere (convert.ts).
+  found?: {
+    temp_c: number | null; // their water; null leaves it to the roast level
+    offset_as: string; // how coarse its way of brewing is, as a name in brewer_offsets_steps_from_filter_anchor
+    on_dial: number | null; // their grinder setting on this dial, for the default anchor
+    method: string; // 'theirs', or the recipe of this file whose steps stand in
+  };
+  tag: string;
+}
+
+export interface Prepare {
+  text: string;
+  check: string; // the same, in short, for the timer
   tag: string;
 }
 
 export interface FilterStep {
   t: string;
-  at_s?: number; // for the brew timer; only the Switch recipe has it
+  at_s?: number; // for the brew timer; not every recipe has it
   action: string;
   say?: string; // the action in plain words, with {g} for its water
   valve?: 'closed' | 'open'; // from this step on
@@ -201,6 +215,7 @@ export interface Technique {
   title: string;
   steps: string[];
   stays?: boolean;
+  needs_closed_valve?: boolean; // only for a recipe that starts with the valve closed
   timer?: { prepare: string; check: string; ready: string; button: string; first_step: string; tag: string };
   tag: string;
 }
@@ -239,8 +254,35 @@ export interface FilterRules {
   learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string; same_coffee: { tag: string }; other_paper: { tag: string } };
 }
 
+// One grinder on the size chart that says which settings suit a V60.
+export interface GrinderChart {
+  name: string;
+  names: string[]; // how to recognise it, in lower case
+  v60: number[]; // its finest and its coarsest V60 setting
+  unit?: string;
+  dotted?: number[]; // what each part of a setting like 2.2.0 is worth
+  units?: { rotation?: number; number?: number; click?: number };
+  source: string;
+}
+
+// How a recipe from elsewhere is carried over (convert.ts).
+export interface ConversionRules {
+  filter_grind: { place_limits: number[]; chart_share: number; tag: string };
+  grinders: GrinderChart[];
+  other_grinders: string[]; // close in name to one of them, but with another dial
+  grind_words: { words: string[]; offset_as: string }[];
+  grind_words_tag: string;
+  brewers: { kind: 'switch' | 'other' | 'cone'; names: string[]; without_pours: string }[];
+  valve_open: { prepare: Prepare; prepare_for_later: Prepare; max_water_g: number; large_from_g: number; large_offset_as: string; offset_as: string; drain_s: number[]; tag: string };
+  valve_closed: { max_water_g: number; offset_as: string; tag: string };
+  rounding: { dose_g: number; water_g: number };
+  total_time: { tolerance_s: number; tag: string };
+  espresso: { tag: string };
+}
+
 export interface GearRules {
   grinder: {
+    published_settings: { v60_chart: { range: number[] } };
     dial: { min: number; max: number; step_unit: number; recommended_resolution: number };
     rpm: { min: number; max: number };
     default_anchors: {
@@ -279,6 +321,7 @@ export interface Rules {
   fil: FilterRules;
   gear: GearRules;
   tasting: TastingRules;
+  conv: ConversionRules;
 }
 
 // A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
@@ -294,4 +337,5 @@ export const defaultRules: Rules = {
   fil: filterJson as FilterRules,
   gear: gearJson as GearRules,
   tasting: tastingJson as TastingRules,
+  conv: conversionJson as ConversionRules,
 };

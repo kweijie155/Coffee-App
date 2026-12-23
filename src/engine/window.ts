@@ -15,3 +15,6 @@ export function timeWindow(doseG: number, yieldG: number, rules: Rules = default
 
 // The window moved by what a bag's balanced shots taught (learning.window_centre).
 export const shiftWindow = ([low, high]: [number, number], seconds: number): [number, number] => [pyRound(low + seconds, 1), pyRound(high + seconds, 1)];
+
+// Seconds as "2:45".
+export const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

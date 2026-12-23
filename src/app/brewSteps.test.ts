@@ -29,7 +29,7 @@ describe('the steps of a recipe', () => {
       steps[3],
     ]);
   });
-  it('are not there for a recipe without times', () => expect(brewSteps('hoffmann_1cup_v60')).toEqual([]));
+  it('are not there for a recipe without times', () => expect(brewSteps('rao_v60')).toEqual([]));
   it('start in order, from the first pour', () => {
     const times = defaultRules.fil.recipes.find((r) => r.id === 'hoffmann_switch')!.steps!.map((s) => s.at_s!);
     expect(times).toEqual([...times].sort((a, b) => a - b));

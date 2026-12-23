@@ -1,5 +1,6 @@
 // The recommendation engine: pure functions, no React and no storage.
 export { altitudeBand, agingGrindDrift, climateFactor, effectiveAge, prepareBean } from './bean';
+export { espressoSource, filterRule, grindWords, onDial, withRecipes, type OnDial } from './convert';
 export { DRINK_TYPES, drinkTarget, isSteamedMilk, type DrinkTarget, type DrinkType } from './drinks';
 export { doseLimits, espresso, finestSetting, predictedSetting, type EspressoOptions } from './espresso';
 export { features, modifierApplies } from './features';
@@ -30,7 +31,7 @@ export {
   type CoinMark,
   type Sensitivity,
 } from './learn';
-export { filterGrindSteps, filterRecipe, normaliseFilterAnchor, type FilterOptions, type OwnRecipe } from './filter';
+export { filterGrindSteps, filterRecipe, foundGrind, normaliseFilterAnchor, type FilterOptions, type OwnRecipe } from './filter';
 export {
   brewMoves,
   DRAINED,

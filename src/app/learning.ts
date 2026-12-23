@@ -5,6 +5,7 @@
 import {
   bagShift,
   defaultRules,
+  espressoSource,
   features,
   fitAging,
   fitSensitivity,
@@ -17,8 +18,10 @@ import {
   tasteWeight,
   timeFromLeverUp,
   timeWindow,
+  withRecipes,
   type AgingSlope,
   type BagShift,
+  type EspressoSource,
   type FeedbackBag,
   type FeedMethod,
   type Learned,
@@ -32,6 +35,7 @@ import { basketRating, beanInput, userProfile } from '../storage/bags';
 import type { Anchor, AppEvent, Bag, Bean, SavedAnchorContext, Settings, Shot } from '../storage/types';
 import { buildFilterLog, learnFilterFor, normalised, type FilterLearning, type FilterLog } from './filterLearning';
 import { byTime, eraOf, ms, type LogData } from './log';
+import { recipeInUse } from './recipes';
 import { bagTitle, ROAST } from './words';
 
 const usesScreen = (s: Shot) => s.puck_prep.includes('puck_screen');
@@ -91,8 +95,9 @@ export function shotWeights(shots: Shot[], events: AppEvent[], rules: Rules = de
 export const isReAnchor = (e: AppEvent, rules: Rules = defaultRules) =>
   e.type === 're_anchor' || (e.type === 'gear_changed' && rules.esp.learning.re_anchor_on.includes(String(e.detail?.field)));
 
-// The shots of one bag that can be compared: one feed method, and nothing in
-// between that starts the learning again. Each has the suggestion that followed.
+// The shots of one bag that can be compared: one feed method, one recipe, and
+// nothing in between that starts the learning again. Each has the suggestion
+// that followed.
 export interface BagLog {
   shots: Shot[]; // oldest first
   suggestions: Suggestion[];
@@ -105,10 +110,12 @@ interface DialedShot {
   bag: Bag;
   bean: Bean;
   weight: number;
+  setting: number; // the grind without the steps its recipe from elsewhere added
 }
 
 export interface LearningLog {
   data: LogData;
+  rules: Rules; // with K's own filter recipes next to the app's
   startedAt: number; // the last re-anchor; learning counts from here
   weights: Map<string, ShotWeight>;
   logs: Map<string, BagLog>;
@@ -116,25 +123,34 @@ export interface LearningLog {
   filter: FilterLog; // the same for brews
 }
 
-export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
+// The recipe from elsewhere that a shot was pulled with. Null for the app's own.
+export function sourceOf(bean: Bean, recipeId: string | undefined, rules: Rules): EspressoSource | null {
+  const recipe = bean.recipes?.find((r) => r.id === recipeId);
+  return recipe ? espressoSource(recipe, rules) : null;
+}
+
+export function feedbackBag(bean: Bean, settings: Settings, source: EspressoSource | null = null): FeedbackBag {
   return {
     roast_class: bean.roast_class_resolved,
     origin: bean.origin_country,
     decaf: bean.decaf,
     basket_rated_g: basketRating(settings),
     chirp_point: settings.chirp_point,
+    window_shift_s: source?.window_shift_s,
   };
 }
 
 const restarts = (events: AppEvent[], rules: Rules) => events.filter((e) => isReAnchor(e, rules)).map((e) => ms(e.at));
-const logKey = (bagId: string, feed: FeedMethod, era: number) => `${bagId} ${feed} ${era}`;
+const logKey = (bagId: string, feed: FeedMethod, recipeId: string | undefined, era: number) => [bagId, feed, recipeId, era].join(' ');
+const keyOf = (shot: Shot, starts: number[]) => logKey(shot.bag_id, shot.feed_method, shot.recipe_id, eraOf(ms(shot.timestamp), starts));
 
-export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLog {
+export function buildLog(data: LogData, appRules: Rules = defaultRules): LearningLog {
+  const rules = withRecipes([...data.beans.values()].flatMap((b) => b.recipes ?? []), appRules);
   const starts = restarts(data.events, rules);
   const weights = shotWeights(data.shots, data.events, rules);
   const groups = new Map<string, Shot[]>();
   for (const shot of [...data.shots].sort(byTime)) {
-    const key = logKey(shot.bag_id, shot.feed_method, eraOf(ms(shot.timestamp), starts));
+    const key = keyOf(shot, starts);
     groups.set(key, [...(groups.get(key) ?? []), shot]);
   }
   const logs = new Map<string, BagLog>();
@@ -143,7 +159,9 @@ export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLo
     const bag = data.bags.find((b) => b.id === shots[0].bag_id);
     const bean = bag && data.beans.get(bag.bean_id);
     if (!bag || !bean) continue;
-    const suggestions = replayFeedback(shots.map((s) => ({ ...s, weight: weights.get(s.id)! })), feedbackBag(bean, data.settings), rules);
+    const source = sourceOf(bean, shots[0].recipe_id, rules);
+    const added = rules.gear.grinder.dial.step_unit * (source?.grind_steps ?? 0);
+    const suggestions = replayFeedback(shots.map((s) => ({ ...s, weight: weights.get(s.id)! })), feedbackBag(bean, data.settings, source), rules);
     shots.forEach((s, i) => {
       const weight = weights.get(s.id)!;
       if (suggestions[i].prep_fault && weight.time > 0) weights.set(s.id, { ...weight, time: 0, why: 'Its taste or the way it ran points at the puck, so its time doesn\'t teach the app about your grinder.' });
@@ -153,20 +171,21 @@ export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLo
     const now = eraOf(ms(shots[0].timestamp), starts) === starts.length;
     pauseUnrepeatable(weighed, rules).forEach((s, i) => {
       if (tasteWeight(s) === 0 && weights.get(s.id)!.taste > 0) weights.set(s.id, { time: 0, taste: 0, why: 'Another shot pulled the same way took a very different time, so the app doesn\'t learn from either.' });
-      if (now && suggestions[i].balanced && tasteWeight(s) > 0) dialed.push({ shot: shots[i], bag, bean, weight: tasteWeight(s) });
+      if (now && suggestions[i].balanced && tasteWeight(s) > 0) dialed.push({ shot: shots[i], bag, bean, weight: tasteWeight(s), setting: s.grind_setting - added });
     });
   }
   dialed.sort((a, b) => byTime(a.shot, b.shot));
-  return { data, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed, filter: buildFilterLog(data, rules) };
+  return { data, rules, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed, filter: buildFilterLog(data, rules) };
 }
 
 // The log a shot belongs to, also from before a re-anchor.
-export const logOf = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): BagLog =>
-  log.logs.get(logKey(shot.bag_id, shot.feed_method, eraOf(ms(shot.timestamp), restarts(log.data.events, rules)))) ?? EMPTY;
+export const logOf = (log: LearningLog, shot: Shot, rules: Rules = log.rules): BagLog => log.logs.get(keyOf(shot, restarts(log.data.events, rules))) ?? EMPTY;
 
-// The log the next shot of a bag follows.
-export const currentLog = (log: LearningLog, bagId: string, rules: Rules = defaultRules): BagLog =>
-  log.logs.get(logKey(bagId, log.data.settings.feed_method, restarts(log.data.events, rules).length)) ?? EMPTY;
+// The log the next shot of a bag follows: the one of the recipe in use.
+export function currentLog({ data, logs, rules }: LearningLog, bagId: string): BagLog {
+  const recipe = recipeInUse(data.beans.get(data.bags.find((b) => b.id === bagId)?.bean_id ?? ''), 'espresso');
+  return logs.get(logKey(bagId, data.settings.feed_method, recipe?.id, restarts(data.events, rules).length)) ?? EMPTY;
+}
 
 // What the beans were like when a shot was pulled. The storage temperature is
 // the one to age them at.
@@ -192,7 +211,7 @@ export function activeAnchor(log: LearningLog, feed: FeedMethod): Anchor | null 
 }
 
 // A balanced straight shot. An anchor stays as long as its shot is one.
-export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean {
+export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = log.rules): boolean {
   const { shots, suggestions } = logOf(log, shot, rules);
   const suggestion = suggestions[shots.findIndex((s) => s.id === shot.id)];
   return Boolean(suggestion?.balanced) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
@@ -215,14 +234,14 @@ function farFromUsual(shot: Shot, rules: Rules): { pace: 'faster' | 'slower'; us
 }
 
 // Can this shot become an anchor?
-export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean => couldAnchor(log, shot, rules) && !farFromUsual(shot, rules);
+export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = log.rules): boolean => couldAnchor(log, shot, rules) && !farFromUsual(shot, rules);
 
 // Why a shot that could be an anchor isn't offered as one.
-export const anchorTooFar = (log: LearningLog, shot: Shot, rules: Rules = defaultRules) => (couldAnchor(log, shot, rules) ? farFromUsual(shot, rules) : null);
+export const anchorTooFar = (log: LearningLog, shot: Shot, rules: Rules = log.rules) => (couldAnchor(log, shot, rules) ? farFromUsual(shot, rules) : null);
 
 // The newest shot that could become the anchor, or null when the anchor in use
 // is already as new.
-export function anchorCandidate(log: LearningLog, feed: FeedMethod, rules: Rules = defaultRules): Shot | null {
+export function anchorCandidate(log: LearningLog, feed: FeedMethod, rules: Rules = log.rules): Shot | null {
   const newest = log.dialed.findLast(({ shot }) => shot.feed_method === feed && canAnchor(log, shot, rules));
   const anchor = activeAnchor(log, feed);
   return newest && (!anchor || ms(newest.shot.timestamp) > ms(anchor.shot_at)) ? newest.shot : null;
@@ -231,7 +250,9 @@ export function anchorCandidate(log: LearningLog, feed: FeedMethod, rules: Rules
 // Every field in anchor_context.fields, as they were for that shot.
 export function anchorFrom(shot: Shot, data: Pick<LogData, 'beans' | 'bags' | 'settings'>, id: string, now: Date, rules: Rules = defaultRules): Anchor {
   const bag = data.bags.find((b) => b.id === shot.bag_id)!;
-  const then = beanAt(shot, data.beans.get(bag.bean_id)!, bag, data.settings, shot.storage_temp_c, rules);
+  const bean = data.beans.get(bag.bean_id)!;
+  const then = beanAt(shot, bean, bag, data.settings, shot.storage_temp_c, rules);
+  const recipeSteps = sourceOf(bean, shot.recipe_id, rules)?.grind_steps;
   const context: SavedAnchorContext = {
     roast_class: then.roast_class,
     roast_confidence: then.roast_confidence,
@@ -241,6 +262,7 @@ export function anchorFrom(shot: Shot, data: Pick<LogData, 'beans' | 'bags' | 's
     species: then.species,
     frozen: then.frozen ?? false,
     effective_age_days: pyRound(then.effective_age_days, 1),
+    ...(recipeSteps ? { recipe_grind_steps: recipeSteps } : {}),
     feed_method: shot.feed_method,
     rpm: shot.grind_rpm ?? null,
     basket_id: shot.basket_id ?? null,
@@ -287,17 +309,19 @@ function named<T>(table: Record<string, T>, name: string): T {
 export interface BagLearning {
   anchor: Anchor | null;
   learned: Learned;
+  source: EspressoSource | null; // the recipe from elsewhere in use
   log: BagLog; // what the next shot follows
   shift: (BagShift & { days: number }) | null; // how the beans changed since the last shot
   similarBag: Bag | null; // the bag this one starts from, when it has no balanced shot yet
 }
 
-export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): BagLearning {
+export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = log.rules): BagLearning {
   const { data } = log;
   const { settings } = data;
   const { esp, gear } = rules;
   const step = gear.grinder.dial.step_unit;
-  const current = currentLog(log, bag.id, rules);
+  const current = currentLog(log, bag.id);
+  const source = sourceOf(bean, recipeInUse(bean, 'espresso')?.id, rules);
   const anchor = activeAnchor(log, settings.feed_method);
   const input = beanInput(bean, bag, settings, now);
   const today = prepareBean(input, rules);
@@ -308,9 +332,9 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
 
   const own = log.dialed.filter((d) => d.bag.id === bag.id && d.shot.feed_method === settings.feed_method);
   const slope: AgingSlope | null = fitAging(
-    own.filter((d) => d.shot.frozen === Boolean(today.frozen)).map(({ shot, weight }) => {
+    own.filter((d) => d.shot.frozen === Boolean(today.frozen)).map(({ shot, setting, weight }) => {
       const b = then(shot);
-      return { room_days: b.days_room ?? 0, effective_age_days: b.effective_age_days, setting: shot.grind_setting, weight };
+      return { room_days: b.days_room ?? 0, effective_age_days: b.effective_age_days, setting, weight };
     }),
     rules,
   );
@@ -319,20 +343,20 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   let similarBag: Bag | null = null;
   if (own.length > 0) {
     // Each balanced setting, moved to today's age, against today's prediction.
-    const setting = average(own.map(({ shot, weight }) => {
+    const dialed = average(own.map(({ shot, setting, weight }) => {
       const s = bagShift(then(shot), today, slope, rules);
-      return { value: shot.grind_setting + step * (s.aging_steps + s.state_steps), weight };
+      return { value: setting + step * (s.aging_steps + s.state_steps), weight };
     }));
-    learned.grind_offset = { source: 'dialed_offset', steps: (setting - predictedSetting(today, anchor, rules)) / step, from: `from ${count(own.length, 'balanced shot')} of this bag` };
+    learned.grind_offset = { source: 'dialed_offset', steps: (dialed - predictedSetting(today, anchor, rules)) / step, from: `from ${count(own.length, 'balanced shot')} of this bag` };
   } else {
     const past = new Map<string, { bag: Bag; kind: Kind; offsets: { value: number; weight: number }[] }>();
-    for (const { shot, bag: b, bean: coffee, weight } of log.dialed) {
+    for (const { shot, bag: b, bean: coffee, setting, weight } of log.dialed) {
       if (b.id === bag.id || shot.feed_method !== settings.feed_method) continue;
       const prepared = beanAt(shot, coffee, b, settings, shot.storage_temp_c, rules);
       const key = `${b.id} ${shot.frozen}`; // a bag can have shots from frozen and shots from room temperature
       const entry = past.get(key) ?? { bag: b, kind: { bean: coffee, prepared, latest: 0 }, offsets: [] };
       entry.kind = { ...entry.kind, latest: ms(shot.timestamp) };
-      entry.offsets.push({ value: (shot.grind_setting - predictedSetting(prepared, anchor, rules)) / step, weight });
+      entry.offsets.push({ value: (setting - predictedSetting(prepared, anchor, rules)) / step, weight });
       past.set(key, entry);
     }
     const { must_match, rank_by } = esp.learning.similar_coffee;
@@ -357,11 +381,12 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
     }
   }
 
-  // The bag's own shots already steer its ratio, so only other bags count here.
+  // The bag's own shots already steer its ratio, so only other bags count here,
+  // and only the app's own recipe: another one says its ratio itself.
   const wanted = esp.learning.preferred_ratio;
   const { ratio_range: [low, high] } = esp.roast_baselines[bean.roast_class_resolved];
   const liked = log.dialed
-    .filter((d) => d.bag.id !== bag.id && d.bean.roast_class_resolved === bean.roast_class_resolved && d.shot.drink_type === wanted.drink_type)
+    .filter((d) => d.bag.id !== bag.id && d.shot.recipe_id === undefined && d.bean.roast_class_resolved === bean.roast_class_resolved && d.shot.drink_type === wanted.drink_type)
     .slice(-wanted.last_shots);
   if (liked.length >= wanted.min_shots) {
     const ratio = average(liked.map(({ shot, bag: b, bean: coffee, weight }) => {
@@ -374,8 +399,10 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   }
 
   const last = current.shots.at(-1);
+  // Before the first balanced shot, a recipe from elsewhere has its own time.
+  const timed = own.filter((d) => current.shots.includes(d.shot)).length;
   const seconds = current.suggestions.at(-1)?.window_shift_s ?? 0;
-  if (seconds !== 0) learned.window_shift = { seconds, from: `from ${count(own.length, 'balanced shot')} of this bag` };
+  if (timed > 0 && (seconds !== 0 || source?.window_shift_s)) learned.window_shift = { seconds, from: `from ${count(timed, 'balanced shot')} of this bag` };
   if (last) {
     const weighed = current.shots.map((s) => ({ ...s, weight: log.weights.get(s.id)! }));
     const fit = fitSensitivity(weighed, last.grind_rpm ?? null, rules);
@@ -386,6 +413,7 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   return {
     anchor,
     learned,
+    source,
     log: current,
     shift: lastBean ? { ...bagShift(lastBean, today, slope, rules), days: Math.max(0, (today.days_room ?? 0) - (lastBean.days_room ?? 0)) } : null,
     similarBag,
@@ -393,12 +421,14 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
 }
 
 // Today's recipes for a bag, with everything learned so far.
-export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
+export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = log.rules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
   const learning = learnFor(log, bag, bean, now, rules);
   const { settings } = log.data;
   const filter = learnFilterFor(log.filter, bag);
   const { again } = filter;
   const profile = userProfile(settings, learning.anchor, learning.learned, {
+    espresso_source: learning.source,
+    filter_recipe_id: filter.recipe_id,
     filter_anchor: filter.anchor && normalised(filter.anchor, rules),
     filter_prior: filter.otherPaper && normalised(filter.otherPaper, rules),
     filter_again: again && { plan: again.plan, from: `from your balanced brew of ${dayOf(again.brew.timestamp)}` },

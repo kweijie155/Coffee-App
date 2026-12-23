@@ -94,9 +94,9 @@ it('joins a name on two lines', () => expect(nameOf([line('FINCA EL', 110), line
 
 ## Task 5: Conversion
 
-- [ ] `conversion.json`: `grinders` (one entry per grinder: names, unit, V60 range, source), `filter_grind` (`chart_share` 0.5), `grind_words`, `brewers`, `plausible` limits, `total_time_tolerance_s`, `switch_capacity_g`, each with a tag.
-- [ ] `reference_engine.py`: the same formula, and `golden_cases.json` gets `conversions`, so two separate programs must agree.
-- [ ] **Test first**, `src/engine/convert.test.ts`:
+- [x] `conversion.json`: `grinders` (one entry per grinder: names, unit, V60 range, source), `filter_grind` (`chart_share` 0.5), `grind_words`, `brewers`, `plausible` limits, `total_time_tolerance_s`, `switch_capacity_g`, each with a tag.
+- [x] `reference_engine.py`: the same formula, and `golden_cases.json` gets `conversions`, so two separate programs must agree.
+- [x] **Test first**, `src/engine/convert.test.ts`:
 
 ```ts
 it('puts a Comandante setting on the 064S dial', () => expect(onDial('Comandante C40', '24 clicks')).toMatchObject({ grinder: 'Comandante C40', setting: 8.7 }));
@@ -110,13 +110,13 @@ it('brews a V60 recipe with the valve open', () => expect(filterRule(v60).steps!
 it('makes a Switch recipe small enough for the closed cone', () => expect(filterRule({ ...sw, dose_g: 20, out_g: 320 })).toMatchObject({ dose_g: 15.5, water_g: 250 }));
 ```
 
-- [ ] Write `convert.ts`. Commit.
+- [x] Write `convert.ts`. Commit.
 
 ## Task 6: The engine takes a recipe from elsewhere
 
-- [ ] **Test first**: `espresso()` with a `source` (ratio, dose within the basket, temperature to preset, window, grind steps, one trace line per number with the tag `sourced: <by>`); `filterRecipe()` with a found recipe (temperature, grind halfway, trace tag `heuristic` for the grinder); `normaliseFilterAnchor` takes the same steps out again; `replayFeedback` starts from the recipe's window.
-- [ ] `learning.ts`, `filterLearning.ts`: one log per recipe; going back to a recipe continues it; other coffees and the preferred ratio don't learn from another recipe's ratio or time.
-- [ ] Golden cases still pass unchanged. Commit.
+- [x] **Test first**: `espresso()` with a `source` (ratio, dose within the basket, temperature to preset, window, grind steps, one trace line per number with the tag `sourced: <by>`); `filterRecipe()` with a found recipe (temperature, grind halfway, trace tag `heuristic` for the grinder); `normaliseFilterAnchor` takes the same steps out again; `replayFeedback` starts from the recipe's window.
+- [x] `learning.ts`, `filterLearning.ts`: one log per recipe; going back to a recipe continues it; other coffees and the preferred ratio don't learn from another recipe's ratio or time.
+- [x] Golden cases still pass unchanged. Commit.
 
 ## Task 7: The brew timer with the valve open
 

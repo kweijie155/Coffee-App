@@ -116,6 +116,7 @@ describe('recommend', () => {
       fil: { ...fil, rpm: { ...fil.rpm, default: 820 } },
       gear,
       tasting: defaultRules.tasting,
+      conv: defaultRules.conv,
     };
 
     const rec = recommend(

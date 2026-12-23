@@ -476,6 +476,17 @@ describe('learning from the shots of a bag', () => {
   });
 });
 
+describe('a recipe from elsewhere', () => {
+  const found: FeedbackBag = { ...bag, window_shift_s: 4 };
+  it('judges the time by that recipe until a shot tasted right', () => {
+    const [first, second, third] = replayFeedback([shot({ e: -1, time_s: 32 }), shot({ time_s: 26, grind_setting: 1.9 }), shot({ e: 1, time_s: 26 })], found);
+    expect(first).toMatchObject({ rule_id: 'in_window_sour', time_window_s: [29, 34], window_shift_s: 4 });
+    // 26 s was 3 s too fast for the recipe, and K liked it.
+    expect(second).toMatchObject({ kind: 'dialed', time_window_s: [29, 34], window_shift_s: -1.5 });
+    expect(third.time_window_s).toEqual([23.5, 28.5]);
+  });
+});
+
 describe('the words', () => {
   it('name the sign that points at the puck', () => {
     const reason = (c: Changes) => after([shot(c)]).reason;

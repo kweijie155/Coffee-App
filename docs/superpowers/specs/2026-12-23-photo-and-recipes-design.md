@@ -123,6 +123,7 @@ interface FoundRecipe {
   why: string;
   dose_g: number | null;
   out_g: number | null;       // in the cup for espresso, water for filter
+  ratio: number | null;       // only when one of the two isn't given
   temp_c: number | null;
   time_s: [number, number] | null;
   from_first_drip: boolean;
@@ -156,7 +157,8 @@ Numbers in a new rule file, `docs/knowledge-bank/data/conversion.json`, each wit
 |---|---|---|
 | Pours for a V60 or similar | On the Switch with the valve open all the way: it is a V60 02 then | sourced |
 | A recipe for the Switch | Kept, with its valve steps. Scaled down when more than 250 g would stand behind the closed valve | sourced |
-| AeroPress, French press, no pours given | Their ratio and temperature in the app's own Switch recipe | heuristic |
+| A V60 recipe without its pours | Their dose, water and temperature with the pours of the app's own V60 recipe, valve open | heuristic |
+| AeroPress, French press, a Switch recipe without its pours | Their ratio and temperature in the app's own Switch recipe | heuristic |
 | Temperature | Kept | sourced |
 | Total time | Kept, with 20 s either way when they give one number | heuristic |
 | Grinder setting | See below | heuristic |
@@ -166,7 +168,7 @@ Numbers in a new rule file, `docs/knowledge-bank/data/conversion.json`, each wit
 ### What the engine changes
 
 - `espresso()` takes `source`: ratio, temperature, dose and time in place of the roast level's usual ones. K's own balanced shots still move the grind.
-- A found filter recipe becomes an entry in `rules.fil.recipes` with the id `found:<id>`. Every function takes `rules`, so the brew steps, the timer, the feedback and the anchors work with it as they are. `useData().rules` holds them.
+- A found filter recipe becomes an entry in `rules.fil.recipes` under its own id. Every function takes `rules`, so the brew steps, the timer, the feedback and the anchors work with it as they are. `useData().rules` holds them.
 - Shots remember which recipe they were pulled with (`recipe_id`, only when it isn't the app's own). A bag's log is kept per recipe, as brews are today. So a new recipe starts fresh, and going back continues where K was.
 - The feedback counts the time from the recipe's window, or it would "correct" the recipe at once.
 - `brewMoment` learns recipes whose valve is open all along: the water falls between the pours, and the server fills up.
