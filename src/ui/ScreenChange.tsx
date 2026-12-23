@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router';
 import { calm } from '../app/device';
 import { cameFrom, moveBetween, takeBackTap, type Move } from '../app/move';
 import { scrollArea } from '../app/scroll';
+import { ghost, haunt } from './ghost';
 
 // From one screen to the next: the old one goes out while the new one comes in,
 // and a coffee that is on both flies from its place on the one to its place on the
@@ -18,6 +19,7 @@ interface Picture { names: string; box: DOMRect; twin: HTMLElement }
 interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; button?: DOMRect }
 
 const GROW_MS = 380;
+const TABS_MS = 300; // the tab bar comes up again after a screen without one
 const BIG = 2; // screens. A list longer than that is copied row by row
 
 // A class, because only a class gets a turn between K's tap and the change
@@ -33,7 +35,7 @@ class Change extends Component<Visit> {
   }
 
   private keep(top: number) {
-    this.places.set(this.props.visit, top).set(this.props.pathname, top);
+    this.places.set(this.props.visit + this.props.pathname, top).set(this.props.pathname, top);
   }
 
   getSnapshotBeforeUpdate(last: Visit): Old | null {
@@ -53,8 +55,8 @@ class Change extends Component<Visit> {
     if (old) delete document.documentElement.dataset.move; // the new screen stands still while it is measured
     // A new screen starts at its top, and going back finds a long list where it was
     // left. A tap on the tab K is already on goes up to the top.
-    if (visit !== last.visit || how !== last.how) {
-      const top = this.places.get(how === 'POP' ? visit : old?.tapped ? pathname : '') ?? 0;
+    if (visit !== last.visit || pathname !== last.pathname || how !== last.how) {
+      const top = this.places.get(how === 'POP' ? visit + pathname : old?.tapped ? pathname : '') ?? 0;
       area.scrollTo({ top, behavior: old || calm() ? 'instant' : 'smooth' });
       this.keep(top);
     }
@@ -68,11 +70,14 @@ class Change extends Component<Visit> {
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
     document.documentElement.dataset.move = old.move;
+    const easing = getComputedStyle(area).getPropertyValue('--glide');
     if (old.copy) {
       const copy = this.leaving = old.copy;
-      if (area.querySelector(':scope > .tabs')) copy.querySelector('.tabs')?.remove(); // the bar itself stays
-      document.body.append(copy);
-      void still(copy).then(() => copy.remove());
+      const tabs = area.querySelector(':scope > .tabs');
+      const before = copy.querySelector('.tabs');
+      if (tabs) before?.remove(); // the bar itself stays
+      if (tabs && !before && old.move !== 'down') tabs.animate({ translate: ['0 100%', '0 0'] }, { duration: TABS_MS, easing });
+      haunt(document.body, copy);
     }
     for (const { from, picture, box } of landings) this.fly(from, picture, box);
     // The big button of a timer grows out of the one that K tapped.
@@ -80,7 +85,7 @@ class Change extends Component<Visit> {
       const { top, right, bottom, left } = old.button!;
       button.animate(
         [{ clipPath: `inset(${top - whole.top}px ${whole.right - right}px ${whole.bottom - bottom}px ${left - whole.left}px round 12px)` }, { clipPath: 'inset(0 round 24px)' }],
-        { duration: GROW_MS, easing: getComputedStyle(button).getPropertyValue('--glide') },
+        { duration: GROW_MS, easing },
       );
     }
   }
@@ -116,12 +121,8 @@ class Change extends Component<Visit> {
     view.append(twin);
     const tabs = scrollArea().querySelector(':scope > .tabs');
     if (tabs) view.append(tabs.cloneNode(true));
-    const copy = document.createElement('div');
-    copy.className = 'leaving';
-    copy.inert = true;
-    copy.setAttribute('aria-hidden', 'true');
+    const copy = ghost('leaving', view);
     copy.style.setProperty('--fill', getComputedStyle(screen).getPropertyValue('--fill'));
-    copy.append(view);
     return { copy, pictures, button: screen.querySelector('[data-grows]')?.getBoundingClientRect() };
   }
 
@@ -130,17 +131,13 @@ class Change extends Component<Visit> {
   private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect) {
     const area = scrollArea();
     const width = Math.max(a.width, b.width);
-    const flyer = document.createElement('div');
-    flyer.className = 'flying';
-    flyer.setAttribute('aria-hidden', 'true');
-    flyer.append((a.width > b.width ? twin : picture).cloneNode(true));
+    const flyer = ghost('flying', (a.width > b.width ? twin : picture).cloneNode(true));
     Object.assign(flyer.style, { top: `${b.top + area.scrollTop}px`, left: `${b.left}px`, width: `${width}px` });
     flyer.style.setProperty('--from', `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / width})`);
     flyer.style.setProperty('--to', `scale(${b.width / width})`);
     twin.style.visibility = picture.style.visibility = 'hidden';
-    area.append(flyer);
     this.flying.set(picture, flyer);
-    void still(flyer).then(() => { if (this.flying.get(picture) === flyer) this.land(picture); });
+    haunt(area, flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
   }
 
   private land(picture: HTMLElement) {
@@ -162,8 +159,6 @@ class Change extends Component<Visit> {
 }
 
 const outOfView = ({ top, bottom }: DOMRect) => bottom <= 0 || top >= innerHeight;
-// Once its movement is over, or was cut short. At once when it has none.
-const still = (el: HTMLElement) => Promise.allSettled(el.getAnimations().map((a) => a.finished));
 // Each part of a screen with the same part of its copy
 function both<T extends HTMLElement>(el: HTMLElement, twin: HTMLElement, selector: string, each: (a: T, b: T) => void) {
   const twins = twin.querySelectorAll<T>(selector);

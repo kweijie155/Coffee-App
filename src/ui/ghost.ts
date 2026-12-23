@@ -1,0 +1,27 @@
+import { calm } from '../app/device';
+
+// What goes away is shown by a copy: the real thing is gone at once, so K never has
+// to wait for it. A copy can't be tapped, VoiceOver doesn't see it, and it is
+// removed once its movement (src/motion.css) is over, or was cut short.
+export function ghost(kind: string, ...parts: Node[]): HTMLElement {
+  const box = document.createElement('div');
+  box.className = `ghost ${kind}`;
+  box.inert = true;
+  box.setAttribute('aria-hidden', 'true');
+  box.append(...parts);
+  return box;
+}
+
+export function haunt(where: Element, copy: HTMLElement, gone: () => void = () => copy.remove()): void {
+  where.append(copy);
+  void Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(gone);
+}
+
+// The element as it is now, in the same place on the screen.
+export function leave(el: HTMLElement, kind: string, ...parts: Node[]): HTMLElement | null {
+  if (calm()) return null;
+  const { top, left, width, height } = el.getBoundingClientRect();
+  const twin = el.cloneNode(true) as HTMLElement;
+  Object.assign(twin.style, { position: 'absolute', inset: 'auto', top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, margin: '0', translate: 'none' });
+  return ghost(kind, ...parts, twin);
+}

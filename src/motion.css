@@ -10,7 +10,13 @@
 @keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
 @keyframes leave { to { opacity: 0; translate: var(--x) var(--y); } }
 @keyframes slide { from { translate: var(--x) var(--y); } }
+@keyframes away { to { translate: var(--x) var(--y); } }
 @keyframes shade { from { opacity: 0; } }
+@keyframes fade { to { opacity: 0; } }
+
+/* A copy of what is gone, on its way out (ghost.ts) */
+.ghost { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.ghost *, .ghost ::before, .ghost ::after { animation: none !important; }
 
 /* From one screen to the next. ScreenChange.tsx writes on <html> which way it goes,
    and lays a copy of the old screen over the new one. The new one comes in from the
@@ -19,10 +25,9 @@
 #root > main { --x: 32px; }
 :is([data-move='back'], [data-move='left']) #root > main { --x: -32px; }
 :is([data-move='forward'], [data-move='right'], [data-move='back'], [data-move='left']) #root > main { animation: slide 300ms var(--ease), shade 200ms 60ms ease-out backwards; }
-.leaving { position: fixed; inset: 0; z-index: 1; pointer-events: none; --x: -24px; animation: leave 100ms ease-out both; }
+.leaving { --x: -24px; animation: leave 100ms ease-out both; }
 :is([data-move='back'], [data-move='left']) .leaving { --x: 24px; }
 .leaving > div { position: absolute; inset: 0; overflow: hidden; contain: strict; }
-.leaving > div * { animation: none !important; }
 /* A timer comes up from below, and its big button grows out of the one K tapped. */
 [data-move='up'] .leaving { --x: 0px; --y: -16px; }
 [data-move='up'] .timer > :is(header, .timer-face, .stats, .brewer, .timer-second) { --y: 40px; animation: slide 420ms var(--ease), shade 220ms 60ms ease-out backwards; }
@@ -34,15 +39,29 @@
 [data-move='down'] #root > main { --x: 0px; --y: 28px; animation: slide 460ms var(--glide); }
 @keyframes drain { to { translate: 0 calc(100% + 16px); } }
 /* A coffee that is on both screens: its bag is picked up here and put down there. */
-.flying { position: absolute; z-index: 1; transform-origin: 0 0; pointer-events: none; animation: fly 380ms var(--glide) both; }
-.flying > * { animation: tip 380ms ease-in-out; }
+.ghost.flying { position: absolute; inset: auto; transform-origin: 0 0; animation: fly 380ms var(--glide) both; }
+.ghost.flying > * { animation: tip 380ms ease-in-out !important; }
 @keyframes fly { from { transform: var(--from); } to { transform: var(--to); } }
 @keyframes tip { 35% { rotate: -8deg; } }
 
+/* A panel comes up from below, follows a swipe, and goes down again (Sheet.tsx).
+   --shade: how dark it is around it. */
+@property --shade { syntax: '<number>'; inherits: false; initial-value: 1; }
+.sheet { transition: translate 420ms var(--glide), --shade 420ms var(--glide); }
+.sheet::backdrop { --shade: inherit; opacity: var(--shade); animation: shade 200ms ease-out; }
+.sheet-away { z-index: 4; }
+.sheet-away > i { position: absolute; inset: 0; animation: fade 200ms ease-out both !important; }
+.sheet-away > .sheet { --y: calc(100% + 20px); animation: away var(--ms) var(--glide) both !important; }
+
+/* What just happened comes up over the button, and goes down again. */
 .undo { --y: 16px; animation: enter 260ms var(--ease); }
-details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
-.sheet[open] { --y: 100%; animation: slide 380ms var(--ease); }
-.sheet[open]::backdrop { animation: shade 200ms ease-out; }
+.undo::after { animation: run-out var(--ms) linear both; }
+.undo-away { --y: 16px; animation: leave 180ms ease-out both; }
+.undo-away .undo::after { opacity: 0; }
+@keyframes run-out { to { transform: scaleX(0); } }
+
+/* A fold opens and closes (folds.ts), and its words come in. */
+details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 260ms var(--ease); }
 .timer-phase { --y: 10px; animation: enter 280ms var(--ease); }
 .choice-row span, .chip-row span, .scale-row span, .machine, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
 
@@ -64,7 +83,16 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
   .bean-left { --x: -90px; }
   .bean-right { --x: 90px; }
   .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
+  /* What K picks: the frame slides to it, an answer pops, a bean rolls into its
+     place, a bag hops, a tick is drawn. */
   .thumb { transition: translate 260ms var(--ease); }
+  :is(.chip-row, .scale-row, .picker.process) input:checked + span { animation: pop 340ms var(--ease); }
+  .picker.roast input:checked + .pick .bean { animation: roll 560ms var(--ease); }
+  .picker.process input:checked + .pick .coffee { animation: hop 460ms 60ms ease-in-out; }
+  .tick input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+  .tick input:checked { animation: pop 340ms var(--ease); }
+  .tick svg { transition: opacity 100ms ease-out; }
+  .tick path { transition: stroke-dashoffset 220ms 60ms ease-out; }
   summary::after { transition: rotate 220ms var(--ease); }
   /* Down at once, back up softly. */
   .button, .icon-button, .list a, .list button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
@@ -76,6 +104,8 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
 @keyframes steam { 0% { opacity: 1; } 35% { opacity: 0; translate: 0 -3px; } 36% { opacity: 0; translate: 0 3px; } 70% { opacity: 1; translate: 0 -0.5px; } }
+@keyframes pop { from { scale: 0.94; } 45% { scale: 1.045; } }
+@keyframes roll { from { rotate: -1turn; } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
 @keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
@@ -94,5 +124,5 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }
   .timer-level { display: none; }
-  .sheet[open] { animation: shade 200ms ease-out; }
+  .sheet { transition: none; animation: shade 200ms ease-out; }
 }

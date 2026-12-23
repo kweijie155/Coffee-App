@@ -162,10 +162,10 @@ it('knows the timer goes down again', () => {
 
 ## Task 6: Sheets, folds, Undo, ticks
 
-- [ ] `Sheet`: closing plays 240 ms down, then `dialog.close()`. Opening again while it closes catches it where it is. Swipe: from the header, or from the body when it is scrolled to its top; follows 1 to 1, gives way upwards by a fifth, closes past 35% of its height or faster than 0.5 px a millisecond.
-- [ ] `src/ui/folds.ts`: one listener on the document for `summary`. Measures both heights, animates the `details` from where it is now, and turns around when tapped half way.
-- [ ] `UndoStrip` stays for its last 180 ms while it leaves. `Tick` draws its check mark. `Chips` and `TasteScale` answers spring when picked.
-- [ ] Browser: open, close and catch each of them half way; the keyboard (Enter, Escape) still works. Commit.
+- [x] `Sheet`: closing plays 240 ms down, then `dialog.close()`. Opening again while it closes catches it where it is. Swipe: from the header, or from the body when it is scrolled to its top; follows 1 to 1, gives way upwards by a fifth, closes past 35% of its height or faster than 0.5 px a millisecond.
+- [x] `src/ui/folds.ts`: one listener on the document for `summary`. Measures both heights, animates the `details` from where it is now, and turns around when tapped half way.
+- [x] `UndoStrip` stays for its last 180 ms while it leaves. `Tick` draws its check mark. `Chips` and `TasteScale` answers spring when picked.
+- [x] Browser: open, close and catch each of them half way; the keyboard (Enter, Escape) still works. Commit.
 
 ## Task 7: Today
 

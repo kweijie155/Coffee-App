@@ -1,12 +1,14 @@
 // Small building blocks shared by the screens.
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
+import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
+import { haunt, leave } from './ghost';
 import { Icon, type IconName } from './Icon';
 
 // under: a second, quieter line of the title. picture: beside the title.
@@ -56,9 +58,24 @@ export function NotSaved({ error }: { error: Error }) {
   );
 }
 
-// What just happened, and a way back.
+// What just happened, and a way back. The line under it runs out with the time.
 export function UndoStrip({ undo, onDone }: { undo: Undo; onDone: () => void }) {
-  return <div className="undo" role="status"><span>{undo.text}</span><button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button></div>;
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    const around = el.parentElement!;
+    return () => {
+      const copy = leave(el, 'undo-away');
+      // Not when the whole screen went, which shows its own way out.
+      queueMicrotask(() => { if (copy && !el.isConnected && around.isConnected) haunt(document.body, copy); });
+    };
+  }, []);
+  return (
+    <div ref={strip} className="undo" role="status" style={{ '--ms': `${UNDO_MS}ms` } as CSSProperties}>
+      <span>{undo.text}</span>
+      <button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button>
+    </div>
+  );
 }
 
 export function Field({ label, hint, error, mark, children }: { label: string; hint?: ReactNode; error?: string; mark?: ReactNode; children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true }) => ReactNode }) {
@@ -165,6 +182,7 @@ export function Tick({ label, checked, onChange }: { label: string; checked: boo
   return (
     <label className="tick">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="m7 13.5 4.2 4.2L19 9" pathLength="1" /></svg>
       <span>{label}</span>
     </label>
   );
@@ -180,30 +198,6 @@ export function WhatYouUsed({ line, open, wrong, children }: { line: string; ope
       <summary><span>What you used<small>{sentence(line)}</small></span></summary>
       {children}
     </details>
-  );
-}
-
-// A panel over the screen. The browser's own dialog keeps focus inside it and
-// closes it with Escape.
-export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal();
-    if (!open && ref.current?.open) ref.current.close();
-  }, [open]);
-  return (
-    <dialog ref={ref} className="sheet" aria-labelledby={titleId} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      {open && (
-        <div className="sheet-body">
-          <header>
-            <h2 id={titleId}>{title}</h2>
-            <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-          </header>
-          {children}
-        </div>
-      )}
-    </dialog>
   );
 }
 

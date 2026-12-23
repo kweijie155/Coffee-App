@@ -22,11 +22,12 @@ import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
-import { Banner, Choice, Fact, Heading, Sheet, Stat, UndoStrip } from '../ui/bits';
+import { Banner, Choice, Fact, Heading, Stat, UndoStrip } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { RecipeDetails } from '../ui/RecipeDetails';
+import { Sheet } from '../ui/Sheet';
 
 type Mode = 'espresso' | 'filter';
 // What K last chose for each bag. So the bag for filter opens on filter, and the
