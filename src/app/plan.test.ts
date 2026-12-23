@@ -120,7 +120,7 @@ describe('the same recipe later in the bag', () => {
     const r = next([balanced], 'straight', medium, 45, on('2026-12-29'));
     expect(r.plan).toEqual({ ...plan, grind_setting: 1.65 });
     expect(r.headline).toBe('Dialed in: 1.5 steps finer');
-    expect(r.drift).toBe('The beans are 14 days older now.');
+    expect(r.drift).toBe('The beans are 14\u00a0days older now.');
     expect(next([balanced], 'straight', medium, 45, on('2026-12-16'))).toMatchObject({ plan, drift: null, headline: 'Dialed in: repeat this' });
   });
   it('adds half a gram after day 42, and keeps the ratio', () => {

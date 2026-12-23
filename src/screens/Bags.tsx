@@ -4,9 +4,9 @@ import { currentLog, recipeFor } from '../app/learning';
 import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { bagTitle, clock, dial, PROCESS_SHORT, range, ROAST } from '../app/words';
+import { bagNames, bagTitle, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
-import { beanInput, frozenDays, moveBag } from '../storage/bags';
+import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Bag } from '../storage/types';
 import { Icon } from '../ui/Icon';
@@ -28,14 +28,13 @@ export function Bags() {
           <ul className="list">
             {list.map((b) => {
               const bean = beans.get(b.bean_id);
-              const days = daysBetween(b.roast_date, today);
               return (
                 <li key={b.id}>
                   <Link to={`/bags/${b.id}`}>
                     <span className="row-main">
-                      <strong>{bagTitle(bean, roasters)}</strong>
+                      <strong className="two-lines">{bagTitle(bean, roasters)}</strong>
                       {bean && <span>{ROAST[bean.roast_class_resolved]}, {PROCESS_SHORT[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</span>}
-                      <span className="row-note">Roasted {shortDate(b.roast_date)}{b.status !== 'finished' && `, ${days} ${days === 1 ? 'day' : 'days'} ago`}</span>
+                      <span className="row-note">Roasted {shortDate(b.roast_date)}{b.status !== 'finished' && `, ${daysAgo(daysBetween(b.roast_date, today))}`}</span>
                     </span>
                     <Icon name="next" />
                   </Link>
@@ -58,17 +57,17 @@ export function BagDetails() {
   const bean = bag && data.beans.get(bag.bean_id);
   if (!bag || !bean) return <Navigate to="/bags" replace />;
   const today = localDate(now);
-  const input = beanInput(bean, bag, data.settings, now);
   const { rec } = recipeFor(data.log, bag, bean, now);
   const logged = newestFirst(data.shots, data.brews).filter((e) => e.bag_id === bag.id);
   const shot = dialedShot(currentLog(data.log, bag.id));
   const brew = dialedBrew(currentBrewLog(data.log.filter, bag.id));
   const frozen = frozenDays(bag, today);
   const alt = bean.altitude_masl;
+  const { coffee, roaster } = bagNames(bean, data.roasters);
   const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));
 
   return (
-    <Page title={bagTitle(bean, data.roasters)} back="/bags">
+    <Page title={coffee} under={roaster} back="/bags">
       {rec.rest_warning && bag.status !== 'finished' && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}.</Banner>}
       {bag.status === 'active' && <button type="button" className="button primary wide" onClick={() => { writeStored('bag', bag.id); navigate('/'); }}>Use this bag today</button>}
       {([['Shots', logged.filter((e) => 'yield_g' in e)], ['Brews', logged.filter((e) => !('yield_g' in e))]] as const).map(([name, list]) => list.length > 0 && (
@@ -80,9 +79,9 @@ export function BagDetails() {
       <section className="card">
         <h2>Bag</h2>
         <dl className="facts">
-          <div><dt>Roasted</dt><dd>{longDate(bag.roast_date)}, {input.days_off_roast} days ago</dd></div>
-          {bag.status !== 'finished' && <div><dt>Age in your climate</dt><dd>{rec.espresso.effective_age_days} days</dd></div>}
-          {frozen > 0 && <div><dt>In the freezer</dt><dd>{frozen} {frozen === 1 ? 'day' : 'days'}, not counted in its age</dd></div>}
+          <div><dt>Roasted</dt><dd>{longDate(bag.roast_date)}, {daysAgo(daysBetween(bag.roast_date, today))}</dd></div>
+          {bag.status !== 'finished' && <div><dt>Age in your climate</dt><dd>{dayCount(rec.espresso.effective_age_days)}</dd></div>}
+          {frozen > 0 && <div><dt>In the freezer</dt><dd>{dayCount(frozen)}, not counted in its age</dd></div>}
           {bag.open_date && <div><dt>Opened</dt><dd>{longDate(bag.open_date)}</dd></div>}
           {bag.finished_date && <div><dt>Finished</dt><dd>{longDate(bag.finished_date)}</dd></div>}
           {bag.net_weight_g !== null && <div><dt>Weight</dt><dd>{bag.net_weight_g} g</dd></div>}

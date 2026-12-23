@@ -13,7 +13,7 @@ import { nextBrew, nextShot } from '../app/plan';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft } from '../app/shotDraft';
-import { bagNames, bagTitle, clock, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, unbroken } from '../app/words';
+import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, unbroken } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
@@ -67,7 +67,6 @@ export function Today() {
   // Two bags of the same coffee are told apart by their roast dates.
   const name = (b: Bag) =>
     title(b) + (open.some((o) => o !== b && title(o) === title(b)) ? `, roasted ${shortDate(b.roast_date)}` : '') + (b.status === 'frozen' ? ' (in freezer)' : '');
-  const days = rec.days_off_roast ?? 0;
   const { coffee, roaster } = bagNames(bean, data.roasters);
   const session = sessionState(data.shots, data.events, now);
   const mode = picks[bag.id]?.mode ?? lastMode;
@@ -93,7 +92,7 @@ export function Today() {
         </div>
         {/* What changes comes first. The roaster comes last, and is cut off when there is no room. */}
         <div className="bag-line">
-          <p><span>{days} {days === 1 ? 'day' : 'days'} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS_SHORT[bean.process_normalised].toLowerCase(), roaster].filter(Boolean).join(', ')}</span></p>
+          <p><span>{dayCount(rec.days_off_roast ?? 0)} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS_SHORT[bean.process_normalised].toLowerCase(), roaster].filter(Boolean).join(', ')}</span></p>
           <Notes tags={[mode === 'espresso' && rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess']} />
         </div>
       </header>

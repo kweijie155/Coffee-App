@@ -166,7 +166,7 @@ function matches(rule: FeedbackRule, brew: FeedbackBrew, before: FeedbackBrew | 
 
 // --- Words ---------------------------------------------------------------------
 
-const SPEED: Record<Drawdown, string> = { fast: 'Drained fast', normal: 'Drained normally', slow: 'Drained slowly', stalled: 'Stalled' };
+export const DRAINED: Record<Drawdown, string> = { fast: 'Drained fast', normal: 'Drained normally', slow: 'Drained slowly', stalled: 'Stalled' };
 
 const list = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 
@@ -177,7 +177,7 @@ function reasonFor(brew: FeedbackBrew): string {
   const cup = hasFlag(brew, 'sour_and_bitter') ? 'sour and bitter at once'
     : more.length === 0 ? taste
       : extraction === 0 ? `${taste} but ${list(more)}` : list([taste, ...more]);
-  return `${SPEED[brew.drawdown]} and tasted ${cup}.`;
+  return `${DRAINED[brew.drawdown]} and tasted ${cup}.`;
 }
 
 // --- One change ------------------------------------------------------------------
@@ -348,7 +348,7 @@ export function brewMoves(rules: Rules = defaultRules): string[] {
     if (action?.kind !== 'grind') throw new Error(`Filter feedback rule "${id}" should start with a grind change`);
     return `grind ${Math.abs(action.steps)} steps ${action.steps < 0 ? 'finer' : 'coarser'}`;
   };
-  return [`${SPEED.fast} and sour: ${change('fast_sour')}.`, `${SPEED.slow} and bitter: ${change('slow_bitter')}.`];
+  return [`${DRAINED.fast} and sour: ${change('fast_sour')}.`, `${DRAINED.slow} and bitter: ${change('slow_bitter')}.`];
 }
 
 // --- The replay ------------------------------------------------------------------

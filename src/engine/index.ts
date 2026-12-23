@@ -33,6 +33,7 @@ export {
 export { filterGrindSteps, filterRecipe, normaliseFilterAnchor, type FilterOptions, type OwnRecipe } from './filter';
 export {
   brewMoves,
+  DRAINED,
   DRAWDOWNS,
   drawdownFromTime,
   replayBrews,

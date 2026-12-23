@@ -27,7 +27,7 @@ import type { BrewLog, FilterLearning } from './filterLearning';
 import { dayOf } from '../lib/dates';
 import { grindChange } from './grind';
 import type { BagLearning, BagLog } from './learning';
-import { range } from './words';
+import { dayCount, range } from './words';
 
 export interface NextShot {
   plan: ShotPlan;
@@ -184,7 +184,7 @@ function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, di
     moreDose && `${pyRound(dose_g - old.dose_g, 1)} g more coffee`,
   ].filter(Boolean);
   const state = shift.state_steps > 0 ? 'the beans are frozen now' : 'the beans are no longer frozen';
-  const why = shift.state_steps !== 0 ? state : `the beans are ${shift.days} ${shift.days === 1 ? 'day' : 'days'} older now`;
+  const why = shift.state_steps !== 0 ? state : `the beans are ${dayCount(shift.days)} older now`;
   return {
     plan: { ...old, grind_setting, dose_g, yield_g },
     moved: changes.length ? { what: changes.join(', '), why } : null,

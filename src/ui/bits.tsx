@@ -8,8 +8,9 @@ import { unbroken } from '../app/words';
 import { pyRound } from '../engine';
 import { Icon } from './Icon';
 
+// under: a second, quieter line of the title.
 // back: an address, true for the screen before, or what to do instead.
-export function Page({ title, back, action, className, children }: { title: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
+export function Page({ title, under, back, action, className, children }: { title: string; under?: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
   function goBack() {
     tapBack();
@@ -27,7 +28,7 @@ export function Page({ title, back, action, className, children }: { title: stri
             <Icon name="back" />
           </button>
         )}
-        <h1>{title}</h1>
+        <h1>{title}{under && <small>{under}</small>}</h1>
         {action}
       </header>
       {children}
