@@ -132,7 +132,7 @@ it('knows every flavour the label rules know', () => {
 - [x] Bags, History, "Their coffees", "Same coffee, new bag", the shot and brew forms, a shot's and a brew's page. In History the espresso or filter icon moves to the corner of the picture.
 - [x] `src/ui/Pickers.tsx`: `RoastPicker` and `ProcessPicker`, both on one `PicturePicker` with real radio inputs in a `fieldset`, taking `error`, `hint` and `mark` like `Field`. Add a bag shows the picture of the form beside "Needed for a recipe".
 - [x] Headings and coffee names in `var(--figure)`.
-- [ ] Check the fold at 390 by 844 and 390 by 664, 320 px, text at 200%, and contrast on the wash. Commit.
+- [x] Check the fold at 390 by 844 and 390 by 664, 320 px, text at 200%, and contrast on the wash. Commit.
 
 ## Task 5: From screen to screen
 
@@ -196,7 +196,7 @@ it('warms up evenly over the minutes the rules ask for', () => {
 
 - [x] Shot timer: wave (two paths, 3 and 4.5 s, `transform` only), ripple at Lever up, streams after First drip, one ring as the window opens, drains away at Lever down (from Task 5).
 - [x] Brew timer: water from the kettle while a step pours, bubbles while it steeps, moving dashes in the stream, a wave in the server.
-- [ ] The digits stay readable: contrast of digits on wave and stream at least 4.5 to 1. Nothing runs while the timer is not. Commit.
+- [x] The digits stay readable: contrast of digits on wave and stream at least 4.5 to 1. Nothing runs while the timer is not. Commit.
 
 ## Task 9: After a shot
 
@@ -210,8 +210,8 @@ it('warms up evenly over the minutes the rules ask for', () => {
 
 ## Task 11: Check, publish, tell K
 
-- [ ] `npm test`, `npm run golden` with no difference, `npm run build`.
-- [ ] Browser, everything from section 6 of the design. Pictures before and after, and clips.
-- [ ] SPEC 4.4 and 4.6, README if a command changed, `docs/screenshots/`.
+- [x] `npm test`, `npm run golden` with no difference, `npm run build`.
+- [x] Browser, everything from section 6 of the design. Pictures before and after, and clips.
+- [x] SPEC 4.4 and 4.6, README if a command changed, `docs/screenshots/`.
 - [ ] Read the whole difference once more as a reviewer: comments, names, leftovers, no en dash, no hard-coded coffee number.
 - [ ] Push, pull request, merge when its checks pass (K asked for this part to go live), check the published app, tell K what changed.

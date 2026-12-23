@@ -114,7 +114,7 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 
 | Screen | Contents | Milestone |
 |---|---|---|
-| Today | Active bag, with its days off roast; Espresso/Filter and Machine on in one row; recipe card; banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4 |
+| Today | Active bag, with its picture and its days off roast; Espresso/Filter and Machine on in one row; recipe card; banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4 |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
 | Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, how long until the window, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
@@ -122,10 +122,10 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 | Brew timer | Full screen. The time in minutes and seconds, the step to do now, a drawing of the brewer, what comes next, water, kettle and when it should be done. A button for the chime. "Type the time instead" link | M4 |
 | Brew form | Time, drawdown, two-axis taste, flags, notes, and what was used (coffee, water, temperature, grind) | M4 |
 | Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
-| Bags | Active bags, frozen bags, finished bags. Add bag | M2 |
-| Add or edit bag | Paste box, roaster, bean fields (section 5) | M2 |
+| Bags | Active bags, frozen bags, finished bags, each with its picture (section 4.7). Add bag | M2 |
+| Add or edit bag | Paste box, roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
 | Bag details | This bag's shots and brews first, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**. Then bean fields, days off roast, effective age, rest status and dialed settings. Finish bag, move to freezer, take out of freezer | M2, history M3 |
-| History | All shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it | M3 |
+| History | All shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
 | Onboarding | Section 7 | M5 |
 
@@ -134,7 +134,7 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 - **Taste** (from `10-tasting-and-feedback.md`):
   - Extraction, five buttons: Very sour, A bit sour, Balanced, A bit bitter, Very bitter (-2 to +2).
   - Strength, five buttons: Weak to Intense (-2 to +2), with rising bars so the two rows don't look alike.
-  - The middle answer is outlined as the goal. What each end tastes like is written under the row, from `help_table` in `tasting.json`.
+  - The middle answer is outlined as the goal. What each end tastes like is written under the row, from `help_table` in `tasting.json`, with a small drawing: a lemon slice for sour, dark chocolate for bitter.
 - **Flags**, as chips: sour and bitter, drying, vegetal, harsh, salty, stale.
 - **Cues**: spurts, one side runs faster, channeling seen. First drip time comes from the timer.
 - **How did you taste it?** Straight spoonful, in the milk drink, or iced. This maps to `Taste.tasted_in`; milk and iced count half in learning. The form reminds K to taste a spoonful straight before adding milk.
@@ -143,24 +143,45 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 
 ### 4.6 Motion, touch and sound
 
-The screen moves the way the equipment does. Each movement answers a tap or shows what changed. Nothing waits for one to finish, and recipe numbers never move, so they can't be misread halfway.
+The app moves the way coffee and the equipment do. Each movement answers a tap or shows what changed. Nothing waits for one to finish: a button works from the first moment, also while its screen is still arriving. Recipe numbers never count up or roll, so they can't be misread halfway.
 
 | Where | What moves |
 |---|---|
+| From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both flies from its row to its page. A green pill slides under the tab, and the tab's icon moves once |
+| Today | Another coffee: its bag is put down where the last one was lifted away, and the recipe comes in from the side. **Machine on** steams, and its bar fills while the machine warms up. The glass beside the drink fills with its layers |
 | Grinder dial, on Today and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. On Today it also stays under K's thumb, a flick carries on, it can be caught while it turns, it always rests on a mark, and it gives way a little at the end |
-| Shot timer | Coffee rises up the screen and is full as the shot enters the time window |
-| Brew timer | The brewer fills to the line of each pour, the spoon stirs, the lever tips and the ball drops when the valve opens, and the water runs into the server. A band fills up until the next step |
-| Dialed in | The two halves of a bean join. The dial shows a hollow circle for each setting tried on the way |
-| Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
-| Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across. Links and tags dim |
+| Bags, History | The first bags are put down one after the other. On a bag's page its label moves for a while (water waves, honey drips, bubbles rise) and the trail draws itself from the oldest shot to the newest |
+| Shot timer | **Pull shot** grows into the lever button. Coffee with a wave on it rises up the screen and is full as the shot enters the time window. After the first drip it runs in at both sides. At **Lever down** it drains away, and the form is under it |
+| Brew timer | Water runs in from the kettle and fills the brewer to the line of each pour, bubbles rise while it steeps, the spoon stirs, the lever tips and the ball drops when the valve opens, and the coffee runs into the server. A band fills up until the next step |
+| After a shot or brew | The number that changes is shown with a small drawing, going from the old level to the new one. Dialed in: the two halves of a bean join, and small beans fly out. The dial shows a hollow circle for each setting tried on the way |
+| Forms | A picked bean rolls, a picked bag hops, the picked taste springs, a tick draws itself |
+| Panels, folds, Undo | A panel follows the finger and closes with a swipe down. Folds open and close. All of them leave the way they came |
+| First run and taste check | A bean rolls along the bar from step to step. The three cups change places, and lift at the end |
 
-- Plain CSS, no animation library. `src/app/move.ts` decides which way a screen comes in, and `styles.css` holds the rest under "Motion".
-- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels and the timer doesn't fill.
+- CSS and the browser's own animation functions, no animation library. `src/motion.css` holds how everything moves, `src/app/move.ts` decides which way a screen comes in, and `src/ui/ScreenChange.tsx` takes the old screen away and lets the pictures fly.
+- Only what is going on right now keeps moving: a running timer, a machine warming up. Everything else plays once, or a few times, and then rests.
+- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels, rolls or loops, and the timer doesn't fill.
 - After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
 - **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
 - **Sound:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
-![Animations](docs/screenshots/motion.gif)
+![Animations: another coffee, a shot, dialed in, and from Bags to a bag](docs/screenshots/motion.gif)
+
+### 4.7 A picture for every coffee
+
+Each coffee has its own bag, so K can find it without reading. The picture is worked out from what K entered (`src/app/beanLook.ts`), so bags from before have one too, and nothing extra is saved.
+
+| What K entered | What the picture shows |
+|---|---|
+| Roast level | The colour of the bean on the label, from sand to nearly black. Dark beans shine, as oily ones do |
+| Process | The bag and its label: washed is blue with water, natural is red with the bean in its cherry, honey is amber and dripping, experimental is violet with bubbles, wet-hulled is green with leaves |
+| Species | Robusta, liberica and excelsa have a rounder bean with a straight seam |
+| Decaf, in the freezer, finished | A moon, a snowflake, faded |
+
+- Each bean lies a little differently, worked out from the bag's id, so two alike can still be told apart.
+- Nothing is said by the picture alone: roast level, process and state are always written beside it, and VoiceOver skips it.
+- Tasting notes are chips with a small drawing for the kind of flavour (`src/app/flavours.ts`). A note the app doesn't know is a chip without one.
+- All drawings are the app's own, as SVG in the code. They work offline and add no download.
 
 ## 5. Bean entry
 
