@@ -275,7 +275,7 @@ function signOf(shot: FeedbackShot): string {
 function reasonFor(ruleId: string, shot: FeedbackShot, timing: Timing, offBy: number): string {
   const { extraction: e = 0, strength: s = 0 } = shot.taste ?? {};
   const ran = timing === 'in_window' ? `in time (${oneDecimal(shot.time_s)} s)` : `${oneDecimal(offBy)} s ${timing === 'below_window' ? 'fast' : 'slow'}`;
-  if (ruleId === 'choked') return `Only ${oneDecimal(shot.yield_g)} g came out in ${oneDecimal(shot.time_s)} s.`;
+  if (ruleId === 'choked') return `${shot.yield_g < shot.plan.yield_g ? 'Only ' : ''}${oneDecimal(shot.yield_g)} g came out in ${oneDecimal(shot.time_s)} s.`;
   if (ruleId === 'channeling') return `${signOf(shot)}, and it ran ${ran}.`;
   const but = (['drying', 'salty'] as const).find((f) => hasFlag(f, shot)) ?? (s < 0 ? 'weak' : s > 0 ? 'strong' : null);
   return `Ran ${ran} and ${e < 0 ? 'sour' : e > 0 ? 'bitter' : but ? `balanced, but ${but}` : 'balanced'}.`;

@@ -30,7 +30,8 @@ describe('each rule', () => {
     expect(s.checks).toHaveLength(3);
   });
   it('choked: also when K says there was nothing to taste', () => {
-    expect(after([shot({ yield_g: 4, time_s: 30, taste: null })]).rule_id).toBe('choked');
+    expect(after([shot({ yield_g: 4, time_s: 30, taste: null })])).toMatchObject({ rule_id: 'choked', reason: 'Only 4 g came out in 30 s.' });
+    expect(after([shot({ time_s: 60, taste: null })])).toMatchObject({ rule_id: 'choked', reason: '36 g came out in 60 s.' });
   });
   it('a slow shot that reached its yield is not choked', () => {
     expect(after([shot({ time_s: 50, e: 1 })]).rule_id).not.toBe('choked');
