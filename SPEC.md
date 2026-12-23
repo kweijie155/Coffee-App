@@ -181,7 +181,7 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - Each bean lies a little differently, worked out from the bag's id, so two alike can still be told apart.
 - Nothing is said by the picture alone: roast level, process and state are always written beside it, and VoiceOver skips it.
 - Tasting notes are chips with a small drawing for the kind of flavour (`src/app/flavours.ts`). A note the app doesn't know is a chip without one.
-- All drawings are the app's own, as SVG in the code. They work offline and add no download.
+- All drawings are the app's own SVG. They are built into the app, so they work offline.
 
 ## 5. Bean entry
 

@@ -213,5 +213,5 @@ it('warms up evenly over the minutes the rules ask for', () => {
 - [x] `npm test`, `npm run golden` with no difference, `npm run build`.
 - [x] Browser, everything from section 6 of the design. Pictures before and after, and clips.
 - [x] SPEC 4.4 and 4.6, README if a command changed, `docs/screenshots/`.
-- [ ] Read the whole difference once more as a reviewer: comments, names, leftovers, no en dash, no hard-coded coffee number.
+- [x] Read the whole difference once more as a reviewer: comments, names, leftovers, no en dash, no hard-coded coffee number.
 - [ ] Push, pull request, merge when its checks pass (K asked for this part to go live), check the published app, tell K what changed.

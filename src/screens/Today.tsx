@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { beanLook } from '../app/beanLook';
 import { droppedBrewDraft, isBrewing, isUnsavedBrew, newBrewDraft, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
 import { comparedWithLast, lastGround } from '../app/compare';
@@ -8,7 +9,6 @@ import { showOnScreen } from '../app/device';
 import { drinkLook } from '../app/drinkLook';
 import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
 import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
-import { beanLook } from '../app/beanLook';
 import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
 import { newestFirst } from '../app/log';
 import { nextBrew, nextShot } from '../app/plan';
