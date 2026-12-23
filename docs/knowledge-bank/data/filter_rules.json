@@ -487,14 +487,18 @@
         ]
       },
       "then": {
-        "technique": "gentle_pour",
+        "technique": "even_pour",
         "next_if_still": [
           "grind_steps +5",
           "temp_c +2"
         ]
       },
-      "explain": "Sour and bitter at once means part of the coffee gave too much and part too little. Even out the pour before touching the grinder.",
-      "tag": "consensus"
+      "explain": "Sour and bitter at once means part of the coffee gave too much and part too little. Wet it evenly before touching the grinder.",
+      "explain_next": [
+        "Still uneven after a careful pour. A coarser grind has fewer fine particles, so the flavour comes out more evenly.",
+        "Still uneven. Hotter water helps the larger pieces give up their flavour too."
+      ],
+      "tag": "consensus; heuristic step sizes"
     },
     {
       "id": "past_peak",
@@ -506,14 +510,42 @@
         "previous_change": "finer"
       },
       "then": {
-        "grind_steps": "revert_last"
+        "grind_steps": "revert_last",
+        "next_if_still": "temp_c -2"
       },
       "explain": "Drying right after a finer grind means that step went too far, so go back.",
-      "tag": "sourced: Rao; r/Coffee advice"
+      "explain_next": [
+        "Going back would be sour again, so use cooler water, which takes less of the dry taste out of the coffee."
+      ],
+      "tag": "sourced: Rao; r/Coffee advice; heuristic next step"
+    },
+    {
+      "id": "uneven_sour",
+      "order": 3,
+      "if": {
+        "flags_any": [
+          "drying",
+          "harsh"
+        ],
+        "extraction_le": -1
+      },
+      "then": {
+        "technique": "even_pour",
+        "next_if_still": [
+          "grind_steps +5",
+          "temp_c +2"
+        ]
+      },
+      "explain": "Sour with a dry or harsh finish means part of the coffee gave too little and part too much. Wet it evenly before touching the grinder.",
+      "explain_next": [
+        "Still uneven after a careful pour. A coarser grind has fewer fine particles, so the flavour comes out more evenly.",
+        "Still uneven. Hotter water helps the larger pieces give up their flavour too."
+      ],
+      "tag": "consensus; heuristic step sizes"
     },
     {
       "id": "drying",
-      "order": 3,
+      "order": 4,
       "if": {
         "flags_any": [
           "drying"
@@ -524,14 +556,21 @@
         "next_if_still": "temp_c -2"
       },
       "explain": "Drying usually means the grind is too fine for this coffee. Scott Rao's rule: use the finest grind that doesn't taste drying.",
+      "explain_next": [
+        "Still drying after a coarser grind. Cooler water takes less of the dry taste out of the coffee."
+      ],
       "tag": "sourced_direction: Rao; heuristic step sizes"
     },
     {
       "id": "dialed",
-      "order": 4,
+      "order": 5,
       "if": {
         "extraction": 0,
-        "strength": 0
+        "strength": 0,
+        "flags_none": [
+          "harsh",
+          "salty"
+        ]
       },
       "then": {
         "save": "dialed_recipe"
@@ -540,7 +579,7 @@
     },
     {
       "id": "natural_stall",
-      "order": 5,
+      "order": 6,
       "if": {
         "process_any": [
           "natural",
@@ -551,15 +590,19 @@
       "then": {
         "grind_steps": 5,
         "next_if_still": [
-          "temp_c -2",
-          "technique water_first"
+          "technique water_first",
+          "temp_c -2"
         ]
       },
-      "explain": "Naturals and experimental coffees shed fine particles that clog the paper. A coarser grind makes fewer of them."
+      "explain": "Naturals and experimental coffees shed fine particles that clog the paper. A coarser grind makes fewer of them.",
+      "explain_next": [
+        "The paper still clogs. With the water in first, fewer fine particles wash into it.",
+        "The brew still takes too long. Cooler water keeps the longer contact from tasting bitter."
+      ]
     },
     {
       "id": "stalled",
-      "order": 6,
+      "order": 7,
       "if": {
         "drawdown": "stalled"
       },
@@ -568,11 +611,57 @@
         "next_if_still": "technique water_first"
       },
       "explain": "Fine particles clogged the paper, and a clogged brew is hard to judge by taste. Go coarser first.",
+      "explain_next": [
+        "The paper still clogs. With the water in first, fewer fine particles wash into it."
+      ],
       "tag": "sourced_direction: Rao 2024; heuristic step size"
     },
     {
+      "id": "harsh",
+      "order": 8,
+      "if": {
+        "flags_any": [
+          "harsh"
+        ],
+        "extraction": 0
+      },
+      "then": {
+        "technique": "even_pour",
+        "next_if_still": [
+          "grind_steps +5",
+          "temp_c -2"
+        ]
+      },
+      "explain": "Harsh without being bitter often means the water found an easy way through part of the coffee. Wet it evenly before touching the grinder.",
+      "explain_next": [
+        "Still harsh after a careful pour, so the grind is probably too fine. Go coarser.",
+        "Still harsh. Cooler water takes less of the harsh taste out of the coffee."
+      ],
+      "tag": "consensus; heuristic step sizes"
+    },
+    {
+      "id": "salty",
+      "order": 9,
+      "if": {
+        "flags_any": [
+          "salty"
+        ],
+        "extraction": 0,
+        "strength_le": 0
+      },
+      "then": {
+        "temp_c": 2,
+        "next_if_still": "grind_steps -5"
+      },
+      "explain": "Salty usually means too little came out of the coffee, even when the rest tastes balanced. Hotter water brings out more.",
+      "explain_next": [
+        "Still salty. A finer grind gives up its flavour faster."
+      ],
+      "tag": "sourced_direction: Barista Hustle; heuristic step sizes"
+    },
+    {
       "id": "sour_intense",
-      "order": 7,
+      "order": 10,
       "if": {
         "extraction_le": -1,
         "strength_ge": 1
@@ -582,11 +671,14 @@
         "next_if_still": "grind_steps -5"
       },
       "explain": "In filter coffee, sourness rises with strength. Use less coffee before grinding finer.",
+      "explain_next": [
+        "Still sour, so too little came out of the coffee. A finer grind gives up its flavour faster."
+      ],
       "tag": "sourced: SCA 25 Magazine"
     },
     {
       "id": "fast_sour",
-      "order": 8,
+      "order": 11,
       "if": {
         "drawdown": "fast",
         "extraction_le": -1
@@ -601,11 +693,36 @@
         ]
       },
       "explain": "Too little came out of the coffee. A finer grind gives up its flavour faster and drains more slowly.",
+      "explain_next": [
+        "Still fast and sour, so go finer again.",
+        "Still sour after a finer grind. Hotter water brings out more flavour."
+      ],
       "tag": "sourced_direction: Square Mile, Hoffmann; heuristic step sizes"
     },
     {
+      "id": "slow_sour",
+      "order": 12,
+      "if": {
+        "drawdown": "slow",
+        "extraction_le": -1
+      },
+      "then": {
+        "temp_c": 2,
+        "next_if_still": [
+          "steep_s +30",
+          "grind_steps -5"
+        ]
+      },
+      "explain": "Too little came out of the coffee, but it already drains slowly, and a finer grind would slow it more. Hotter water brings out more without that.",
+      "explain_next": [
+        "Still sour. Keeping the valve closed for longer brings out more, without slowing the drain.",
+        "Still sour after more heat and time, so go finer now. Expect it to drain more slowly."
+      ],
+      "tag": "sourced_direction: Hario UK Switch guide (30 s longer); heuristic order and sizes"
+    },
+    {
       "id": "slow_bitter",
-      "order": 9,
+      "order": 13,
       "if": {
         "drawdown": "slow",
         "extraction_ge": 1
@@ -616,15 +733,38 @@
         "then_grind_steps": 10,
         "next_if_still": [
           "grind_steps +5",
-          "technique gentle_pour"
+          "technique gentle_pour",
+          "temp_c -2"
         ]
       },
       "explain": "Too much came out of the coffee. A coarser grind gives up less and drains faster.",
-      "tag": "sourced_direction: Square Mile, Hoffmann; heuristic step sizes"
+      "explain_next": [
+        "Still slow and bitter, so go coarser again.",
+        "Still slow and bitter. Rough pouring and stirring wash fine particles into the paper, so go gently.",
+        "Still bitter. Cooler water brings out less."
+      ],
+      "tag": "sourced_direction: Hario UK, Square Mile, Hoffmann; heuristic step sizes"
+    },
+    {
+      "id": "bitter_weak",
+      "order": 14,
+      "if": {
+        "extraction_ge": 1,
+        "strength_le": -1
+      },
+      "then": {
+        "ratio": -1,
+        "next_if_still": "grind_steps +5"
+      },
+      "explain": "Bitter and thin at once: too much came out of too little coffee. Use more coffee before touching the grind.",
+      "explain_next": [
+        "Still bitter. A coarser grind gives up less."
+      ],
+      "tag": "consensus; heuristic size"
     },
     {
       "id": "bitter",
-      "order": 10,
+      "order": 15,
       "if": {
         "extraction_ge": 1
       },
@@ -633,77 +773,125 @@
         "next_if_still": "temp_c -2"
       },
       "explain": "Bitter means too much came out of the coffee, even though it didn't drain slowly. Go coarser first, then cooler.",
-      "tag": "sourced_direction: Square Mile; heuristic step sizes"
+      "explain_next": [
+        "Still bitter after a coarser grind. Cooler water brings out less."
+      ],
+      "tag": "sourced_direction: Hario UK, Square Mile; heuristic step sizes"
     },
     {
       "id": "hollow",
-      "order": 11,
+      "order": 16,
       "if": {
         "extraction_le": -1,
         "drawdown": "normal"
       },
       "then": {
         "grind_steps": -5,
-        "next_if_still": "temp_c +2"
+        "next_if_still": [
+          "temp_c +2",
+          "steep_s +30"
+        ]
       },
       "explain": "Sour at a normal speed means too little came out of the coffee. Go finer first, then hotter.",
-      "tag": "sourced_direction: Square Mile; heuristic step sizes"
+      "explain_next": [
+        "Still sour after a finer grind. Hotter water brings out more flavour.",
+        "Still sour. Keeping the valve closed for longer brings out more."
+      ],
+      "tag": "sourced_direction: Hario UK, Square Mile; heuristic step sizes"
     },
     {
       "id": "heavy_slow",
-      "order": 12,
+      "order": 17,
       "if": {
         "strength_ge": 1,
         "drawdown": "slow"
       },
       "then": {
-        "grind_steps": 5,
-        "next_if_still": "ratio +1"
+        "ratio": 1,
+        "next_if_still": "grind_steps +5"
       },
-      "explain": "Strong and slow to drain points at too many fine particles. A coarser grind makes fewer of them."
+      "explain": "The flavour is right but too strong. Less coffee also drains faster, so change that before the grind.",
+      "explain_next": [
+        "Still strong and slow. A coarser grind makes fewer of the fine particles that slow the paper down."
+      ],
+      "tag": "sourced_direction: Square Mile; heuristic size"
     },
     {
       "id": "weak_clean",
-      "order": 13,
+      "order": 18,
       "if": {
         "extraction": 0,
         "strength_le": -1
       },
       "then": {
-        "ratio": -1
+        "ratio": -1,
+        "next_if_still": [
+          "ratio -1",
+          "grind_steps -5"
+        ]
       },
       "explain": "The flavour is right but thin. Use more coffee and leave the grind alone.",
+      "explain_next": [
+        "Still thin, so use a little more coffee.",
+        "Still thin with about as much coffee as the recipes use. A finer grind gives a little more."
+      ],
       "tag": "sourced_direction: Square Mile; heuristic size"
     },
     {
       "id": "strong_clean",
-      "order": 14,
+      "order": 19,
       "if": {
         "extraction": 0,
         "strength_ge": 1
       },
       "then": {
         "ratio": 1,
-        "note": "For the cup in front of you, add a little hot water."
+        "note": "For the cup in front of you, add a little hot water.",
+        "next_if_still": [
+          "ratio +1",
+          "technique dilute"
+        ]
       },
       "explain": "The flavour is right but too strong. Use less coffee and leave the grind alone.",
+      "explain_next": [
+        "Still too strong, so use a little less coffee.",
+        "Still too strong. Hot water in the finished cup makes it weaker without changing the brew."
+      ],
       "tag": "sourced_direction: Square Mile, Kasuya; heuristic size"
     }
   ],
-  "feedback_rules_note": "First match wins, by order. next_if_still is tried when the same rule matches again after the last change was made; after the last one it starts from the first again. dialed comes before the stall rules because taste decides (README, rule 1). No rule covers a slow, sour brew that isn't intense: the app says so and records it.",
+  "feedback_rules_note": "First match wins, by order. next_if_still is tried when the same rule matches again after the last change was made, or when a step can't be done; after the last one it starts from the first again. A technique is only advised once for the same recipe. explain_next has the reason for each of those steps. dialed comes before the stall rules because taste decides (README, rule 1), but not when the cup was harsh or salty.",
   "feedback_rules_tag": "heuristic",
   "techniques": {
+    "even_pour": {
+      "title": "Wet the coffee evenly, same recipe",
+      "steps": [
+        "Shake the coffee level before you pour",
+        "Swirl after the first pour until there are no dry clumps",
+        "Pour the rest low and slowly"
+      ],
+      "tag": "consensus"
+    },
     "gentle_pour": {
-      "title": "Pour more gently, same recipe",
+      "title": "Pour and stir more gently, same recipe",
       "steps": [
         "Pour low and gently",
-        "Swirl once after the last pour",
+        "Stir slowly, once each way",
         "Check that the paper sits flat against the glass"
+      ],
+      "tag": "consensus"
+    },
+    "dilute": {
+      "title": "Add a little hot water to the cup",
+      "steps": [
+        "Brew as usual",
+        "Add hot water to the finished cup, a little at a time, until it tastes right"
       ],
       "tag": "consensus"
     },
     "water_first": {
       "title": "Pour the water first, then the coffee",
+      "stays": true,
       "steps": [
         "Close the valve and pour in all the water",
         "Add the coffee and stir until it is all wet",
@@ -711,6 +899,23 @@
       ],
       "tag": "sourced: Square Mile Switch guide"
     }
+  },
+  "repeat_before_change": {
+    "title": "Same grind, brew it once more",
+    "explain": "This recipe tasted balanced before, and one cup can be off by chance. If the next one is off the same way, the app changes something.",
+    "recent_cups": 2,
+    "note": "Used when a rule would change a setting, but this recipe has been balanced for this bag and none of the last recent_cups cups of it was off in the same way. So a recipe that was good only changes when 2 of its last 3 cups were off alike.",
+    "tag": "heuristic"
+  },
+  "back_to_balanced": {
+    "explain": "That recipe tasted balanced last time, so go back to it.",
+    "note": "Used when the brew is off, and a recipe of this bag that differs in one setting only was balanced the last time it was made.",
+    "tag": "heuristic"
+  },
+  "steep_change": {
+    "longest_s": 195,
+    "note": "steep_s in a rule keeps the valve closed for longer than the recipe says, up to this many seconds after the first pour. Published Switch recipes open the valve between 1:30 and 3:00, and what comes out levels off in a full immersion.",
+    "tag": "sourced_direction: Hario UK Switch guide; heuristic limit"
   },
   "ratio_change": {
     "moves": "dose",
@@ -754,11 +959,22 @@
     "default_change_steps": 5,
     "large_miss_change_steps": 10,
     "large_miss_threshold_s": 45,
-    "halfway": {
-      "min_change_steps": 2,
-      "note": "When the setting a change would reach or pass has already tasted the opposite way for this bag, go halfway instead. If halfway is closer than min_change_steps, the grind is as good as it gets and the rule's next step is used.",
-      "tag": "heuristic"
+    "tag": "heuristic"
+  },
+  "halfway": {
+    "min_change": {
+      "grind_steps": 2,
+      "temp_c": 1,
+      "steep_s": 15
     },
+    "explain": "The last change went too far the other way, so the best setting is between the two.",
+    "note": "When a change would reach or pass a recipe that already tasted the opposite way for this bag, go halfway instead. An earlier cup counts when its other settings gave no more than the new recipe does (for a change that gives more), or no less (for one that gives less), at the same dose. A cup with the same other settings also counts when its flavour was right but it was weak, intense or off in another way. For the dose itself, any earlier cup counts. If halfway is closer than min_change (dose_step_g for the dose), that setting is as good as it gets and the rule's next step is used. A change that turned the taste from one side to the other is halved first, on the same setting (explain is shown then).",
+    "tag": "heuristic"
+  },
+  "small_miss": {
+    "dose_g": 0.5,
+    "water_g": 5,
+    "note": "A balanced brew this close to what was planned keeps the plan. Otherwise small misses on the scale would add up over the brews.",
     "tag": "heuristic"
   },
   "temperature_policy": "Change grind first; use temperature for defects or for roast class. With TDS and EY matched, 87-93 C drip brews tasted the same (Batali 2020).",

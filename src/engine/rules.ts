@@ -161,7 +161,10 @@ export interface FeedbackRule {
   if: Record<string, unknown>;
   then: Record<string, unknown>;
   explain: string;
-  tag?: string; // filter rules only; the others use the file's feedback_rules_tag
+  // Filter rules only: why, for each step of next_if_still, and the rule's own
+  // tag. The espresso rules use the file's feedback_rules_tag.
+  explain_next?: string[];
+  tag?: string;
 }
 
 export interface FilterRecipeRule {
@@ -212,10 +215,15 @@ export interface FilterRules {
   papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
   feedback_rules: FeedbackRule[];
   feedback_rules_tag: string;
-  techniques: Record<string, { title: string; steps: string[]; tag: string }>;
+  techniques: Record<string, { title: string; steps: string[]; stays?: boolean; tag: string }>;
+  repeat_before_change: { title: string; explain: string; recent_cups: number; tag: string };
+  back_to_balanced: { explain: string; tag: string };
+  steep_change: { longest_s: number; tag: string };
   ratio_change: { moves: string; dose_step_g: number; ratio_limits: number[]; tag: string };
   drawdown_from_time: { tag: string };
-  grind_step_defaults: { large_miss_threshold_s: number; halfway: { min_change_steps: number; tag: string }; tag: string };
+  grind_step_defaults: { large_miss_threshold_s: number; tag: string };
+  halfway: { min_change: { grind_steps: number; temp_c: number; steep_s: number }; explain: string; tag: string };
+  small_miss: { dose_g: number; water_g: number; tag: string };
   learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string };
 }
 
@@ -245,6 +253,7 @@ export interface TastingRules {
   extraction: TasteWord[];
   strength: TasteWord[];
   flags: Record<string, string>;
+  flag_notes: Record<string, { text: string; tag: string }>;
   serve: { temp_c: number[] };
   help_table: { label: string; when: string; feel: string; means: string; tag: string }[];
   reference_cups: { minutes: number; repeat_every_months: number[]; cups: { id: string; label: string; recipe: string }[]; tag: string };

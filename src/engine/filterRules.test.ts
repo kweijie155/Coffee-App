@@ -10,6 +10,14 @@ describe('filter_rules.json', () => {
     expect(new Set(orders).size).toBe(orders.length);
     for (const r of fil.feedback_rules) expect([typeof r.order, r.explain.endsWith('.')], r.id).toEqual(['number', true]);
   });
+  it('explains every next step of a rule in its own words', () => {
+    for (const r of fil.feedback_rules) {
+      const why = [r.explain, ...(r.explain_next ?? [])];
+      expect(why.length - 1, r.id).toBe([r.then.next_if_still ?? []].flat().length);
+      expect(new Set(why).size, r.id).toBe(why.length);
+      expect(why.every((x) => x.endsWith('.')), r.id).toBe(true);
+    }
+  });
   it('tries past_peak before drying, which would always win otherwise', () => {
     const order = (id: string) => fil.feedback_rules.find((r) => r.id === id)!.order;
     expect(order('past_peak')).toBeLessThan(order('drying'));

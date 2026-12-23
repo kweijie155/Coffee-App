@@ -54,6 +54,16 @@
     "salty": "Salty",
     "stale": "Stale"
   },
+  "flag_notes": {
+    "vegetal": {
+      "text": "Grassy or raw peanut flavours usually come from the roast, and changing the grind rarely fixes them.",
+      "tag": "sourced_direction: Rao (see 04)"
+    },
+    "stale": {
+      "text": "Flat, papery flavours usually mean old beans, and no setting brings the flavour back.",
+      "tag": "consensus"
+    }
+  },
   "scale_tag": "heuristic",
   "serve": {
     "temp_c": [
