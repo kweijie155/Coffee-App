@@ -19,8 +19,8 @@ const after = bag({ status: 'frozen', open_date: '2026-12-20', freezer: [{ in: '
 const recommendation = { created_at: new Date(START).toISOString(), days_off_roast: 21, espresso: { feed_method: 'slow', grind_rpm: 1000 }, filter: { grind_rpm: 1100 } } as Recommendation;
 
 // The drafts as Today makes them.
-const shotDraft = (b: Bag, s: Settings) => newShotDraft(b, s, { drink: 'straight', plan: shot().plan as ShotPlan, yield_range_g: [43, 47], time_window_s: [29, 34], recommendation }, START);
-const brewDraft = (b: Bag, s: Settings) => newBrewDraft(b, s, 'hario_switch', { recipe_id: 'hoffmann_switch', plan: brew().plan as BrewPlan, recommendation }, START);
+const shotDraft = (b: Bag, s: Settings) => newShotDraft(b, s, { drink: 'straight', plan: shot().plan as ShotPlan, yield_range_g: [43, 47], time_window_s: [29, 34], recommendation });
+const brewDraft = (b: Bag, s: Settings) => newBrewDraft(b, s, 'hario_switch', { recipe_id: 'hoffmann_switch', plan: brew().plan as BrewPlan, recommendation });
 const HOURS = 3_600_000;
 const log = (b: Bag, s: Settings) => logData({ settings: s, bags: [b] });
 
@@ -55,8 +55,8 @@ describe('a shot saved after the settings changed', () => {
     expect((await db.shots.toArray())[0]).toMatchObject({ basket_id: 'basket-y', basket_rated_g: 20, puck_prep: ['puck_screen'], storage_temp_c: 30, bean_state: 'frozen', frozen: true });
   });
   it('is dated by when it was started when K typed the time, so it stays before the change', async () => {
-    await saveNewShot(shotDraft(before, X), pulled, log(after, Y));
-    expect((await db.shots.toArray())[0].timestamp).toBe(new Date(START).toISOString());
+    await saveNewShot(typeShot(shotDraft(before, X), START + 60_000), pulled, log(after, Y));
+    expect((await db.shots.toArray())[0].timestamp).toBe(new Date(START + 60_000).toISOString());
   });
   it('is dated by when K chose to type it, not by a timer left open since the day before', async () => {
     await saveNewShot(typeShot(shotDraft(before, X), START + 24 * HOURS), pulled, log(before, X));
@@ -73,14 +73,14 @@ describe('a shot saved after the settings changed', () => {
     expect((await db.shots.toArray())[0]).toMatchObject({ warmup_minutes: 40, idle_minutes_before_shot: 10, session_shot_index: 2 });
   });
   it('typed on an older version of the app is dated by its recipe', async () => {
-    const { gear: _g, opened_at: _o, ...old } = shotDraft(before, X);
-    const { gear: _h, opened_at: _p, ...oldBrew } = brewDraft(before, X);
+    const { gear: _g, ...old } = shotDraft(before, X);
+    const { gear: _h, ...oldBrew } = brewDraft(before, X);
     await saveNewShot(old, pulled, log(before, X));
     await saveNewBrew(oldBrew, made, log(before, X));
     expect([(await db.shots.toArray())[0].timestamp, (await db.brews.toArray())[0].timestamp]).toEqual([recommendation.created_at, recommendation.created_at]);
   });
   it('from an older version of the app falls back on the settings now', async () => {
-    const { gear: _g, opened_at: _o, ...old } = stopShot(startShot(shotDraft(before, X), START), START + 28_000);
+    const { gear: _g, ...old } = stopShot(startShot(shotDraft(before, X), START), START + 28_000);
     await saveNewShot(old, pulled, log(after, Y));
     expect((await db.shots.toArray())[0]).toMatchObject({ basket_id: 'basket-y', timestamp: new Date(START).toISOString() });
   });

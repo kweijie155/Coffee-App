@@ -164,7 +164,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
   function pull(replace = false) {
     const old = readDraft(data.bags);
     if (!replace && isUnsaved(old)) return setUnsaved(old);
-    saveDraft(newShotDraft(bag, data.settings, { drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s, recommendation: rec }, Date.now()));
+    saveDraft(newShotDraft(bag, data.settings, { drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s, recommendation: rec }));
     navigate('/timer');
   }
 
@@ -360,7 +360,7 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
   function start(replace = false) {
     const old = readBrewDraft(data.bags);
     if (!replace && isUnsavedBrew(old)) return setUnsaved(old);
-    saveBrewDraft(newBrewDraft(bag, data.settings, data.log.filter.gear.brewer, { recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec }, Date.now()));
+    saveBrewDraft(newBrewDraft(bag, data.settings, data.log.filter.gear.brewer, { recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec }));
     navigate('/brew');
   }
 
