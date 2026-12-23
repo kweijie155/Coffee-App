@@ -105,9 +105,12 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 *::-webkit-scrollbar { display: none; }
 h1, h2, h3, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; }
 h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
-h1 { font-size: 1.5rem; }
-h2 { font-size: 1.125rem; }
+h1, h2, .bag-name strong, .row-main > strong { font-family: var(--figure); font-weight: 600; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.3125rem; }
 h3 { font-size: 1rem; }
+.heading { display: flex; align-items: center; gap: 8px; }
+.heading .icon, .facts dt .icon, .stat dt .icon { color: var(--accent); }
 fieldset { border: 0; min-width: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* An iPhone zooms in on a field whose text is under 16 px, and stays zoomed. With
@@ -146,7 +149,12 @@ button, summary, select { cursor: pointer; }
 .page.update { padding-bottom: 0; }
 .page-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .page-head h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.page-head h1 small { display: block; color: var(--muted); font-size: 1rem; font-weight: 400; }
+.page-head h1 small { display: block; color: var(--muted); font: 400 1rem/1.4 system-ui, -apple-system, sans-serif; }
+/* A bag's own page: the bag stands beside its name, under the way back. */
+.bag-page .page-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 18px; }
+.bag-page .page-head > .icon-button { grid-column: 1 / -1; }
+.bag-page h1 { font-size: 2rem; line-height: 1.1; }
+.bag-page h1 small { margin-top: 4px; }
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 2;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -195,13 +203,15 @@ a { color: var(--accent); }
 .list-head { margin: 8px 0 8px; font-size: 1rem; color: var(--muted); }
 .list { list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .list li + li { border-top: 1px solid var(--line); }
-.list a, .list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 10px 12px 16px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
-.list a > .icon, .list button > .icon { color: var(--muted); }
+.list a, .list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 8px 12px 14px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
+.list a > .icon, .list button > .icon { width: 20px; height: 20px; color: var(--muted); }
+.list .coffee { margin-right: 6px; }
 /* A long name goes on in full on its own page. */
 .two-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.row-grind { display: grid; justify-items: end; }
-.row-grind .figure { font-size: 1.625rem; line-height: 1.1; }
-.row-grind small { color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
+.row-figure { display: grid; justify-items: end; }
+.row-figure .figure { font-size: 1.625rem; line-height: 1.1; }
+.row-figure small { color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
+.row-taste { display: flex; align-items: baseline; gap: 6px; }
 /* How the grind of a bag moved. The line runs on from row to row. The beads are
    lemon and cocoa in both themes: no text stands on them. */
 .trail { position: relative; flex: none; align-self: stretch; width: min(96px, 24vw); margin: -12px 0 -12px -8px; }
@@ -210,22 +220,27 @@ a { color: var(--accent); }
 .trail path { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .trail-ends { display: flex; justify-content: space-between; width: min(96px, 24vw); margin: 0 0 4px 9px; color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
 .bead { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--surface); }
+.row-taste .bead { position: static; flex: none; width: 12px; height: 12px; margin: 0; border-width: 2px; }
 .bead.sour { background: #f3dd5e; }
 .bead.bitter { background: #a5714a; }
 .bead.balanced { border-color: var(--accent); background: var(--accent); }
 .row-main { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.row-main > strong { font-size: 1.25rem; line-height: 1.2; }
 .row-note { color: var(--muted); font-size: 0.9375rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .section-head > .link { min-width: 44px; justify-content: flex-end; }
 .facts { display: grid; gap: 8px; }
-.facts > div { display: grid; grid-template-columns: minmax(min(7rem, 40%), 2fr) minmax(0, 5fr); gap: 12px; }
-.facts dt { color: var(--muted); }
+.facts > div { display: grid; grid-template-columns: minmax(min(8.75rem, 44%), 2fr) minmax(0, 5fr); gap: 12px; }
+.facts dt { display: flex; gap: 8px; color: var(--muted); }
+.facts dt .icon { width: 1.25rem; height: 1.25rem; margin-top: 0.125rem; }
 .facts dd { overflow-wrap: anywhere; }
 .versions { text-align: center; }
 
 /* Today */
+.bag-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; }
+.bag-head > .coffee { grid-row: 1 / 3; }
 .bag-head p { color: var(--muted); font-size: 0.9375rem; }
-/* One line, whatever the roaster is called, so the numbers below stay in view. */
+/* One line, whatever there is to say, so the numbers below stay in view. */
 .bag-line { display: flex; align-items: center; gap: 6px; min-height: 28px; }
 .bag-line p { flex: 1; display: flex; white-space: pre; }
 .bag-line p span:last-child { flex: 1; width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -240,8 +255,11 @@ a { color: var(--accent); }
 }
 .bag-pick { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; }
 .bag-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.bag-pick strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: min(1.5rem, 14vw); line-height: 1.2; overflow-wrap: anywhere; }
-.bag-pick select:focus-visible ~ strong { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* As high as a name of two lines. The roaster is there when the name takes one. */
+.bag-name { max-height: 2.4em; overflow: hidden; font-size: min(1.5rem, 14vw); line-height: 1.2; }
+.bag-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.bag-name span { display: block; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+.bag-pick select:focus-visible ~ .bag-name { outline: 3px solid var(--accent); outline-offset: 2px; }
 .bag-pick .icon { color: var(--muted); }
 .today-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .today-bar .choice-row span { padding-inline: 0; font-size: min(0.875rem, 9vw); } /* "Espresso" just fits on the smallest phone */
@@ -291,6 +309,7 @@ a { color: var(--accent); }
 .ring > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
+.stat dt .icon { width: 1.125rem; height: 1.125rem; margin-right: 5px; vertical-align: -0.2em; }
 .page.today { gap: 12px; }
 .recipe { container-type: inline-size; gap: 12px; }
 .grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 1.75rem; line-height: 1.3; }
@@ -312,7 +331,9 @@ a { color: var(--accent); }
 .drink-note { color: var(--muted); font-size: 0.9375rem; }
 .drink-note strong { color: var(--ink); }
 .flush { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
-.flush strong { display: block; font-size: 1.125rem; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
+.flush p:first-child { display: flex; gap: 8px; }
+.flush .icon { color: var(--accent); }
+.flush strong { flex: 1; font-size: 1.125rem; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
 .moves, .suggestion ul, .suggestion ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-left: 1.2em; overflow-wrap: break-word; }
 .steps { list-style: none; display: grid; gap: 10px; }
 .steps li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 10px; }
@@ -635,7 +656,7 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
    finger. So a finger always passes through them. */
 .bag-pick > :not(select), .choice-row span, .chip-row span, .scale-row span { pointer-events: none; }
 /* Too small or too wide to shrink: these dim while a finger is on them. */
-.link:active, .next-move:active, .note-tag:active, .bag-pick:active > strong, .grind-hint button:active, summary:active { opacity: 0.6; }
+.link:active, .next-move:active, .note-tag:active, .bag-pick:active > .bag-name, .grind-hint button:active, summary:active { opacity: 0.6; }
 /* Less motion: things still fade and change colour, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }

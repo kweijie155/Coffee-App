@@ -1,23 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { beanLook } from '../app/beanLook';
 import type { LogEntry } from '../app/log';
-import { clock, dial, DRINK, tasteLine } from '../app/words';
+import { bagNames, clock, dial, DRINK, tasteLine } from '../app/words';
 import { defaultRules, DRAINED, type Taste } from '../engine';
+import type { Bean, Roaster } from '../storage/types';
+import { CoffeePicture } from './CoffeePicture';
 import { Icon } from './Icon';
 
-// Shots and brews in one list. The icon says which, and so do the words behind it.
-// Taste and grind stand out: they are what K looks back for.
-export function LogList({ entries, title }: { entries: LogEntry[]; title: (e: LogEntry) => string }) {
+// Shots and brews in one list. The sign on the bag says which, and so do the words
+// behind it. Taste and grind stand out: they are what K looks back for.
+export function LogList({ entries, beans, roasters }: { entries: LogEntry[]; beans: Map<string, Bean>; roasters: Roaster[] }) {
   return (
     <ul className="list">
-      {entries.map((e) => (
-        <li key={e.id}>
-          <LogRow entry={e} mark={<Icon name={'yield_g' in e ? 'espresso' : 'filter'} />}>
-            <strong className="two-lines"><span className="visually-hidden">{'yield_g' in e ? 'Espresso' : 'Filter'}: </span>{title(e)}</strong>
-            <span>{tasteLine(e.taste)}</span>
-          </LogRow>
-        </li>
-      ))}
+      {entries.map((e) => {
+        const bean = beans.get(e.bean_id);
+        const shot = 'yield_g' in e;
+        return (
+          <li key={e.id}>
+            <LogRow entry={e} mark={bean && <CoffeePicture look={beanLook(bean)} fly={`log:${e.id}`} mark={<Icon name={shot ? 'espresso' : 'filter'} />} />}>
+              <strong className="two-lines"><span className="visually-hidden">{shot ? 'Espresso' : 'Filter'}: </span>{bagNames(bean, roasters).coffee}</strong>
+              <span className="row-taste"><i className={`bead ${feel(e.taste)}`} aria-hidden="true" />{tasteLine(e.taste)}</span>
+            </LogRow>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -70,7 +77,7 @@ function LogRow({ entry: e, mark, day, children }: { entry: LogEntry; mark: Reac
         {children}
         <span className="row-note">{[day, what, note].filter(Boolean).join(', ')}</span>
       </span>
-      <span className="row-grind"><span className="figure">{dial(e.grind_setting)}</span><small>grind</small></span>
+      <span className="row-figure"><span className="figure">{dial(e.grind_setting)}</span><small>grind</small></span>
       <Icon name="next" />
     </Link>
   );

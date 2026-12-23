@@ -7,6 +7,7 @@ import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
 import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
+import { beanLook } from '../app/beanLook';
 import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
 import { newestFirst } from '../app/log';
 import { nextBrew, nextShot } from '../app/plan';
@@ -21,7 +22,8 @@ import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
-import { Banner, Choice, Sheet, Stat, UndoStrip } from '../ui/bits';
+import { Banner, Choice, Fact, Heading, Sheet, Stat, UndoStrip } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { RecipeDetails } from '../ui/RecipeDetails';
@@ -89,20 +91,25 @@ export function Today() {
     setUndo(on ? { text: MACHINE_OFF, run: () => void db.events.delete(id) } : null);
   }
   return (
-    <main className="page today">
+    <main className="page today washed-over" data-process={bean.process_normalised}>
       <header className="bag-head">
         <h1 className="visually-hidden">Today</h1>
-        {/* The phone's own menu lies over the name, which can then use two lines. */}
+        <CoffeePicture look={beanLook(bean, bag.status)} size="m" fly={`bag:${bag.id}`} />
+        {/* The phone's own menu lies over the name, which can then use two lines.
+            The roaster stands under it when there is room for that. */}
         <div className="bag-pick">
           <select aria-label="Bag" value={bag.id} onChange={(e) => setBagId(e.target.value)}>
             {open.map((b) => <option key={b.id} value={b.id}>{name(b)}</option>)}
           </select>
-          <strong aria-hidden="true">{coffee}</strong>
+          <div className="bag-name" aria-hidden="true">
+            <strong>{coffee}</strong>
+            {roaster && <span>{roaster}</span>}
+          </div>
           <Icon name="down" />
         </div>
-        {/* What changes comes first. The roaster comes last, and is cut off when there is no room. */}
+        {/* What changes comes first. The rest is cut off when there is no room. */}
         <div className="bag-line">
-          <p><span>{dayCount(rec.days_off_roast ?? 0)} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS_SHORT[bean.process_normalised].toLowerCase(), roaster].filter(Boolean).join(', ')}</span></p>
+          <p><span>{dayCount(rec.days_off_roast ?? 0)} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS_SHORT[bean.process_normalised].toLowerCase()].filter(Boolean).join(', ')}</span></p>
           <Notes tags={[mode === 'espresso' && rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess']} />
         </div>
       </header>
@@ -176,13 +183,13 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
-          <Stat label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
-          <Stat label="Time" value={range(next.time_window_s, 's')} />
-          <Stat label="TCA preset" value={String(plan.tca_preset)} />
+          <Stat icon="basket" label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
+          <Stat icon="espresso" label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
+          <Stat icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
+          <Stat icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
         </dl>
         <section className="flush">
-          <p><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
+          <p><Icon name="drop" /><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
           <p className="hint">{sentence(`${flush.instruction} ${flush.why}`)}</p>
           {next.note && <p>{next.note}</p>}
         </section>
@@ -203,8 +210,8 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
           </p>
         )}
         <dl className="facts">
-          <div><dt>Feeding</dt><dd>{FEED[feed_method]}</dd></div>
-          <div><dt>Grinder RPM</dt><dd>{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
+          <Fact icon="hopper" name="Feeding">{FEED[feed_method]}</Fact>
+          <Fact icon="grinder" name="Grinder RPM">{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</Fact>
         </dl>
         <ul className="moves"><li>{sentence(moves.if_fast)}</li><li>{sentence(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
@@ -372,13 +379,13 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
           <Notes tags={[f.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat label="Coffee" value={`${plan.dose_g} g`} />
-          <Stat label="Water" value={`${plan.water_g} g`} />
-          <Stat label="Temperature" value={`${plan.water_temp_c} °C`} />
-          {total && <Stat label="Time" value={total.map(clock).join('-')} />}
+          <Stat icon="bean" label="Coffee" value={`${plan.dose_g} g`} />
+          <Stat icon="drop" label="Water" value={`${plan.water_g} g`} />
+          <Stat icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
+          {total && <Stat icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
         </dl>
         <section>
-          <h2>{recipe?.name}</h2>
+          <Heading icon="filter">{recipe?.name}</Heading>
           {method && <p><strong>{method}</strong></p>}
           {prepare && <p className="hint">{sentence(prepare)}</p>}
         </section>
@@ -386,8 +393,8 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
           {brewSteps(f.recipe_id, plan).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{sentence(s.say)}</span></li>)}
         </ol>
         <dl className="facts">
-          <div><dt>Paper</dt><dd>{PAPER[data.settings.filter_paper]}. <Link to="/settings">Change</Link></dd></div>
-          <div><dt>Grinder RPM</dt><dd>{f.grind_rpm}{anchorRpm !== null && anchorRpm !== f.grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
+          <Fact icon="paper" name="Paper">{PAPER[data.settings.filter_paper]}. <Link to="/settings">Change</Link></Fact>
+          <Fact icon="grinder" name="Grinder RPM">{f.grind_rpm}{anchorRpm !== null && anchorRpm !== f.grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</Fact>
         </dl>
         <ul className="moves">{brewMoves().map((move) => <li key={move}>{sentence(move)}</li>)}<li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>

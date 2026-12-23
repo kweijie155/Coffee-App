@@ -1,16 +1,19 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { beanLook } from '../app/beanLook';
 import { useData, useNow, writeStored } from '../app/data';
 import { currentLog, recipeFor } from '../app/learning';
 import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { bagNames, bagTitle, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
+import { bagNames, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Bag } from '../storage/types';
+import { Banner, Fact, Heading, Page } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
+import { Flavours } from '../ui/Flavours';
 import { Icon } from '../ui/Icon';
-import { Banner, Page } from '../ui/bits';
 import { Trail } from '../ui/LogList';
 
 export function Bags() {
@@ -28,14 +31,19 @@ export function Bags() {
           <ul className="list">
             {list.map((b) => {
               const bean = beans.get(b.bean_id);
+              const { coffee, roaster } = bagNames(bean, roasters);
+              const days = daysBetween(b.roast_date, today);
               return (
                 <li key={b.id}>
                   <Link to={`/bags/${b.id}`}>
+                    {bean && <CoffeePicture look={beanLook(bean, b.status)} fly={`bag:${b.id}`} />}
                     <span className="row-main">
-                      <strong className="two-lines">{bagTitle(bean, roasters)}</strong>
+                      <strong className="two-lines">{coffee}</strong>
+                      {roaster && <span className="row-note">{roaster}</span>}
                       {bean && <span>{ROAST[bean.roast_class_resolved]}, {PROCESS_SHORT[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</span>}
-                      <span className="row-note">Roasted {shortDate(b.roast_date)}{b.status !== 'finished' && `, ${daysAgo(daysBetween(b.roast_date, today))}`}</span>
+                      {b.status === 'finished' && <span className="row-note">Roasted {shortDate(b.roast_date)}</span>}
                     </span>
+                    {b.status !== 'finished' && <span className="row-figure"><span className="figure">{days}</span><small>{days === 1 ? 'day' : 'days'}<span className="visually-hidden"> off roast</span></small></span>}
                     <Icon name="next" />
                   </Link>
                 </li>
@@ -64,10 +72,12 @@ export function BagDetails() {
   const frozen = frozenDays(bag, today);
   const alt = bean.altitude_masl;
   const { coffee, roaster } = bagNames(bean, data.roasters);
+  const look = beanLook(bean, bag.status);
   const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));
 
   return (
-    <Page title={coffee} under={roaster} back="/bags">
+    <Page title={coffee} under={roaster} picture={<CoffeePicture look={look} size="l" fly={`bag:${bag.id}`} />} look={look} back="/bags" className="bag-page">
+      {bean.tasting_notes && <Flavours notes={bean.tasting_notes} />}
       {rec.rest_warning && bag.status !== 'finished' && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}.</Banner>}
       {bag.status === 'active' && <button type="button" className="button primary wide" onClick={() => { writeStored('bag', bag.id); navigate('/'); }}>Use this bag today</button>}
       {([['Shots', logged.filter((e) => 'yield_g' in e)], ['Brews', logged.filter((e) => !('yield_g' in e))]] as const).map(([name, list]) => list.length > 0 && (
@@ -77,17 +87,17 @@ export function BagDetails() {
         </section>
       ))}
       <section className="card">
-        <h2>Bag</h2>
+        <Heading icon="bags">Bag</Heading>
         <dl className="facts">
-          <div><dt>Roasted</dt><dd>{longDate(bag.roast_date)}, {daysAgo(daysBetween(bag.roast_date, today))}</dd></div>
-          {bag.status !== 'finished' && <div><dt>Age in your climate</dt><dd>{dayCount(rec.espresso.effective_age_days)}</dd></div>}
-          {frozen > 0 && <div><dt>In the freezer</dt><dd>{dayCount(frozen)}, not counted in its age</dd></div>}
-          {bag.open_date && <div><dt>Opened</dt><dd>{longDate(bag.open_date)}</dd></div>}
-          {bag.finished_date && <div><dt>Finished</dt><dd>{longDate(bag.finished_date)}</dd></div>}
-          {bag.net_weight_g !== null && <div><dt>Weight</dt><dd>{bag.net_weight_g} g</dd></div>}
-          {bag.best_before && <div><dt>Best before</dt><dd>{bag.best_before}</dd></div>}
-          <div><dt>Dialed espresso</dt><dd>{shot ? sentence(`Grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out, ${shot.time_s} s`) : 'Not yet'}</dd></div>
-          <div><dt>Dialed filter</dt><dd>{brew ? sentence(`Grind ${dial(brew.grind_setting)}, ${brew.dose_g} g to ${brew.water_g} g at ${brew.water_temp_c} °C${brew.total_time_s === null ? '' : `, ${clock(brew.total_time_s)}`}`) : 'Not yet'}</dd></div>
+          <Fact icon="calendar" name="Roasted">{longDate(bag.roast_date)}, {daysAgo(daysBetween(bag.roast_date, today))}</Fact>
+          {bag.status !== 'finished' && <Fact icon="hourglass" name="Age in your climate">{dayCount(rec.espresso.effective_age_days)}</Fact>}
+          {frozen > 0 && <Fact icon="snow" name="In the freezer">{dayCount(frozen)}, not counted in its age</Fact>}
+          {bag.open_date && <Fact icon="calendar" name="Opened">{longDate(bag.open_date)}</Fact>}
+          {bag.finished_date && <Fact icon="flag" name="Finished">{longDate(bag.finished_date)}</Fact>}
+          {bag.net_weight_g !== null && <Fact icon="scale" name="Weight">{bag.net_weight_g} g</Fact>}
+          {bag.best_before && <Fact icon="clock" name="Best before">{bag.best_before}</Fact>}
+          <Fact icon="espresso" name="Dialed espresso">{shot ? sentence(`Grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out, ${shot.time_s} s`) : 'Not yet'}</Fact>
+          <Fact icon="filter" name="Dialed filter">{brew ? sentence(`Grind ${dial(brew.grind_setting)}, ${brew.dose_g} g to ${brew.water_g} g at ${brew.water_temp_c} °C${brew.total_time_s === null ? '' : `, ${clock(brew.total_time_s)}`}`) : 'Not yet'}</Fact>
         </dl>
         <div className="buttons">
           {bag.status !== 'active' && <button type="button" className="button" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
@@ -96,15 +106,20 @@ export function BagDetails() {
         </div>
       </section>
       <section className="card">
-        <div className="section-head"><h2>Coffee</h2><Link className="link" to={`/bags/${bag.id}/edit`}>Edit</Link></div>
+        <div className="section-head"><Heading icon="bean">Coffee</Heading><Link className="link" to={`/bags/${bag.id}/edit`}>Edit</Link></div>
         <dl className="facts">
-          <div><dt>Roast level</dt><dd>{ROAST[bean.roast_class_resolved]}</dd></div>
-          <div><dt>Process</dt><dd>{PROCESS_SHORT[bean.process_normalised]}</dd></div>
-          {[['Origin', bean.origin_country], ['Region', bean.region], ['Producer', bean.producer_or_farm], ['Variety', bean.variety]].map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          {alt.min !== null && <div><dt>Altitude</dt><dd>{alt.max !== null && alt.max !== alt.min ? range([alt.min, alt.max], 'masl') : `${alt.min} masl`}{alt.defaulted_from_origin && ' (typical for this origin)'}</dd></div>}
-          <div><dt>Species</dt><dd>{bean.species.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')}</dd></div>
-          {bean.decaf && <div><dt>Decaf</dt><dd>Yes</dd></div>}
-          {[['Tasting notes', bean.tasting_notes], ["Roaster's recipe", bean.roaster_recipe], ['Notes', bean.notes]].map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          <Fact icon="flame" name="Roast level">{ROAST[bean.roast_class_resolved]}</Fact>
+          <Fact icon="drop" name="Process">{PROCESS_SHORT[bean.process_normalised]}</Fact>
+          {bean.origin_country && <Fact icon="globe" name="Origin">{bean.origin_country}</Fact>}
+          {bean.region && <Fact icon="pin" name="Region">{bean.region}</Fact>}
+          {bean.producer_or_farm && <Fact icon="person" name="Producer">{bean.producer_or_farm}</Fact>}
+          {bean.variety && <Fact icon="sprout" name="Variety">{bean.variety}</Fact>}
+          {alt.min !== null && <Fact icon="mountain" name="Altitude">{alt.max !== null && alt.max !== alt.min ? range([alt.min, alt.max], 'masl') : `${alt.min} masl`}{alt.defaulted_from_origin && ' (typical for this origin)'}</Fact>}
+          <Fact icon="bean" name="Species">{bean.species.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')}</Fact>
+          {bean.decaf && <Fact icon="moon" name="Decaf">Yes</Fact>}
+          {bean.tasting_notes && <Fact icon="spoon" name="Tasting notes">{bean.tasting_notes}</Fact>}
+          {bean.roaster_recipe && <Fact icon="book" name="Roaster's recipe">{bean.roaster_recipe}</Fact>}
+          {bean.notes && <Fact icon="note" name="Notes">{bean.notes}</Fact>}
         </dl>
       </section>
     </Page>

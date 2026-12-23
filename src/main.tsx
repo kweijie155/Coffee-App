@@ -5,6 +5,7 @@ import { App } from './App';
 import { keepStorage } from './app/device';
 import { settleAfterKeyboard } from './app/scroll';
 import './styles.css';
+import './pictures.css';
 
 keepStorage();
 settleAfterKeyboard();

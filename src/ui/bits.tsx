@@ -1,16 +1,18 @@
 // Small building blocks shared by the screens.
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
 import { pyRound } from '../engine';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
-// under: a second, quieter line of the title.
+// under: a second, quieter line of the title. picture: beside the title.
 // back: an address, true for the screen before, or what to do instead.
-export function Page({ title, under, back, action, className, children }: { title: string; under?: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
+// look: colours the top of the page like this coffee.
+export function Page({ title, under, picture, look, back, action, className, children }: { title: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
   function goBack() {
     tapBack();
@@ -21,13 +23,14 @@ export function Page({ title, under, back, action, className, children }: { titl
     else navigate('/');
   }
   return (
-    <main className={className ? `page ${className}` : 'page'}>
+    <main className={['page', look && 'washed-over', className].filter(Boolean).join(' ')} data-process={look?.process ?? undefined}>
       <header className="page-head">
         {back && (
           <button type="button" className="icon-button" aria-label="Back" onClick={goBack}>
             <Icon name="back" />
           </button>
         )}
+        {picture}
         <h1>{title}{under && <small>{under}</small>}</h1>
         {action}
       </header>
@@ -204,10 +207,16 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
   );
 }
 
-export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+// The heading of a section, with its icon.
+export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 className="heading"><Icon name={icon} />{children}</h2>;
+
+// One row of a list of facts.
+export const Fact = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => <div><dt><Icon name={icon} />{name}</dt><dd>{children}</dd></div>;
+
+export function Stat({ icon, label, value, note }: { icon?: IconName; label: string; value: string; note?: string }) {
   return (
     <div className="stat">
-      <dt>{label}</dt>
+      <dt>{icon && <Icon name={icon} />}{label}</dt>
       <dd>
         <span className="figure">{value}</span>
         {note && <span className="stat-note">{note}</span>}

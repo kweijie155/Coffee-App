@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useData } from '../app/data';
 import { newestFirst, type LogEntry } from '../app/log';
-import { bagTitle } from '../app/words';
 import { localDate, longDate } from '../lib/dates';
 import { Page } from '../ui/bits';
 import { LogList } from '../ui/LogList';
@@ -19,7 +18,7 @@ export function History() {
       {[...days].map(([day, list]) => (
         <section key={day}>
           <h2 className="list-head">{longDate(day)}</h2>
-          <LogList entries={list} title={(e) => bagTitle(beans.get(e.bean_id), roasters)} />
+          <LogList entries={list} beans={beans} roasters={roasters} />
         </section>
       ))}
     </Page>
