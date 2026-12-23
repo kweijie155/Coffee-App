@@ -265,5 +265,6 @@ Report: `docs/review/2026-12-uiux.md`. The reviewer built most fixes as prototyp
 - [x] Every control pressed on every screen, also at its edges (`src/styles.css`). Found and fixed:
   - Pressing the coffee's name or a choice button brought its visible part in front of the see-through menu or answer. An iPhone looks again when the finger lifts, and may drop the tap when something else lies there. Fingers now pass through the visible part.
   - A pressed button shrinks by 5%, so on a wide one the outer 9 px slipped out from under the finger. The place where the button was now stays part of it.
+- [x] Every text on every screen scrolled to, and nothing may lie over it, also at 320 px wide and with large text. Found and fixed: on Today the first lines of the taste check and backup reminders stood behind the button bar for good. They now come above it (`src/screens/Today.tsx`)
 - [x] "Machine off" by mistake and straight on again: the warm-up goes on counting (`src/screens/Today.tsx`)
 - [ ] On K's iPhone: the list "Only a real iPhone can tell" in the report

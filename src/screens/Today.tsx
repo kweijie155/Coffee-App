@@ -74,6 +74,8 @@ export function Today() {
   const mode = picks[bag.id]?.mode ?? lastMode;
   const pick = (picked: Picks[string]) => setPicks({ ...picks, [bag.id]: { ...picks[bag.id], ...picked } });
   const undoStrip = undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />;
+  // Above the bar with the button, which lies over whatever comes after it.
+  const reminders = <><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;
@@ -109,10 +111,8 @@ export function Today() {
         <Machine session={session} onTap={() => void switchMachine()} />
       </div>
       {mode === 'espresso'
-        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={picks[bag.id]?.drink} onDrink={(drink) => pick({ drink })} undo={undoStrip} />
-        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip} />}
-      <TasteNote data={data} now={now} />
-      <BackupNote data={data} now={now} />
+        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={picks[bag.id]?.drink} onDrink={(drink) => pick({ drink })} undo={undoStrip}>{reminders}</EspressoToday>
+        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip}>{reminders}</FilterToday>}
     </main>
   );
 }
@@ -144,7 +144,7 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
   );
 }
 
-function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode }) {
+function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const last = learning.log.shots.at(-1);
@@ -213,6 +213,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
       {rec.espresso.uncalibrated && <Uncalibrated data={data} started={after !== null} />}
       <LowConfidence rec={rec} />
       {rec.espresso.dose_note && <Banner><strong>Basket size unknown.</strong> Using {plan.dose_g.toFixed(1)} g. <Link to="/settings/basket">Enter the size or do the coin test</Link>.</Banner>}
+      {children}
       <div className="action-bar">
         {undo}
         <button type="button" className="button primary" onClick={pull}>Pull shot</button>
@@ -317,7 +318,7 @@ function Machine({ session, onTap }: { session: SessionState; onTap: () => void 
   );
 }
 
-function FilterToday({ data, bag, bean, rec, learning, now, undo }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode }) {
+function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const f = rec.filter;
@@ -367,6 +368,7 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo }: { data: Data
       </article>
       {f.uncalibrated && <UncalibratedFilter data={data} otherPaper={otherPaper} started={after !== null} />}
       <LowConfidence rec={rec} />
+      {children}
       <div className="action-bar">
         {undo}
         <button type="button" className="button primary" onClick={start}>Start brew</button>
