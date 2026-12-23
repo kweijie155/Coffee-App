@@ -1,3 +1,4 @@
+import { useLayoutEffect, type RefObject } from 'react';
 import { calm } from '../app/device';
 
 // What goes away is shown by a copy: the real thing is gone at once, so K never has
@@ -24,4 +25,17 @@ export function leave(el: HTMLElement, kind: string, ...parts: Node[]): HTMLElem
   const twin = el.cloneNode(true) as HTMLElement;
   Object.assign(twin.style, { position: 'absolute', inset: 'auto', top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, margin: '0', translate: 'none' });
   return ghost(kind, ...parts, twin);
+}
+
+// Shows this element leaving when it is taken off its screen. Not when the whole
+// screen goes, which has its own way out.
+export function useGhost(ref: RefObject<HTMLElement | null>, kind: string): void {
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const around = el.parentElement!;
+    return () => {
+      const copy = leave(el, kind);
+      queueMicrotask(() => { if (copy && !el.isConnected && around.isConnected) haunt(document.body, copy); });
+    };
+  }, []);
 }

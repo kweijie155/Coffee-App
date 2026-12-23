@@ -152,6 +152,7 @@ export interface DrinkPreset {
   cold_milk_g?: number[];
   cold_water_g?: number[];
   ice_g?: number[];
+  foam?: string;
 }
 
 // One ordered next-shot or next-brew rule. feedback.ts reads the espresso

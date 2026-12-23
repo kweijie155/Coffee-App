@@ -1,5 +1,5 @@
 // Small building blocks shared by the screens.
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
@@ -8,7 +8,7 @@ import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
 import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
-import { haunt, leave } from './ghost';
+import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
 
 // under: a second, quieter line of the title. picture: beside the title.
@@ -61,15 +61,7 @@ export function NotSaved({ error }: { error: Error }) {
 // What just happened, and a way back. The line under it runs out with the time.
 export function UndoStrip({ undo, onDone }: { undo: Undo; onDone: () => void }) {
   const strip = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = strip.current!;
-    const around = el.parentElement!;
-    return () => {
-      const copy = leave(el, 'undo-away');
-      // Not when the whole screen went, which shows its own way out.
-      queueMicrotask(() => { if (copy && !el.isConnected && around.isConnected) haunt(document.body, copy); });
-    };
-  }, []);
+  useGhost(strip, 'undo-away');
   return (
     <div ref={strip} className="undo" role="status" style={{ '--ms': `${UNDO_MS}ms` } as CSSProperties}>
       <span>{undo.text}</span>

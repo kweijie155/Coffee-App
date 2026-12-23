@@ -117,7 +117,18 @@
 /* The colour of the coffee, as a soft pool of light around its bag. It fades out
    before the edges, so there is no line under the phone's clock. */
 .washed-over { position: relative; isolation: isolate; }
-.washed-over::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 19rem; background: radial-gradient(75% 50% at 26% 34%, var(--wash), transparent); opacity: 0.42; pointer-events: none; }
+.washed-over::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 19rem; background-color: var(--wash); mask: radial-gradient(75% 50% at 26% 34%, #000, transparent); opacity: 0.42; pointer-events: none; }
+
+/* The drink K picked (DrinkPicture.tsx) */
+.drink-picture { width: 48px; height: 48px; margin: -2px -4px -2px -2px; }
+.glass-line { fill: none; stroke: var(--control); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.glass-line.straw { stroke: var(--accent); stroke-width: 2.2; }
+.poured.coffee { fill: #5b3019; }
+.poured.milk { fill: #f1dcc0; }
+.poured.water { fill: #bfdbe2; }
+.crema { fill: #cf9048; }
+.foam { fill: #fffaf0; }
+.cube { fill: #fff; fill-opacity: 0.5; stroke: #fff; stroke-width: 1.2; }
 
 /* Line icons: a soft body behind the lines */
 .icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }

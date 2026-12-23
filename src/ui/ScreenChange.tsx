@@ -18,6 +18,7 @@ interface Visit { pathname: string; visit: string; how: ReturnType<typeof useNav
 interface Picture { names: string; box: DOMRect; twin: HTMLElement }
 interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; button?: DOMRect }
 
+const START_MS = 700; // the app has opened by then
 const GROW_MS = 380;
 const TABS_MS = 300; // the tab bar comes up again after a screen without one
 const BIG = 2; // screens. A list longer than that is copied row by row
@@ -30,7 +31,9 @@ class Change extends Component<Visit> {
   private flying = new Map<HTMLElement, HTMLElement>(); // the picture on the new screen, and what flies to it
 
   componentDidMount() {
-    document.documentElement.dataset.move = 'none';
+    const { dataset } = document.documentElement;
+    dataset.move = 'start';
+    setTimeout(() => { if (dataset.move === 'start') dataset.move = 'none'; }, START_MS);
     scrollArea().addEventListener('scroll', () => this.keep(scrollArea().scrollTop), { passive: true });
   }
 
