@@ -23,7 +23,8 @@ import {
   type Suggestion,
 } from '../engine';
 import type { Brew, Shot } from '../storage/types';
-import type { BrewLog } from './filterLearning';
+import type { BrewLog, FilterLearning } from './filterLearning';
+import { dayOf } from '../lib/dates';
 import { grindChange } from './grind';
 import type { BagLearning, BagLog } from './learning';
 import { range } from './words';
@@ -183,17 +184,21 @@ export interface NextBrew {
   plan: BrewPlan;
   after: BrewSuggestion | null; // the suggestion this plan follows; null on a new bag
   headline: string | null;
+  why: string | null; // the reason for the headline
 }
 
 // The settings for the next brew: the recipe to begin with, then whatever the
-// last brew's suggestion says.
-export function nextBrew(rec: Recommendation, log: BrewLog): NextBrew {
-  const after = log.suggestions.at(-1) ?? null;
+// last brew's suggestion says. A coffee K dialed in before begins with that
+// brew's own settings (learning.same_coffee).
+export function nextBrew(rec: Recommendation, { log, again }: Pick<FilterLearning, 'log' | 'again'>): NextBrew {
+  const after = log.suggestions.at(-1);
+  if (after) return { plan: after.next, after, headline: after.kind === 'dialed' ? 'Dialed in: repeat this' : after.title, why: after.reason };
   const { dose_g, water_g, water_temp_c, grind_setting } = rec.filter;
   return {
-    plan: after?.next ?? { dose_g: dose_g!, water_g: water_g!, water_temp_c, grind_setting },
-    after,
-    headline: after?.kind === 'dialed' ? 'Dialed in: repeat this' : (after?.title ?? null),
+    plan: again?.plan ?? { dose_g: dose_g!, water_g: water_g!, water_temp_c, grind_setting },
+    after: null,
+    headline: again ? 'Start with your last recipe' : null,
+    why: again ? `Your brew of this coffee on ${dayOf(again.brew.timestamp)} tasted balanced.` : null,
   };
 }
 

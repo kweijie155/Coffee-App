@@ -5,7 +5,7 @@ import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
 import { dialedBrew, dialedShot } from '../app/plan';
 import { bagTitle, clock, PROCESS_SHORT, range, ROAST } from '../app/words';
-import { daysBetween, localDate, longDate, shortDate } from '../lib/dates';
+import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { beanInput, frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import type { Bag } from '../storage/types';
@@ -105,7 +105,7 @@ export function BagDetails() {
       {logged.length > 0 && (
         <section>
           <h2 className="list-head">Shots and brews of this bag</h2>
-          <LogList entries={logged} title={(e) => shortDate(localDate(new Date(e.timestamp)))} />
+          <LogList entries={logged} title={(e) => dayOf(e.timestamp)} />
         </section>
       )}
     </Page>

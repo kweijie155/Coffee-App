@@ -22,7 +22,7 @@ const event = (type: AppEvent['type'], h: number, field?: string): AppEvent => (
 const data = (c: Parameters<typeof logData>[0] = {}): LogData => logData({ beans: [medium(), light], bags: [bag(), bag({ id: 'g2', bean_id: 'b2' })], ...c });
 const today = (d: LogData, of: Bag = d.bags[0]) => {
   const { rec, filter } = recipeFor(buildLog(d), of, d.beans.get(of.bean_id)!, NOW);
-  return { rec: rec.filter, next: nextBrew(rec, filter.log) };
+  return { rec: rec.filter, next: nextBrew(rec, filter) };
 };
 const withAnchor = (d: LogData, from: Brew, id = 'a1', at = NOW): LogData => ({ ...d, filterAnchors: [...d.filterAnchors, filterAnchorFrom(from, d, id, at)] });
 
@@ -127,6 +127,55 @@ describe('the filter anchor', () => {
     expect(after([brewed('w1', 2, 0, { grind_setting: 9.3 })])).toMatchObject({ put: [{ id: 'a1', kind: 'filter', setting: 9.3 }], remove: [] });
     expect(after([brewed('w1', 2, 1)])).toEqual({ put: [], remove: ['a1'] });
     expect(after([])).toEqual({ put: [], remove: ['a1'] });
+  });
+});
+
+describe('another bag of a coffee K dialed in before', () => {
+  const used = { dose_g: 16, water_g: 250, water_temp_c: 96, grind_setting: 9, steep_s: 165 };
+  const good = brewed('w1', 312, 0, { ...used, plan: used });
+  const again = bag({ id: 'g3' });
+  const bags = [bag(), bag({ id: 'g2', bean_id: 'b2' }), again];
+  const start = (d: Partial<LogData>) => today({ ...data({ bags }), ...d }, again);
+  it('starts from that recipe, and says so', () => {
+    const { rec, next } = start({ brews: [good] });
+    expect(next).toMatchObject({ plan: used, after: null, headline: 'Start with your last recipe' });
+    expect(next.why).toBe('Your brew of this coffee on 9 Dec tasted balanced.');
+    expect(rec.uncalibrated).toBe(true); // there is no anchor yet
+  });
+  it('keeps that start for the rules once the bag has its own brews', () => {
+    const own = brewed('w2', 2, 1, { bag_id: 'g3', ...used, plan: used });
+    const { rec, next } = start({ brews: [good, own] });
+    expect(rec).toMatchObject({ grind_setting: 9, water_temp_c: 96 });
+    expect(next.plan).toEqual({ ...used, grind_setting: 9.5 });
+  });
+  it('uses the last balanced brew, not one that came after it', () => {
+    const later = brewed('w2', 200, 0, { ...used, grind_setting: 9.2, plan: used });
+    const off = brewed('w3', 100, 1, { ...used, plan: used });
+    expect(start({ brews: [good, later, off] }).next.plan.grind_setting).toBe(9.2);
+  });
+  it.each<[string, Partial<LogData>]>([
+    ['another coffee', { brews: [{ ...good, bag_id: 'g2', bean_id: 'b2' }] }],
+    ['a brew that was never balanced', { brews: [brewed('w1', 300, 1, { ...used, plan: used })] }],
+    ['a brew on another paper', { brews: [{ ...good, filter_paper: 'cafec_t90' }] }],
+    ['a brew from before the burrs were out', { brews: [good], events: [event('gear_changed', 200, 'burrs')] }],
+  ])('does not start from %s', (_name, change) => {
+    expect(start(change).next).toMatchObject({ plan: { dose_g: 15, water_temp_c: 94, grind_setting: 9.5 }, headline: null });
+  });
+});
+
+describe('a paper without an anchor', () => {
+  it('starts from the newest anchor of another paper, and stays uncalibrated', () => {
+    const d = data({ brews: [brewed('w1', 9, 0, { grind_setting: 9.2 }), brewed('w2', 5, 0, { filter_paper: 'cafec_t90', grind_setting: 9 })] });
+    const both = withAnchor(withAnchor(d, d.brews[0], 'tabbed'), d.brews[1], 't90');
+    const other = { ...both, settings: { ...both.settings, filter_paper: 'sibarist_fast' } };
+    expect(today(other, d.bags[0]).rec).toMatchObject({ grind_setting: 9, uncalibrated: true });
+    expect(recipeFor(buildLog(other), d.bags[0], medium(), NOW).filter.otherPaper?.id).toBe('t90');
+    expect(recipeFor(buildLog(both), d.bags[0], medium(), NOW).filter.otherPaper).toBeNull();
+  });
+  it('starts from the default after burr work', () => {
+    const d = data({ brews: [brewed('w1', 9, 0, { grind_setting: 9.2 })], events: [event('gear_changed', 1, 'burrs')] });
+    const other = { ...withAnchor(d, d.brews[0]), settings: { ...d.settings, filter_paper: 'cafec_t90' } };
+    expect(today(other).rec.grind_setting).toBe(9.5);
   });
 });
 

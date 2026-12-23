@@ -236,15 +236,15 @@
       "grind": "medium",
       "temp_c": 95,
       "prepare": {
-        "text": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve and add the coffee.",
-        "tag": "consensus"
+        "text": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve, add the coffee, shake it level and set the scale to zero. The water will come close to the rim.",
+        "tag": "sourced: Hario UK Switch guide"
       },
       "steps": [
         {
           "t": "0:00",
           "at_s": 0,
           "action": "valve closed, pour",
-          "say": "Pour {g}, then swirl",
+          "say": "Pour {g}, then swirl until it is all wet",
           "valve": "closed",
           "to_g_range": [
             30,
@@ -256,25 +256,27 @@
           "t": "after bloom",
           "at_s": 30,
           "action": "pour",
-          "say": "Pour the rest, up to {g}",
+          "say": "Pour the rest slowly, up to {g}",
           "to_g": 250
         },
         {
           "t": "2:00",
           "at_s": 120,
           "action": "stir both directions",
-          "say": "Stir both ways"
+          "say": "Stir gently, both ways",
+          "with_valve": true
         },
         {
           "t": "2:15",
           "at_s": 135,
           "action": "open valve, drain",
           "say": "Open the valve and let it drain",
-          "valve": "open"
+          "valve": "open",
+          "with_valve": true
         }
       ],
       "paper": "Sibarist or V60 02",
-      "steps_note": "at_s is the second each step starts, for the brew timer. The recipe says to pour the rest after the bloom but gives no time, so that step uses the short end of pouring.bloom_s [heuristic]. say is the step in plain words, with {g} for its water; valve is where the valve is from that step on.",
+      "steps_note": "at_s is the second each step starts, for the brew timer. The recipe says to pour the rest after the bloom but gives no time, so that step uses the short end of pouring.bloom_s [heuristic]. say is the step in plain words, with {g} for its water; valve is where the valve is from that step on. with_valve steps move along when a brew keeps the valve closed for longer (steep_change).",
       "drawdown_s": [
         60,
         120
@@ -897,6 +899,14 @@
         "Add the coffee and stir until it is all wet",
         "Stir and open the valve at the usual times"
       ],
+      "timer": {
+        "prepare": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve, set the scale to zero and pour in {g} of water. It will come close to the rim.",
+        "ready": "Tap as you add the coffee",
+        "button": "Add the coffee",
+        "first_step": "Add the coffee and stir until it is all wet",
+        "note": "The timer starts as the coffee goes in, and this one step takes the place of the pouring steps. The stir and the valve stay at the recipe's times.",
+        "tag": "heuristic"
+      },
       "tag": "sourced: Square Mile Switch guide"
     }
   },
@@ -940,7 +950,17 @@
       "burrs"
     ],
     "note": "A balanced brew becomes the filter anchor for its brewer and paper. It is moved back to the baseline the formula counts from (a medium washed coffee in a V60): anchor = dialed setting - step_unit x that bag's offsets. Another paper needs its own anchor. Burr work starts all filter learning again.",
-    "tag": "sourced: Vibrant paper test (paper); heuristic (burrs)"
+    "tag": "sourced: Vibrant paper test (paper); heuristic (burrs)",
+    "same_coffee": {
+      "start_from": "last_balanced_brew",
+      "note": "A new bag of a coffee K has dialed in starts from its last balanced brew with the same recipe, brewer and paper: coffee, water, temperature, grind, steep time and way of brewing. It is K's own recipe for this coffee, so it comes before the formula. A new crop can differ, so the card says where it came from.",
+      "tag": "heuristic"
+    },
+    "other_paper": {
+      "start_from": "newest_anchor",
+      "note": "A paper without an anchor starts from the newest anchor of another paper for the same brewer. The recipe stays marked as uncalibrated. In an immersion brew the paper only changes the drain, so this is closer than the default setting.",
+      "tag": "heuristic"
+    }
   },
   "papers": {
     "relative_total_time_vs_hario_tabbed": {

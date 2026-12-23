@@ -30,7 +30,8 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const navigate = useNavigate();
   const [draft] = useState(opened); // as it was when the form opened
   const recipeId = saved?.recipe_id ?? draft!.recipe_id;
-  const target = totalTimeRange(recipeId);
+  const { plan } = saved ?? draft!;
+  const target = totalTimeRange(recipeId, plan);
   const [a, setA] = useState<BrewAnswers>(() => (saved ? answersFromBrew(saved) : answersFromBrewDraft(draft!)));
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'minutes' | 'drawdown' | 'extraction' | 'strength', string>>>({});
   const [saving, setSaving] = useState(false);
@@ -45,7 +46,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const set = (key: NumberKey | 'minutes' | 'seconds') => (v: string) => answer({ [key]: v });
 
   const total = totalSeconds(a);
-  const guess = isAbove(total, 0) ? drawdownFromTime(total, recipeId) : null;
+  const guess = isAbove(total, 0) ? drawdownFromTime(total, recipeId, plan) : null;
   const drawdown = a.drawdown ?? guess;
   const endedAt = draft?.started_at != null && draft.total_time_s !== null ? draft.started_at + draft.total_time_s * 1000 : null;
   const early = endedAt !== null && target !== null && total === draft!.total_time_s && draft!.total_time_s! < target[0] && Date.now() - endedAt < KEEP_TIMING_MS;
@@ -121,7 +122,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
           </fieldset>
           {early && <p className="hint">Stopped too soon? <button type="button" className="link" onClick={() => { saveBrewDraft(keepBrewing({ ...draft!, answers: a })); navigate('/brew', { replace: true }); }}>Keep timing this brew</button></p>}
           <Choice label="How did it drain?" options={DRAWDOWNS.map((value) => ({ value, label: DRAWDOWN[value] }))} value={drawdown} onChange={(picked) => answer({ drawdown: picked })} error={problems.drawdown} />
-          {target && <p className="hint">{a.drawdown === null && guess ? `Filled in from your time: this recipe takes ${target.map(clock).join('-')}. Change it if it looked different.` : `This recipe takes ${target.map(clock).join('-')} in all.`}</p>}
+          {target && <p className="hint">{a.drawdown === null && guess ? `Filled in from your time: this brew should take ${target.map(clock).join('-')}. Change it if it looked different.` : `This brew should take ${target.map(clock).join('-')} in all.`}</p>}
         </section>
         <TasteQuestions drink="coffee" value={a} onChange={answer} problems={problems} swapped={cups?.swapped === true} />
         <section className="card">

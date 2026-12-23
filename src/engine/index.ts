@@ -30,7 +30,7 @@ export {
   type CoinMark,
   type Sensitivity,
 } from './learn';
-export { filterRecipe, normaliseFilterAnchor, type FilterOptions } from './filter';
+export { filterGrindSteps, filterRecipe, normaliseFilterAnchor, type FilterOptions, type OwnRecipe } from './filter';
 export {
   brewMoves,
   DRAWDOWNS,
@@ -42,6 +42,7 @@ export {
   type BrewSuggestion,
   type Drawdown,
   type FeedbackBrew,
+  valveOpensAt,
 } from './brewFeedback';
 export {
   nextMoves,

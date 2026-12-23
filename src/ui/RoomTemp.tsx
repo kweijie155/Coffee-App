@@ -22,7 +22,7 @@ export function RoomTemp({ value }: { value: number }) {
         onChange={(v) => { setTyping(v === 'other'); if (v !== 'other') save(v === 'none' ? PRESETS[0] : PRESETS[1]); }}
       />
       {typing && <SavedNumber key={value} label="Temperature where the beans are" unit="°C" saved={value} valid={(n) => n >= min && n <= max} problem={`Enter a temperature from ${min} to ${max} °C.`} onSave={(n) => { if (n !== null) save(n); }} />}
-      <p className="hint">Warm rooms age beans faster, and the grind follows their age.</p>
+      <p className="hint">Warm rooms age beans faster, and the espresso grind follows their age.</p>
     </>
   );
 }

@@ -99,23 +99,24 @@ The model of the coffee is the reviewer's, so only the differences between the c
 
 `BrewPlan` gets two optional fields: `steep_s` (when the valve opens, if not at the recipe's own time) and `technique` (a method that stays, `water_first`). They travel with the plan, so the draft, the saved brew, the export and the next suggestion have them without extra code.
 
-- [ ] Test: `brewSteps` moves the stir and the valve with `steep_s`, and starts with the coffee for `water_first`
-- [ ] Test: the target time and the drawdown guess move with `steep_s`
-- [ ] Test: "Dialed in" keeps the method and the steep time
-- [ ] Screens, then a check in the browser
+- [x] Test: `brewSteps` moves the stir and the valve with `steep_s`, and starts with the coffee for `water_first`
+- [x] Test: the target time and the drawdown guess move with `steep_s`
+- [x] Test: "Dialed in" keeps the method and the steep time
+- [x] Screens, then a check in the browser
 
 ### Task A4: better starting points
 
 **Files:** `filter_rules.json` (`learning`), `src/app/filterLearning.ts`, `src/app/plan.ts`, `src/app/learning.ts`, `src/engine/filter.ts`, `src/screens/Today.tsx`, `src/ui/RecipeDetails.tsx`, tests beside them
 
-- [ ] Test: a new bag of the same coffee starts from its last balanced brew with the same brewer, paper and recipe; another coffee doesn't
-- [ ] Test: a new paper starts from the newest anchor of another paper and stays uncalibrated
-- [ ] Test: on a new bag the card says how far the grind moved from the last coffee and the largest reason, for espresso and filter
+- [x] Test: a new bag of the same coffee starts from its last balanced brew with the same brewer, paper and recipe; another coffee doesn't
+- [x] Test: a new paper starts from the newest anchor of another paper and stays uncalibrated
+- [x] Test: on a new bag the card says how far the grind moved from the last coffee and the largest reason, for espresso and filter (`src/app/compare.ts`)
+- [x] Test: the card says which way to turn the dial from the last thing K ground, espresso or filter (also E2)
 
 ### Task A5: words
 
-- [ ] `prepare`, the four steps and the even pour, from Hario UK and Square Mile
-- [ ] Settings: warm rooms, "and the espresso grind follows their age"
+- [x] `prepare`, the four steps and the even pour, from Hario UK and Square Mile
+- [x] Settings: warm rooms, "and the espresso grind follows their age"
 
 ---
 

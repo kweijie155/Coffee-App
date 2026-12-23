@@ -97,6 +97,7 @@ html { touch-action: manipulation; }
 button, a, label, summary { -webkit-tap-highlight-color: transparent; }
 button, summary, select { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.nowrap { white-space: nowrap; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .figure { font-family: var(--figure); font-weight: 600; font-variant-numeric: tabular-nums; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -209,8 +210,7 @@ a { color: var(--accent); }
 .page.today { gap: 12px; container-type: inline-size; }
 .recipe { container-type: inline-size; gap: 12px; }
 .grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: -8px; }
-.grind-head .grind-label { margin-right: 4px; }
-.grind-advice { margin: 0 4px 0 -4px; color: var(--accent); }
+.grind-advice { color: var(--accent); }
 /* 44 px to tap, 28 px to look at, so the tags don't push the numbers down. */
 .note-tag { min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; }
 .note-tag span { display: block; padding: 3px 10px; border-radius: 14px; background: var(--warn-soft); color: var(--warn-ink); font-size: 0.875rem; font-weight: 600; }
@@ -348,6 +348,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Two columns, or one when the text is too large for two */
 .next-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(7rem, 40%), 100%), 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
 .next-settings > div { padding: 10px 14px; background: var(--surface); }
+.next-settings > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .next-settings dt { color: var(--muted); font-size: 0.9375rem; }
 .next-settings dd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font: 600 1.5rem/1.2 var(--figure); font-variant-numeric: tabular-nums; }
 .next-settings small { font: 400 0.9375rem system-ui, sans-serif; color: inherit; opacity: 0.85; }

@@ -163,6 +163,14 @@
         },
         "grind_setting": {
           "type": "number"
+        },
+        "steep_s": {
+          "type": "number",
+          "description": "When the valve opens, in seconds after the start. Only there when it isn't the recipe's own time"
+        },
+        "technique": {
+          "type": "string",
+          "description": "A way of brewing that isn't the recipe's own, by its name under techniques in filter_rules.json"
         }
       },
       "required": [

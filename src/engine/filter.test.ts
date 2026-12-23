@@ -44,6 +44,25 @@ describe('filterRecipe', () => {
     const bean = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process });
     expect(filterRecipe(bean, sw).grind_setting).toBe(grind);
   });
+  it('starts from another paper\'s anchor while this one has none, and stays uncalibrated', () => {
+    const r = filterRecipe(medium, { ...sw, prior: 8.6 });
+    expect(r).toMatchObject({ grind_setting: 9.1, anchor_setting: 8.6, uncalibrated: true });
+    expect(r.rule_trace).toContainEqual({ rule_id: 'filter_other_paper', tag: defaultRules.fil.learning.other_paper.tag, effect: { anchor_setting: 8.6 } });
+    const own = filterRecipe(medium, { ...sw, anchor: 8.8, prior: 8.6 });
+    expect(own).toMatchObject({ grind_setting: 9.3, uncalibrated: false });
+    expect(own.rule_trace.map((t) => t.rule_id)).not.toContain('filter_other_paper');
+  });
+  it('starts from K\'s own recipe for a coffee dialed in before, instead of the rules', () => {
+    const plan = { dose_g: 16, water_g: 250, water_temp_c: 96, grind_setting: 9.05, steep_s: 165, technique: 'water_first' };
+    const r = filterRecipe(medium, { ...sw, again: { plan, from: 'from your brew of 3 Dec' } });
+    expect(r).toMatchObject({ ...plan, uncalibrated: true });
+    expect(r.rule_trace).toEqual([
+      { rule_id: 'filter_recipe_hoffmann_switch', tag: 'sourced', effect: { set_dose_g: 15, water_g: 250 } },
+      { rule_id: 'filter_same_coffee', tag: 'learned: from your brew of 3 Dec', effect: { set_dose_g: 16, water_g: 250, set_temp_c: 96, grind_setting: 9.05 } },
+      { rule_id: 'filter_rpm', tag: defaultRules.fil.rpm.tag, effect: { rpm: defaultRules.fil.rpm.default } },
+    ]);
+    expect(filterRecipe(medium, { ...sw, again: { plan, from: 'x' }, anchor: 8.6 }).uncalibrated).toBe(false);
+  });
   it('traces every rule with its tag', () => {
     const bean = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'natural', altitude_min: 2000, decaf: true });
     const r = filterRecipe(bean, sw);

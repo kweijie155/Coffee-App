@@ -1,14 +1,16 @@
 import { defaultRules, type Recommendation } from '../engine';
-import { ROAST, ruleName, TAG } from '../app/words';
+import { PAPER, ROAST, ruleName, TAG } from '../app/words';
 import type { Data } from '../app/data';
-import type { Anchor, Bean, FilterAnchor } from '../storage/types';
+import { dayOf } from '../lib/dates';
+import type { Anchor, Bean, Brew, FilterAnchor } from '../storage/types';
 import { anchorSource } from './AnchorCard';
 import { Sheet } from './bits';
 
 // "How this was worked out": every rule behind a recipe, what it did, and how
-// well supported it is.
-export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, onClose, changed = false }: { recipe: 'espresso' | 'filter'; rec: Recommendation; bean: Bean; data: Data; anchor?: Anchor | FilterAnchor | null; open: boolean; onClose: () => void; changed?: boolean }) {
+// well supported it is. again: K's own brew that the recipe is taken from.
+export function RecipeDetails({ recipe, rec, bean, data, anchor = null, again, open, onClose, changed = false }: { recipe: 'espresso' | 'filter'; rec: Recommendation; bean: Bean; data: Data; anchor?: Anchor | FilterAnchor | null; again?: Brew; open: boolean; onClose: () => void; changed?: boolean }) {
   const card = rec[recipe];
+  const otherPaper = anchor?.kind === 'filter' && anchor.filter_paper !== data.settings.filter_paper;
   const guessed = rec.confidence <= defaultRules.esp.low_confidence.roast_confidence_at_or_below;
   return (
     <Sheet title="How this was worked out" open={open} onClose={onClose}>
@@ -17,11 +19,13 @@ export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, on
         <div>
           <dt>Starting point</dt>
           <dd>
-            {card.uncalibrated || !anchor
-              ? `Default setting ${card.anchor_setting}, not calibrated to your grinder`
-              : `Your anchor, ${anchor.setting} (${anchorSource(anchor, data)}${anchor.context.rpm === null ? '' : `, at ${anchor.context.rpm} RPM`})`}
+            {again
+              ? `Your own balanced brew of this coffee on ${dayOf(again.timestamp)}`
+              : anchor
+                ? `Your anchor${otherPaper ? ` for ${PAPER[anchor.filter_paper]}` : ''}, ${anchor.setting} (${anchorSource(anchor, data)}${anchor.context.rpm === null ? '' : `, at ${anchor.context.rpm} RPM`})`
+                : `Default setting ${card.anchor_setting}, not calibrated to your grinder`}
             {/* A filter anchor is first taken back to a plain V60 and a medium roast. */}
-            {anchor?.kind === 'filter' && `. The rules below start from ${card.anchor_setting}, which leaves out what that coffee and your brewer added`}
+            {!again && anchor?.kind === 'filter' && `. The rules below start from ${card.anchor_setting}, which leaves out what that coffee and your brewer added`}
           </dd>
         </div>
         <div><dt>Roast level</dt><dd>{ROAST[bean.roast_class_resolved]}, {guessed ? 'your guess' : 'printed on the bag'} ({Math.round(rec.confidence * 100)}% sure)</dd></div>
@@ -30,7 +34,7 @@ export function RecipeDetails({ recipe, rec, bean, data, anchor = null, open, on
       <ol className="trace">
         {rec.rule_trace.filter((t) => t.recipe === recipe).map((t) => (
           <li key={t.rule_id}>
-            <div><strong>{ruleName(t.rule_id)}</strong><span>{t.effect}</span></div>
+            <div><strong>{ruleName(t.rule_id)}</strong><span>{t.effect.replace(/(\d) (g|s|°C|RPM)\b/g, '$1\u00a0$2')}</span></div>
             <span className={`tag ${t.tag}`}>{TAG[t.tag]}</span>
             {t.tag_detail !== t.tag && <small>{t.tag === 'learned' ? t.tag_detail.replace(/^learned: f/, 'F') : t.tag_detail.replaceAll('_', ' ')}</small>}
           </li>

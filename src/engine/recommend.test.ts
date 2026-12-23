@@ -31,6 +31,7 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'sourced: Barista Hustle': 'sourced',
   'sourced: Clive': 'sourced',
   'sourced: Clive, Rao': 'sourced',
+  'sourced: Hario UK Switch guide': 'sourced',
   'sourced: Rao 2019': 'sourced',
   'sourced: Rao 2024': 'sourced',
   'sourced: Rao; r/Coffee advice; heuristic next step': 'heuristic',

@@ -1,8 +1,8 @@
 // What the brew log teaches (SPEC 6.5). As in learning.ts nothing here is saved:
 // it is worked out from the brews, the events and the confirmed anchors.
-import { defaultRules, normaliseFilterAnchor, prepareBean, replayBrews, type BrewSuggestion, type Rules } from '../engine';
+import { defaultRules, normaliseFilterAnchor, prepareBean, replayBrews, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { beanInput } from '../storage/bags';
-import type { AppEvent, Brew, FilterAnchor } from '../storage/types';
+import type { AppEvent, Bag, Brew, FilterAnchor } from '../storage/types';
 import { byTime, eraOf, ms, type LogData } from './log';
 
 // The brews of one bag that can be compared: the same recipe, brewer and paper,
@@ -54,10 +54,12 @@ export const brewLogOf = (log: FilterLog, brew: Brew): BrewLog => log.logs.get(k
 // The log the next brew of a bag follows.
 export const currentBrewLog = (log: FilterLog, bagId: string): BrewLog => log.logs.get(logKey(bagId, log.gear, log.starts.length)) ?? EMPTY;
 
-export function isBalancedBrew(log: FilterLog, brew: Brew): boolean {
+// What followed a brew.
+function suggestionFor(log: FilterLog, brew: Brew): BrewSuggestion | undefined {
   const { brews, suggestions } = brewLogOf(log, brew);
-  return suggestions[brews.findIndex((b) => b.id === brew.id)]?.balanced === true;
+  return suggestions[brews.findIndex((b) => b.id === brew.id)];
 }
+export const isBalancedBrew = (log: FilterLog, brew: Brew): boolean => suggestionFor(log, brew)?.balanced === true;
 
 // --- The anchor ------------------------------------------------------------------
 
@@ -70,6 +72,12 @@ export const activeFilterAnchor = (log: FilterLog): FilterAnchor | null =>
     .filter((a) => sameGear(a, log.gear) && isCurrent(log, a.brew_at))
     .sort((a, b) => ms(a.created_at) - ms(b.created_at))
     .at(-1) ?? null;
+
+// While this paper has no anchor, the recipe starts from the newest one of
+// another paper for the same brewer (learning.other_paper).
+export const otherPaperAnchor = (log: FilterLog): FilterAnchor | null =>
+  activeFilterAnchor(log) ? null
+    : log.data.filterAnchors.filter((a) => a.brewer === log.gear.brewer && isCurrent(log, a.brew_at)).sort((a, b) => ms(a.created_at) - ms(b.created_at)).at(-1) ?? null;
 
 // The newest balanced brew that could become the anchor, or null when the anchor
 // in use is already as new.
@@ -95,3 +103,20 @@ export function filterAnchorFrom(brew: Brew, data: Pick<LogData, 'beans' | 'bags
 // The setting an anchor gives the baseline coffee, which every recipe adds its
 // own offsets to.
 export const normalised = (a: FilterAnchor, rules: Rules = defaultRules): number => normaliseFilterAnchor(a.setting, a.context, a.context.recipe_id, rules);
+
+// --- One bag ---------------------------------------------------------------------
+
+export interface FilterLearning {
+  anchor: FilterAnchor | null;
+  otherPaper: FilterAnchor | null; // what the recipe starts from while there is no anchor
+  again: { brew: Brew; plan: BrewPlan } | null; // K's last balanced brew of this coffee, from another bag
+  log: BrewLog; // what the next brew follows
+}
+
+export function learnFilterFor(log: FilterLog, bag: Bag): FilterLearning {
+  const [brew] = log.data.brews
+    .filter((b) => b.bean_id === bag.bean_id && b.bag_id !== bag.id && b.recipe_id === log.gear.recipe_id && sameGear(b, log.gear) && isCurrent(log, b.timestamp) && isBalancedBrew(log, b))
+    .sort((a, b) => byTime(b, a));
+  const again = brew ? { brew, plan: suggestionFor(log, brew)!.next } : null;
+  return { anchor: activeFilterAnchor(log), otherPaper: otherPaperAnchor(log), again, log: currentBrewLog(log, bag.id) };
+}

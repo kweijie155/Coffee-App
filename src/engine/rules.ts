@@ -188,9 +188,20 @@ export interface FilterStep {
   action: string;
   say?: string; // the action in plain words, with {g} for its water
   valve?: 'closed' | 'open'; // from this step on
+  with_valve?: boolean; // moves along when the valve stays closed for longer
   to_g?: number;
   to_g_range?: number[];
   note?: string;
+}
+
+// A way of brewing that a feedback rule can ask for. One that stays is used for
+// every next brew too, so it says what the brew timer shows instead.
+export interface Technique {
+  title: string;
+  steps: string[];
+  stays?: boolean;
+  timer?: { prepare: string; ready: string; button: string; first_step: string; tag: string };
+  tag: string;
 }
 
 export interface FilterRules {
@@ -215,7 +226,7 @@ export interface FilterRules {
   papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
   feedback_rules: FeedbackRule[];
   feedback_rules_tag: string;
-  techniques: Record<string, { title: string; steps: string[]; stays?: boolean; tag: string }>;
+  techniques: Record<string, Technique>;
   repeat_before_change: { title: string; explain: string; recent_cups: number; tag: string };
   back_to_balanced: { explain: string; tag: string };
   steep_change: { longest_s: number; tag: string };
@@ -224,7 +235,7 @@ export interface FilterRules {
   grind_step_defaults: { large_miss_threshold_s: number; tag: string };
   halfway: { min_change: { grind_steps: number; temp_c: number; steep_s: number }; explain: string; tag: string };
   small_miss: { dose_g: number; water_g: number; tag: string };
-  learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string };
+  learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string; same_coffee: { tag: string }; other_paper: { tag: string } };
 }
 
 export interface GearRules {

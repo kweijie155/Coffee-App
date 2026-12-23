@@ -71,6 +71,7 @@ const RULES: Record<string, string> = {
   yield_tolerance: 'Yield range', time_window_model: 'Time for this yield', tca_mapping: 'TCA preset and flush', min_rest_days: 'Rest after roasting',
   dialed_offset: 'Your shots of this bag', similar_coffee: 'The closest coffee you dialed in', preferred_ratio: 'The ratio you like', window_centre: 'Time of your balanced shots',
   sensitivity_model: 'How your grinder responds', learned_aging: 'How this bag ages',
+  filter_same_coffee: 'Your last recipe for this coffee', filter_other_paper: 'Your anchor for another paper',
   finest_setting: 'Finest safe setting', filter_temp_limits: 'Temperature limits', filter_rpm: 'Filter RPM', filter_temp_decaf: 'Decaf water temperature',
 };
 

@@ -1,3 +1,4 @@
+import type { BrewPlan } from './brewFeedback';
 import { nudges } from './features';
 import { pyRound, roundTo } from './round';
 import { defaultRules, type Rules } from './rules';
@@ -17,6 +18,13 @@ const RECIPE_TO_BREWER: Record<string, string> = {
 export interface FilterOptions {
   recipeId: string; // an id from filter_rules.json recipes
   anchor?: number | null; // calibrated filter anchor; null means uncalibrated
+  prior?: number | null; // another paper's anchor, to start from while there is none
+  again?: OwnRecipe | null; // K's own recipe for this coffee, which replaces the rules
+}
+
+export interface OwnRecipe {
+  plan: BrewPlan;
+  from: string; // which brew, for "How this was worked out"
 }
 
 // Grind steps from the filter anchor for one bag: roast, process, altitude and
@@ -48,6 +56,9 @@ function grindOffset(bean: Offsets, recipeId: string, { fil, gear }: Rules): { s
   return { steps, trace };
 }
 
+// How many steps one coffee's grind is from the anchor's.
+export const filterGrindSteps = (bean: Offsets, recipeId: string, rules: Rules = defaultRules): number => grindOffset(bean, recipeId, rules).steps;
+
 // The filter anchor a dialed setting points at: the same setting with this bag's
 // offsets taken out, so the next coffee can add its own (SPEC 6.5).
 export function normaliseFilterAnchor(setting: number, bean: Offsets, recipeId: string, rules: Rules = defaultRules): number {
@@ -65,7 +76,7 @@ export function filterRecipe(
   const recipe = fil.recipes.find((r) => r.id === opts.recipeId);
   if (!recipe) throw new Error(`Unknown filter recipe: ${opts.recipeId}`);
   const uncalibrated = opts.anchor == null;
-  const anchor = opts.anchor ?? gear.grinder.default_anchors.filter_anchor;
+  const anchor = opts.anchor ?? opts.prior ?? gear.grinder.default_anchors.filter_anchor;
   const roast = bean.roast_class;
   const proc = bean.process ?? 'washed';
   // Dose, water and target time come straight from the recipe, so its tag leads.
@@ -80,6 +91,15 @@ export function filterRecipe(
       },
     },
   ];
+
+  const rpm: TraceEntry = { rule_id: 'filter_rpm', tag: fil.rpm.tag, effect: { rpm: fil.rpm.default } };
+  const same = { recipe_id: opts.recipeId, ice_g: recipe.ice_g ?? null, grind_rpm: fil.rpm.default, anchor_setting: anchor, target_total: recipe.target_total ?? null, uncalibrated };
+
+  if (opts.again) {
+    const { plan, from } = opts.again;
+    const effect = { set_dose_g: plan.dose_g, water_g: plan.water_g, set_temp_c: plan.water_temp_c, grind_setting: plan.grind_setting };
+    return { ...same, ...plan, rule_trace: [...trace, { rule_id: 'filter_same_coffee', tag: `learned: ${from}`, effect }, rpm] };
+  }
 
   // Water temperature by roast, then process and decaf nudges, then limits.
   const mods = fil.water_temp_modifiers_c;
@@ -100,22 +120,17 @@ export function filterRecipe(
   }
   temp = limited;
 
+  if (uncalibrated && opts.prior != null) trace.push({ rule_id: 'filter_other_paper', tag: fil.learning.other_paper.tag, effect: { anchor_setting: anchor } });
   const { steps, trace: grindTrace } = grindOffset(bean, opts.recipeId, rules);
-  trace.push(...grindTrace);
-  trace.push({ rule_id: 'filter_rpm', tag: fil.rpm.tag, effect: { rpm: fil.rpm.default } });
+  trace.push(...grindTrace, rpm);
   const dial = gear.grinder.dial;
 
   return {
-    recipe_id: opts.recipeId,
+    ...same,
     dose_g: recipe.dose_g ?? null,
     water_g: waterG ?? null,
-    ice_g: recipe.ice_g ?? null,
     water_temp_c: temp,
     grind_setting: Math.min(dial.max, Math.max(dial.min, roundTo(anchor + dial.step_unit * steps, dial.recommended_resolution))),
-    grind_rpm: fil.rpm.default,
-    anchor_setting: anchor,
-    target_total: recipe.target_total ?? null,
-    uncalibrated,
     rule_trace: trace,
   };
 }

@@ -173,6 +173,11 @@ it('accepts a brew K did not time', async () => {
   expect((await edit((b) => { (b.stores.brews[0] as any).total_time_s = null; })).ok).toBe(true);
 });
 
+it('keeps a longer steep and another way of brewing', async () => {
+  const plan = { ...brew().plan, steep_s: 165, technique: 'water_first' };
+  expect(await edit((b) => { (b.stores.brews[0] as any).plan = plan; })).toMatchObject({ ok: true, backup: { stores: { brews: [{ plan }] } } });
+});
+
 describe('backup reminder', () => {
   const state = (last_export_at: string) => ({ id: 'backup' as const, last_export_at });
   it('stays quiet until there is something to lose', () => {

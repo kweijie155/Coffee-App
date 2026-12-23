@@ -10,7 +10,7 @@ import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
 import { MARKET, PROCESS, PROCESS_SHORT, ROAST } from '../app/words';
 import type { Process, RoastClass } from '../engine';
-import { localDate, longDate, shortDate } from '../lib/dates';
+import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Market } from '../parser/glossary';
 import { parseLabel, type ParsedLabel } from '../parser/label';
 import { db, newId } from '../storage/db';
@@ -198,7 +198,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
                       <span className="row-main">
                         <strong>{bean.coffee_name || bean.origin_country || 'Unnamed coffee'}</strong>
                         <span>{[bean.origin_country, PROCESS_SHORT[bean.process_normalised], ROAST[bean.roast_class_resolved]].filter(Boolean).join(', ')}</span>
-                        {last && <span className="row-note">Last bought {shortDate(localDate(new Date(last.created_at)))}</span>}
+                        {last && <span className="row-note">Last bought {dayOf(last.created_at)}</span>}
                       </span>
                       <Icon name="next" />
                     </button>

@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { droppedBrewDraft, isBrewing, isUnsavedBrew, readBrewDraft, saveBrewDraft } from '../app/brewDraft';
-import { brewSteps } from '../app/brewSteps';
+import { brewStart, brewSteps } from '../app/brewSteps';
+import { comparedWithLast, lastGround, turnAdvice } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { showOnScreen } from '../app/device';
-import { filterAnchorCandidate } from '../app/filterLearning';
+import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
 import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
-import { activeAnchor, anchorCandidate, recipeFor, type BagLearning, type FilterLearning } from '../app/learning';
+import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
 import { nextBrew, nextShot } from '../app/plan';
 import { sessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
@@ -17,7 +18,7 @@ import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
 import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
-import type { Bag, Bean } from '../storage/types';
+import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { exportNow } from './exportNow';
 import { Banner, Choice, Stat, UndoStrip } from '../ui/bits';
 import { GrindDial } from '../ui/GrindDial';
@@ -71,7 +72,7 @@ export function Today() {
       <Choice label="Recipe" hideLabel value={mode} onChange={setMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       {mode === 'espresso'
         ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} />
-        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} />}
+        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} />}
       <TasteNote data={data} now={now} />
       <BackupNote data={data} now={now} />
     </main>
@@ -85,14 +86,14 @@ function useGrind(key: string, recipe: number, lastId: string | null) {
   return { grind, setGrind: (v: number) => setOwn(withOwnGrind(own, key, v, recipe, lastId)) };
 }
 
-// The top of the card: what to do now. Before the first shot there is nothing to
-// go by yet, so it says how to begin, and that finer or coarser comes after.
+// The top of the card: what to do now. On a new bag that is where to begin,
+// compared with the last coffee when there is one.
 function NextMove({ after, headline, why, to }: { after: { kind: string; reason: string } | null; headline: string | null; why?: string | null; to: string }) {
   if (!after) {
     return (
       <div className="next-move start">
-        <strong>Start here, then log the taste</strong>
-        <span>After that, this says finer, coarser or keep it.</span>
+        <strong>{headline ?? 'Start here, then log the taste'}</strong>
+        <span>{headline ? why : 'After that, this says finer, coarser or keep it.'}</span>
       </div>
     );
   }
@@ -104,17 +105,19 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
   );
 }
 
-// The grinder's setting. A change is in the headline above; leaving the grind
-// alone is an answer too, so that is said here.
-function Grind({ value, recipe, previous, limits, tags, onChange }: { value: number; recipe: number; previous?: number; limits: [number, number]; tags: Tag[]; onChange: (v: number) => void }) {
+// The grinder's setting, and which way to turn the dial from the last thing K
+// ground. Leaving it alone is an answer too, so that is said as well.
+function Grind({ value, recipe, data, tags, onChange }: { value: number; recipe: number; data: Data; tags: Tag[]; onChange: (v: number) => void }) {
+  const from = lastGround(data.log)?.grind_setting ?? null;
+  const advice = turnAdvice(from, value);
   return (
     <>
       <div className="grind-head">
         <span className="grind-label">Grinder dial</span>
-        {previous === recipe && value === recipe && <strong className="grind-advice">keep it as it is</strong>}
+        {advice && <strong className="grind-advice">{advice}</strong>}
         <Notes tags={tags} />
       </div>
-      <GrindDial value={value} recipe={recipe} previous={previous} limits={limits} onChange={onChange} />
+      <GrindDial value={value} recipe={recipe} previous={from ?? undefined} limits={grindLimits(data.settings.chirp_point)} onChange={onChange} />
     </>
   );
 }
@@ -131,6 +134,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
   const last = learning.log.shots.at(-1);
   const { grind, setGrind } = useGrind(`${bag.id} espresso`, plan.grind_setting, last?.id ?? null);
   const { anchor, learned } = learning;
+  const first = after ? null : comparedWithLast(data.log, 'espresso', rec, learned, bag, bean, now);
   const { feed_method, grind_rpm } = rec.espresso;
   const anchorRpm = anchor?.context.rpm ?? null;
   const [undo, setUndo] = useUndo(() => {
@@ -156,9 +160,9 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
     <>
       <Machine session={session} onTap={() => void switchMachine()} />
       <article className="card recipe" aria-label="Espresso recipe">
-        <NextMove after={after} headline={next.headline} why={next.drift} to={`/shots/${last?.id}`} />
+        <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} />
         <Grind
-          value={grind} recipe={plan.grind_setting} previous={last?.grind_setting} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}
+          value={grind} recipe={plan.grind_setting} data={data} onChange={setGrind}
           tags={[rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess', rec.espresso.uncalibrated && 'uncalibrated']}
         />
         <dl className="stats four">
@@ -305,16 +309,19 @@ function Machine({ session, onTap }: { session: ReturnType<typeof sessionState>;
   );
 }
 
-function FilterToday({ data, bag, bean, rec, learning }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning }) {
+function FilterToday({ data, bag, bean, rec, learning, now }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const f = rec.filter;
-  const { anchor, log } = learning;
-  const { plan, after, headline } = nextBrew(rec, log);
+  const { anchor, otherPaper, again, log } = learning;
+  const { plan, after, headline, why } = nextBrew(rec, learning);
+  const first = headline ? null : comparedWithLast(data.log, 'filter', rec, {}, bag, bean, now);
   const last = log.brews.at(-1);
   const { grind, setGrind } = useGrind(`${bag.id} filter`, plan.grind_setting, last?.id ?? null);
   const recipe = defaultRules.fil.recipes.find((r) => r.id === f.recipe_id);
-  const total = totalTimeRange(f.recipe_id);
+  const total = totalTimeRange(f.recipe_id, plan);
+  const { prepare } = brewStart(f.recipe_id, plan);
+  const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
   const anchorRpm = anchor?.context.rpm ?? null;
   const [undo, setUndo] = useUndo(() => {
     const brew = droppedBrewDraft();
@@ -329,8 +336,8 @@ function FilterToday({ data, bag, bean, rec, learning }: { data: Data; bag: Bag;
   return (
     <>
       <article className="card recipe" aria-label="Filter recipe">
-        <NextMove after={after} headline={headline} to={`/brews/${last?.id}`} />
-        <Grind value={grind} recipe={plan.grind_setting} previous={last?.grind_setting} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind} tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} />
+        <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} />
+        <Grind value={grind} recipe={plan.grind_setting} data={data} onChange={setGrind} tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} />
         <dl className="stats four">
           <Stat label="Coffee" value={`${plan.dose_g} g`} />
           <Stat label="Water" value={`${plan.water_g} g`} />
@@ -339,10 +346,11 @@ function FilterToday({ data, bag, bean, rec, learning }: { data: Data; bag: Bag;
         </dl>
         <section>
           <h2>{recipe?.name}</h2>
-          {recipe?.prepare && <p className="hint">{recipe.prepare.text}</p>}
+          {method && <p><strong>{method}</strong></p>}
+          {prepare && <p className="hint">{prepare}</p>}
         </section>
         <ol className="steps">
-          {brewSteps(f.recipe_id).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{s.say}</span></li>)}
+          {brewSteps(f.recipe_id, plan).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{s.say}</span></li>)}
         </ol>
         <dl className="facts">
           <div><dt>Paper</dt><dd>{PAPER[data.settings.filter_paper]}. <Link to="/settings">Change</Link></dd></div>
@@ -351,21 +359,19 @@ function FilterToday({ data, bag, bean, rec, learning }: { data: Data; bag: Bag;
         <ul className="moves">{brewMoves().map((move) => <li key={move}>{move}</li>)}<li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
-      {f.uncalibrated && <UncalibratedFilter data={data} started={after !== null} />}
+      {f.uncalibrated && <UncalibratedFilter data={data} otherPaper={otherPaper} started={after !== null} />}
       <LowConfidence rec={rec} />
       <div className="action-bar">
         {undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />}
         <button type="button" className="button primary" onClick={start}>Start brew</button>
       </div>
-      <RecipeDetails recipe="filter" rec={rec} bean={bean} data={data} anchor={anchor} open={details} onClose={() => setDetails(false)} changed={after !== null} />
+      <RecipeDetails recipe="filter" rec={rec} bean={bean} data={data} anchor={anchor ?? otherPaper} again={again?.brew} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
   );
 }
 
-function UncalibratedFilter({ data, started }: { data: Data; started: boolean }) {
-  const { filter } = data.log;
-  const brew = filterAnchorCandidate(filter);
-  const other = data.filterAnchors.find((a) => a.filter_paper !== filter.gear.filter_paper);
+function UncalibratedFilter({ data, otherPaper, started }: { data: Data; otherPaper: FilterAnchor | null; started: boolean }) {
+  const brew = filterAnchorCandidate(data.log.filter);
   if (brew) {
     return (
       <Banner tone="warn" id="note-uncalibrated">
@@ -377,8 +383,9 @@ function UncalibratedFilter({ data, started }: { data: Data; started: boolean })
   }
   return (
     <Banner id="note-uncalibrated">
-      <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your brews of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a brew tastes balanced, you can save it as your filter anchor.</span>
-      {other && <span>Your anchor at {other.setting} is for another paper ({PAPER[other.filter_paper]}), so it isn't used here.</span>}
+      {otherPaper
+        ? <span><strong>Uncalibrated for this paper.</strong> {started ? 'The grind follows your brews of this bag. A new bag starts' : 'The grind starts'} from your anchor for {PAPER[otherPaper.filter_paper]}, so expect to adjust. Once a brew tastes balanced, you can save it as the anchor for this paper.</span>
+        : <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your brews of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a brew tastes balanced, you can save it as your filter anchor.</span>}
     </Banner>
   );
 }

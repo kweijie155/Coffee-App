@@ -25,10 +25,10 @@ import {
   type Rules,
   type Suggestion,
 } from '../engine';
-import { shortDate } from '../lib/dates';
+import { dayOf, shortDate } from '../lib/dates';
 import { basketRating, beanInput, userProfile } from '../storage/bags';
-import type { Anchor, AppEvent, Bag, Bean, FilterAnchor, SavedAnchorContext, Settings, Shot } from '../storage/types';
-import { activeFilterAnchor, buildFilterLog, currentBrewLog, normalised, type BrewLog, type FilterLog } from './filterLearning';
+import type { Anchor, AppEvent, Bag, Bean, SavedAnchorContext, Settings, Shot } from '../storage/types';
+import { buildFilterLog, learnFilterFor, normalised, type FilterLearning, type FilterLog } from './filterLearning';
 import { byTime, eraOf, ms, type LogData } from './log';
 import { bagTitle, ROAST } from './words';
 
@@ -168,7 +168,7 @@ export const currentLog = (log: LearningLog, bagId: string, rules: Rules = defau
 
 // What the beans were like when a shot was pulled. The storage temperature is
 // the one to age them at.
-function beanAt(shot: Shot, bean: Bean, bag: Bag, settings: Settings, storageTempC: number, rules: Rules): PreparedBean {
+export function beanAt(shot: Pick<Shot, 'timestamp' | 'frozen'>, bean: Bean, bag: Bag, settings: Settings, storageTempC: number, rules: Rules): PreparedBean {
   const input = beanInput(bean, bag, { ...settings, storage_temp_c: storageTempC }, new Date(shot.timestamp));
   return prepareBean({ ...input, frozen: shot.frozen }, rules);
 }
@@ -373,16 +373,16 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   };
 }
 
-export interface FilterLearning {
-  anchor: FilterAnchor | null;
-  log: BrewLog; // what the next brew follows
-}
-
 // Today's recipes for a bag, with everything learned so far.
 export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
   const learning = learnFor(log, bag, bean, now, rules);
   const { settings } = log.data;
-  const filter = { anchor: activeFilterAnchor(log.filter), log: currentBrewLog(log.filter, bag.id) };
-  const profile = userProfile(settings, learning.anchor, learning.learned, filter.anchor && normalised(filter.anchor, rules));
+  const filter = learnFilterFor(log.filter, bag);
+  const { again } = filter;
+  const profile = userProfile(settings, learning.anchor, learning.learned, {
+    filter_anchor: filter.anchor && normalised(filter.anchor, rules),
+    filter_prior: filter.otherPaper && normalised(filter.otherPaper, rules),
+    filter_again: again && { plan: again.plan, from: `from your balanced brew of ${dayOf(again.brew.timestamp)}` },
+  });
   return { rec: recommend(beanInput(bean, bag, settings, now), profile, now, rules), learning, filter };
 }

@@ -1,7 +1,7 @@
 import { prepareBean } from './bean';
 import { espresso } from './espresso';
 import { ruleActions } from './feedback';
-import { filterRecipe } from './filter';
+import { filterRecipe, type OwnRecipe } from './filter';
 import { defaultRules, type Rules } from './rules';
 import type { AnchorContext, BeanInput, EspressoRecipe, FilterRecipe, Learned, TraceEntry } from './types';
 
@@ -24,6 +24,8 @@ export interface UserProfile {
   espresso_anchor?: number | null;
   anchor_context?: AnchorContext | null;
   filter_anchor?: number | null;
+  filter_prior?: number | null; // another paper's anchor
+  filter_again?: OwnRecipe | null; // from another bag of the same coffee
   filter_recipe_id: string;
   basket_rated_g?: number | null;
   chirp_point?: number | null;
@@ -103,6 +105,8 @@ export function describeEffect({ rule_id, effect: e }: TraceEntry, rules: Rules 
     const words = `${Math.abs(e.temp_c) < 1 ? 'slightly ' : ''}${e.temp_c > 0 ? 'hotter' : 'cooler'}`;
     parts.push(Number.isInteger(e.temp_c) ? `${signed(e.temp_c)} °C` : words);
   }
+  if (e.grind_setting !== undefined) parts.push(`grind ${e.grind_setting}`);
+  if (e.anchor_setting !== undefined) parts.push(`start from ${e.anchor_setting}`);
   if (e.set_grind_setting !== undefined) parts.push(`grind no finer than ${e.set_grind_setting}`);
   if (e.set_grind_steps !== undefined) parts.push(`grind ${steps(e.set_grind_steps)} than your anchor`);
   if (e.grind_steps !== undefined) parts.push(`grind ${steps(e.grind_steps)}`);
@@ -159,7 +163,7 @@ export function recommend(
   };
   const { rule_trace: filterTrace, target_total, ...filterRest } = filterRecipe(
     bean,
-    { recipeId: profile.filter_recipe_id, anchor: profile.filter_anchor },
+    { recipeId: profile.filter_recipe_id, anchor: profile.filter_anchor, prior: profile.filter_prior, again: profile.filter_again },
     rules,
   );
   // The schema types target_total as a string, so leave it out when unknown.
