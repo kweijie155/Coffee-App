@@ -35,6 +35,10 @@ export const PAPER: Record<string, string> = {
 export const FEED = { slow: 'Slow, motor running', dump: 'All at once' };
 export const MARKET = MARKET_NAMES;
 
+// The engine's sentences, with each number kept on the same line as its unit.
+export const unbroken = (text: string) => text.replace(/(\d) (?=(g|s|min|°C|RPM|steps?)\b)/g, '$1\u00a0');
+// A setting the way the dial is read: 1.30, not 1.3.
+export const dial = (setting: number) => setting.toFixed(2);
 export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
 
 export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
@@ -56,6 +60,9 @@ export function tasteWords(taste: Taste | null): string {
   const extraction = word(EXTRACTION, taste.extraction);
   return taste.strength === 0 ? extraction : `${extraction}, ${word(STRENGTH, taste.strength).toLowerCase()}`;
 }
+
+// With what else K noticed: "Balanced. Drying".
+export const tasteLine = (taste: Taste | null) => [tasteWords(taste), taste?.flags?.map((f) => FLAG[f]).join(', ')].filter(Boolean).join('. ');
 
 export function basketWords(s: Settings): string {
   const known = [s.basket_rated_g !== null && `${s.basket_rated_g} g stamped on it`, s.max_dose_passing_coin_test_g !== null && `${s.max_dose_passing_coin_test_g} g by the coin test`].filter(Boolean);

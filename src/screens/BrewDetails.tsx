@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { deleteBrew } from '../app/actions';
+import { deleteBrew, saveFilterAnchor } from '../app/actions';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
-import { bagTitle, clock, DRAWDOWN, FLAG, PAPER, tasteWords, timeOfDay } from '../app/words';
-import { defaultRules, totalTimeRange, valveOpensAt, type BrewSuggestion } from '../engine';
+import { bagTitle, clock, dial, DRAWDOWN, PAPER, tasteLine, timeOfDay, unbroken } from '../app/words';
+import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { db } from '../storage/db';
 import type { Brew } from '../storage/types';
@@ -12,6 +13,7 @@ import { FilterAnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
 import { Banner, Page } from '../ui/bits';
 import { DialRing } from '../ui/DialRing';
+import { NextSettings } from '../ui/NextSettings';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
 // from History.
@@ -19,6 +21,7 @@ export function BrewDetails() {
   const { id } = useParams();
   const data = useData();
   const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
   const brew = data.brews.find((b) => b.id === id);
   const bean = brew && data.beans.get(brew.bean_id);
   // Right after saving, the shared data can be a moment behind (see ShotDetails).
@@ -26,7 +29,8 @@ export function BrewDetails() {
   if (!brew || !bean) return inDb === null ? <Navigate to="/history" replace /> : null;
   const { filter } = data.log;
   const { brews: together, suggestions } = brewLogOf(filter, brew);
-  const suggestion = suggestions[together.findIndex((b) => b.id === brew.id)];
+  const at = together.findIndex((b) => b.id === brew.id);
+  const suggestion = suggestions[at];
   const isLast = currentBrewLog(filter, brew.bag_id).brews.at(-1)?.id === brew.id;
   const anchor = activeFilterAnchor(filter);
   const offer = !anchor && filterAnchorCandidate(filter)?.id === brew.id;
@@ -42,8 +46,8 @@ export function BrewDetails() {
 
   return (
     <Page title={isLast ? 'Next brew' : 'Brew'} back="/history">
-      <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} />
-      {offer && <FilterAnchorCard brew={brew} data={data} />}
+      <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
+      {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
         <h2>This brew</h2>
@@ -54,10 +58,10 @@ export function BrewDetails() {
           {method && <div><dt>Method</dt><dd>{method}</dd></div>}
           {plan.steep_s !== undefined && <div><dt>Valve</dt><dd>Opened at {clock(plan.steep_s)}</dd></div>}
           <div><dt>Drained</dt><dd>{DRAWDOWN[brew.drawdown]}</dd></div>
-          <div><dt>Grind</dt><dd>{brew.grind_setting}{brew.grind_rpm !== undefined && ` at ${brew.grind_rpm} RPM`}</dd></div>
+          <div><dt>Grind</dt><dd>{dial(brew.grind_setting)}{brew.grind_rpm !== undefined && ` at ${brew.grind_rpm} RPM`}</dd></div>
           <div><dt>Paper</dt><dd>{PAPER[brew.filter_paper] ?? brew.filter_paper}</dd></div>
           <div><dt>Recipe</dt><dd>{defaultRules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</dd></div>
-          <div><dt>Taste</dt><dd>{tasteWords(brew.taste)}{brew.taste.flags?.length ? `. ${brew.taste.flags.map((f) => FLAG[f]).join(', ')}` : ''}</dd></div>
+          <div><dt>Taste</dt><dd>{tasteLine(brew.taste)}</dd></div>
           {brew.notes && <div><dt>Notes</dt><dd>{brew.notes}</dd></div>}
         </dl>
         <div className="buttons">
@@ -65,33 +69,44 @@ export function BrewDetails() {
           <button type="button" className="button danger" onClick={() => void remove()}>Delete</button>
         </div>
       </section>
-      {isLast && <div className="action-bar"><Link className="button primary" to="/">Back to Today</Link></div>}
+      {(isLast || offer) && (
+        <div className="action-bar">
+          <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Back to Today' : 'See the next recipe'}</Link>
+          {offer && <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void saveFilterAnchor(brew, data); }}>Save as my anchor</button>}
+        </div>
+      )}
     </Page>
   );
 }
 
-function SuggestionCard({ suggestion: s, brew, isLast }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean }) {
-  const { next, variable } = s;
-  const opens = valveOpensAt(brew.recipe_id, next);
+// before: the brews it took to get here, for the first one that is dialed in.
+function SuggestionCard({ suggestion: s, brew, isLast, before }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean; before: Brew[] }) {
+  const { next, variable: changed } = s;
+  const dialed = s.kind === 'dialed';
+  const opens = (plan: BrewPlan) => clock(valveOpensAt(brew.recipe_id, plan)!);
+  const settings = {
+    grind: { now: dial(next.grind_setting), was: dial(brew.grind_setting), words: `grind ${dial(next.grind_setting)}` },
+    dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee` },
+    water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water` },
+    temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C` },
+    // Only when it isn't the recipe's own time.
+    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}` } }),
+  };
+  const stays = next.technique !== undefined && s.technique.length === 0 && defaultRules.fil.techniques[next.technique]?.title;
   return (
     <article className={`card suggestion ${s.kind}`}>
-      <p className="reason">{s.reason}</p>
-      <h2>{s.kind === 'dialed' && <BeanMark />}{s.title}</h2>
-      <p>{s.kind === 'dialed' ? 'Repeat these settings. They are saved for this bag, whatever the time was.' : s.explain}</p>
+      {dialed && <BeanMark />}
+      <h2>{unbroken(s.title)}</h2>
+      <p className="reason">{unbroken(s.reason)}</p>
+      {isLast && (
+        <NextSettings settings={settings} changed={dialed ? null : changed} show={dialed ? 'grind' : changed}>
+          {(dialed || changed === 'grind') && <DialRing value={next.grind_setting} earlier={(dialed ? before : [brew]).map((b) => b.grind_setting)} />}
+        </NextSettings>
+      )}
+      {isLast && stays && <p>{stays}, as last time.</p>}
+      <p>{!dialed ? s.explain : `${before.length > 0 ? `It took ${before.length + 1} brews. ` : ''}Saved for this bag. Repeat it, whatever the time was.`}</p>
       {s.technique.length > 0 && <ol className="technique">{s.technique.map((t) => <li key={t}>{t}</li>)}</ol>}
       {s.note && <p className="hint">{s.note}</p>}
-      {isLast && variable === 'grind' && <DialRing value={next.grind_setting} previous={brew.grind_setting} />}
-      {isLast && (
-        <dl className="next-settings">
-          <div className={variable === 'grind' ? 'changed' : undefined}><dt>Grinder dial</dt><dd>{next.grind_setting.toFixed(2)}{variable === 'grind' && <small>was {brew.grind_setting.toFixed(2)}</small>}</dd></div>
-          <div className={variable === 'dose' ? 'changed' : undefined}><dt>Coffee</dt><dd>{next.dose_g} g{variable === 'dose' && <small>was {brew.dose_g}</small>}</dd></div>
-          <div><dt>Water</dt><dd>{next.water_g} g</dd></div>
-          <div className={variable === 'temperature' ? 'changed' : undefined}><dt>Temperature</dt><dd>{next.water_temp_c} °C{variable === 'temperature' && <small>was {brew.water_temp_c}</small>}</dd></div>
-          {opens !== null && next.steep_s !== undefined && (
-            <div className={variable === 'steep' ? 'changed' : undefined}><dt>Open the valve</dt><dd>{clock(opens)}{variable === 'steep' && <small>was {clock(valveOpensAt(brew.recipe_id, brew.plan)!)}</small>}</dd></div>
-          )}
-        </dl>
-      )}
     </article>
   );
 }

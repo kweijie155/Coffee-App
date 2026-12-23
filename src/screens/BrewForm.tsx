@@ -5,13 +5,13 @@ import { answersFromBrew, answersFromBrewDraft, keepBrewing, readBrewDraft, save
 import { useData } from '../app/data';
 import { activeFilterAnchor } from '../app/filterLearning';
 import { isAbove, readNumber } from '../app/numbers';
-import { bagTitle, clock, DRAWDOWN, range } from '../app/words';
+import { bagTitle, clock, dial, DRAWDOWN, range } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRAWDOWNS, drawdownFromTime, totalTimeRange } from '../engine';
 import { isFrozen } from '../storage/bags';
 import { db, newId } from '../storage/db';
 import type { Brew } from '../storage/types';
-import { Banner, Choice, Field, NumberField, Page } from '../ui/bits';
+import { Banner, Choice, Field, NumberField, Page, WhatYouUsed } from '../ui/bits';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 export function BrewForm() {
@@ -50,7 +50,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const drawdown = a.drawdown ?? guess;
   const endedAt = draft?.started_at != null && draft.total_time_s !== null ? draft.started_at + draft.total_time_s * 1000 : null;
   const early = endedAt !== null && target !== null && total === draft!.total_time_s && draft!.total_time_s! < target[0] && Date.now() - endedAt < KEEP_TIMING_MS;
-  const { dial, rpm } = defaultRules.gear.grinder;
+  const { dial: turns, rpm } = defaultRules.gear.grinder;
   const cups = data.settings.taste_calibration;
   const calibrated = saved ? saved.taste.calibrated_user : cups !== null && !cups.swapped;
   const isAnchor = saved !== undefined && activeFilterAnchor(data.log.filter)?.brew_id === saved.id;
@@ -64,7 +64,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
     if (!isAbove(n.dose_g, 0)) p.dose_g = 'Enter the coffee in grams.';
     if (!isAbove(n.water_g, 0)) p.water_g = 'Enter the water in grams.';
     if (!(isAbove(n.water_temp_c, 0) && n.water_temp_c <= 100)) p.water_temp_c = 'Enter a temperature up to 100 °C.';
-    if (n.grind_setting === null || !(n.grind_setting >= dial.min && n.grind_setting <= dial.max)) p.grind_setting = `Enter a dial setting from ${dial.min} to ${dial.max}.`;
+    if (n.grind_setting === null || !(n.grind_setting >= turns.min && n.grind_setting <= turns.max)) p.grind_setting = `Enter a dial setting from ${turns.min} to ${turns.max}.`;
     if (n.grind_rpm !== null && !(n.grind_rpm >= rpm.min && n.grind_rpm <= rpm.max)) p.grind_rpm = `Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`;
     if (a.extraction === null) p.extraction = 'Pick how it tasted.';
     if (a.strength === null) p.strength = 'Pick how strong it was.';
@@ -106,6 +106,8 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
+  const grind = readNumber(a.grind_setting);
+  const used = `Grind ${grind === null ? 'missing' : dial(grind)}, ${a.dose_g || '?'} g of coffee, ${a.water_g || '?'} g of water at ${a.water_temp_c || '?'} °C`;
   return (
     <Page title={saved ? 'Edit brew' : 'Log the brew'} back={saved ? true : '/'} className="no-tabs">
       <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
@@ -128,9 +130,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
         <section className="card">
           <Field label="Notes">{(p) => <textarea {...p} rows={2} value={a.notes} onChange={(e) => answer({ notes: e.target.value })} />}</Field>
         </section>
-        <section className="card">
-          <h2>What you used</h2>
-          <p className="hint">Filled in from the recipe. Change anything you did differently.</p>
+        <WhatYouUsed line={used} open={saved !== undefined} wrong={Boolean(problems.dose_g ?? problems.grind_setting ?? problems.water_g ?? problems.water_temp_c ?? problems.grind_rpm)}>
           <div className="two">
             <NumberField label="Coffee" unit="g" value={a.dose_g} onChange={set('dose_g')} error={problems.dose_g} />
             <NumberField label="Grinder dial" value={a.grind_setting} onChange={set('grind_setting')} error={problems.grind_setting} />
@@ -138,7 +138,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
             <NumberField label="Water temperature" unit="°C" value={a.water_temp_c} onChange={set('water_temp_c')} error={problems.water_temp_c} />
           </div>
           <NumberField label="Grinder RPM" value={a.grind_rpm} onChange={set('grind_rpm')} error={problems.grind_rpm} hint={range([rpm.min, rpm.max], 'RPM')} />
-        </section>
+        </WhatYouUsed>
         {Object.keys(problems).length > 0 && <Banner tone="error">Some answers are missing. They're marked in red above.</Banner>}
         <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save brew'}</button></div>
       </form>

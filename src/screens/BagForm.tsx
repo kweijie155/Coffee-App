@@ -8,7 +8,7 @@ import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { MARKET, PROCESS, PROCESS_SHORT, ROAST } from '../app/words';
+import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, unbroken } from '../app/words';
 import type { Process, RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Market } from '../parser/glossary';
@@ -156,8 +156,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             {(shot || brew) && (
               <Banner>
                 <strong>Your last bag was dialed in.</strong>
-                {shot && <span>Espresso: grind {shot.grind_setting}, {shot.dose_g} g in, {shot.yield_g} g out.</span>}
-                {brew && <span>Filter: grind {brew.grind_setting}, {brew.dose_g} g of coffee, {brew.water_g} g of water.</span>}
+                {shot && <span>{unbroken(`Espresso: grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out.`)}</span>}
+                {brew && <span>{unbroken(`Filter: grind ${dial(brew.grind_setting)}, ${brew.dose_g} g of coffee, ${brew.water_g} g of water.`)}</span>}
               </Banner>
             )}
             {roastDate}

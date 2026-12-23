@@ -4,7 +4,7 @@ import { useData, useNow, type Data } from '../app/data';
 import { activeFilterAnchor, filterAnchorCandidate } from '../app/filterLearning';
 import { activeAnchor, anchorCandidate } from '../app/learning';
 import { monthsSince } from '../app/setup';
-import { basketWords, FEED, PAPER, range } from '../app/words';
+import { basketWords, dial, FEED, PAPER, range } from '../app/words';
 import { APP_VERSION } from '../config';
 import { defaultRules, type FeedMethod } from '../engine';
 import { localDate, longDate } from '../lib/dates';
@@ -16,7 +16,7 @@ import { RoomTemp } from '../ui/RoomTemp';
 import { SavedNumber } from '../ui/SavedNumber';
 import { BackupSection } from './BackupSection';
 
-const { grinder: { rpm, dial }, filter_brewer: brewer } = defaultRules.gear;
+const { grinder: { rpm, dial: turns }, filter_brewer: brewer } = defaultRules.gear;
 const RESTART = 'The app then starts learning your grinder again. Your log stays in History.';
 
 export function Settings() {
@@ -42,7 +42,7 @@ export function Settings() {
         <SavedNumber key={`espresso_rpm ${settings.espresso_rpm}`} label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void changeSettings({ espresso_rpm })} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
         <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={changeScreen} />
         {screenChanged && <Banner tone="warn"><strong>Test your basket again.</strong><span>The space above the coffee has changed, so the largest dose may have too.</span><Link className="button small" to="/settings/basket">Do the coin test</Link></Banner>}
-        <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= dial.min && n <= dial.max} problem={`Enter a dial setting from ${dial.min} to ${dial.max}.`} onSave={(chirp_point) => void changeSettings({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
+        <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= turns.min && n <= turns.max} problem={`Enter a dial setting from ${turns.min} to ${turns.max}.`} onSave={(chirp_point) => void changeSettings({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
         <details className="help">
           <summary>How to find it</summary>
           <p>Take the beans out and let the grinder run empty. Move the dial finer, slowly, until you hear the first faint chirp, then go coarser straight away. Never leave it running there. You can skip this: it's only a safety limit.</p>
@@ -91,12 +91,12 @@ function Anchors({ data }: { data: Data }) {
       <p>An anchor is the setting that gave you a balanced cup. The app works out other coffees from it.</p>
       {feeds.map(({ feed, anchor }) => (
         <details key={feed} className="anchor">
-          <summary><span>Espresso: {FEED[feed].toLowerCase()}</span><strong className="figure">{anchor ? anchor.setting : 'None yet'}</strong></summary>
+          <summary><span>Espresso: {FEED[feed].toLowerCase()}</span><strong className="figure">{anchor ? dial(anchor.setting) : 'None yet'}</strong></summary>
           {anchor ? <AnchorFacts anchor={anchor} data={data} /> : <p className="hint">The app offers to save one after your next balanced straight shot fed this way.</p>}
         </details>
       ))}
       <details className="anchor">
-        <summary><span>Filter: {PAPER[settings.filter_paper]}</span><strong className="figure">{filter ? filter.setting : 'None yet'}</strong></summary>
+        <summary><span>Filter: {PAPER[settings.filter_paper]}</span><strong className="figure">{filter ? dial(filter.setting) : 'None yet'}</strong></summary>
         {filter ? <FilterAnchorFacts anchor={filter} data={data} /> : <p className="hint">The app offers to save one after your next balanced brew with this paper.</p>}
       </details>
       {mine.newer && offer !== 'shot' && <button type="button" className="button" onClick={() => setOffer('shot')}>{mine.anchor ? 'Use a newer balanced shot' : 'Save a balanced shot as the anchor'}</button>}
@@ -106,7 +106,7 @@ function Anchors({ data }: { data: Data }) {
       {old.length > 0 && (
         <details>
           <summary>Other anchors ({old.length})</summary>
-          <ul className="plain">{old.map((a) => <li key={a.id}>{a.setting}, {usedFor(a)} ({anchorSource(a, data)})</li>)}</ul>
+          <ul className="plain">{old.map((a) => <li key={a.id}>{dial(a.setting)}, {usedFor(a)} ({anchorSource(a, data)})</li>)}</ul>
         </details>
       )}
       {data.shots.length + data.brews.length > 0 && <button type="button" className="link" onClick={() => void startAgain()}>Start calibrating again</button>}

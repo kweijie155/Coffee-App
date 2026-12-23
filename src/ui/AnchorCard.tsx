@@ -3,7 +3,7 @@ import { saveAnchor, saveFilterAnchor } from '../app/actions';
 import type { Data } from '../app/data';
 import { filterAnchorFrom, normalised } from '../app/filterLearning';
 import { anchorFrom } from '../app/learning';
-import { bagTitle, FEED, FLUSH, PAPER, PROCESS_SHORT, ROAST } from '../app/words';
+import { bagTitle, dial, FEED, FLUSH, PAPER, PROCESS_SHORT, ROAST } from '../app/words';
 import type { Process } from '../engine';
 import { localDate, longDate, shortDate } from '../lib/dates';
 import type { Anchor, Brew, FilterAnchor, Shot } from '../storage/types';
@@ -65,27 +65,30 @@ export function FilterAnchorFacts({ anchor: a, data }: { anchor: FilterAnchor; d
 }
 
 // The question that turns a balanced shot or brew into the grinder's starting
-// point. K always decides (SPEC section 7).
-function Offer({ setting, kind, what, at, facts, save, onSaved, children }: { setting: number; kind: string; what: string; at: string; facts: ReactNode; save: () => Promise<void>; onSaved?: () => void; children?: ReactNode }) {
+// point. K always decides (SPEC section 7). asks: false where the page has the
+// buttons in the bar at the bottom.
+function Offer({ setting, kind, what, at, facts, save, onSaved, asks = true, children }: { setting: number; kind: string; what: string; at: string; facts: ReactNode; save: () => Promise<void>; onSaved?: () => void; asks?: boolean; children?: ReactNode }) {
   const [saving, setSaving] = useState(false);
   return (
     <section className="card anchor-offer">
-      <h2>Save {setting} as your {kind} anchor?</h2>
+      <h2>Save {dial(setting)} as your {kind} anchor?</h2>
       <p>This {what} was balanced, so it can be the setting your grinder starts from. Every new coffee is then worked out from it, instead of from a guess.</p>
       <details className="help">
         <summary>What gets saved with it</summary>
         <p>From {longDate(day(at))}. New coffees are compared with this one.</p>
         {facts}
       </details>
-      <div className="buttons">
-        <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void save().then(onSaved); }}>Save {setting} as my anchor</button>
-        {children}
-      </div>
+      {asks && (
+        <div className="buttons">
+          <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void save().then(onSaved); }}>Save {dial(setting)} as my anchor</button>
+          {children}
+        </div>
+      )}
     </section>
   );
 }
 
-type OfferProps = { data: Data; onSaved?: () => void; children?: ReactNode };
+type OfferProps = { data: Data; onSaved?: () => void; asks?: boolean; children?: ReactNode };
 
 export function AnchorCard({ shot, data, ...rest }: { shot: Shot } & OfferProps) {
   const preview = anchorFrom(shot, data, 'preview', new Date(shot.timestamp));

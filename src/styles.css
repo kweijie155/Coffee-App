@@ -93,7 +93,8 @@
    the page bigger, and the phone would zoom out to fit it. relative: what is
    placed by hand inside it, such as hidden labels, scrolls along. */
 html, body { height: 100%; margin: 0; overflow: hidden; }
-#root { position: relative; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; }
+/* The padding keeps a field that gets the focus clear of the bars. */
+#root { position: relative; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 1rem 0 calc(var(--tabs) + 5rem); }
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
 h1, h2, h3, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; }
@@ -110,6 +111,11 @@ input, select, textarea { font-size: max(1rem, 16px); }
    zoom. Pinching still works. */
 html { touch-action: manipulation; }
 button, a, label, summary { -webkit-tap-highlight-color: transparent; }
+/* A long press on a control is a slow tap, not a wish to copy its words or to see
+   the page behind a link. */
+button, label, summary, .button, .tabs a, .list a, .next-move { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* No single word left over on the last line, where the browser can */
+p, li, dd { text-wrap: pretty; }
 button, summary, select { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .nowrap { white-space: nowrap; }
@@ -128,6 +134,7 @@ button, summary, select { cursor: pointer; }
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  container-type: inline-size;
 }
 .page form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .page.update { padding-bottom: 0; }
@@ -141,7 +148,9 @@ button, summary, select { cursor: pointer; }
 }
 .tabs a { display: grid; place-content: center; justify-items: center; gap: 1px; font-size: min(0.75rem, 4.4vw); font-weight: 600; color: var(--muted); text-decoration: none; }
 .tabs a.active { color: var(--accent); }
-.action-bar { position: sticky; bottom: calc(var(--tabs) + 10px); z-index: 1; display: grid; gap: 12px; }
+/* It has a floor of its own, down to the edge of the screen (the tab bar lies over
+   that), so no half lines show under the button. */
+.action-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px; margin: 0 -16px calc(-10px - var(--tabs)); padding: 8px 16px calc(10px + var(--tabs)); background: linear-gradient(transparent, var(--bg) 10px); }
 .undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 4px 6px 4px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 600; }
 .undo button { min-width: 72px; min-height: 48px; padding: 0 12px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .undo button:focus-visible { outline-color: currentColor; outline-offset: -4px; }
@@ -160,7 +169,7 @@ button, summary, select { cursor: pointer; }
 .button.danger { color: var(--error); border-color: var(--error); }
 .button:active { opacity: 0.8; }
 .button:disabled { opacity: 0.5; cursor: default; }
-.action-bar .button { min-height: 54px; font-size: 1.125rem; box-shadow: 0 0 0 6px var(--bg); }
+.action-bar .button { flex: 1 1 auto; min-height: 54px; font-size: 1.125rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
 .link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
@@ -178,10 +187,23 @@ a { color: var(--accent); }
 .list li + li { border-top: 1px solid var(--line); }
 .list a, .list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 10px 12px 16px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
 .list a > .icon, .list button > .icon { color: var(--muted); }
+.row-grind { display: grid; justify-items: end; }
+.row-grind .figure { font-size: 1.625rem; line-height: 1.1; }
+.row-grind small { color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
+/* How the grind of a bag moved. The line runs on from row to row. The beads are
+   lemon and cocoa in both themes: no text stands on them. */
+.trail { position: relative; flex: none; align-self: stretch; width: min(96px, 24vw); margin: -12px 0 -12px -8px; }
+.trail svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.trail path { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.trail-ends { display: flex; justify-content: space-between; width: min(96px, 24vw); margin: 0 0 4px 9px; color: var(--muted); font-size: 0.8125rem; line-height: 1.2; }
+.bead { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--surface); }
+.bead.sour { background: #f3dd5e; }
+.bead.bitter { background: #a5714a; }
+.bead.balanced { border-color: var(--accent); background: var(--accent); }
 .row-main { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .row-note { color: var(--muted); font-size: 0.9375rem; }
-.section-head > .link { justify-content: flex-end; min-width: 44px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.section-head > .link { min-width: 44px; justify-content: flex-end; }
 .facts { display: grid; gap: 8px; }
 .facts > div { display: grid; grid-template-columns: minmax(min(7rem, 40%), 2fr) minmax(0, 5fr); gap: 12px; }
 .facts dt { color: var(--muted); }
@@ -217,14 +239,17 @@ a { color: var(--accent); }
 .next-move.start { background: var(--accent-soft); color: inherit; }
 /* The grind: number, words, and the ring from edge to edge of the card. */
 .grind { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px; }
+.grind-words { display: grid; align-items: center; }
+.grind-words > * { grid-area: 1 / 1; min-width: 0; }
+.away { visibility: hidden; }
 .grind-hint { color: var(--muted); font-size: 0.9375rem; line-height: 1.3; }
 .grind-hint strong { color: var(--accent); }
 .grind-hint button { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .grind-hint button::after { content: ''; position: absolute; inset: -14px -10px -12px; }
-.ring { grid-column: 1 / -1; position: relative; height: 3.5rem; margin-inline: -16px; overflow: hidden; background: var(--ring); }
+.ring { grid-column: 1 / -1; position: relative; isolation: isolate; height: 3.5rem; margin-inline: -16px; overflow: hidden; background: var(--ring); }
 /* Sliding sideways turns it. Up and down still scrolls the page. */
 .ring-turns { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
-.ring-scale { position: absolute; top: 0; left: 50%; height: 100%; }
+.ring-scale { --arrive: none; position: absolute; top: 0; left: 50%; height: 100%; }
 .ring-scale > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
 .ring-scale path { stroke: var(--ring-ink); stroke-width: 1.5; }
 .ring-scale .ring-half { stroke-width: 2.5; }
@@ -245,7 +270,7 @@ a { color: var(--accent); }
 .ring > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
-.page.today { gap: 12px; container-type: inline-size; }
+.page.today { gap: 12px; }
 .recipe { container-type: inline-size; gap: 12px; }
 .grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 1.75rem; line-height: 1.3; }
 /* 44 px to tap, 28 px to look at, so the tags don't push the numbers down. */
@@ -333,6 +358,8 @@ details[open] > summary::after { rotate: 225deg; margin-bottom: -4px; }
 details.card { display: block; padding-block: 8px; }
 details.card[open] { padding-bottom: 16px; }
 details.card > :not(summary) + :not(summary) { margin-top: 14px; }
+.used[open] > summary { margin-bottom: 10px; }
+.used small { display: block; color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
 .help > p { color: var(--muted); }
 .from-label { font-size: 0.875rem; color: var(--accent); }
 /* 44 px to tap, less to look at, so it doesn't push the fields apart. */
@@ -367,8 +394,15 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .anchor-offer { border-color: var(--accent); }
 
 /* Suggestion */
-.suggestion h2 { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; }
-.bean-mark { flex: none; width: 3rem; height: 3rem; margin: -4px 0; overflow: visible; }
+.suggestion h2 { font-size: 1.75rem; line-height: 1.15; text-wrap: balance; }
+.suggestion h2 + .reason { margin-top: -6px; }
+.one-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.one-change .grind-value { line-height: 1; }
+.suggestion.dialed { position: relative; }
+.suggestion.dialed h2 { font-size: 2.25rem; }
+.suggestion.dialed h2, .suggestion.dialed .reason { max-width: calc(100% - min(7.5rem, 30vw)); }
+.suggestion.dialed .bean-mark { position: absolute; top: 6px; right: 6px; }
+.bean-mark { width: min(7.5rem, 30vw); aspect-ratio: 1; overflow: visible; }
 .bean-left { fill: #e3a455; }
 .bean-right { fill: #b8722f; }
 .bean-seam { fill: none; stroke: var(--surface); stroke-width: 22; }
@@ -376,14 +410,6 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .suggestion h3 { margin-bottom: -8px; }
 .suggestion ul, .suggestion ol { display: grid; gap: 6px; padding-left: 1.2em; }
 /* Two columns, or one when the text is too large for two */
-.next-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(max(7rem, 40%), 100%), 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
-.next-settings > div { padding: 10px 14px; background: var(--surface); }
-.next-settings > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.next-settings dt { color: var(--muted); font-size: 0.9375rem; }
-.next-settings dd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font: 600 1.5rem/1.2 var(--figure); font-variant-numeric: tabular-nums; }
-.next-settings small { font: 400 0.9375rem system-ui, sans-serif; color: inherit; opacity: 0.85; }
-.next-settings .changed { background: var(--accent); color: var(--on-accent); }
-.next-settings .changed dt { color: inherit; }
 
 /* Panel over the screen */
 .sheet { width: 100%; max-width: 34rem; max-height: 88dvh; overscroll-behavior: contain; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--surface); color: var(--ink); }
@@ -449,15 +475,17 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .brew-check { margin-top: 4px; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: balance; }
 .timer.brew .timer-second { min-height: 48px; }
 .timer-second, .timer-second .link { text-align: center; }
-.timer-second span { display: inline-block; margin: 0 0.4em; }
+.timer-second span { display: inline-block; margin: 0 0.3em; }
 .timer-second strong { font-size: 1.5em; white-space: nowrap; }
 .timer > header .icon-button { color: inherit; }
 .brewer { position: relative; container-type: size; display: grid; place-items: center; }
 .valve { padding: 4px 16px; border: 2px solid currentColor; border-radius: 99px; font-size: min(1.0625rem, 6vw); font-weight: 600; }
+/* Not display: none. The browser measures the row twice, and a drawing that is
+   gone for a moment loses the movement it was in. */
+.switch { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .ready .valve { display: none; } /* the line above it says so */
-.switch { display: none; }
 @container (height > 110px) {
-  .switch { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .switch { visibility: visible; }
   .valve { position: absolute; clip-path: inset(50%); } /* the picture says it, VoiceOver still reads it */
 }
 .switch-paper { fill: var(--paper); }
@@ -511,6 +539,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .stats.four, .facts > div { grid-template-columns: minmax(0, 1fr); }
   .stats.four .stat { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
   .facts > div { gap: 0; }
+  .trail, .trail-ends { display: none; }
+  .action-bar:has(.button + .button) { position: static; } /* two of them would cover half the screen */
 }
 /* Motion. Each one answers a tap or shows what changed, and nothing waits for it:
    buttons work while a screen is still sliding in. Recipe numbers never move,
@@ -537,7 +567,7 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Turns to a new setting. Fast at first, so a flick flows on into it. */
-  .ring-scale { transition: transform 500ms var(--ease); will-change: transform; }
+  .ring-scale { transition: transform 500ms var(--ease); --arrive: transform 500ms 200ms var(--by-hand); will-change: transform; }
   .switch-water { transition: transform 500ms var(--ease); }
   .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
   .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
@@ -552,7 +582,11 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
   .timer-button, .timer .button { transition: scale 260ms var(--ease); }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
+  .tabs .icon { transition: scale 260ms var(--ease); }
+  .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+/* Too small or too wide to shrink: these dim while a finger is on them. */
+.link:active, .next-move:active, .note-tag:active, .bag-pick:active > strong, .grind-hint button:active, summary:active { opacity: 0.6; }
 /* Less motion: things still fade and change colour, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }

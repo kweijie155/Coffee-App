@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import type { Undo } from '../app/data';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
+import { unbroken } from '../app/words';
 import { pyRound } from '../engine';
 import { Icon } from './Icon';
 
@@ -150,6 +151,19 @@ export function Tick({ label, checked, onChange }: { label: string; checked: boo
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{label}</span>
     </label>
+  );
+}
+
+// The settings a shot or brew was made with: one line to check at a glance, open
+// to change. It opens by itself when an answer inside needs fixing.
+export function WhatYouUsed({ line, open, wrong, children }: { line: string; open: boolean; wrong: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (wrong) box.current!.open = true; }, [wrong]);
+  return (
+    <details ref={box} className="card used" open={open}>
+      <summary><span>What you used<small>{unbroken(line)}</small></span></summary>
+      {children}
+    </details>
   );
 }
 

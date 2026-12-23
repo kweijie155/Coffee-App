@@ -36,19 +36,21 @@ let stoodAt: number | null = null;
 interface Hold { id: number; x: number; at: number; before: number; notch: number; sliding: boolean; path: { t: number; x: number }[]; taps: ReturnType<typeof notchTaps> }
 
 // The ring of the grinder. The pointer stays still and the ring turns behind it,
-// as on the real one. previous: the last shot's setting, with a line to the
-// pointer. recipe: an empty pointer, when K has set something else.
+// as on the real one. earlier: the settings before this one, each a small circle,
+// with a line to the pointer. recipe: an empty pointer, when K has set something
+// else.
 // With onChange it can be turned: it follows the thumb exactly, a flick carries
 // it a bit further, and it always comes to rest in a notch. Each notch gives the
 // thumb a small tap, on phones that can. The number is right
 // at once; only the ring takes a moment. K can catch it while it still turns.
-export function DialRing({ value, previous, recipe, limits = [min, max], onChange }: { value: number; previous?: number; recipe?: number; limits?: [number, number]; onChange?: (v: number) => void }) {
+export function DialRing({ value, earlier = [], recipe, limits = [min, max], onChange }: { value: number; earlier?: number[]; recipe?: number; limits?: [number, number]; onChange?: (v: number) => void }) {
   const ring = useRef<HTMLDivElement>(null);
   const turning = useRef<HTMLDivElement>(null);
   const felt = useRef<HTMLInputElement>(null);
   const hold = useRef<Hold | null>(null);
   const own = recipe !== undefined && recipe !== value;
-  const moved = previous !== undefined && previous !== value && !(own && previous === recipe);
+  const been = [...new Set(earlier)].filter((v) => v !== value && !(own && v === recipe));
+  const ends = [Math.min(value, ...been), Math.max(value, ...been)];
 
   const place = (v: number) => { turning.current!.style.transform = `translateX(-${share(v)})`; };
   const smooth = (on: boolean) => { turning.current!.style.transition = on ? '' : 'none'; };
@@ -57,13 +59,15 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
 
   useLayoutEffect(() => {
     if (hold.current?.sliding) return; // the thumb has it
-    const from = stoodAt ?? previous ?? value;
-    if (!turning.current!.style.transform || Math.abs(from - value) > FURTHEST) {
+    const from = stoodAt ?? earlier.at(-1) ?? value;
+    const arrives = !turning.current!.style.transform;
+    if (arrives || Math.abs(from - value) > FURTHEST) {
       smooth(false);
       place(Math.max(value - FURTHEST, Math.min(value + FURTHEST, from)));
       perPixel(); // reading a size makes the browser start from here
-      smooth(true);
     }
+    smooth(true);
+    if (arrives) turning.current!.style.transition = 'var(--arrive)'; // once the page is there
     place(value);
     stoodAt = value;
   }, [value]);
@@ -131,8 +135,8 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
     <div ref={ring} className={onChange ? 'ring ring-turns' : 'ring'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
       <div ref={turning} className="ring-scale" style={{ aspectRatio: `${x(max)} / ${HEIGHT}` }} aria-hidden="true">
         {SCALE}
-        {moved && <i className="ring-way" style={{ left: share(Math.min(previous, value)), width: share(min + Math.abs(previous - value)) }} />}
-        {moved && <i className="ring-was" style={{ left: share(previous) }} />}
+        {been.length > 0 && <i className="ring-way" style={{ left: share(ends[0]), width: share(min + ends[1] - ends[0]) }} />}
+        {been.map((v) => <i key={v} className="ring-was" style={{ left: share(v) }} />)}
         {own && <svg className="ring-recipe" viewBox="0 0 20 18" style={{ left: share(recipe) }}><path d="M10 16 2 1h16z" /></svg>}
       </div>
       <svg className="ring-now" viewBox="0 0 20 28" aria-hidden="true"><path d="M1 0h18l-7.5 13v15h-3v-15z" /></svg>

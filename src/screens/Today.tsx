@@ -12,7 +12,7 @@ import { nextBrew, nextShot } from '../app/plan';
 import { sessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft } from '../app/shotDraft';
-import { bagNames, bagTitle, clock, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST } from '../app/words';
+import { bagNames, bagTitle, clock, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, unbroken } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
@@ -99,8 +99,8 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
   }
   return (
     <Link className={`next-move ${after.kind}`} to={to}>
-      <strong>{headline}</strong>
-      <span>{why ?? after.reason}</span>
+      <strong>{headline && unbroken(headline)}</strong>
+      <span>{unbroken(why ?? after.reason)}</span>
       <Icon name="next" />
     </Link>
   );
@@ -158,7 +158,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
         </dl>
         <section className="flush">
           <p><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
-          <p className="hint">{flush.instruction} {flush.why}</p>
+          <p className="hint">{unbroken(`${flush.instruction} ${flush.why}`)}</p>
           {next.note && <p>{next.note}</p>}
         </section>
         <div className="drink">
@@ -181,7 +181,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
           <div><dt>Feeding</dt><dd>{FEED[feed_method]}</dd></div>
           <div><dt>Grinder RPM</dt><dd>{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
         </dl>
-        <ul className="moves"><li>{moves.if_fast}</li><li>{moves.if_slow}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
+        <ul className="moves"><li>{unbroken(moves.if_fast)}</li><li>{unbroken(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {rec.rest_warning && <Banner tone="warn" id="note-fresh"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
@@ -219,7 +219,7 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
     return (
       <Banner tone="warn" id="note-uncalibrated">
         <strong>Uncalibrated, but you have a balanced shot.</strong>
-        <span>Save its setting, {shot.grind_setting}, as your grinder anchor, and new coffees start from it.</span>
+        <span>Save its setting, {dial(shot.grind_setting)}, as your grinder anchor, and new coffees start from it.</span>
         <Link className="button small" to={`/shots/${shot.id}`}>Look at it</Link>
       </Banner>
     );
@@ -227,8 +227,8 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
   return (
     <Banner id="note-uncalibrated">
       <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your shots of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a straight shot tastes balanced, you can save it as your anchor.</span>
-      {before && <span>Your earlier anchor, {before.setting}, is from before something changed, so it isn't used any more.</span>}
-      {other && <span>Your anchor at {other.setting} is for feeding {FEED[other.feed_method].toLowerCase()}, so it isn't used here.</span>}
+      {before && <span>Your earlier anchor, {dial(before.setting)}, is from before something changed, so it isn't used any more.</span>}
+      {other && <span>Your anchor at {dial(other.setting)} is for feeding {FEED[other.feed_method].toLowerCase()}, so it isn't used here.</span>}
     </Banner>
   );
 }
@@ -364,7 +364,7 @@ function UncalibratedFilter({ data, otherPaper, started }: { data: Data; otherPa
     return (
       <Banner tone="warn" id="note-uncalibrated">
         <strong>Uncalibrated, but you have a balanced brew.</strong>
-        <span>Save its setting, {brew.grind_setting}, as your filter anchor, and new coffees start from it.</span>
+        <span>Save its setting, {dial(brew.grind_setting)}, as your filter anchor, and new coffees start from it.</span>
         <Link className="button small" to={`/brews/${brew.id}`}>Look at it</Link>
       </Banner>
     );

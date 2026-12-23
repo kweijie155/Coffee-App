@@ -13,8 +13,6 @@ import { FeltButton } from '../ui/Felt';
 // The cup keeps filling a little after the lever goes down.
 const stopEarly = defaultRules.esp.stop_early_g.value;
 
-const PHASE = { ready: 'Tap as you lift the lever', early: 'Before the window', inside: 'In the window', late: 'Past the window' };
-
 export function Timer() {
   const navigate = useNavigate();
   const { bags } = useData();
@@ -44,6 +42,13 @@ export function Timer() {
   const elapsed = draft.lever_up_at === null ? 0 : secondsSince(draft.lever_up_at, now);
   const [low, high] = draft.time_window_s;
   const phase = !running ? 'ready' : elapsed < low ? 'early' : elapsed <= high ? 'inside' : 'late';
+  // In whole seconds, the way the next screen says it: "Ran 5 s fast".
+  const say = {
+    ready: 'Tap as you lift the lever',
+    early: `Window in ${Math.ceil(low - elapsed)}\u00a0s`,
+    inside: 'In the window',
+    late: `${Math.max(1, Math.floor(elapsed - high))}\u00a0s past the window`,
+  };
   // The screen fills like a cup: full as the shot enters the window, and full
   // again as it leaves.
   const level = phase === 'early' ? elapsed / low : phase === 'inside' ? (elapsed - low) / (high - low) : 0;
@@ -72,7 +77,7 @@ export function Timer() {
       </header>
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
-        <p key={phase} className="timer-phase">{PHASE[phase]}</p>
+        <p key={phase} className="timer-phase">{say[phase]}</p>
       </div>
       <dl className="stats">
         <div className="stat stop-at"><dt>Lever down at</dt><dd><span className="figure">{draft.plan.yield_g - stopEarly} g</span><span className="stat-note">{draft.plan.yield_g} g after the last drips</span></dd></div>

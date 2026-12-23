@@ -27,7 +27,7 @@ export function GrindDial({ value, recipe, from, limits, onChange, children }: {
           <p className="grind-hint"><button type="button" onClick={() => onChange(recipe)}>Back to {recipe.toFixed(2)}</button></p>
         </div>
       </div>
-      <DialRing value={value} previous={from ?? undefined} recipe={recipe} limits={limits} onChange={onChange} />
+      <DialRing value={value} earlier={from === null ? [] : [from]} recipe={recipe} limits={limits} onChange={onChange} />
     </div>
   );
 }

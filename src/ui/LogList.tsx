@@ -1,0 +1,73 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { LogEntry } from '../app/log';
+import { clock, dial, DRAWDOWN, DRINK, tasteLine } from '../app/words';
+import { defaultRules, type Taste } from '../engine';
+import { Icon } from './Icon';
+
+// Shots and brews in one list. The icon says which, and so do the words behind it.
+// Taste and grind stand out: they are what K looks back for.
+export function LogList({ entries, title }: { entries: LogEntry[]; title: (e: LogEntry) => string }) {
+  return (
+    <ul className="list">
+      {entries.map((e) => (
+        <li key={e.id}>
+          <LogRow entry={e} mark={<Icon name={'yield_g' in e ? 'espresso' : 'filter'} />}>
+            <strong><span className="visually-hidden">{'yield_g' in e ? 'Espresso' : 'Filter'}: </span>{title(e)}</strong>
+            <span>{tasteLine(e.taste)}</span>
+          </LogRow>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The shots, or the brews, of one bag, newest first. Each has a bead where its
+// grind is, finer to the left, in the colour of its taste button. The line shows
+// how the grind moved from one to the next, and where it came to rest.
+const STEPS = 8; // the column is at least this many steps wide, so one step looks small
+export function Trail({ entries, day }: { entries: LogEntry[]; day: (e: LogEntry) => string }) {
+  const grinds = entries.map((e) => e.grind_setting);
+  const [finest, coarsest] = [Math.min(...grinds), Math.max(...grinds)];
+  const width = Math.max(STEPS * defaultRules.gear.grinder.dial.step_unit, coarsest - finest);
+  const x = grinds.map((g) => 50 + ((g - (finest + coarsest) / 2) / width) * 76); // in percent
+  const half = (i: number, to: number) => (x[to] === undefined ? x[i] : (x[i] + x[to]) / 2);
+  return (
+    <>
+      <p className="trail-ends" aria-hidden="true"><span>finer</span><span>coarser</span></p>
+      <ul className="list">
+        {entries.map((e, i) => (
+          <li key={e.id}>
+            <LogRow entry={e} day={day(e)} mark={(
+              <span className="trail" aria-hidden="true">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d={`M${half(i, i - 1)} ${i === 0 ? 50 : 0}L${x[i]} 50L${half(i, i + 1)} ${i === entries.length - 1 ? 50 : 100}`} /></svg>
+                <i className={`bead ${feel(e.taste)}`} style={{ left: `${x[i]}%` }} />
+              </span>
+            )}>
+              <strong>{tasteLine(e.taste)}</strong>
+            </LogRow>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const feel = (t: Taste | null) => (!t ? '' : t.extraction < 0 ? 'sour' : t.extraction > 0 ? 'bitter' : t.strength === 0 && !t.flags?.length ? 'balanced' : '');
+
+function LogRow({ entry: e, mark, day, children }: { entry: LogEntry; mark: ReactNode; day?: string; children: ReactNode }) {
+  const [to, what, note] = 'yield_g' in e
+    ? [`/shots/${e.id}`, `${e.time_s}\u00a0s, ${e.dose_g}\u00a0g in, ${e.yield_g}\u00a0g out`, e.drink_type !== 'straight' && DRINK[e.drink_type]]
+    : [`/brews/${e.id}`, `${e.total_time_s === null ? 'not timed' : clock(e.total_time_s)}, ${e.dose_g}\u00a0g to ${e.water_g}\u00a0g`, e.drawdown !== 'normal' && `drained ${DRAWDOWN[e.drawdown].toLowerCase()}`];
+  return (
+    <Link to={to}>
+      {mark}
+      <span className="row-main">
+        {children}
+        <span className="row-note">{[day, what, note].filter(Boolean).join(', ')}</span>
+      </span>
+      <span className="row-grind"><span className="figure">{dial(e.grind_setting)}</span><small>grind</small></span>
+      <Icon name="next" />
+    </Link>
+  );
+}
