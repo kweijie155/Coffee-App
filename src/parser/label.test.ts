@@ -105,6 +105,31 @@ describe('process', () => {
   ])('"%s" -> %s', (text, value) => {
     expect(parse(text).fields.process?.value).toBe(value);
   });
+  it.each([
+    'Process: Washed\nProcess: Anaerobic', 'Process: Anaerobic\nProcess: Washed', 'Process: Washed Anaerobic', '精製: 水洗\nProcess: Anaerobic', 'Processing: Honey\nProcess: Anaerobic',
+  ])('takes the experimental step from any process line: %j', (text) => {
+    const { fields, warnings } = parse(text);
+    expect(fields.process).toEqual({ value: 'experimental', confidence: 0.9, evidence: 'Anaerobic' });
+    expect(warnings).toEqual([]);
+  });
+  it.each(['Process: Washed\nProcess: Natural', 'Process: Natural\nProcess: Washed'])('asks K when two process lines disagree: %j', (text) => {
+    const { fields, warnings } = parse(text);
+    expect(fields.process).toBeUndefined(); // K picks, as with two roast levels
+    expect(warnings).toEqual([expect.stringMatching(/more than one process.*"(Washed|Natural)".*"(Washed|Natural)"/)]);
+  });
+  it.each(['Process: Washed\nAnaerobic fermentation 72 h', 'Anaerobic fermentation 72 h\nProcess: Washed', 'Process: Washed\nCo-ferment with mango'])('asks K about an experimental step printed elsewhere: %j', (text) => {
+    const { fields, warnings } = parse(text);
+    expect(fields.process?.value).toBe('washed');
+    expect(warnings).toEqual([expect.stringMatching(/more than one process.*"Washed".*"(Anaerobic|Co-ferment)"/)]);
+  });
+  it.each([
+    'Process: Washed\nTasting notes: anaerobic', 'Tasting notes: anaerobic, honey\nProcess: Washed', 'Peach, honey\nProcess: Washed', 'Process: Washed\nProcess: Fully washed',
+    'Process: Fully washed, sun dried', 'Process: Natural\nSun dried on raised beds', 'Process: Washed\nSun dried on patios',
+  ])('neither changes nor asks for %j', (text) => {
+    const { fields, warnings } = parse(text);
+    expect(fields.process?.value).toBe(text.includes('Natural') ? 'natural' : 'washed');
+    expect(warnings).toEqual([]);
+  });
   it('is not fooled by honey in the notes above the process line', () => {
     expect(parse('Peach, honey\nProcess: Washed').fields.process?.value).toBe('washed');
     expect(parse('Peach, honey\nProcess').fields.process).toBeUndefined();

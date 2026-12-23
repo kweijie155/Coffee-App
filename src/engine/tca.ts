@@ -120,7 +120,7 @@ export function allowedState(
 export interface FlushPlan {
   kind: 'full' | 'short';
   title: string;
-  instruction: string;
+  instruction: string; // what the title means. The seconds stand beside the title (flushBrief in words.ts).
   why: string;
 }
 
@@ -135,13 +135,13 @@ export function flushPlan(
 ): FlushPlan {
   const t = rules.esp.tca_mapping;
   const extraS = t.flush_levels[level].extra_s;
+  const extra = extraS ? '' : ', and nothing extra';
   const { minutesSinceShot: mins, lastWasMilkDrink } = idle;
   if (mins !== null && mins <= t.recent_shot_window_min && !lastWasMilkDrink) {
-    const extra = extraS ? `, then ${extraS} s more` : '';
     return {
       kind: 'short',
       title: 'Short flush',
-      instruction: `Flush for ${t.recent_shot_flush}${extra}, then wait ${t.rebound_wait_s} s.`,
+      instruction: `Flush for ${t.recent_shot_flush}${extra}.`,
       why: `You pulled a shot ${mins < 1 ? 'less than a minute' : `${Math.floor(mins)} min`} ago, so the water has had little time to overheat.`,
     };
   }
@@ -149,6 +149,5 @@ export function flushPlan(
   if (mins === null) why = 'First shot of the session: the water overheats while the machine idles.';
   else if (lastWasMilkDrink) why = 'You steamed milk after the last shot, which heats the water like idling does.';
   else if (mins < t.idle_threshold_min) why = `Last shot was ${Math.floor(mins)} min ago. The stream may settle sooner than usual.`;
-  const text = flushInstruction(extraS, rules);
-  return { kind: 'full', title: 'Full flush', instruction: `${text[0].toUpperCase()}${text.slice(1)}.`, why };
+  return { kind: 'full', title: 'Full flush', instruction: `Flush until the stream runs steady${extra}.`, why };
 }

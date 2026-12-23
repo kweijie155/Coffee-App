@@ -32,7 +32,7 @@ export function Setup() {
   useEffect(scrollToTop, [step, started]);
 
   if (!step) return <Finish data={data} />;
-  if (!started) return <Welcome steps={left.length} onStart={() => setStarted(true)} />;
+  if (!started) return <Welcome left={left} onStart={() => setStarted(true)} />;
 
   async function finish(done: SetupStep, answers: Partial<Settings> = {}) {
     // K is describing the gear here, not changing it, so nothing is logged.
@@ -74,7 +74,7 @@ export function Setup() {
   );
 }
 
-function Welcome({ steps, onStart }: { steps: number; onStart: () => void }) {
+function Welcome({ left, onStart }: { left: SetupStep[]; onStart: () => void }) {
   // A Safari tab and the Home Screen app keep separate data, so K should install
   // before entering anything.
   const install = isPhone() && !isInstalled();
@@ -92,8 +92,9 @@ function Welcome({ steps, onStart }: { steps: number; onStart: () => void }) {
         </section>
       )}
       <section className="card">
-        <h2>{steps === 1 ? 'One short question' : `${steps} short questions`}</h2>
+        <h2>{left.length === 1 ? 'One short question' : `${left.length} short questions`}</h2>
         <p>They're about your gear and your taste, and they decide where your recipes start. After that, the app learns from the shots you log.</p>
+        {left.includes('taste') && <p className="hint">The last one is an optional taste check with cups you make yourself, about {defaultRules.tasting.reference_cups.minutes} minutes. You can skip it and do it later in Settings.</p>}
         <button type="button" className={install ? 'button' : 'button primary'} onClick={onStart}>{install ? 'Continue in Safari anyway' : 'Start'}</button>
       </section>
       <BackupSection restoreOnly />

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { droppedBrewDraft, isBrewing, isUnsavedBrew, readBrewDraft, saveBrewDraft } from '../app/brewDraft';
+import { brewGear, droppedBrewDraft, isBrewing, isUnsavedBrew, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
 import { comparedWithLast, lastGround } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
@@ -12,7 +12,7 @@ import { newestFirst } from '../app/log';
 import { nextBrew, nextShot } from '../app/plan';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
-import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft } from '../app/shotDraft';
+import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft, shotGear, type ShotDraft } from '../app/shotDraft';
 import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
@@ -20,8 +20,8 @@ import { basketRating } from '../storage/bags';
 import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
-import { exportNow } from './exportNow';
-import { Banner, Choice, Stat, UndoStrip } from '../ui/bits';
+import { EXPORT_FAILED, exportNow } from './exportNow';
+import { Banner, Choice, Sheet, Stat, UndoStrip } from '../ui/bits';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { RecipeDetails } from '../ui/RecipeDetails';
@@ -147,6 +147,7 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
 function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
+  const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
   const last = learning.log.shots.at(-1);
   const drink = picked ?? last?.drink_type ?? 'straight';
   const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point, basketRating(data.settings));
@@ -159,10 +160,12 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
   const { feed_method, grind_rpm } = rec.espresso;
   const anchorRpm = anchor?.context.rpm ?? null;
 
-  function pull() {
+  function pull(replace = false) {
+    const old = readDraft(data.bags);
+    if (!replace && isUnsaved(old)) return setUnsaved(old);
     saveDraft({
       bag_id: bag.id, drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s,
-      recommendation: rec, lever_up_at: null, time_s: null, first_drip_s: null,
+      recommendation: rec, lever_up_at: null, time_s: null, first_drip_s: null, opened_at: Date.now(), gear: shotGear(bag, data.settings),
     });
     navigate('/timer');
   }
@@ -216,8 +219,9 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
       {children}
       <div className="action-bar">
         {undo}
-        <button type="button" className="button primary" onClick={pull}>Pull shot</button>
+        <button type="button" className="button primary" onClick={() => pull()}>Pull shot</button>
       </div>
+      {unsaved && <InTheWay what="shot" timing={isTiming(unsaved)} coffee={coffeeOf(data, unsaved.bag_id)} onClose={() => setUnsaved(null)} onReplace={() => pull(true)} />}
       <RecipeDetails recipe="espresso" rec={rec} bean={bean} data={data} anchor={anchor} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
   );
@@ -276,30 +280,51 @@ function TasteNote({ data, now }: { data: Data; now: Date }) {
   );
 }
 
+const coffeeOf = (data: Data, bagId: string) => bagTitle(data.beans.get(data.bags.find((b) => b.id === bagId)!.bean_id), data.roasters);
+
+type Unfinished = { what: 'shot' | 'brew'; timing: boolean; coffee: string };
+
+// Back to an unsaved shot or brew: to its timer while that runs, or else the form.
+function FinishLink({ what, timing, className }: Pick<Unfinished, 'what' | 'timing'> & { className: string }) {
+  const [timer, form] = what === 'shot' ? ['/timer', '/shots/new'] : ['/brew', '/brews/new'];
+  return <Link className={className} to={timing ? timer : form}>{timing ? 'Back to the timer' : 'Finish logging it'}</Link>;
+}
+
+// There is room for one unsaved shot and one unsaved brew. Before another one
+// takes that place, K decides.
+function InTheWay({ what, timing, coffee, onClose, onReplace }: Unfinished & { onClose: () => void; onReplace: () => void }) {
+  return (
+    <Sheet title={`Unsaved ${what}`} open onClose={onClose}>
+      <p>{timing ? `The timer is still running for your ${what} of ${coffee}.` : `Your ${what} of ${coffee} isn't saved yet.`} Starting another one throws it away.</p>
+      <FinishLink what={what} timing={timing} className="button primary" />
+      <button type="button" className="button" onClick={onReplace}>Discard it and start another</button>
+    </Sheet>
+  );
+}
+
 // A shot or brew K started but hasn't saved, for example because the phone
-// closed the app. Starting another one would replace it.
+// closed the app.
 function Unsaved({ data }: { data: Data }) {
   const [shot, setShot] = useState(() => readDraft(data.bags));
   const [brew, setBrew] = useState(() => readBrewDraft(data.bags));
-  const coffee = (bagId: string) => bagTitle(data.beans.get(data.bags.find((b) => b.id === bagId)!.bean_id), data.roasters);
   return (
     <>
       {isUnsaved(shot) && (
-        <UnsavedBanner what="shot" timing={isTiming(shot)} coffee={coffee(shot.bag_id)} time={shot.time_s && `${shot.time_s} s`} timer="/timer" form="/shots/new" discard={() => { saveDraft(null); setShot(null); }} />
+        <UnsavedBanner what="shot" timing={isTiming(shot)} coffee={coffeeOf(data, shot.bag_id)} time={shot.time_s && `${shot.time_s} s`} discard={() => { saveDraft(null); setShot(null); }} />
       )}
       {isUnsavedBrew(brew) && (
-        <UnsavedBanner what="brew" timing={isBrewing(brew)} coffee={coffee(brew.bag_id)} time={brew.total_time_s && clock(brew.total_time_s)} timer="/brew" form="/brews/new" discard={() => { saveBrewDraft(null); setBrew(null); }} />
+        <UnsavedBanner what="brew" timing={isBrewing(brew)} coffee={coffeeOf(data, brew.bag_id)} time={brew.total_time_s && clock(brew.total_time_s)} discard={() => { saveBrewDraft(null); setBrew(null); }} />
       )}
     </>
   );
 }
 
-function UnsavedBanner({ what, timing, coffee, time, timer, form, discard }: { what: string; timing: boolean; coffee: string; time: ReactNode; timer: string; form: string; discard: () => void }) {
+function UnsavedBanner({ what, timing, coffee, time, discard }: Unfinished & { time: ReactNode; discard: () => void }) {
   return (
     <Banner tone="warn">
       <span><strong>Unsaved {what}.</strong> {timing ? `The timer is still running for ${coffee}.` : <>{coffee}{time && <>, {time}</>}.</>}</span>
       <div className="buttons">
-        <Link className="button small" to={timing ? timer : form}>{timing ? 'Back to the timer' : 'Finish logging it'}</Link>
+        <FinishLink what={what} timing={timing} className="button small" />
         <button type="button" className="button small" onClick={discard}>Discard</button>
       </div>
     </Banner>
@@ -321,6 +346,7 @@ function Machine({ session, onTap }: { session: SessionState; onTap: () => void 
 function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
+  const [unsaved, setUnsaved] = useState<BrewDraft | null>(null); // in the way of the next brew
   const f = rec.filter;
   const { anchor, otherPaper, again, log } = learning;
   const { plan, after, headline, why } = nextBrew(rec, learning);
@@ -333,8 +359,13 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
   const anchorRpm = anchor?.context.rpm ?? null;
 
-  function start() {
-    saveBrewDraft({ bag_id: bag.id, recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec, started_at: null, total_time_s: null });
+  function start(replace = false) {
+    const old = readBrewDraft(data.bags);
+    if (!replace && isUnsavedBrew(old)) return setUnsaved(old);
+    saveBrewDraft({
+      bag_id: bag.id, recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec, started_at: null, total_time_s: null,
+      opened_at: Date.now(), gear: brewGear(bag, data.settings, data.log.filter.gear.brewer),
+    });
     navigate('/brew');
   }
 
@@ -371,8 +402,9 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
       {children}
       <div className="action-bar">
         {undo}
-        <button type="button" className="button primary" onClick={start}>Start brew</button>
+        <button type="button" className="button primary" onClick={() => start()}>Start brew</button>
       </div>
+      {unsaved && <InTheWay what="brew" timing={isBrewing(unsaved)} coffee={coffeeOf(data, unsaved.bag_id)} onClose={() => setUnsaved(null)} onReplace={() => start(true)} />}
       <RecipeDetails recipe="filter" rec={rec} bean={bean} data={data} anchor={anchor ?? otherPaper} again={again?.brew} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
   );
@@ -406,12 +438,14 @@ function LowConfidence({ rec }: { rec: Recommendation }) {
 }
 
 function BackupNote({ data, now }: { data: Data; now: Date }) {
+  const [failed, setFailed] = useState(false);
   const reminder = backupReminder(data.shots.length + data.brews.length, data.backup, now);
   if (!reminder) return null;
   return (
     <Banner>
       <span>{reminder}</span>
-      <button type="button" className="button small" onClick={() => void exportNow()}>Save backup</button>
+      {failed && <span role="alert">{EXPORT_FAILED}</span>}
+      <button type="button" className="button small" onClick={() => void exportNow().then((r) => setFailed(r === 'failed'))}>Save backup</button>
     </Banner>
   );
 }

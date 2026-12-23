@@ -1,18 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { saveEditedShot } from '../app/actions';
+import { saveEditedShot, saveNewShot, type PulledShot } from '../app/actions';
 import { useData } from '../app/data';
 import { activeAnchor } from '../app/learning';
 import { isAbove, readNumber } from '../app/numbers';
-import { sessionState } from '../app/session';
+import { useSaving } from '../app/saving';
 import { answersFromDraft, answersFromShot, keepTiming, readDraft, saveDraft, tastedInFor, type Cue, type ShotAnswers } from '../app/shotDraft';
 import { bagTitle, dial, DRINK, FEED, FLUSH, range, TASTED_IN } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel } from '../engine';
-import { basketRating, isFrozen } from '../storage/bags';
-import { db, newId } from '../storage/db';
 import type { Shot } from '../storage/types';
-import { Banner, Chips, Choice, Field, NumberField, Page, Tick, WeightField, WhatYouUsed } from '../ui/bits';
+import { Banner, Chips, Choice, Field, NotSaved, NumberField, Page, Tick, WeightField, WhatYouUsed } from '../ui/bits';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 const CUES: { value: Cue; label: string }[] = [
@@ -34,10 +32,10 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   const navigate = useNavigate();
   const [draft] = useState(opened); // as it was when the form opened
   const plan = saved?.plan ?? draft!.plan;
-  const [a, setA] = useState<ShotAnswers>(() => (saved ? answersFromShot(saved) : answersFromDraft(draft!, data.settings)));
+  const [a, setA] = useState<ShotAnswers>(() => (saved ? answersFromShot(saved) : answersFromDraft(draft!)));
   const change = (answers: Partial<ShotAnswers>) => setA((old) => ({ ...old, ...answers }));
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'extraction' | 'strength', string>>>({});
-  const [saving, setSaving] = useState(false);
+  const { saving, failed, save: store } = useSaving();
   // A new shot's answers are kept as they are given, so a stray tap or a closed
   // app loses nothing. Not while saving, which would bring the draft back.
   useEffect(() => { if (draft && !saving) saveDraft({ ...draft, answers: a }); }, [draft, a, saving]);
@@ -59,7 +57,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   const calibrated = saved?.taste ? saved.taste.calibrated_user : cups !== null && !cups.swapped;
   const isAnchor = saved !== undefined && activeAnchor(data.log, saved.feed_method)?.shot_id === saved.id;
 
-  async function save(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const n = {
       yield_g: readNumber(a.yield_g), time_s: readNumber(a.time_s), first_drip_s: readNumber(a.first_drip_s),
@@ -80,41 +78,19 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
       return;
     }
 
-    setSaving(true);
-    const pulled = {
-      dose_g: n.dose_g!, yield_g: n.yield_g!, time_s: n.time_s!, first_drip_s: n.first_drip_s, grind_setting: n.grind_setting!,
-      timer_source: typedTime ? a.clock : ('app' as const), feed_method: a.feed_method, tca_preset: a.tca_preset, flush_level: a.flush_level, flush_s: levels[a.flush_level].extra_s, drink_type: a.drink, notes: a.notes.trim(),
+    const pulled: PulledShot = {
+      dose_g: n.dose_g!, yield_g: n.yield_g!, time_s: n.time_s!, first_drip_s: n.first_drip_s, grind_setting: n.grind_setting!, ...(n.grind_rpm === null ? {} : { grind_rpm: n.grind_rpm }),
+      timer_source: typedTime ? a.clock : 'app', feed_method: a.feed_method, tca_preset: a.tca_preset, flush_level: a.flush_level, flush_s: levels[a.flush_level].extra_s, drink_type: a.drink, notes: a.notes.trim(),
       taste: a.choked ? null : { extraction: a.extraction!, strength: a.strength!, flags: a.flags, tasted_in: a.tasted_in, ...(calibrated === undefined ? {} : { calibrated_user: calibrated }) },
       spurts: a.cues.includes('spurts'), uneven_side: a.cues.includes('uneven_side'), channeling_seen: a.cues.includes('channeling_seen'),
     };
-    if (saved) {
+    const id = await store(async () => {
+      if (!saved) return saveNewShot(draft!, pulled, data);
       const { grind_rpm: _old, ...rest } = saved;
-      await saveEditedShot({ ...rest, ...pulled, ...(n.grind_rpm === null ? {} : { grind_rpm: n.grind_rpm }) }, data);
-      navigate(`/shots/${saved.id}`, { replace: true });
-      return;
-    }
-
-    const d = draft!;
-    const bag = data.bags.find((b) => b.id === d.bag_id)!;
-    // When the shot was pulled, not when this form was saved.
-    const pulledAt = d.lever_up_at === null ? new Date() : new Date(d.lever_up_at);
-    const session = sessionState(data.shots, data.events, pulledAt);
-    const frozen = isFrozen(bag);
-    const shot: Shot = {
-      id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, timestamp: pulledAt.toISOString(), plan: d.plan, ...pulled,
-      ...(n.grind_rpm === null ? {} : { grind_rpm: n.grind_rpm }),
-      puck_prep: data.settings.puck_screen ? ['puck_screen'] : [], basket_rated_g: basketRating(data.settings), basket_id: data.settings.basket_id,
-      bean_state: frozen ? 'frozen' : 'room', frozen, days_off_roast: d.recommendation.days_off_roast ?? 0,
-      storage_temp_c: data.settings.storage_temp_c, open_date: bag.open_date, warmup_minutes: session.warmupMinutes,
-      idle_minutes_before_shot: session.minutesSinceShot === null ? null : Math.floor(session.minutesSinceShot),
-      milk_drinks_before_shot: session.milkDrinksBefore, session_shot_index: session.nextShotIndex, flow_control: 'none', preinfusion_mode: 'stock',
-    };
-    await db.transaction('rw', db.shots, db.recommendations, async () => {
-      await db.recommendations.add({ id: shot.recommendation_id, bag_id: bag.id, created_at: d.recommendation.created_at, recommendation: d.recommendation });
-      await db.shots.add(shot);
+      await saveEditedShot({ ...rest, ...pulled }, data);
+      return saved.id;
     });
-    saveDraft(null);
-    navigate(`/shots/${shot.id}`, { replace: true });
+    if (id) navigate(`/shots/${id}`, { replace: true });
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
@@ -123,8 +99,9 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   return (
     <Page title={saved ? 'Edit shot' : 'Log the shot'} back={saved ? true : '/'} className="no-tabs">
       <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
+      {draft && !draft.gear && <Banner>You started this shot before the app was updated. Its basket, puck screen and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This shot is your grinder anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}
-      <form onSubmit={(e) => void save(e)} noValidate>
+      <form onSubmit={(e) => void submit(e)} noValidate>
         <section className="card">
           <WeightField label="Yield, the weight in the cup" planned={plan.yield_g} value={a.yield_g} onChange={set('yield_g')} error={problems.yield_g} />
           <div className="two">
@@ -168,7 +145,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
           </div>
         </WhatYouUsed>
         {Object.keys(problems).length > 0 && <Banner tone="error">Some answers are missing. They're marked in red above.</Banner>}
-        <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save shot'}</button></div>
+        <div className="action-bar">{failed && <NotSaved error={failed} />}<button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save shot'}</button></div>
       </form>
     </Page>
   );

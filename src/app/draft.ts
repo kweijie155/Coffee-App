@@ -13,7 +13,12 @@ export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, 
 // The one K cancelled last, shot or brew, for the Undo button on Today.
 let dropped: { key: string; draft: unknown; at: number } | null = null;
 
-export function draftStore<T extends { bag_id: string }>(key: string) {
+const KEYS: string[] = [];
+
+// complete: whether a kept draft has all that the screens need. One from another
+// version of the app may not.
+export function draftStore<T extends { bag_id: string }>(key: string, complete: (d: T) => boolean) {
+  KEYS.push(key);
   function save(draft: T | null): void {
     if (draft) dropped = null;
     writeStored(key, draft);
@@ -28,7 +33,16 @@ export function draftStore<T extends { bag_id: string }>(key: string) {
     // Null as well when the bag is gone, which an import can cause.
     read(bags: Bag[]): T | null {
       const draft = readStored<T>(key);
-      return draft && bags.some((b) => b.id === draft.bag_id) ? draft : null;
+      return draft && bags.some((b) => b.id === draft.bag_id) && complete(draft) ? draft : null;
     },
   };
 }
+
+// After an import. An unsaved shot or brew belongs to the log that was replaced.
+export function forgetDrafts(): void {
+  dropped = null;
+  for (const key of KEYS) writeStored(key, null);
+}
+
+// Did K change any answer, compared with what the form opened with?
+export const isEdited = <T extends object>(start: T, now: T): boolean => (Object.keys(start) as (keyof T)[]).some((key) => JSON.stringify(now[key]) !== JSON.stringify(start[key]));

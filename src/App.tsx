@@ -11,7 +11,7 @@ import { BagForm } from './screens/BagForm';
 import { BrewDetails } from './screens/BrewDetails';
 import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
-import { exportNow } from './screens/exportNow';
+import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
@@ -20,7 +20,7 @@ import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
 import { Today } from './screens/Today';
-import { Banner } from './ui/bits';
+import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 
 const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', 'Bags', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
@@ -113,9 +113,10 @@ function Tabs({ update }: { update: ReactNode }) {
   );
 }
 
-// If a screen breaks, K can still get their data out.
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null };
+// If a screen breaks, K can start it again, or try to get the data out. It can't
+// know what broke, so it makes no promise about the data.
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; exported: string | null }> {
+  state = { error: null as Error | null, exported: null as string | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
@@ -127,12 +128,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     return (
       <main className="page">
         <h1>Something went wrong</h1>
-        <p>Your data is still on this phone. Save a backup, then open the app again.</p>
-        <p className="hint">{this.state.error.message}</p>
+        <p>This screen could not be shown. Opening the app again usually helps, and doesn't delete anything. If it happens again, save a backup first.</p>
         <div className="buttons">
-          <button type="button" className="button primary" onClick={() => void exportNow()}>Save a backup</button>
-          <button type="button" className="button" onClick={() => { location.hash = '#/'; location.reload(); }}>Open the app again</button>
+          <button type="button" className="button primary" onClick={() => { location.hash = '#/'; location.reload(); }}>Open the app again</button>
+          <button type="button" className="button" onClick={() => void exportNow().then((r) => this.setState({ exported: { saved: 'Backup saved.', cancelled: 'Backup cancelled.', failed: EXPORT_FAILED }[r] }))}>Save a backup</button>
         </div>
+        {this.state.exported && <p role="status">{this.state.exported}</p>}
+        <Technical error={this.state.error} />
       </main>
     );
   }

@@ -41,6 +41,18 @@ export function Banner({ tone = 'note', id, children }: { tone?: 'note' | 'warn'
   return <div id={id} tabIndex={id ? -1 : undefined} className={`banner ${tone}`} role={tone === 'error' ? 'alert' : undefined}>{children}</div>;
 }
 
+// The browser's own words for what went wrong, for whoever K asks for help.
+export const Technical = ({ error, children }: { error: Error; children?: ReactNode }) => <details className="technical"><summary>Details</summary>{children}<p>{error.message}</p></details>;
+
+export function NotSaved({ error }: { error: Error }) {
+  return (
+    <Banner tone="error">
+      <span>Not saved. What you entered is still here, so try again.</span>
+      <Technical error={error}><p>If it keeps failing, your phone may be out of space.</p></Technical>
+    </Banner>
+  );
+}
+
 // What just happened, and a way back.
 export function UndoStrip({ undo, onDone }: { undo: Undo; onDone: () => void }) {
   return <div className="undo" role="status"><span>{undo.text}</span><button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button></div>;

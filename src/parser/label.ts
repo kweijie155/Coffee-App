@@ -223,9 +223,9 @@ export function parseLabel(
   const processHits = findWords(text, [...processWords.keys()]);
   const processContexts = findWords(text, labels.process);
   const honeyContexts = findWords(text, rules.honey_process_requires);
-  const processField = labelledValues(text, labels.process, allLabels)
-    .map((v) => pick(inside(v, processHits)))
-    .find(Boolean);
+  // Every process line counts, whichever comes first.
+  const processFields = labelledValues(text, labels.process, allLabels).flatMap((v) => pick(inside(v, processHits)) ?? []);
+  const processField = pick(processFields);
   const isPlainHoney = (h: Hit) => /^(honey|miel|mật ong)$/.test(h.word);
   const sameLine = (a: Hit, b: Hit) => !text.slice(Math.min(a.start, b.start), Math.max(a.end, b.end)).includes('\n');
   const inContext = processHits.filter((h) =>
@@ -235,13 +235,25 @@ export function parseLabel(
   );
   const clearProcess = processHits.filter((h) => rules.no_context_needed.process.includes(h.word));
   const processHit = processField ?? pick(inContext) ?? pick(clearProcess);
+  const processOf = (h: Hit) => processWords.get(h.word)!;
   if (processHit) {
-    fields.process = {
-      value: processWords.get(processHit.word)!,
-      confidence:
-        processHit === processField ? conf.labelled_field : inContext.includes(processHit) ? conf.near_context_word : conf.found_in_text,
-      evidence: quote(processHit.start, processHit.end),
-    };
+    // Two process lines that disagree, or an experimental step printed away from
+    // the process line. That one could be about another coffee, so K decides.
+    const isExperimental = processOf(processHit) === 'experimental';
+    const disagrees = isExperimental ? undefined : processFields.find((h) => processOf(h) !== processOf(processHit));
+    const other = disagrees ?? (isExperimental ? undefined : clearProcess.find((h) => processOf(h) === 'experimental'));
+    if (!disagrees) {
+      fields.process = {
+        value: processOf(processHit),
+        confidence:
+          processHit === processField ? conf.labelled_field : inContext.includes(processHit) ? conf.near_context_word : conf.found_in_text,
+        evidence: quote(processHit.start, processHit.end),
+      };
+    }
+    if (other) {
+      const [a, b] = [processHit, other].map((h) => quote(h.start, h.end));
+      warnings.push(`The label names more than one process: "${a}" and "${b}". ${disagrees ? 'Pick the right one below.' : 'Check the process below.'}`);
+    }
   }
   for (const h of processHits) {
     if (h !== processHit && !inContext.includes(h) && !clearProcess.includes(h)) {

@@ -109,10 +109,14 @@ function checkLinks(b: Backup): string[] {
   const unreadable = (iso: string) => Number.isNaN(Date.parse(iso));
   missing('shots have no readable time', rows<Shot>('shots').filter((x) => unreadable(x.timestamp)).length);
   missing('brews have no readable time', rows<Brew>('brews').filter((x) => unreadable(x.timestamp)).length);
+  missing('bags have no readable time', rows<Bag>('bags').filter((x) => unreadable(x.created_at)).length);
   missing('events have no readable time', rows<AppEvent>('events').filter((x) => unreadable(x.at)).length);
   missing('grinder anchors have no readable time', anchors.filter((x) => unreadable(x.created_at) || unreadable(x.kind === 'filter' ? x.brew_at : x.shot_at)).length);
 
+  if (unreadable(b.exported_at)) problems.push('The backup itself has no readable time.');
+
   const settings = rows<Settings>('settings')[0];
+  if (settings?.taste_calibration && unreadable(settings.taste_calibration.at)) problems.push('The taste check has no readable time.');
   if (settings && !defaultRules.fil.recipes.some((r) => r.id === settings.filter_recipe_id)) {
     problems.push(`This app doesn't know the filter recipe "${settings.filter_recipe_id}".`);
   }
