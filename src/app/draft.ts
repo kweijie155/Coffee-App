@@ -10,9 +10,10 @@ import { readStored, writeStored } from './data';
 // the phone pauses the page.
 export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, now - start) / 1000, 1);
 
+// The one K cancelled last, shot or brew, for the Undo button on Today.
+let dropped: { key: string; draft: unknown; at: number } | null = null;
+
 export function draftStore<T extends { bag_id: string }>(key: string) {
-  // The one K cancelled last, for the Undo button on Today.
-  let dropped: { draft: T; at: number } | null = null;
   function save(draft: T | null): void {
     if (draft) dropped = null;
     writeStored(key, draft);
@@ -21,9 +22,9 @@ export function draftStore<T extends { bag_id: string }>(key: string) {
     save,
     drop(draft: T): void {
       save(null);
-      dropped = { draft, at: Date.now() };
+      dropped = { key, draft, at: Date.now() };
     },
-    dropped: (): T | null => (dropped && Date.now() - dropped.at < UNDO_MS ? dropped.draft : null),
+    dropped: (): T | null => (dropped?.key === key && Date.now() - dropped.at < UNDO_MS ? (dropped.draft as T) : null),
     // Null as well when the bag is gone, which an import can cause.
     read(bags: Bag[]): T | null {
       const draft = readStored<T>(key);

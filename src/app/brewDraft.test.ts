@@ -7,6 +7,7 @@ import {
   answersFromBrew, answersFromBrewDraft, dropBrewDraft, droppedBrewDraft, isBrewing, isUnsavedBrew, keepBrewing, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, totalSeconds,
   type BrewDraft,
 } from './brewDraft';
+import { dropDraft, droppedDraft, type ShotDraft } from './shotDraft';
 
 const draft: BrewDraft = {
   bag_id: 'bag', recipe_id: 'hoffmann_switch', plan: { dose_g: 15, water_g: 250, water_temp_c: 94, grind_setting: 9.4 },
@@ -87,6 +88,11 @@ describe('an unsaved brew', () => {
     expect(droppedBrewDraft()).toMatchObject({ started_at: T0 });
     vi.advanceTimersByTime(UNDO_MS);
     expect(droppedBrewDraft()).toBeNull();
+  });
+  it('takes the place of a shot cancelled just before, so Undo is about the last one', () => {
+    dropDraft({ bag_id: 'bag' } as ShotDraft);
+    dropBrewDraft(startBrew(draft, T0));
+    expect([droppedDraft(), droppedBrewDraft()?.started_at]).toEqual([null, T0]);
   });
   it('is kept apart from an unsaved shot', () => {
     saveBrewDraft(draft);
