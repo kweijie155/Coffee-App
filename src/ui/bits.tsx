@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import type { Undo } from '../app/data';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
-import { unbroken } from '../app/words';
+import { sentence } from '../app/words';
 import { pyRound } from '../engine';
 import { Icon } from './Icon';
 
@@ -162,7 +162,7 @@ export function WhatYouUsed({ line, open, wrong, children }: { line: string; ope
   useEffect(() => { if (wrong) box.current!.open = true; }, [wrong]);
   return (
     <details ref={box} className="card used" open={open}>
-      <summary><span>What you used<small>{unbroken(line)}</small></span></summary>
+      <summary><span>What you used<small>{sentence(line)}</small></span></summary>
       {children}
     </details>
   );

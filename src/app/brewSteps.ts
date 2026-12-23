@@ -1,6 +1,6 @@
 // What the brew timer shows: the recipe's steps, and where in them a brew is.
 import { defaultRules, valveOpensAt, type BrewPlan, type FilterStep, type Rules } from '../engine';
-import { range } from './words';
+import { range, unbroken } from './words';
 
 type Valve = 'closed' | 'open';
 export interface Pour {
@@ -13,8 +13,6 @@ export interface BrewStep extends Pour {
   valve: Valve;
 }
 
-// The unit stays on the same line as its number.
-const unbroken = (text: string) => text.replace(' ', '\u00a0');
 const recipeOf = (id: string, rules: Rules) => rules.fil.recipes.find((r) => r.id === id);
 const timerOf = ({ technique }: Partial<BrewPlan>, rules: Rules) => (technique === undefined ? undefined : rules.fil.techniques[technique]?.timer);
 

@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { deleteBrew, saveFilterAnchor } from '../app/actions';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
-import { bagTitle, clock, dial, DRAWDOWN, PAPER, tasteLine, timeOfDay, unbroken } from '../app/words';
+import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
 import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { db } from '../storage/db';
@@ -53,12 +53,12 @@ export function BrewDetails() {
         <h2>This brew</h2>
         <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
         <dl className="facts">
-          <div><dt>Coffee and water</dt><dd>{`${brew.dose_g}\u00a0g, ${brew.water_g}\u00a0g at ${brew.water_temp_c}\u00a0°C`}</dd></div>
-          <div><dt>Time</dt><dd>{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && <>. It should take <span className="nowrap">{target.map(clock).join('-')}</span></>}</dd></div>
+          <div><dt>Coffee and water</dt><dd>{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</dd></div>
+          <div><dt>Time</dt><dd>{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</dd></div>
           {method && <div><dt>Method</dt><dd>{method}</dd></div>}
           {plan.steep_s !== undefined && <div><dt>Valve</dt><dd>Opened at {clock(plan.steep_s)}</dd></div>}
           <div><dt>Drained</dt><dd>{DRAWDOWN[brew.drawdown]}</dd></div>
-          <div><dt>Grind</dt><dd>{dial(brew.grind_setting)}{brew.grind_rpm !== undefined && ` at ${brew.grind_rpm} RPM`}</dd></div>
+          <div><dt>Grind</dt><dd>{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</dd></div>
           <div><dt>Paper</dt><dd>{PAPER[brew.filter_paper] ?? brew.filter_paper}</dd></div>
           <div><dt>Recipe</dt><dd>{defaultRules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</dd></div>
           <div><dt>Taste</dt><dd>{tasteLine(brew.taste)}</dd></div>
@@ -96,17 +96,17 @@ function SuggestionCard({ suggestion: s, brew, isLast, before }: { suggestion: B
   return (
     <article className={`card suggestion ${s.kind}`}>
       {dialed && <BeanMark />}
-      <h2>{unbroken(s.title)}</h2>
-      <p className="reason">{unbroken(s.reason)}</p>
+      <h2>{sentence(s.title)}</h2>
+      <p className="reason">{sentence(s.reason)}</p>
       {isLast && (
         <NextSettings settings={settings} changed={dialed ? null : changed} show={dialed ? 'grind' : changed}>
           {(dialed || changed === 'grind') && <DialRing value={next.grind_setting} earlier={(dialed ? before : [brew]).map((b) => b.grind_setting)} />}
         </NextSettings>
       )}
       {isLast && stays && <p>{stays}, as last time.</p>}
-      <p>{!dialed ? s.explain : `${before.length > 0 ? `It took ${before.length + 1} brews. ` : ''}Saved for this bag. Repeat it, whatever the time was.`}</p>
-      {s.technique.length > 0 && <ol className="technique">{s.technique.map((t) => <li key={t}>{t}</li>)}</ol>}
-      {s.note && <p className="hint">{s.note}</p>}
+      <p>{!dialed ? sentence(s.explain) : `${before.length > 0 ? `It took ${before.length + 1} brews. ` : ''}Saved for this bag. Repeat it, whatever the time was.`}</p>
+      {s.technique.length > 0 && <ol className="technique">{s.technique.map((t) => <li key={t}>{sentence(t)}</li>)}</ol>}
+      {s.note && <p className="hint">{sentence(s.note)}</p>}
     </article>
   );
 }

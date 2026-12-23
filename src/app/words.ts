@@ -1,4 +1,5 @@
 // Names shown on screen for the values the rules use.
+import { createElement, type ReactNode } from 'react';
 import { defaultRules, type Drawdown, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
 import { basketRating } from '../storage/bags';
 import type { Bean, Roaster, Settings } from '../storage/types';
@@ -36,10 +37,14 @@ export const FEED = { slow: 'Slow, motor running', dump: 'All at once' };
 export const MARKET = MARKET_NAMES;
 
 // The engine's sentences, with each number kept on the same line as its unit.
-export const unbroken = (text: string) => text.replace(/(\d) (?=(g|s|min|°C|RPM|steps?)\b)/g, '$1\u00a0');
+export const unbroken = (text: string) => text.replace(/(\d) (?=(g|s|min|mm|ml|tsp|minutes|°C|RPM|steps?|days?)\b)/g, '$1\u00a0');
+// The same, ready to show. A browser may end a line after the hyphen of "1-6
+// steps", and then it reads as "grind 1", so a range gets a span that doesn't wrap.
+export const sentence = (text: string): ReactNode =>
+  unbroken(text).split(/(\d[\d.:]*-\d[\d.:]*(?:\u00a0\S+)?)/).map((part, i) => (i % 2 ? createElement('span', { key: i, className: 'nowrap' }, part) : part));
 // A setting the way the dial is read: 1.30, not 1.3.
 export const dial = (setting: number) => setting.toFixed(2);
-export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
+export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]}\u00a0${unit}`;
 
 export const dayCount = (n: number) => `${n}\u00a0${n === 1 ? 'day' : 'days'}`;
 export const daysAgo = (n: number) => (n < 1 ? 'today' : `${dayCount(n)} ago`);

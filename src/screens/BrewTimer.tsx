@@ -6,7 +6,7 @@ import { useData, useStored, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
 import { chime, soundReady, wakeSound } from '../app/sound';
-import { clock } from '../app/words';
+import { clock, sentence } from '../app/words';
 import { totalTimeRange } from '../engine';
 import { UndoStrip } from '../ui/bits';
 import { FeltButton } from '../ui/Felt';
@@ -95,8 +95,8 @@ export function BrewTimer() {
       </header>
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{clock(elapsed)}</p>
-        <div aria-live="polite"><p key={say} className="timer-phase">{say}</p></div>
-        {!running && <p className="brew-check">{begin.check}</p>}
+        <div aria-live="polite"><p key={say} className="timer-phase">{sentence(say)}</p></div>
+        {!running && <p className="brew-check">{begin.check && sentence(begin.check)}</p>}
       </div>
       <div className="brewer">
         <SwitchDrawing {...(running ? { coffee: true, water, lines: step.g ? [step] : [] } : begin.brewer)} open={step.valve === 'open'} stir={running && stir} />
@@ -115,7 +115,7 @@ export function BrewTimer() {
         <div className="brew-next">
           <i style={{ transform: `scaleX(${waited})` }} />
           <p>Next in <strong className="figure">{clock(next_in_s!)}</strong></p>
-          <p>{next.say}</p>
+          <p>{sentence(next.say)}</p>
         </div>
       )}
       {running && !next && <FeltButton className="timer-button" onClick={stop}>Drained<small>Tap when it stops dripping</small></FeltButton>}

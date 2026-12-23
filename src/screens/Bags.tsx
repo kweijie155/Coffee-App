@@ -4,7 +4,7 @@ import { currentLog, recipeFor } from '../app/learning';
 import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { bagNames, bagTitle, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST } from '../app/words';
+import { bagNames, bagTitle, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
@@ -86,8 +86,8 @@ export function BagDetails() {
           {bag.finished_date && <div><dt>Finished</dt><dd>{longDate(bag.finished_date)}</dd></div>}
           {bag.net_weight_g !== null && <div><dt>Weight</dt><dd>{bag.net_weight_g} g</dd></div>}
           {bag.best_before && <div><dt>Best before</dt><dd>{bag.best_before}</dd></div>}
-          <div><dt>Dialed espresso</dt><dd>{shot ? `Grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out, ${shot.time_s} s` : 'Not yet'}</dd></div>
-          <div><dt>Dialed filter</dt><dd>{brew ? `Grind ${dial(brew.grind_setting)}, ${brew.dose_g} g to ${brew.water_g} g at ${brew.water_temp_c} °C${brew.total_time_s === null ? '' : `, ${clock(brew.total_time_s)}`}` : 'Not yet'}</dd></div>
+          <div><dt>Dialed espresso</dt><dd>{shot ? sentence(`Grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out, ${shot.time_s} s`) : 'Not yet'}</dd></div>
+          <div><dt>Dialed filter</dt><dd>{brew ? sentence(`Grind ${dial(brew.grind_setting)}, ${brew.dose_g} g to ${brew.water_g} g at ${brew.water_temp_c} °C${brew.total_time_s === null ? '' : `, ${clock(brew.total_time_s)}`}`) : 'Not yet'}</dd></div>
         </dl>
         <div className="buttons">
           {bag.status !== 'active' && <button type="button" className="button" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}

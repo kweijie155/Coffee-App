@@ -13,7 +13,7 @@ import { nextBrew, nextShot } from '../app/plan';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft } from '../app/shotDraft';
-import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, unbroken } from '../app/words';
+import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
@@ -130,8 +130,8 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
   }
   return (
     <Link className={`next-move ${after.kind}`} to={to}>
-      <strong>{headline && unbroken(headline)}</strong>
-      <span>{unbroken(why ?? after.reason)}</span>
+      <strong>{headline && sentence(headline)}</strong>
+      <span>{sentence(why ?? after.reason)}</span>
       <Icon name="next" />
     </Link>
   );
@@ -175,7 +175,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
         </dl>
         <section className="flush">
           <p><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
-          <p className="hint">{unbroken(`${flush.instruction} ${flush.why}`)}</p>
+          <p className="hint">{sentence(`${flush.instruction} ${flush.why}`)}</p>
           {next.note && <p>{next.note}</p>}
         </section>
         <div className="drink">
@@ -186,11 +186,11 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
         </div>
         {target && (
           <p className="drink-note">
-            Usual shot for this drink: {range(target.yield_range_g, 'g')}.
-            {target.milk_g && target.milk_temp_c && ` Steam ${range(target.milk_g, 'g')} of milk to ${range(target.milk_temp_c, '°C')}.`}
-            {target.ice_g && ` Pull it onto ${range(target.ice_g, 'g')} of ice`}
-            {target.cold_milk_g && `, then add ${range(target.cold_milk_g, 'g')} of cold milk.`}
-            {target.cold_water_g && ` with ${range(target.cold_water_g, 'g')} of cold water.`}
+            {sentence(`Usual shot for this drink: ${range(target.yield_range_g, 'g')}.`)}
+            {target.milk_g && target.milk_temp_c && sentence(` Steam ${range(target.milk_g, 'g')} of milk to ${range(target.milk_temp_c, '°C')}.`)}
+            {target.ice_g && sentence(` Pull it onto ${range(target.ice_g, 'g')} of ice`)}
+            {target.cold_milk_g && sentence(`, then add ${range(target.cold_milk_g, 'g')} of cold milk.`)}
+            {target.cold_water_g && sentence(` with ${range(target.cold_water_g, 'g')} of cold water.`)}
             {target.warning && <> <strong>{target.warning}</strong></>}
           </p>
         )}
@@ -198,7 +198,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
           <div><dt>Feeding</dt><dd>{FEED[feed_method]}</dd></div>
           <div><dt>Grinder RPM</dt><dd>{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
         </dl>
-        <ul className="moves"><li>{unbroken(moves.if_fast)}</li><li>{unbroken(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
+        <ul className="moves"><li>{sentence(moves.if_fast)}</li><li>{sentence(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {rec.rest_warning && <Banner tone="warn" id="note-fresh"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
@@ -346,16 +346,16 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo }: { data: Data
         <section>
           <h2>{recipe?.name}</h2>
           {method && <p><strong>{method}</strong></p>}
-          {prepare && <p className="hint">{prepare}</p>}
+          {prepare && <p className="hint">{sentence(prepare)}</p>}
         </section>
         <ol className="steps">
-          {brewSteps(f.recipe_id, plan).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{s.say}</span></li>)}
+          {brewSteps(f.recipe_id, plan).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{sentence(s.say)}</span></li>)}
         </ol>
         <dl className="facts">
           <div><dt>Paper</dt><dd>{PAPER[data.settings.filter_paper]}. <Link to="/settings">Change</Link></dd></div>
           <div><dt>Grinder RPM</dt><dd>{f.grind_rpm}{anchorRpm !== null && anchorRpm !== f.grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</dd></div>
         </dl>
-        <ul className="moves">{brewMoves().map((move) => <li key={move}>{move}</li>)}<li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
+        <ul className="moves">{brewMoves().map((move) => <li key={move}>{sentence(move)}</li>)}<li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
       {f.uncalibrated && <UncalibratedFilter data={data} otherPaper={otherPaper} started={after !== null} />}

@@ -8,7 +8,7 @@ import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, unbroken } from '../app/words';
+import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, sentence } from '../app/words';
 import type { Process, RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Market } from '../parser/glossary';
@@ -156,8 +156,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             {(shot || brew) && (
               <Banner>
                 <strong>Your last bag was dialed in.</strong>
-                {shot && <span>{unbroken(`Espresso: grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out.`)}</span>}
-                {brew && <span>{unbroken(`Filter: grind ${dial(brew.grind_setting)}, ${brew.dose_g} g of coffee, ${brew.water_g} g of water.`)}</span>}
+                {shot && <span>{sentence(`Espresso: grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out.`)}</span>}
+                {brew && <span>{sentence(`Filter: grind ${dial(brew.grind_setting)}, ${brew.dose_g} g of coffee, ${brew.water_g} g of water.`)}</span>}
               </Banner>
             )}
             {roastDate}
@@ -306,7 +306,7 @@ function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: 
       )}
       {parsed.dateProblem && <Banner tone="warn">{parsed.dateProblem} Please enter it yourself.</Banner>}
       {parsed.warnings.map((w) => <Banner key={w} tone="warn">{w}</Banner>)}
-      {parsed.ignored.length > 0 && <><h3>Ignored</h3><ul className="ignored">{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul></>}
+      {parsed.ignored.length > 0 && <><p><strong>Ignored</strong></p><ul className="ignored">{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul></>}
     </div>
   );
 }

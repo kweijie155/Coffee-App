@@ -5,7 +5,7 @@ import { deleteShot, saveAnchor } from '../app/actions';
 import { useData } from '../app/data';
 import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '../app/learning';
 import { fitBasket } from '../app/plan';
-import { bagTitle, dial, DRINK, FEED, FLUSH, range, TASTED_IN, tasteLine, timeOfDay, unbroken } from '../app/words';
+import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLine, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
@@ -55,7 +55,7 @@ export function ShotDetails() {
       {tooFar && (
         <Banner>
           <strong>Right for this bag, but not a starting point for others.</strong>
-          <span>It ran much {tooFar.pace} than the usual {range(tooFar.usual, 's')}. Your grinder's anchor should come from a balanced shot closer to that, and the app asks when you pull one.</span>
+          <span>It ran much {tooFar.pace} than the usual {sentence(range(tooFar.usual, 's'))}. Your grinder's anchor should come from a balanced shot closer to that, and the app asks when you pull one.</span>
         </Banner>
       )}
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {dial(anchor.setting)}. <Link to="/settings">See your anchors</Link></span></Banner>}
@@ -63,9 +63,9 @@ export function ShotDetails() {
         <h2>This shot</h2>
         <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
         <dl className="facts">
-          <div><dt>In and out</dt><dd>{shot.dose_g} g in, {shot.yield_g} g out</dd></div>
-          <div><dt>Time</dt><dd>{shot.time_s} s{shot.timer_source === 'first_drip' && ' from the first drip'}{shot.first_drip_s !== null && `, first drip at ${shot.first_drip_s} s`}. The window for this yield is {range(suggestion.time_window_s, 's')}</dd></div>
-          <div><dt>Grind</dt><dd>{dial(shot.grind_setting)}{shot.grind_rpm !== undefined && ` at ${shot.grind_rpm} RPM`}, {FEED[shot.feed_method].toLowerCase()}</dd></div>
+          <div><dt>In and out</dt><dd>{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</dd></div>
+          <div><dt>Time</dt><dd>{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</dd></div>
+          <div><dt>Grind</dt><dd>{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</dd></div>
           <div><dt>Machine</dt><dd>Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</dd></div>
           <div><dt>Drink</dt><dd>{DRINK[shot.drink_type]}</dd></div>
           <div><dt>Taste</dt><dd>{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</dd></div>
@@ -106,14 +106,14 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast, before }: { sugge
   return (
     <article className={`card suggestion ${s.kind}`}>
       {dialed && <BeanMark />}
-      <h2>{unbroken(s.title)}</h2>
-      <p className="reason">{unbroken(s.reason)}</p>
+      <h2>{sentence(s.title)}</h2>
+      <p className="reason">{sentence(s.reason)}</p>
       {isLast && (
         <NextSettings settings={settings} changed={dialed ? null : changed} show={dialed ? 'grind' : changed}>
           {(dialed || changed === 'grind') && <DialRing value={next.grind_setting} earlier={(dialed ? before : [shot]).map((b) => b.grind_setting)} />}
         </NextSettings>
       )}
-      <p>{!dialed ? s.explain : `${before.length > 0 ? `It took ${before.length + 1} shots. ` : ''}Saved for this bag. Repeat it, whatever the time was.`}</p>
+      <p>{!dialed ? sentence(s.explain) : `${before.length > 0 ? `It took ${before.length + 1} shots. ` : ''}Saved for this bag. Repeat it, whatever the time was.`}</p>
       {s.roast_defect_suspected && <Banner tone="warn">The green taste didn't fade with more extraction, so it's probably the roast. Stop chasing it with the grinder.</Banner>}
       {s.taste_unreliable && (
         <Banner tone="warn">
@@ -123,10 +123,10 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast, before }: { sugge
           <Link className="button small" to="/settings/taste">Do the taste check</Link>
         </Banner>
       )}
-      {basket && <Banner tone="warn"><strong>{basket.title} first.</strong><span>{basket.why}</span></Banner>}
-      {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}
-      {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{c}</li>)}</ul></>}
-      {s.note && <p className="hint">{s.note}</p>}
+      {basket && <Banner tone="warn"><strong>{basket.title} first.</strong><span>{sentence(basket.why)}</span></Banner>}
+      {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{sentence(c)}</li>)}</ul></>}
+      {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{sentence(c)}</li>)}</ul></>}
+      {s.note && <p className="hint">{sentence(s.note)}</p>}
     </article>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { scoreCups } from '../app/setup';
+import { unbroken } from '../app/words';
 import { defaultRules } from '../engine';
 import type { TasteCalibration } from '../storage/types';
 import { Banner, Choice } from './bits';
@@ -27,7 +28,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
       <div className="guide">
         <p>About {minutes} minutes. You taste three cups without knowing which is which, so the app knows how far to trust "sour" and "bitter".</p>
         <h2>1. Make the cups</h2>
-        <ol>{cups.map((c) => <li key={c.id}><strong>{c.label}.</strong> {c.recipe}.</li>)}</ol>
+        <ol>{cups.map((c) => <li key={c.id}><strong>{c.label}.</strong> {unbroken(c.recipe)}.</li>)}</ol>
         <h2>2. Hide them</h2>
         <p>Use three cups that look the same. Write 1, 2 or 3 underneath, to match the list. Then shuffle them with your eyes closed, or ask someone else to, and put them in a row.</p>
         <button type="button" className="button primary" onClick={() => setStep('taste')}>They're ready</button>

@@ -176,7 +176,7 @@ describe('a dose outside the basket limits', () => {
   it('comes down when the coin test gave a smaller size', () => {
     const r = inBasket([mediumShot({})], 16);
     expect(r).toMatchObject({ plan: { ...plan, dose_g: 17, yield_g: 34 }, headline: 'Use 17 g of coffee' });
-    expect(r.drift).toBe('Your basket takes 15-17 g. The yield follows the dose.');
+    expect(r.drift).toBe('Your basket takes 15-17\u00a0g. The yield follows the dose.');
   });
   it('goes up when the basket turned out larger', () => {
     expect(inBasket([mediumShot({})], 20).plan).toMatchObject({ dose_g: 19, yield_g: 38 });
