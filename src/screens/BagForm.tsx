@@ -8,6 +8,7 @@ import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
+import { useSaving } from '../app/saving';
 import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, sentence } from '../app/words';
 import type { Process, RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
@@ -15,7 +16,7 @@ import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Mark
 import { parseLabel, type ParsedLabel } from '../parser/label';
 import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
-import { Banner, Chips, Field, NumberField, Page, Tick } from '../ui/bits';
+import { Banner, Chips, Field, NotSaved, NumberField, Page, Tick } from '../ui/bits';
 import { Icon } from '../ui/Icon';
 import { Varieties } from '../ui/Varieties';
 
@@ -42,7 +43,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [again, setAgain] = useState<Bean | null>(null); // a coffee K has bought before
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
-  const [saving, setSaving] = useState(false);
+  const { saving, failed, save: store } = useSaving();
   const d = form.draft;
   const set = <K extends DraftField>(field: K) => (value: BagDraft[K]) => {
     setForm((f) => typeField(f, field, value));
@@ -79,7 +80,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     return from && <details className="from-label"><summary>From label</summary><span>"{from.evidence}"</span></details>;
   };
 
-  async function save(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const checked = again ? { ...d, roast_class: again.roast_class_resolved, process: again.process_normalised, species: again.species } : d;
     const p = checkDraft(checked, today, editing ? start.draft : undefined);
@@ -88,10 +89,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       requestAnimationFrame(() => document.querySelector('[aria-invalid]')?.scrollIntoView({ block: 'center' }));
       return;
     }
-    setSaving(true);
     const now = new Date();
     const bagId = editing?.bag.id ?? newId();
-    await db.transaction('rw', db.roasters, db.beans, db.bags, db.anchors, async () => {
+    const saved = await store(() => db.transaction('rw', db.roasters, db.beans, db.bags, db.anchors, async () => {
       if (again) {
         await db.bags.add(newBag(bagId, again.id, d, now));
         return;
@@ -128,7 +128,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         const old = data.roasters.find((r) => r.id === roasterId)?.roast_corrections;
         await db.roasters.update(roasterId, { roast_corrections: correctRoast(old, onBag, bean.roast_class_resolved) });
       }
-    });
+    }).then(() => true));
+    if (!saved) return;
     if (editing) navigate(`/bags/${bagId}`, { replace: true });
     else {
       writeStored('bag', bagId);
@@ -142,14 +143,14 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     </Field>
   );
   const weight = <NumberField label="Bag weight" unit="g" value={d.weight_g} onChange={set('weight_g')} error={problems.weight_g} mark={mark('weight_g')} />;
-  const saveBar = <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{editing ? 'Save changes' : 'Save bag'}</button></div>;
+  const saveBar = <div className="action-bar">{failed && <NotSaved error={failed} />}<button type="submit" className="button primary" disabled={saving}>{editing ? 'Save changes' : 'Save bag'}</button></div>;
 
   if (again) {
     const lastBag = data.bags.find((b) => b.bean_id === again.id);
     const { shot, brew } = lastBag ? dialed(lastBag.id) : { shot: null, brew: null };
     return (
       <Page title="Same coffee, new bag" back={true}>
-        <form onSubmit={(e) => void save(e)} noValidate>
+        <form onSubmit={(e) => void submit(e)} noValidate>
           <section className="card">
             <h2>{[roaster?.name, again.coffee_name || again.origin_country].filter(Boolean).join(', ')}</h2>
             <p>{ROAST[again.roast_class_resolved]}, {PROCESS_SHORT[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
@@ -172,8 +173,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   return (
     <Page title={editing ? 'Edit bag' : 'Add a bag'} back={true}>
-      <form onSubmit={(e) => void save(e)} noValidate>
+      <form onSubmit={(e) => void submit(e)} noValidate>
         {sharedBags > 1 && <Banner>You've bought this coffee {sharedBags} times. Changes to the coffee apply to every bag of it; roast date, weight and best before are for this bag only.</Banner>}
+        {!editing && <p className="subtitle">To start, a recipe needs the roast level, the process and the roast date.</p>}
         <details className="card paste">
           <summary>Paste label text</summary>
           <p className="hint">In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here. What you've typed yourself stays as it is.</p>
@@ -211,6 +213,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         </section>
 
         <section className="card">
+          <h2>Needed for a recipe</h2>
           <Field label="Roast level" error={problems.roast_class} mark={mark('roast_class')} hint={hint && `Your tasting notes suggest ${ROAST[hint]}.`}>
             {(p) => (
               <select {...p} value={d.roast_class} onChange={(e) => { setPrinted(null); set('roast_class')(e.target.value as RoastClass); }}>
@@ -255,7 +258,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
           {d.altitude_defaulted && <p className="hint">Typical for this origin. Change it if the bag says otherwise.</p>}
           <Tick label="Decaf" checked={d.decaf} onChange={set('decaf')} />
           {mark('decaf')}
-          <Chips label="Species" options={SPECIES} value={d.species} onChange={set('species')} error={problems.species} />
+          <Chips label="Species (at least one)" options={SPECIES} value={d.species} onChange={set('species')} error={problems.species} />
           <Varieties origin={d.origin} picked={d.variety} typed={d.variety_other} onPick={set('variety')} onType={set('variety_other')} />
           {mark('variety')}
           <Field label="Tasting notes" mark={mark('tasting_notes')}>{(p) => <textarea {...p} rows={2} value={d.tasting_notes} onChange={(e) => set('tasting_notes')(e.target.value)} />}</Field>
@@ -297,7 +300,7 @@ function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: 
   const found = Object.keys(parsed.fields).length;
   return (
     <div className="label-result" aria-live="polite">
-      <p><strong>{found === 0 ? 'Nothing recognised.' : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {found > 0 && 'Check the fields marked "From label" below.'}</p>
+      <p><strong>{found === 0 ? (parsed.warnings.length > 0 ? 'Nothing filled in.' : 'Nothing recognised.') : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {found > 0 && 'Check the fields marked "From label" below.'}</p>
       {parsed.dateChoice && (
         <div className="date-choice">
           <p>The label says {parsed.dateChoice.evidence}. When was it roasted?</p>

@@ -1,7 +1,7 @@
 // Bag dates, and turning a saved bag into what the engine needs.
 import type { BeanInput, Learned, UserProfile } from '../engine';
 import { daysBetween, localDate } from '../lib/dates';
-import type { Anchor, Bag, Bean, Settings } from './types';
+import type { Anchor, Bag, Bean, Settings, Shot } from './types';
 
 // Days this bag had spent in the freezer up to a day, today or earlier.
 export function frozenDays(bag: Pick<Bag, 'freezer'>, day: string): number {
@@ -9,6 +9,12 @@ export function frozenDays(bag: Pick<Bag, 'freezer'>, day: string): number {
 }
 
 export const isFrozen = (bag: Pick<Bag, 'freezer'>) => bag.freezer.some((stay) => stay.out === null);
+
+// How the beans are kept now, as a shot or brew records it.
+export function beanState(bag: Bag, settings: Settings): Pick<Shot, 'bean_state' | 'frozen' | 'storage_temp_c' | 'open_date'> {
+  const frozen = isFrozen(bag);
+  return { bean_state: frozen ? 'frozen' : 'room', frozen, storage_temp_c: settings.storage_temp_c, open_date: bag.open_date };
+}
 
 // Ages are worked out from "now" every time, in whole local days, so a recipe is
 // never based on yesterday's age.

@@ -1,17 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { saveEditedBrew } from '../app/actions';
+import { saveEditedBrew, saveNewBrew, type MadeBrew } from '../app/actions';
 import { answersFromBrew, answersFromBrewDraft, keepBrewing, readBrewDraft, saveBrewDraft, totalSeconds, type BrewAnswers, type BrewDraft } from '../app/brewDraft';
 import { useData } from '../app/data';
 import { activeFilterAnchor } from '../app/filterLearning';
 import { isAbove, readNumber } from '../app/numbers';
+import { useSaving } from '../app/saving';
 import { bagTitle, clock, dial, DRAWDOWN, range } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRAWDOWNS, drawdownFromTime, totalTimeRange } from '../engine';
-import { isFrozen } from '../storage/bags';
-import { db, newId } from '../storage/db';
 import type { Brew } from '../storage/types';
-import { Banner, Choice, Field, NumberField, Page, WhatYouUsed } from '../ui/bits';
+import { Banner, Choice, Field, NotSaved, NumberField, Page, WhatYouUsed } from '../ui/bits';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 export function BrewForm() {
@@ -34,7 +33,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const target = totalTimeRange(recipeId, plan);
   const [a, setA] = useState<BrewAnswers>(() => (saved ? answersFromBrew(saved) : answersFromBrewDraft(draft!)));
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'minutes' | 'drawdown' | 'extraction' | 'strength', string>>>({});
-  const [saving, setSaving] = useState(false);
+  const { saving, failed, save: store } = useSaving();
   // Kept as they are given, like the answers about a shot.
   useEffect(() => { if (draft && !saving) saveBrewDraft({ ...draft, answers: a }); }, [draft, a, saving]);
 
@@ -55,7 +54,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const calibrated = saved ? saved.taste.calibrated_user : cups !== null && !cups.swapped;
   const isAnchor = saved !== undefined && activeFilterAnchor(data.log.filter)?.brew_id === saved.id;
 
-  async function save(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const n = { dose_g: readNumber(a.dose_g), water_g: readNumber(a.water_g), water_temp_c: readNumber(a.water_temp_c), grind_setting: readNumber(a.grind_setting), grind_rpm: readNumber(a.grind_rpm) };
     const p: typeof problems = {};
@@ -74,35 +73,17 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
       return;
     }
 
-    setSaving(true);
-    const made = {
-      dose_g: n.dose_g!, water_g: n.water_g!, water_temp_c: n.water_temp_c!, grind_setting: n.grind_setting!, total_time_s: total, drawdown: drawdown!, notes: a.notes.trim(),
+    const made: MadeBrew = {
+      dose_g: n.dose_g!, water_g: n.water_g!, water_temp_c: n.water_temp_c!, grind_setting: n.grind_setting!, ...(n.grind_rpm === null ? {} : { grind_rpm: n.grind_rpm }), total_time_s: total, drawdown: drawdown!, notes: a.notes.trim(),
       taste: { extraction: a.extraction!, strength: a.strength!, flags: a.flags, ...(calibrated === undefined ? {} : { calibrated_user: calibrated }) },
     };
-    const withRpm = n.grind_rpm === null ? {} : { grind_rpm: n.grind_rpm };
-    if (saved) {
+    const id = await store(async () => {
+      if (!saved) return saveNewBrew(draft!, made, data);
       const { grind_rpm: _old, ...rest } = saved;
-      await saveEditedBrew({ ...rest, ...made, ...withRpm }, data);
-      navigate(`/brews/${saved.id}`, { replace: true });
-      return;
-    }
-
-    const d = draft!;
-    const bag = data.bags.find((b) => b.id === d.bag_id)!;
-    const frozen = isFrozen(bag);
-    const { brewer } = data.log.filter.gear;
-    const brew: Brew = {
-      id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, recipe_id: recipeId, brewer, filter_paper: data.settings.filter_paper,
-      // When it was brewed, not when this form was saved.
-      timestamp: new Date(d.started_at ?? Date.now()).toISOString(), plan: d.plan, ...made, ...withRpm,
-      bean_state: frozen ? 'frozen' : 'room', frozen, days_off_roast: d.recommendation.days_off_roast ?? 0, storage_temp_c: data.settings.storage_temp_c, open_date: bag.open_date,
-    };
-    await db.transaction('rw', db.brews, db.recommendations, async () => {
-      await db.recommendations.add({ id: brew.recommendation_id, bag_id: bag.id, created_at: d.recommendation.created_at, recommendation: d.recommendation });
-      await db.brews.add(brew);
+      await saveEditedBrew({ ...rest, ...made }, data);
+      return saved.id;
     });
-    saveBrewDraft(null);
-    navigate(`/brews/${brew.id}`, { replace: true });
+    if (id) navigate(`/brews/${id}`, { replace: true });
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
@@ -111,8 +92,9 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   return (
     <Page title={saved ? 'Edit brew' : 'Log the brew'} back={saved ? true : '/'} className="no-tabs">
       <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
+      {draft && !draft.gear && <Banner>You started this brew before the app was updated. Its paper and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This brew is your filter anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}
-      <form onSubmit={(e) => void save(e)} noValidate>
+      <form onSubmit={(e) => void submit(e)} noValidate>
         <section className="card">
           <fieldset aria-invalid={problems.minutes ? true : undefined}>
             <legend>Total time, until it had drained</legend>
@@ -140,7 +122,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
           <NumberField label="Grinder RPM" value={a.grind_rpm} onChange={set('grind_rpm')} error={problems.grind_rpm} hint={range([rpm.min, rpm.max], 'RPM')} />
         </WhatYouUsed>
         {Object.keys(problems).length > 0 && <Banner tone="error">Some answers are missing. They're marked in red above.</Banner>}
-        <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save brew'}</button></div>
+        <div className="action-bar">{failed && <NotSaved error={failed} />}<button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save brew'}</button></div>
       </form>
     </Page>
   );

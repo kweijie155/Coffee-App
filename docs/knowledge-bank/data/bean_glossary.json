@@ -674,6 +674,14 @@
       ],
       "note": "Terms that mean only one thing on a coffee bag, so they count without a label or context word. Ambiguous ones such as natural, honey, light and dark are left out on purpose.",
       "tag": "heuristic"
+    },
+    "drying_not_process": {
+      "words": [
+        "sun dried",
+        "sun-dried"
+      ],
+      "note": "Washed coffees are sun dried too. These mean natural only when the label names no other process.",
+      "tag": "heuristic"
     }
   },
   "date_rules": {

@@ -90,6 +90,12 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 
 If K leaves or the phone closes the app during steps 5 and 6, **Today** offers to go back to the unsaved shot, with its answers, or discard it.
 
+- A shot is unsaved once the timer has run or any answer differs from what the form opened with. Opening the form alone doesn't count.
+- There is room for one unsaved shot and one unsaved brew. **Pull shot** and **Start brew** ask before they throw one away.
+- What K cleared stays empty. The timer only fills in a time when it measures one.
+- The basket, puck screen, paper, room temperature, freezer state and open date are kept from the moment K tapped **Pull shot** or **Start brew**. Changing the settings before saving doesn't change them. The date is when the timer started, or when K chose to type the time.
+- If saving fails, the form keeps every answer, says so above the button, and can be tried again.
+
 ### 4.3 Filter flow
 
 The same loop as espresso, from an Espresso / Filter toggle on **Today**.
@@ -203,6 +209,8 @@ A collapsed **Paste label text** box at the top of the form.
   - roast and process words count only inside a labelled field or within `context_window_chars` of a context word
   - `ea`, `co2` and `sugarcane` mean decaf only near "decaf"
   - honey counts as a process only next to a process word
+  - which line comes first doesn't decide the process. A process line beats a process printed elsewhere, and an experimental step beats the others ("Washed" and "Anaerobic": anaerobic). Two others that disagree leave the process empty for K to pick. An experimental word away from the process line only gives a warning
+  - "sun dried" means natural only when the label names no other process
   - "cinnamon" counts as a roast word only before "roast"
 - Fields it reads:
 
@@ -416,7 +424,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   1. Pick a file.
   2. Ajv validates it against the export schema (`src/storage/export-schema.json`), which reuses the `schemas.json` definitions.
   3. The app shows counts ("212 shots, 9 bags...") and asks to confirm.
-  4. It saves a safety export of the current data first, then replaces everything.
+  4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
 - **Privacy:** no analytics, no accounts, no network requests beyond loading the app itself.
 

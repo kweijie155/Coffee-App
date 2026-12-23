@@ -185,6 +185,9 @@ a { color: var(--accent); }
 /* Cards, banners and lists */
 .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
 .banner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
+/* What the browser said went wrong: small, because most of the time K can skip it. */
+.technical { width: 100%; font-size: 0.875rem; font-weight: 400; overflow-wrap: anywhere; }
+.technical p { margin-top: 4px; }
 .banner.warn { background: var(--warn-soft); color: var(--warn-ink); }
 .banner.error { background: var(--error-soft); color: var(--error); font-weight: 600; }
 .banner.warn a:not(.button) { color: inherit; }
@@ -241,7 +244,7 @@ a { color: var(--accent); }
 .bag-pick select:focus-visible ~ strong { outline: 3px solid var(--accent); outline-offset: 2px; }
 .bag-pick .icon { color: var(--muted); }
 .today-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-.today-bar .choice-row span { font-size: min(0.875rem, 9vw); }
+.today-bar .choice-row span { padding-inline: 0; font-size: min(0.875rem, 9vw); } /* "Espresso" just fits on the smallest phone */
 .button.machine { flex-direction: column; min-width: 8.5rem; padding: 4px 10px; line-height: 1.25; }
 .machine small { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 .machine.cold { background: var(--warn-soft); }
@@ -575,9 +578,10 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .stats.four .stat:nth-child(even) { min-width: 0; }
   .stats.four .figure { font-size: max(9.2vw, min(1.25rem, 15vw)); } /* larger than its label at any text size */
   .nowrap { display: inline-block; max-width: 100%; white-space: normal; } /* on one line only if it fits on one */
+  .button.small { max-width: 100%; white-space: normal; }
   .facts > div { gap: 0; }
   .trail, .trail-ends { display: none; }
-  .action-bar:has(.button + .button) { position: static; } /* two of them would cover half the screen */
+  .action-bar:has(.button + .button, .banner) { position: static; } /* two of them, or a message, would cover half the screen */
 }
 /* Motion. Each one answers a tap or shows what changed, and nothing waits for it:
    buttons work while a screen is still sliding in. Recipe numbers never move,

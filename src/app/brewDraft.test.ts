@@ -5,7 +5,7 @@ import { brew } from '../storage/testData';
 import type { Bag } from '../storage/types';
 import {
   answersFromBrew, answersFromBrewDraft, dropBrewDraft, droppedBrewDraft, isBrewing, isUnsavedBrew, keepBrewing, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, totalSeconds,
-  type BrewDraft,
+  type BrewAnswers, type BrewDraft,
 } from './brewDraft';
 import { dropDraft, droppedDraft, type ShotDraft } from './shotDraft';
 
@@ -59,6 +59,13 @@ describe('the brew form answers', () => {
     saveBrewDraft({ ...draft, answers });
     expect(answersFromBrewDraft(readBrewDraft(bags)!)).toEqual(answers);
   });
+  it('have no time once K cleared the timer\'s', () => {
+    const stopped = stopBrew(startBrew(draft, T0), T0 + 212_000);
+    saveBrewDraft({ ...stopped, answers: { ...answersFromBrewDraft(stopped), minutes: '', seconds: '' } });
+    const back = answersFromBrewDraft(readBrewDraft(bags)!);
+    expect(back).toMatchObject({ minutes: '', seconds: '' });
+    expect(totalSeconds(back)).toBeNull();
+  });
   it('can be read back from a saved brew', () => {
     const saved = brew({ total_time_s: 245, drawdown: 'slow', notes: 'cloudy', taste: { extraction: 1, strength: -1, flags: ['drying'] } });
     expect(answersFromBrew(saved)).toEqual({
@@ -78,6 +85,17 @@ describe('an unsaved brew', () => {
     expect(isUnsavedBrew(startBrew(draft, T0))).toBe(true);
     for (const answer of [{ extraction: 0 }, { strength: 1 }, { flags: ['stale' as const] }, { drawdown: 'fast' as const }, { notes: 'x' }, { seconds: '200' }]) {
       expect(isUnsavedBrew({ ...opened, answers: { ...opened.answers, ...answer } }), JSON.stringify(answer)).toBe(true);
+    }
+  });
+  it.each<Partial<BrewAnswers>>([{ dose_g: '16' }, { water_g: '240' }, { water_temp_c: '92' }, { grind_setting: '9' }, { grind_rpm: '1000' }, { grind_rpm: '' }])('is worth keeping when only %o changed', (change) => {
+    const answers = answersFromBrewDraft(draft);
+    expect(isUnsavedBrew({ ...draft, answers: { ...answers, ...change } })).toBe(true);
+    expect(isUnsavedBrew({ ...draft, answers: { ...answers, ...change, ...answers } })).toBe(false); // changed back
+  });
+  it('is left out when another version of the app kept it without its recipe', () => {
+    for (const broken of [{ bag_id: 'bag' }, { ...draft, plan: null }, { ...draft, recommendation: {} }]) {
+      localStorage.setItem('coffee-brew-draft', JSON.stringify(broken));
+      expect(readBrewDraft(bags), JSON.stringify(broken)).toBeNull();
     }
   });
   it('can be brought back for a few seconds after Cancel', () => {

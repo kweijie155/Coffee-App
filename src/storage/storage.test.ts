@@ -136,6 +136,9 @@ describe('import checks', () => {
   });
   it.each<[string, (b: any) => void, RegExp]>([
     ['a newer version', (b) => { b.schema_version = 99; }, /newer version/],
+    ['no readable date for the backup itself', (b) => { b.exported_at = 'last week'; }, /no readable time/],
+    ['a bag with no readable time', (b) => { b.stores.bags[0].created_at = 'last week'; }, /1 bags have no readable time/],
+    ['a taste check with no readable time', (b) => { b.stores.settings[0].taste_calibration = { at: '', answers: [], score: 0, swapped: false }; }, /taste check has no readable time/],
     ['a basket of 0', (b) => { b.stores.settings[0].basket_rated_g = 0; }, /basket_rated_g/],
     ['an unknown filter recipe', (b) => { b.stores.settings[0].filter_recipe_id = 'moon'; }, /"moon"/],
     ['a bag without its coffee', (b) => { b.stores.beans = []; }, /1 bags point/],

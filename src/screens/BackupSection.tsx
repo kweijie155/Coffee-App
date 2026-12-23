@@ -1,40 +1,48 @@
 import { useRef, useState } from 'react';
+import { replaceEverything } from '../app/actions';
+import { isUnsavedBrew, readBrewDraft } from '../app/brewDraft';
 import { useData } from '../app/data';
+import { isUnsaved, readDraft } from '../app/shotDraft';
 import { localDate, longDate } from '../lib/dates';
-import { describeBackup, readBackup, restoreBackup, type Backup } from '../storage/backup';
-import { Banner } from '../ui/bits';
-import { exportNow } from './exportNow';
+import { describeBackup, readBackup, type Backup } from '../storage/backup';
+import { Banner, Technical } from '../ui/bits';
+import { EXPORT_FAILED, exportNow } from './exportNow';
 
 // Save everything to a file, or bring a file back. Setup shows only the second half.
 export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }) {
   const data = useData();
   const input = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState<{ tone: 'note' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: 'note' | 'error'; text: string; error?: Error } | null>(null);
   const [incoming, setIncoming] = useState<Backup | null>(null);
   const [copySaved, setCopySaved] = useState(false);
   const hasData = data.bags.length + data.shots.length + data.brews.length > 0;
+  const unfinished = [isUnsaved(readDraft(data.bags)) && 'shot', isUnsavedBrew(readBrewDraft(data.bags)) && 'brew'].filter(Boolean).join(' and ');
 
   async function pick(file: File | undefined) {
     if (!file) return;
     setMessage(null);
     setIncoming(null);
     setCopySaved(false);
-    const result = await readBackup(await file.text());
-    if (result.ok) setIncoming(result.backup);
-    else setMessage({ tone: 'error', text: `This file can't be imported. ${result.problems.join(' ')} Nothing was changed.` });
+    try {
+      const result = await readBackup(await file.text());
+      if (result.ok) setIncoming(result.backup);
+      else setMessage({ tone: 'error', text: `This file can't be imported. ${result.problems.join(' ')} Nothing was changed.` });
+    } catch (e) {
+      setMessage({ tone: 'error', text: 'This file could not be opened. If it\'s in iCloud, download it to your phone first. Nothing was changed.', error: e as Error });
+    }
   }
   async function exportFile(): Promise<boolean> {
     const result = await exportNow();
-    setMessage({ tone: 'note', text: result === 'saved' ? 'Backup saved.' : 'Backup cancelled.' });
+    setMessage(result === 'failed' ? { tone: 'error', text: EXPORT_FAILED } : { tone: 'note', text: result === 'saved' ? 'Backup saved.' : 'Backup cancelled.' });
     return result === 'saved';
   }
   async function replace() {
     try {
-      await restoreBackup(incoming!);
+      await replaceEverything(incoming!);
       setMessage({ tone: 'note', text: `Imported ${describeBackup(incoming!)}.` });
       setIncoming(null);
     } catch (e) {
-      setMessage({ tone: 'error', text: `The import failed, and your data is unchanged. (${(e as Error).message})` });
+      setMessage({ tone: 'error', text: 'The import failed, so nothing was replaced. Try again.', error: e as Error });
     }
   }
 
@@ -50,6 +58,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
       {incoming && (
         <div className="import-check">
           <p><strong>This backup has {describeBackup(incoming)}</strong>, saved on {longDate(localDate(new Date(incoming.exported_at)))}. Importing replaces everything on this phone.</p>
+          {unfinished && <p><strong>Your unsaved {unfinished} would be lost.</strong> A copy only holds what you've saved. To have it in the copy, tap Cancel and finish logging on Today first.</p>}
           {hasData && !copySaved && <p>Save a copy of what's here first, in case you want it back.</p>}
           <div className="buttons">
             {hasData && !copySaved
@@ -59,7 +68,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
           </div>
         </div>
       )}
-      {message && <Banner tone={message.tone}>{message.text}</Banner>}
+      {message && <Banner tone={message.tone}>{message.text}{message.error && <Technical error={message.error} />}</Banner>}
     </section>
   );
 }

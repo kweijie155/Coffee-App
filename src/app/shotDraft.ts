@@ -1,7 +1,9 @@
 // The shot being pulled, from Pull shot until it is saved.
 import type { DrinkType, FeedMethod, FlushLevel, Recommendation, ShotPlan, Taste, TasteFlag } from '../engine';
-import type { Settings, Shot } from '../storage/types';
-import { draftStore, secondsSince } from './draft';
+import { basketRating, beanState } from '../storage/bags';
+import type { Bag, Settings, Shot } from '../storage/types';
+import { draftStore, isEdited, secondsSince } from './draft';
+import { isAbove, readNumber } from './numbers';
 
 export type Cue = 'spurts' | 'uneven_side' | 'channeling_seen';
 export type TastedIn = NonNullable<Taste['tasted_in']>;
@@ -28,6 +30,10 @@ export interface ShotAnswers {
   clock: 'lever_up' | 'first_drip';
 }
 
+// What the form doesn't ask: the basket, the puck screen and the beans.
+type ShotGear = Pick<Shot, 'puck_prep' | 'basket_rated_g' | 'basket_id' | 'bean_state' | 'frozen' | 'storage_temp_c' | 'open_date'>;
+export const shotGear = (bag: Bag, s: Settings): ShotGear => ({ puck_prep: s.puck_screen ? ['puck_screen'] : [], basket_rated_g: basketRating(s), basket_id: s.basket_id, ...beanState(bag, s) });
+
 export interface ShotDraft {
   bag_id: string;
   drink: DrinkType;
@@ -40,22 +46,46 @@ export interface ShotDraft {
   time_s: number | null;
   first_drip_s: number | null;
   answers?: ShotAnswers; // once the form has been opened
+  typed_at?: number; // when K chose to type the time instead, in milliseconds
+  // As it was at Pull shot, because K may change the settings or move the bag
+  // before saving. Missing on a draft from before this was kept.
+  gear?: ShotGear;
 }
 
-export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft');
+export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft', (d) => Boolean(d.plan && d.recommendation?.espresso && d.time_window_s));
 
-// The timer.
+// Pull shot: the recipe as it is now, and the gear and the beans as they are now.
+type ShotRecipe = Pick<ShotDraft, 'drink' | 'plan' | 'grind_setting' | 'yield_range_g' | 'time_window_s' | 'recommendation'>;
+export const newShotDraft = (bag: Bag, s: Settings, recipe: ShotRecipe): ShotDraft => ({
+  bag_id: bag.id, ...recipe, lever_up_at: null, time_s: null, first_drip_s: null, gear: shotGear(bag, s),
+});
+
+const text = (n: number | null | undefined) => (n == null ? '' : String(n));
+
+// The timer. It writes into answers K has already given only when it measures
+// something, so a time K cleared in the form stays cleared.
+const measured = (d: ShotDraft, times: Partial<Pick<ShotAnswers, 'time_s' | 'first_drip_s'>>) => d.answers && { ...d.answers, ...times };
 export const startShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, lever_up_at: now, first_drip_s: null, time_s: null, answers: undefined });
-export const markDrip = (d: ShotDraft, now: number): ShotDraft => ({ ...d, first_drip_s: secondsSince(d.lever_up_at!, now) });
-export const stopShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, time_s: secondsSince(d.lever_up_at!, now) });
+export function markDrip(d: ShotDraft, now: number): ShotDraft {
+  const first_drip_s = secondsSince(d.lever_up_at!, now);
+  return { ...d, first_drip_s, answers: measured(d, { first_drip_s: text(first_drip_s) }) };
+}
+export function stopShot(d: ShotDraft, now: number): ShotDraft {
+  const time_s = secondsSince(d.lever_up_at!, now);
+  return { ...d, time_s, answers: measured(d, { time_s: text(time_s) }) };
+}
 export const resetTimer = (d: ShotDraft): ShotDraft => ({ ...d, lever_up_at: null, first_drip_s: null, time_s: null, answers: undefined });
+// No timer: K types the time of a shot just pulled. The timer screen may have been
+// open since yesterday, so the shot is dated from now.
+export const typeShot = (d: ShotDraft, now: number): ShotDraft => ({ ...resetTimer(d), typed_at: now });
 export const isTiming = (d: ShotDraft) => d.lever_up_at !== null && d.time_s === null;
 
 // Stopped by mistake: the clock runs on from the same start. What K typed stays,
-// except the two times, which come from the timer again.
-export const keepTiming = (d: ShotDraft): ShotDraft => ({ ...d, time_s: null, answers: d.answers && { ...d.answers, time_s: '', first_drip_s: '' } });
-
-const text = (n: number | null | undefined) => (n == null ? '' : String(n));
+// and so does the first drip as the form has it. Cleared there, it can be tapped again.
+export function keepTiming(d: ShotDraft): ShotDraft {
+  const typed = d.answers && readNumber(d.answers.first_drip_s);
+  return { ...d, time_s: null, first_drip_s: typed === undefined ? d.first_drip_s : isAbove(typed, 0) ? typed : null };
+}
 
 export const tastedInFor = (drink: DrinkType): TastedIn => (drink === 'straight' ? 'straight' : drink.startsWith('iced') ? 'iced' : 'milk');
 
@@ -70,23 +100,20 @@ export function answersFromShot(shot: Shot): ShotAnswers {
   };
 }
 
-// A new shot: what the recipe said and the timer measured. The yield and the
-// taste stay empty, because only K knows them.
-export function answersFromDraft(d: ShotDraft, settings: Pick<Settings, 'feed_method' | 'espresso_rpm'>): ShotAnswers {
-  if (d.answers) return { ...d.answers, time_s: d.answers.time_s || text(d.time_s), first_drip_s: d.answers.first_drip_s || text(d.first_drip_s) };
-  const { plan } = d;
+// What the form opens with: what the recipe said and the timer measured. The
+// yield and the taste stay empty, because only K knows them.
+function firstAnswers(d: ShotDraft): ShotAnswers {
+  const { plan, recommendation: { espresso } } = d;
   return {
     yield_g: '', time_s: text(d.time_s), first_drip_s: text(d.first_drip_s), dose_g: text(plan.dose_g),
-    grind_setting: text(d.grind_setting ?? plan.grind_setting), grind_rpm: text(settings.espresso_rpm), notes: '',
-    tca_preset: plan.tca_preset, flush_level: plan.flush_level, feed_method: settings.feed_method, drink: d.drink,
+    grind_setting: text(d.grind_setting ?? plan.grind_setting), grind_rpm: text(espresso.grind_rpm), notes: '',
+    tca_preset: plan.tca_preset, flush_level: plan.flush_level, feed_method: espresso.feed_method, drink: d.drink,
     choked: false, extraction: null, strength: null, flags: [], cues: [], tasted_in: tastedInFor(d.drink), clock: 'lever_up',
   };
 }
 
+// And after that, exactly what K left there, empty fields too.
+export const answersFromDraft = (d: ShotDraft): ShotAnswers => ({ ...firstAnswers(d), ...d.answers });
+
 // Is there anything here K would miss? Opening the form alone doesn't count.
-export function isUnsaved(d: ShotDraft | null): d is ShotDraft {
-  if (!d) return false;
-  const a = d.answers;
-  return d.lever_up_at !== null || d.time_s !== null
-    || (a !== undefined && (a.choked || a.extraction !== null || a.strength !== null || a.flags.length > 0 || a.cues.length > 0 || [a.yield_g, a.time_s, a.first_drip_s, a.notes].some((v) => v.trim() !== '')));
-}
+export const isUnsaved = (d: ShotDraft | null): d is ShotDraft => d !== null && (d.lever_up_at !== null || d.time_s !== null || isEdited(firstAnswers(d), answersFromDraft(d)));

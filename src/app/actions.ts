@@ -1,11 +1,64 @@
-// Saves that touch more than one store. An anchor is a copy of one shot or brew,
+// Saves that touch more than one store. Each is one transaction, so it happens
+// completely or not at all. An anchor is a copy of one shot or brew,
 // so it has to follow when that one, or its bag, is edited or deleted.
 import type { RoastClass } from '../engine';
+import { restoreBackup, type Backup } from '../storage/backup';
 import { db, newId } from '../storage/db';
 import type { Anchor, Bean, Brew, FilterAnchor, Shot } from '../storage/types';
+import { brewGear, saveBrewDraft, type BrewDraft } from './brewDraft';
+import { forgetDrafts } from './draft';
 import { filterAnchorFrom, isBalancedBrew } from './filterLearning';
 import { anchorFrom, buildLog, isBalancedStraight } from './learning';
 import type { LogData } from './log';
+import { sessionState } from './session';
+import { saveDraft, shotGear, type ShotDraft } from './shotDraft';
+
+// What the shot form and the brew form give, for a new one or an edited one.
+export type PulledShot = Pick<Shot,
+  | 'dose_g' | 'yield_g' | 'time_s' | 'first_drip_s' | 'grind_setting' | 'grind_rpm' | 'timer_source' | 'feed_method' | 'tca_preset' | 'flush_level' | 'flush_s' | 'drink_type' | 'notes' | 'taste'
+  | 'spurts' | 'uneven_side' | 'channeling_seen'>;
+export type MadeBrew = Pick<Brew, 'dose_g' | 'water_g' | 'water_temp_c' | 'grind_setting' | 'grind_rpm' | 'total_time_s' | 'drawdown' | 'notes' | 'taste'>;
+
+// A new shot. Everything the form didn't ask is as it was when K pulled it, not
+// as it is when this is saved. Gives back its id.
+export async function saveNewShot(d: ShotDraft, pulled: PulledShot, data: LogData): Promise<string> {
+  const bag = data.bags.find((b) => b.id === d.bag_id)!;
+  const pulledAt = new Date(d.lever_up_at ?? d.typed_at ?? d.recommendation.created_at);
+  const session = sessionState(data.shots, data.events, pulledAt);
+  const shot: Shot = {
+    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, timestamp: pulledAt.toISOString(), plan: d.plan, ...pulled, ...(d.gear ?? shotGear(bag, data.settings)),
+    days_off_roast: d.recommendation.days_off_roast ?? 0, warmup_minutes: session.warmupMinutes,
+    idle_minutes_before_shot: session.minutesSinceShot === null ? null : Math.floor(session.minutesSinceShot),
+    milk_drinks_before_shot: session.milkDrinksBefore, session_shot_index: session.nextShotIndex, flow_control: 'none', preinfusion_mode: 'stock',
+  };
+  await db.transaction('rw', db.shots, db.recommendations, async () => {
+    await db.recommendations.add({ id: shot.recommendation_id, bag_id: bag.id, created_at: d.recommendation.created_at, recommendation: d.recommendation });
+    await db.shots.add(shot);
+  });
+  saveDraft(null);
+  return shot.id;
+}
+
+// The same for a brew.
+export async function saveNewBrew(d: BrewDraft, made: MadeBrew, data: LogData): Promise<string> {
+  const bag = data.bags.find((b) => b.id === d.bag_id)!;
+  const brew: Brew = {
+    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, recipe_id: d.recipe_id, timestamp: new Date(d.started_at ?? d.typed_at ?? d.recommendation.created_at).toISOString(), plan: d.plan,
+    ...made, ...(d.gear ?? brewGear(bag, data.settings, buildLog(data).filter.gear.brewer)), days_off_roast: d.recommendation.days_off_roast ?? 0,
+  };
+  await db.transaction('rw', db.brews, db.recommendations, async () => {
+    await db.recommendations.add({ id: brew.recommendation_id, bag_id: bag.id, created_at: d.recommendation.created_at, recommendation: d.recommendation });
+    await db.brews.add(brew);
+  });
+  saveBrewDraft(null);
+  return brew.id;
+}
+
+// Import. An unsaved shot or brew goes too, but only once the new log is in.
+export async function replaceEverything(backup: Backup): Promise<void> {
+  await restoreBackup(backup);
+  forgetDrafts();
+}
 
 export async function saveAnchor(shot: Shot, data: LogData): Promise<void> {
   await db.anchors.add(anchorFrom(shot, data, newId(), new Date()));
