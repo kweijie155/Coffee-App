@@ -1,12 +1,13 @@
 # 09. Sources and gaps
 
-Checked 21 Dec 2026. Grouped by topic.
+Checked 21 Dec 2026, with the pages behind the filter log and the review fixes added on 22 and 23 Dec. Grouped by topic.
 
 ## K's gear
 
 - Whole Latte Love, Rocket Appartamento TCA review (measured preset temperatures and boiler pressures, warm-up, flushing): https://www.wholelattelove.com/blogs/reviews/rocket-espresso-appartamento-tca
 - Kaffeemacher, Rocket Appartamento TCA reviewed (heat-up time, presets below target, stability): https://kaffeemacher.de/en/blogs/coffee-knowledge/rocket-appartamento-tca
 - Seattle Coffee Gear, Appartamento TCA product guide (presets, cooling flush, included items): https://www.seattlecoffeegear.com/pages/product-resources/rocket-espresso-appartamento-tca-espresso-machine-product-guide
+- Seattle Coffee Gear, introducing the Appartamento TCA (the preset is set while switching on, with the lever raised): https://www.seattlecoffeegear.com/blogs/scg-blog/introducing-the-rocket-espresso-appartamento-tca
 - Barista Magazine, TCA test drive: https://www.baristamagazine.com/test-drive-rocket-appartamento-tca-espresso-machine/
 - Clive Coffee, TCA specs: https://clivecoffee.com/products/rocket-appartamento-tca-espresso-machine
 - Complete Home Barista, Sculptor 064S grind settings (dial layout, espresso and filter starting points, RPM, zero reset): https://completehomebarista.com/comparisons/timemore-sculptor-064s-grind-settings-for-espresso-and-filter/
@@ -18,6 +19,7 @@ Checked 21 Dec 2026. Grouped by topic.
 
 - Clive Coffee, extraction time and ratio guide: https://clivecoffee.com/blogs/learn/espresso-extraction-time-ratio-a-complete-guide-clive-coffee
 - Clive Coffee, dialing in your grinder; channeling; natural vs washed; your coffee bag; too-fresh coffee: https://clivecoffee.com/blogs/faqs/how-to-dial-in-your-espresso-grinder-clive-coffee, https://clivecoffee.com/blogs/learn/how-to-stop-espresso-puck-channeling-clive-coffee, https://clivecoffee.com/blogs/learn/dial-in-espresso-for-natural-vs-washed-coffee-the-right-gear, https://clivecoffee.com/blogs/learn/your-coffee-bag-can-help-you-be-a-better-barista, https://clivecoffee.com/blogs/learn/is-your-coffee-too-fresh
+- Whole Latte Love, dialing in grind size (stop a couple of grams early for the last drips): https://www.wholelattelove.com/blogs/how-to/how-to-dial-in-grind-size
 - Lance Hedrick, "Dialing in Espresso: A Very Good Guide, Maybe the Best" (via home-barista.com discussion and Recapio summary): https://www.home-barista.com/tips/hedrick-dial-in-espresso-forget-30-seconds-t99874.html, https://recapio.com/digest/dialing-in-espresso-a-very-good-guide-maybe-the-best-by-lance-hedrick
 - Flair Espresso, Hedrick on light roasts: https://flairespresso.com/blogs/news/espresso-university-dial-in-light-roasted-coffee
 - Barista Hustle, Espresso Compass and coffee compass notes: https://www.baristahustle.com/?p=2185
@@ -36,6 +38,8 @@ Checked 21 Dec 2026. Grouped by topic.
 - Barista Hustle on the Rao spin: https://www.baristahustle.com/?p=322416
 - Perfect Daily Grind, hybrid brewers (Hoffmann Switch recipe); experimental processes: https://perfectdailygrind.com/2026/03/hybrid-coffee-brewers-making-comeback/, https://perfectdailygrind.com/2022/11/should-you-brew-experimentally-processed-coffees-differently/
 - Honest Coffee Guide, Kasuya hybrid Switch: https://honestcoffeeguide.com/brew-recipes/tetsu-kasuya-hybrid-method/
+- Hario UK, Switch brew guide (rinse, shake level, what to change by taste, 30 s longer for a thin or sour cup): https://www.hario.co.uk/pages/brew-guides-switch
+- Liang et al. 2021, strength in full immersion follows the ratio and barely the grind (Scientific Reports): https://www.nature.com/articles/s41598-021-85787-1
 - Square Mile (James Hoffmann's roastery), Switch brew guide (drawdown, what to change by taste, water first when it stalls): https://shop.squaremilecoffee.com/blogs/all/brew-guide-v60-switch
 - Switch drawdown times: Seattle Coffee Gear, https://www.seattlecoffeegear.com/pages/product-resources/hario-switch-v60-immersion-dripper-ceramic-white-product-guide; an owner's 3:30-4:00 in total, https://www.home-barista.com/brewing/hario-switch-users-fine-grind-and-short-steep-or-coarser-grind-and-long-steep-t84330.html; 30 s to 1 min, https://jeangalea.com/hario-switch/
 - Switch 02 capacity: Hario (200 ml), https://www.hario.co.uk/products/hario-switch-v60-immersion-dripper-size-02; Coffee Chronicler (about 250 ml with the valve closed), https://coffeechronicler.com/hario-switch/

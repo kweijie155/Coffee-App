@@ -143,46 +143,57 @@ Report: `docs/review/2026-12-espresso.md`. Each finding was read against the cod
 
 **Files:** `espresso_rules.json` (`learning.window_centre.max_shift_s`), `src/engine/feedback.ts`, `src/engine/learn.ts`, `src/app/learning.ts`, `src/screens/ShotDetails.tsx`, tests beside them
 
-- [ ] Test: 8 balanced shots, each 1.5 g over, keep the plan at 36 g; a shot 5 g over becomes the new recipe
-- [ ] Test: a balanced shot at 16 s moves the window by 5 s, not 11.5 s
-- [ ] Test: a balanced shot more than 5 s outside the window isn't offered as an anchor, and the page says why
-- [ ] Test: balanced again at a very different time says "Dialed in" and still teaches nothing
+- [x] Test: 8 balanced shots, each 1.5 g over, keep the plan at 36 g; a shot 5 g over becomes the new recipe
+- [x] Test: a balanced shot at 16 s moves the window by 5 s, not 11.5 s
+- [x] Test: a balanced shot more than 5 s outside the window isn't offered as an anchor, and the page says why
+- [x] Test: balanced again at a very different time says "Dialed in" and still teaches nothing
 
 ### Task B2: time first when it is far off (E3, E5, E8, E10)
 
 **Files:** `espresso_rules.json` (`feedback_rules`, `guardrails`), `src/engine/feedback.ts`, tests
 
-- [ ] Test: 36 g in 12 s goes finer by the time, with or without an early drip, whether sour, bitter or weak
-- [ ] Test: an early drip in time still gets the checklist once, but not when the cup was balanced
-- [ ] Test: up to 6 steps, never more, also after rounding
-- [ ] Test: spurts twice in a row get 2 steps coarser, but not when the shot ran fast
+- [x] Test: 36 g in 12 s goes finer by the time, with or without an early drip, whether sour, bitter or weak
+- [x] Test: an early drip in time still gets the checklist once, but not when the cup was balanced
+- [x] Test: up to 6 steps, never more, also after rounding
+- [x] Test: spurts twice in a row get 2 steps coarser, but not when the shot ran fast
 
 ### Task B3: hotter is hotter (E7)
 
 **Files:** `src/engine/tca.ts`, `src/engine/feedback.ts`, `espresso_rules.json` (`temperature_step_order` goes), tests
 
-- [ ] Test: for every brewing state, "hotter" has more degrees and "cooler" fewer, and the flush comes before the preset
-- [ ] Test: a preset change says that it waits for the next time the machine is switched on
+- [x] Test: for every brewing state, "hotter" has more degrees and "cooler" fewer, and the flush comes before the preset
+- [x] Test: a preset change says that it waits for the next time the machine is switched on
 
 ### Task B4: stop early, and shorter shots for dark roasts in milk (E6, E12)
 
 **Files:** `espresso_rules.json` (`stop_early_g`, `drink_presets.dark_roast_in_drinks`), `src/engine/drinks.ts`, `src/screens/Timer.tsx`, `src/app/plan.ts`, tests
 
-- [ ] Test: a dark roast's latte is no longer than the longest shot of that roast
-- [ ] Timer: "Lever down at 34 g", about 36 g in the cup. Suggestions say "in the cup" too
+- [x] Test: a dark roast's latte is no longer than the longest shot of that roast
+- [x] Timer: "Lever down at 34 g", about 36 g in the cup. Suggestions say "in the cup" too
 
 ### Task B5: words (E11)
 
 **Files:** `espresso_rules.json` (`explain`, `explain_next`, `puck_prep_checklist`), `src/engine/feedback.ts`, tests
 
-- [ ] Test: every later step has its own explanation, and the reason names the sign
-- [ ] The checklist says what WDT, RDT and headspace are
+- [x] Test: every later step has its own explanation, and the reason names the sign
+- [x] The checklist says what WDT, RDT and headspace are
 
 ### Task B6: check
 
-- [ ] The reviewer's simulation on our version, next to the version before
-- [ ] `npm run golden`, `npm test`, `npm run build`, and the espresso screens in the browser
-- [ ] Knowledge bank `02`, `06`, `07`, `11` and `SPEC.md` say the same as the rules
+- [x] The reviewer's simulation on our version, next to the version before (300 pretend bags in each row, the same ones in both columns). The number is how often the shots of a bag taste right:
+
+| The grinder at the first shot | Before | Now | Difference |
+|---|---|---|---|
+| Right | 71.0% | 72.1% | +1.1 (± 0.9) |
+| 3 steps off | 61.3% | 64.8% | +3.5 (± 1.7) |
+| 6 steps off | 57.3% | 69.8% | +12.5 (± 2.2) |
+| 9-12 steps off | 54.2% | 65.2% | +11.0 (± 1.8) |
+| Every cup 1.5 g over | 43.4% | 55.4% | +12.0 (± 1.8) |
+| Shots that vary more | 62.4% | 70.6% | +8.1 (± 1.7) |
+
+The model of the coffee is the reviewer's, so only the differences mean something. A variant that goes to the grinder the second time a fast shot was uneven gave the same results, so the simpler version stays.
+- [x] `npm run golden`, `npm test`, `npm run build`, and the espresso screens in the browser
+- [x] Knowledge bank `02`, `06`, `07`, `11` and `SPEC.md` say the same as the rules
 
 ## Part C: UI/UX
 

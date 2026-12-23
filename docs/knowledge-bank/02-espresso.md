@@ -51,7 +51,7 @@ Notes:
 - Start at lever up (pump on). The count includes the E61 pre-infusion. `[consensus: home-barista.com]` First drops usually appear 7-8 s after the pump starts. `[sourced: home-barista.com]`
 - Many scales auto-start when weight first changes, which is the first drip, not lever up. That drops the 5-8 s fill and makes every shot look fast. Store `timer_source` (`lever_up`, `first_drip`, `app`). For `first_drip`, add the logged `first_drip_s` (default 7 s) before comparing to the window. `[heuristic]`
 - App timer: one big button at lever up, a second tap at first drip, stop at lever down. `[heuristic]`
-- Stop by weight. Stop a couple of grams early to allow for drips after the lever goes down. `[sourced: Whole Latte Love]`
+- Stop by weight. Stop a couple of grams early to allow for drips after the lever goes down. `[sourced: Whole Latte Love]` The app's timer says when to lower the lever: 2 g before the yield (`stop_early_g`).
 
 ## What to watch during the shot
 
@@ -60,7 +60,7 @@ A 58 mm bottomless portafilter for the E61 is the cheapest diagnostic upgrade. W
 | Cue | Likely meaning | Engine action |
 |---|---|---|
 | First drops 7-10 s after lever up, spread across the basket | Normal E61 fill | None |
-| First drops under 5 s, or from one spot | Channel, or grind far too coarse | Channeling rule `[low confidence]` |
+| First drops under 5 s, or from one spot | Channel, or grind far too coarse | Channeling rule, but not when the shot also ran fast `[low confidence]` |
 | Spurts or a fine spray | Channel or pinhole: uneven distribution, tapping, poor levelling | Prep checklist; don't change grind `[sourced: home-barista.com naked extraction guide]` |
 | One side blonds early | Side channel: tilted tamp or knocked basket | Level the tamp `[sourced: same]` |
 | Whole stream blonds by about 15 s and gushes | Too coarse, too hot, or no cooling flush | Finer, or flush `[sourced: same]` |
@@ -108,19 +108,21 @@ Rules run in this order; the first match wins. One change per shot. The full rul
 
 | # | Observation | Likely cause | First fix | If that fails |
 |---|---|---|---|---|
-| 1 | Choked (under half the yield after 45 s) | Far too fine, dump feeding, overdose | 5 steps coarser | Check feed method, dose vs basket, headspace |
-| 2 | Sour and bitter together, harsh, spurts, one side faster, first drip under 5 s (until the checklist has been shown for it) | Channeling | Puck-prep checklist; don't touch grind `[consensus]` | Puck screen; clean shower screen |
+| 1 | Choked (under half the yield after 45 s) | Far too fine, dump feeding, overdose | 6 steps coarser | Check feed method, dose vs basket, headspace |
+| 2 | Sour and bitter together, harsh, spurts, one side faster, or a first drip under 5 s (once, and not in a fast shot or a cup that was simply balanced) | Channeling | Puck-prep checklist; don't touch grind `[consensus]` | 2 steps coarser, because a slightly coarser grind flows more evenly `[direction: Cameron et al.; heuristic size]`. After a fast shot, the checklist again |
 | 3 | Vegetal or grassy on 2 shots after extraction was raised | Roast defect, not grind | Stop grind changes; shorter ratio `[sourced direction: Rao]` | One step cooler, then stop adjusting |
-| 4 | Fast and sour | Under-extracted, low resistance | Finer, steps from the sensitivity model (1-4) | Raise dose 0.5 g within basket limits (by hand; the app only changes grind here) |
-| 5 | Slow and bitter or drying | Over-extracted | Coarser (1-4 steps) | Lower dose 0.5 g (by hand, as in row 4) |
-| 6 | Slow but sour | Past the point where flow stays even, or overdosed `[sourced direction: Cameron et al.]` | Check dose and headspace, then 2 steps coarser | One temperature step hotter |
-| 7 | Fast but bitter or drying | Channel, or a hot shot | Prep checklist | One step cooler, then ratio -0.2 |
-| 8 | In window but drying | Channeling first, then over-extraction | Prep checklist, once | Rows 9 or 10, by taste |
-| 9 | In window but sour | Under-extracted | Ratio +0.25 | One step hotter, then 1 step finer |
-| 10 | In window but bitter | Over-extracted | Ratio -0.25 | One step cooler, then 1 step coarser |
-| 11 | Balanced but weak | Strength too low | Ratio -0.2 | |
-| 12 | Balanced but intense | Strength too high | Ratio +0.2 | |
-| 13 | Balanced | Dialed | Save, whatever the time | |
+| 4 | More than 5 s too fast, unless the cup was simply balanced | Far too coarse | Finer, steps from the sensitivity model (1-6). The taste says little until the time is close `[heuristic]` | |
+| 5 | More than 5 s too slow, unless the cup was simply balanced | Far too fine, or overdosed | Check dose and headspace, then coarser (1-6 steps) `[heuristic]` | |
+| 6 | Fast and sour | Under-extracted, low resistance | Finer (1-6 steps) | Raise dose 0.5 g within basket limits (by hand; the app only changes grind here) |
+| 7 | Slow and bitter or drying | Over-extracted | Coarser (1-6 steps) | Lower dose 0.5 g (by hand, as in row 6) |
+| 8 | Slow but sour | Past the point where flow stays even, or overdosed `[sourced direction: Cameron et al.]` | Check dose and headspace, then 2 steps coarser | One temperature step hotter |
+| 9 | Fast but bitter or drying | Channel, or a hot shot | Prep checklist | One step cooler, then ratio -0.2 |
+| 10 | In window but drying | Channeling first, then over-extraction | Prep checklist, once | Rows 11 or 12, by taste |
+| 11 | In window but sour | Under-extracted | Ratio +0.25 | One step hotter, then 1 step finer |
+| 12 | In window but bitter | Over-extracted | Ratio -0.25 | One step cooler, then 1 step coarser |
+| 13 | Balanced but weak | Strength too low | Ratio -0.2 | |
+| 14 | Balanced but intense | Strength too high | Ratio +0.2 | |
+| 15 | Balanced | Dialed | Save, whatever the time. Misses within 2 g of yield and 0.3 g of dose stay out of the recipe, or they would add up | |
 
 Other notes:
 

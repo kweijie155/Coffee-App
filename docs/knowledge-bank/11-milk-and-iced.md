@@ -5,7 +5,7 @@ Both are likely daily drinks in Singapore. Each drink is stored as `drink_type` 
 ## Espresso for milk
 
 - Medium and darker roasts usually suit milk. Light-roast acidity often reads as sour in milk and delicate florals get lost; lighter roasts tend to pair better with oat milk than dairy. `[sourced: Perfect Daily Grind]`
-- Dial in the shot as usual, then shorten the ratio for milk: 1:1.6-2.0 gives more intensity per gram of milk. Light roasts in milk: keep 1:2.0-2.3, use the hot flush level, and warn that florals may not survive. `[heuristic]`
+- Dial in the shot as usual, then shorten the ratio for milk: 1:1.6-2.0 gives more intensity per gram of milk. Light roasts in milk: keep 1:2.0-2.3, use the hot flush level, and warn that florals may not survive. Dark and medium-dark roasts: never longer than the roast's own ratio range (1:1.8 for dark), so milk or ice shortens the shot and never lengthens it. `[heuristic]`
 
 | Drink | Shot (18 g) | Milk | Milk temp | Tag |
 |---|---|---|---|---|

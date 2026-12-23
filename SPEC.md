@@ -83,7 +83,7 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached. **Machine off** offers Undo for 10 s, so a mis-tap doesn't restart the count.
 3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**. To use another grind, slide the dial (section 6.1).
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
-5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
+5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
 6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), corrects anything done differently, and rates the taste. Answers are saved as they are given.
 7. The suggestion screen shows one change and why, the puck prep checklist, or "Dialed in".
 8. Back on **Today**, the recipe card now shows the next shot.
@@ -108,7 +108,7 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 |---|---|---|
 | Today | Active bag chip, Espresso/Filter toggle, recipe card, banners (section 6.3), Machine on, Pull shot or Start brew, backup reminder | M3, filter M4 |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
-| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, target window, target yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
+| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
 | Suggestion | One change with its reason, or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
 | Brew timer | Full screen. The time in minutes and seconds, the step to do now, the valve, what comes next, water, kettle and when it should be done. "Type the time instead" link | M4 |
@@ -273,7 +273,9 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 
 **Finer, coarser or keep it.** The card says something about the grind at every stage, for espresso and filter:
 
-- Before anything is logged for this bag: start here, then log the taste, and what would make the app say finer or coarser.
+- Beside **Grinder dial**: which way to turn it from the last thing K ground, espresso or filter, for example "turn it finer, from 9.50" (`src/app/compare.ts`). K has one grinder, so the dial stands wherever the last shot or brew left it.
+- The very first shot or brew: start here, then log the taste, and what would make the app say finer or coarser.
+- A new bag: how many steps finer or coarser it starts than the last coffee, and the main reason, for example "because this coffee is roasted lighter".
 - After a shot or brew: the one change to make. When that change isn't the grind, the card says to keep the grind as it is.
 - Dialed in: repeat this.
 
@@ -285,6 +287,7 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - RPM from `filter_rules.rpm`, how to get ready (`prepare`), and the recipe steps in plain words (`say`).
 - The total time is 2:15 plus the drawdown (`target_total`). It is what "fast", "normal" and "slow" are measured against.
 - After a brew, the card shows the next one: the last brew's settings with one change (section 6.4).
+- A longer steep and "water first" belong to the recipe from then on. The card, the timer, the total time and the next suggestion follow them (`steep_s` and `technique` in `BrewPlan`).
 
 ### 6.3 Banners and transparency
 
@@ -308,21 +311,26 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
 - **Espresso**: the ordered `feedback_rules` in `espresso_rules.json`, first match wins.
   - Time is compared with the window computed from the shot's actual yield.
   - Each suggestion changes one variable and gives the reason, for example "Ran 6 s fast and sour: 2 steps finer".
-  - Rules with `next_if_still` remember their step. If the next shot matches the same rule after K applied the suggestion, the app moves to the next step.
-  - Temperature changes move one state at a time through `temperature_step_order`. Preset 4 is reached only under `preset_4_allowed_when`.
+  - Rules with `next_if_still` remember their step. If the next shot matches the same rule after K applied the suggestion, the app moves to the next step. Each step has its own explanation (`explain_next`).
+  - More than 5 s off the time window, the grind comes first, up to 6 steps, whatever the taste. A simply balanced cup is left alone.
+  - An uneven puck gets the prep checklist, with the sign that led to it. If the next shot is still uneven, 2 steps coarser.
+  - Temperature changes move one step at a time: another flush level first, then the next preset (`temperature_step`). "Hotter" is never cooler. A new preset waits until the machine is switched on again, and the card says so. Preset 4 is reached only under `preset_4_allowed_when`.
   - The fines-choke rule lowers the dose once per bag. The roast-defect advice (shorter, then cooler, then stop) holds for the whole run of vegetal shots.
   - Suggestions are worked out by replaying the bag's shots, never stored, so editing or deleting a shot corrects every later suggestion.
   - If K skips a suggestion, the next one doesn't add to it.
-  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it, within the lowest and highest ratio in the JSON.
+  - Each drink keeps its own usual yield. What the shots taught (say, a longer ratio) is added to it, within the lowest and highest ratio in the JSON. Milk and ice never make a dark roast's shot longer than that roast goes.
   - A drink's own flush level (light roasts in milk) comes and goes with the drink, but never undoes a temperature step K was told to take.
   - Preset 4 needs its warm-up time on every shot. Until then the card shows preset 3 and says why.
 - **Filter**: the ordered `feedback_rules` in `filter_rules.json`, worked out the same way: first match wins, one change, replayed from the bag's brews, never stored (`src/engine/brewFeedback.ts`).
   - Grind changes are 5 steps, or 10 when a fast or slow brew misses the total time by more than 45 s (`grind_step_defaults`). Grind changes before temperature.
-  - When the grind a change would reach has already tasted the opposite way for this bag, the app goes halfway instead of bouncing between the two. Once halfway is less than 2 steps, the grind is as good as it gets, and the rule's next step (temperature) is used.
+  - When a change would reach a recipe that already tasted the opposite way for this bag, the app goes halfway instead of bouncing between the two. That holds for grind, temperature, coffee and steep time. Once halfway is too small to taste (`halfway.min_change`), that setting is as good as it gets, and the rule's next step is used.
+  - A recipe that has been balanced only changes when two of its last three cups were off the same way. The first odd cup gets "Same grind, brew it once more".
+  - If K changed one setting of a balanced recipe and the cup is off, that setting goes back.
   - A ratio change moves the coffee, 0.5 g at a time, and leaves the water, because the Switch 02 holds about 250 g with the valve closed. It stays between 1:14 and 1:18.
-  - Two rules answer with a way to pour instead of a number (`techniques`): pour more gently, and pour the water first, then the coffee.
-  - If no rule matches, the app says so plainly and keeps the recipe.
-- **Dialed in**: a balanced shot or brew is saved as the bag's dialed recipe, whatever the time.
+  - Some answers are a way to brew instead of a number (`techniques`): wet the coffee evenly, pour more gently, the water first, or a little hot water in the cup.
+  - Slow and sour gets hotter water, then a steep that is 30 s longer, before a finer grind that could clog it.
+  - Vegetal and stale add a note that no setting fixes them. If nothing can change any more, the app says so and keeps the recipe.
+- **Dialed in**: a balanced shot or brew is saved as the bag's dialed recipe, whatever the time. Small misses on the scale stay out of it (2 g of yield and 0.3 g of dose; 0.5 g of coffee and 5 g of water), or they would add up from one cup to the next.
 
 ### 6.5 Learning (M5)
 
@@ -331,19 +339,19 @@ Learned values are worked out from the logs each time they're needed, never stor
 In v1:
 
 - **Anchors.**
-  - Espresso: one anchor per feed method, saved with the full `anchor_context`. Any balanced straight shot can become the anchor, and a newer one replaces it.
+  - Espresso: one anchor per feed method, saved with the full `anchor_context`. A balanced straight shot can become the anchor, and a newer one replaces it. A shot more than 5 s outside its usual time window isn't offered, because other coffees would then start from a lucky cup; the app says why and asks at the next one that fits.
   - If the coffee behind an anchor is edited (say, its roast level), the anchor's context follows. If its shot is deleted or no longer balanced, the anchor goes with it. Nothing else removes it.
-  - Filter: one anchor per brewer and paper. Another paper starts from the default setting and is marked Uncalibrated; going back to the old paper brings its anchor back. Burr work and **Start calibrating again** start filter learning again too, and a new basket or puck screen doesn't. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
+  - Filter: one anchor per brewer and paper. Another paper starts from the newest anchor of the old one and is marked Uncalibrated until it has its own; going back to the old paper brings its anchor back. Burr work and **Start calibrating again** start filter learning again too, and a new basket or puck screen doesn't. Because the filter formula counts offsets from a medium washed V60 baseline, the app saves the dialed setting with its context and converts it back to that baseline: normalised anchor = dialed setting - 0.1 × that bag's offsets. The `07` filter formula stays unchanged.
 - **Per-bag dialed offset.** The dialed setting minus the predicted setting, averaged over the bag's balanced shots and used for the rest of that bag.
 - **Grinder sensitivity.** The log-scale model in `sensitivity_model`, fitted per bag, feed method and RPM, shrunk toward the prior.
 - **Aging.** The model in `aging_model`, with the learned within-bag slope once a bag has 3+ balanced shots spanning 7+ days. When a dialed recipe is repeated, the grind and dose move by what the beans aged since that shot, and the card says so.
-- **Similar-coffee start.** A new bag starts from the dialed offset of the closest past bag (rules in section 9). The same coffee bought again is the closest possible match.
+- **Similar-coffee start.** A new bag starts from the dialed offset of the closest past bag (rules in section 9). The same coffee bought again is the closest possible match. For filter, the same coffee starts from its last balanced brew: coffee, water, temperature, grind, steep time and way of brewing.
 - **Preferred ratio per roast level.** From balanced shots with drink type Straight, clamped to that roast level's `ratio_range` (section 9).
-- **Time window per bag.** The centre moves to the time of the bag's dialed shot (`learn_window_centre_from` in the dialed rule, `07` step 4). Until then a bag that is dialed in outside the usual window can still be called slow or fast on the next shot.
+- **Time window per bag.** The centre moves to the time of the bag's dialed shot, by 5 s at most (`learn_window_centre_from` in the dialed rule, `07` step 4). Until then a bag that is dialed in outside the usual window can still be called slow or fast on the next shot.
 - **Taste reliability check.** If the extraction score flips sign after a 1-2 step grind change with nothing else changed, the app suggests redoing exercise B and shows the help table.
 - **Every guardrail in `espresso_rules.json`**:
   - chirp point limit, if K enters one
-  - at most 4 steps per suggestion
+  - at most 6 steps per suggestion
   - dose within the basket rating ±1 g. If the last shot's dose is outside it (K dosed freely, or tested the basket again), only the dose changes and any other change waits for the next taste
   - no learning from the first shot after a gear change (water, basket, burrs, feed method, RPM, flow control, puck screen), nor from the first 2 after a detergent backflush or shower-screen soak
   - no sensitivity update outside 12-60 s
@@ -410,7 +418,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 
 ## 9. Changes to the knowledge bank JSON
 
-`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total`. M1 adds one new output, `filter_switch`, to every case.
+`CLAUDE.md` says missing rules go into the JSON with a tag before the app uses them. Each change below lands in the milestone that needs it. "Review" means the three expert reviews after M4 (`docs/review/2026-12-*.md`). None of them changes an existing golden output, except M5's rest warning for frozen bags, and M4's `target_total`. M1 adds one new output, `filter_switch`, to every case.
 
 | Milestone | File | Change | Tag |
 |---|---|---|---|
@@ -437,6 +445,13 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M4 | `filter_rules.json` | What a rule's answer means in numbers: `techniques`, `ratio_change`, `grind_step_defaults.halfway`, `drawdown_from_time`, `learning` | as noted on each |
 | M4 | `filter_rules.json` | `hoffmann_switch`: `prepare`, and `at_s`, `say` and `valve` on each step, for the timer | consensus (prepare), as the recipe (steps) |
 | M4 | `schemas.json` | `BrewLog` gains `plan`, `bag_id`, `recommendation_id`, `timestamp` and the state of the beans (age, frozen, storage temperature), as shots already have | none (shape) |
+| Review | `filter_rules.json`, `tasting.json` | Rules explain every step (`explain_next`), and new ones for slow and sour, harsh, salty, and bitter and weak. `flag_notes` for vegetal and stale | as noted on each rule |
+| Review | `filter_rules.json` | Memory for what was tried: `halfway` for every setting, `repeat_before_change`, `back_to_balanced`, `small_miss` | heuristic |
+| Review | `filter_rules.json`, `schemas.json` | A longer steep (`steep_change`, `with_valve`) and water first as part of the recipe: `BrewPlan` gains optional `steep_s` and `technique` | sourced direction (Hario UK, Square Mile), heuristic limits |
+| Review | `filter_rules.json` | `learning.same_coffee` and `learning.other_paper`: better starting points | heuristic |
+| Review | `espresso_rules.json` | New rules `far_too_fast` and `far_too_slow`, and up to 6 steps per suggestion (was 4). `choked` gives 6 (was 5). The uneven-puck rule has a next step and leaves fast shots to the grinder | heuristic |
+| Review | `espresso_rules.json` | `temperature_step` replaces `temperature_step_order`, whose order had steps that went the wrong way by the file's own numbers | heuristic; preset change sourced |
+| Review | `espresso_rules.json` | `learning.window_centre.max_shift_s` 5, `stop_early_g` 2, `drink_presets.dark_roast_in_drinks` | heuristic, sourced (Whole Latte Love), heuristic |
 | M5 | `espresso_rules.json` | `learning.similar_coffee`: must match roast level, process, decaf, bean state and species group (arabica only, or includes robusta, liberica or excelsa). Ranked by same coffee, then same roaster, then same altitude band, then most recent. Use the match's dialed offset | heuristic |
 | M5 | `espresso_rules.json` | `learning.preferred_ratio`: mean ratio of the last 10 balanced shots with drink type Straight for that roast level, used once there are at least 3, clamped to `ratio_range` | heuristic |
 | M5 | `espresso_rules.json` | `learning.re_anchor_on`, `dialed_offset`, `window_centre`: what resets learning, and how the offset and time window are averaged | heuristic |
