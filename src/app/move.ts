@@ -29,6 +29,7 @@ export function cameFrom(names: string, before: string[]): number {
 
 let tapped = false;
 export const tapBack = () => { tapped = true; };
+export const isBackTap = () => tapped; // for the new screen, while it is drawn for the first time
 export function takeBackTap(): boolean {
   const was = tapped;
   tapped = false;

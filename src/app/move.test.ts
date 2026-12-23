@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { cameFrom, moveBetween, takeBackTap, tapBack } from './move';
+import { cameFrom, isBackTap, moveBetween, takeBackTap, tapBack } from './move';
 
 it('moves forward into a screen, and back out of it', () => {
   expect(moveBetween('/bags', '/bags/b1', false)).toBe('forward');
@@ -33,6 +33,13 @@ it('stays still when the app opens, and after a swipe', () => {
 it('remembers one tap on Back', () => {
   tapBack();
   expect([takeBackTap(), takeBackTap()]).toEqual([true, false]);
+});
+it('tells the new screen about it, as often as it asks', () => {
+  expect(isBackTap()).toBe(false);
+  tapBack();
+  expect([isBackTap(), isBackTap()]).toEqual([true, true]);
+  takeBackTap();
+  expect(isBackTap()).toBe(false);
 });
 it('finds the picture that flies to a new one: the same shot, or else the same bag', () => {
   expect(cameFrom('log:s2 bag:b1', ['log:s1', 'log:s2'])).toBe(1);

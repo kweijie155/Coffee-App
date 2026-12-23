@@ -15,7 +15,9 @@ export function ghost(kind: string, ...parts: Node[]): HTMLElement {
 
 export function haunt(where: Element, copy: HTMLElement, gone: () => void = () => copy.remove()): void {
   where.append(copy);
-  void Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(gone);
+  // Asked in the next frame, when the browser lays everything out anyway. Asked at
+  // once, it would do that again for each copy, and K would wait for it.
+  requestAnimationFrame(() => void Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(gone));
 }
 
 // The element as it is now, in the same place on the screen.

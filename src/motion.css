@@ -235,7 +235,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .under text { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 380ms var(--spring); }
   /* The setup: the bean rolls on to the next question. */
   .progress i { transition: clip-path 700ms var(--by-hand); animation: grow-along 700ms 200ms var(--by-hand) backwards; }
-  .progress span { transition: translate 700ms var(--by-hand); animation: slide 700ms 200ms var(--by-hand) backwards; }
+  .progress span { --x: 0px; --y: 0px; transition: translate 700ms var(--by-hand); animation: slide 700ms 200ms var(--by-hand) backwards; }
   .progress .lone-bean { --was: 0deg; transition: rotate 700ms var(--by-hand); animation: turn 700ms 200ms var(--by-hand) backwards; }
   /* What K picks: the frame slides to it, an answer pops, a bean rolls into its
      place, a bag hops, a tick is drawn. */

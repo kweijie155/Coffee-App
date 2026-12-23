@@ -70,6 +70,7 @@
 .coffee-mark .icon { width: 16px; height: 16px; stroke-width: 2.2; }
 
 @media (prefers-color-scheme: dark) {
+  .lone-bean .bean-edge { stroke: #fff; stroke-opacity: 0.3; } /* a dark roast on black */
   [data-process='washed'] { --label: #cfe6ea; --label-foot: #8fbfca; }
   [data-process='natural'] { --label: #f3d5c2; --label-foot: #dd9d82; }
   [data-process='honey'] { --label: #f2dfae; --label-foot: #d9a03a; }
@@ -101,6 +102,7 @@
   .picker.roast { --cols: 6; --rows: 1; }
 }
 @container (width < 20rem) {
+  .picker.roast .pick { font-size: 0.8125rem; }
   .picker.process .pick { gap: 6px; padding-inline: 6px; }
   .picker.process .coffee { width: 38px; }
 }
@@ -118,6 +120,11 @@
    before the edges, so there is no line under the phone's clock. */
 .washed-over { position: relative; isolation: isolate; }
 .washed-over::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 19rem; background-color: var(--wash); mask: radial-gradient(75% 50% at 26% 34%, #000, transparent); opacity: 0.42; pointer-events: none; }
+@media (prefers-color-scheme: dark) {
+  /* Here the light is brighter than the page, so grey text on it needs more light too. */
+  .washed-over::before { opacity: 0.34; }
+  .washed-over > header { --muted: #c3cdc9; }
+}
 
 /* The drink K picked (DrinkPicture.tsx) */
 .drink-picture { width: 48px; height: 48px; margin: -2px -4px -2px -2px; }

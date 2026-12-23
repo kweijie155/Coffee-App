@@ -72,8 +72,8 @@ class Change extends Component<Visit> {
     });
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
-    document.documentElement.dataset.move = old.move;
     const easing = getComputedStyle(area).getPropertyValue('--glide');
+    document.documentElement.dataset.move = old.move; // from here on nothing is measured: each time would cost K a moment
     if (old.copy) {
       const copy = this.leaving = old.copy;
       const tabs = area.querySelector(':scope > .tabs');
