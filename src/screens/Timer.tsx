@@ -78,6 +78,8 @@ export function Timer() {
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
         <p key={phase} className="timer-phase">{say[phase]}</p>
+        {/* VoiceOver says when the window starts and ends, not every second of the countdown. */}
+        <p className="visually-hidden" aria-live="polite">{phase === 'inside' ? 'In the window' : phase === 'late' ? 'Past the window' : ''}</p>
       </div>
       <dl className="stats">
         <div className="stat stop-at"><dt>Lever down at</dt><dd><span className="figure">{draft.plan.yield_g - stopEarly} g</span><span className="stat-note">{draft.plan.yield_g} g after the last drips</span></dd></div>

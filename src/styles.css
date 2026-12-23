@@ -26,6 +26,10 @@
   --go-deep: #07503f;
   --coffee: #ecdfd3;
   --crema: #c98a3c;
+  /* The big button. In the dark it is deeper than the other buttons, so that the
+     time is the brightest thing on the screen. */
+  --lever: var(--accent);
+  --on-lever: var(--on-accent);
   /* The drawing of the Switch */
   --paper: #fffdf8;
   --brewed: #b06f33;
@@ -73,6 +77,8 @@
     --bitter: #5a402c;
     --coffee: #3a2c22;
     --crema: #8a5c28;
+    --lever: #10806a;
+    --on-lever: #ffffff;
     --paper: #665140;
     --brewed: #b9793b;
     --water: #7f979b;
@@ -435,7 +441,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Shot timer: read at arm's length, tapped without looking. The whole screen
    changes when the shot enters the window, and again when it passes. */
 .timer {
-  --fill: var(--bg); --on: var(--ink); --quiet: var(--muted); --key: var(--accent); --on-key: var(--on-accent);
+  --fill: var(--bg); --on: var(--ink); --quiet: var(--muted); --key: var(--lever); --on-key: var(--on-lever);
   min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 12px;
   padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   position: relative; isolation: isolate; overflow: hidden;
@@ -448,6 +454,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
    second, so it is right even after the phone was locked. */
 .timer-level { position: absolute; inset: 0; z-index: -1; background: var(--coffee); border-top: 6px solid var(--crema); transition: transform 100ms linear; }
 .timer.ready .timer-level, .timer.late .timer-level { display: none; }
+/* Only at the sides, like a rim: across the middle it ran through the numbers. */
+.timer.early .timer-level { border-image: linear-gradient(90deg, var(--crema) 8%, transparent 8% 92%, var(--crema) 92%) 1; }
 .timer.inside .timer-level { background: var(--go-deep); border-color: transparent; }
 .timer > header { display: flex; justify-content: space-between; min-height: 44px; }
 .timer.inside .link, .timer.late .link { color: inherit; }

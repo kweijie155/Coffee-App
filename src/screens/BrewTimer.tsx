@@ -5,7 +5,7 @@ import { brewMoment, brewStart, brewSteps, type BrewStep } from '../app/brewStep
 import { useData, useStored, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
-import { chime, wakeSound } from '../app/sound';
+import { chime, soundReady, wakeSound } from '../app/sound';
 import { clock } from '../app/words';
 import { totalTimeRange } from '../engine';
 import { UndoStrip } from '../ui/bits';
@@ -58,13 +58,15 @@ export function BrewTimer() {
     setUndo(null);
     change(startBrew(draft!, Date.now()));
   }
+  // What the button shows is what K will hear. Start wakes the sound by itself.
+  const audible = sound && (!running || soundReady());
   // K hears it at once, and so knows whether the phone is on silent.
   function switchSound() {
-    if (!sound) {
+    if (!audible) {
       wakeSound();
       chime(2);
     }
-    setSound(!sound);
+    setSound(!audible);
   }
   function restart() {
     setUndo({ text: 'Timer reset.', run: () => change(draft!) });
@@ -86,7 +88,7 @@ export function BrewTimer() {
       <header>
         <h1 className="visually-hidden">Brew timer</h1>
         <Link to="/" className="link" onClick={() => (running ? dropBrewDraft(draft) : saveBrewDraft(null))}>Cancel</Link>
-        <button type="button" className="icon-button" aria-label="Chime at each step" aria-pressed={sound} onClick={switchSound}><Icon name={sound ? 'sound' : 'mute'} /></button>
+        <button type="button" className="icon-button" aria-label="Chime at each step" aria-pressed={audible} onClick={switchSound}><Icon name={audible ? 'sound' : 'mute'} /></button>
         {running
           ? <button type="button" className="link" onClick={restart}>Start again</button>
           : <button type="button" className="link" onClick={() => toForm(resetBrew(draft))}>Type the time</button>}

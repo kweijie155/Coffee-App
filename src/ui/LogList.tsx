@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { LogEntry } from '../app/log';
 import { clock, dial, DRAWDOWN, DRINK, tasteLine } from '../app/words';
@@ -26,7 +26,10 @@ export function LogList({ entries, title }: { entries: LogEntry[]; title: (e: Lo
 // grind is, finer to the left, in the colour of its taste button. The line shows
 // how the grind moved from one to the next, and where it came to rest.
 const STEPS = 8; // the column is at least this many steps wide, so one step looks small
+const FIRST = 6; // rows until K asks for more, so what is below them stays near
 export function Trail({ entries, day }: { entries: LogEntry[]; day: (e: LogEntry) => string }) {
+  const [all, setAll] = useState(false);
+  const long = entries.length > FIRST + 2; // for one or two more, a button saves nothing
   const grinds = entries.map((e) => e.grind_setting);
   const [finest, coarsest] = [Math.min(...grinds), Math.max(...grinds)];
   const width = Math.max(STEPS * defaultRules.gear.grinder.dial.step_unit, coarsest - finest);
@@ -36,7 +39,7 @@ export function Trail({ entries, day }: { entries: LogEntry[]; day: (e: LogEntry
     <>
       <p className="trail-ends" aria-hidden="true"><span>finer</span><span>coarser</span></p>
       <ul className="list">
-        {entries.map((e, i) => (
+        {entries.slice(0, long && !all ? FIRST : undefined).map((e, i) => (
           <li key={e.id}>
             <LogRow entry={e} day={day(e)} mark={(
               <span className="trail" aria-hidden="true">
@@ -49,6 +52,7 @@ export function Trail({ entries, day }: { entries: LogEntry[]; day: (e: LogEntry
           </li>
         ))}
       </ul>
+      {long && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${entries.length} ${'yield_g' in entries[0] ? 'shots' : 'brews'}`}</button>}
     </>
   );
 }
@@ -58,7 +62,7 @@ const feel = (t: Taste | null) => (!t ? '' : t.extraction < 0 ? 'sour' : t.extra
 function LogRow({ entry: e, mark, day, children }: { entry: LogEntry; mark: ReactNode; day?: string; children: ReactNode }) {
   const [to, what, note] = 'yield_g' in e
     ? [`/shots/${e.id}`, `${e.time_s}\u00a0s, ${e.dose_g}\u00a0g\u00a0in, ${e.yield_g}\u00a0g\u00a0out`, e.drink_type !== 'straight' && DRINK[e.drink_type]]
-    : [`/brews/${e.id}`, `${e.total_time_s === null ? 'not timed' : clock(e.total_time_s)}, ${e.dose_g}\u00a0g to ${e.water_g}\u00a0g`, e.drawdown !== 'normal' && `drained ${DRAWDOWN[e.drawdown].toLowerCase()}`];
+    : [`/brews/${e.id}`, `${e.total_time_s === null ? 'not timed' : clock(e.total_time_s)}, ${e.dose_g}\u00a0g\u00a0to\u00a0${e.water_g}\u00a0g`, e.drawdown !== 'normal' && `drained ${DRAWDOWN[e.drawdown].toLowerCase()}`];
   return (
     <Link to={to}>
       {mark}

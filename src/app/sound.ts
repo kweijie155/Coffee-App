@@ -10,6 +10,9 @@ export function wakeSound(): void {
   void audio.resume();
 }
 
+// Not after the page was loaded again, or a phone call, until the next tap.
+export const soundReady = () => audio !== undefined && audio.state !== 'interrupted';
+
 // Two notes going up: the next step. Three: open the valve.
 export function chime(notes: 2 | 3): void {
   if (!audio) return;
