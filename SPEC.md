@@ -102,6 +102,8 @@ The same loop as espresso, from an Espresso / Filter toggle on **Today**.
 
 As with a shot, an unsaved brew waits on **Today** if K leaves or the phone closes the app, and **Cancel** and **Start again** offer Undo.
 
+![A brew on the timer, sped up](docs/screenshots/brew-timer.gif)
+
 ### 4.4 Screens
 
 | Screen | Contents | Milestone |
@@ -491,6 +493,7 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **M2 was built with all of M3 and the filter recipe card from M4**, at K's request.
 - **M5 is done.** It was built before the rest of M4; `docs/PROMPTS.md` calls it milestone 3. Its filter anchor came with M4.
 - **M4 is done**: brew timer, brew form, filter feedback, brews in History, and an anchor for each paper. With it, every milestone of v1 is built.
+- **Then three reviews** went over the whole app: an espresso expert, a filter expert and a UI/UX expert. Their reports are `docs/review/2026-12-filter.md`, `docs/review/2026-12-espresso.md` and `docs/review/2026-12-uiux.md`. What was changed, what was left out and why is in `docs/superpowers/plans/2026-12-23-expert-review-fixes.md`.
 
 ### M2. Bean entry, paste box, roasters, storage
 

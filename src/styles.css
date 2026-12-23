@@ -509,6 +509,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .valve { position: absolute; clip-path: inset(50%); } /* the picture says it, VoiceOver still reads it */
 }
 .switch-paper { fill: var(--paper); }
+/* On the green and the amber screen: light, but not as light as the glass's lines */
+.timer:is(.inside, .late) .switch-paper { fill: color-mix(in srgb, #fff 60%, var(--fill)); }
 .switch-water { fill: var(--brewed); }
 .switch-water.clear { fill: var(--water); }
 .switch-coffee { fill: var(--grounds); }
