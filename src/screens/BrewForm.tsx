@@ -95,7 +95,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   return (
     <Page
       title={saved ? 'Edit brew' : 'Log the brew'} under={bagTitle(bean, data.roasters)} back={saved ? true : '/'} className="no-tabs" look={bean && beanLook(bean)}
-      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`bag:${bagOf?.id}${saved ? ` log:${saved.id}` : ''}`} />}
+      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`${saved ? `log:${saved.id} ` : ''}bag:${bagOf?.id}`} />}
     >
       {draft && !draft.gear && <Banner>You started this brew before the app was updated. Its paper and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This brew is your filter anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}

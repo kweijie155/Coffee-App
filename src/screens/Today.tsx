@@ -224,7 +224,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
       {children}
       <div className="action-bar">
         {undo}
-        <button type="button" className="button primary" onClick={() => pull()}>Pull shot</button>
+        <button type="button" className="button primary" data-grows onClick={() => pull()}>Pull shot</button>
       </div>
       {unsaved && <InTheWay what="shot" timing={isTiming(unsaved)} coffee={coffeeOf(data, unsaved.bag_id)} onClose={() => setUnsaved(null)} onReplace={() => pull(true)} />}
       <RecipeDetails recipe="espresso" rec={rec} bean={bean} data={data} anchor={anchor} open={details} onClose={() => setDetails(false)} changed={after !== null} />
@@ -404,7 +404,7 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
       {children}
       <div className="action-bar">
         {undo}
-        <button type="button" className="button primary" onClick={() => start()}>Start brew</button>
+        <button type="button" className="button primary" data-grows onClick={() => start()}>Start brew</button>
       </div>
       {unsaved && <InTheWay what="brew" timing={isBrewing(unsaved)} coffee={coffeeOf(data, unsaved.bag_id)} onClose={() => setUnsaved(null)} onReplace={() => start(true)} />}
       <RecipeDetails recipe="filter" rec={rec} bean={bean} data={data} anchor={anchor ?? otherPaper} again={again?.brew} open={details} onClose={() => setDetails(false)} changed={after !== null} />

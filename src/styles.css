@@ -50,6 +50,10 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Starts gently and settles, like a hand turning a dial. */
   --by-hand: cubic-bezier(0.5, 0, 0.1, 1);
+  /* For large things: a sheet, a screen that goes away, a bag that flies. */
+  --glide: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Goes a little too far, then settles: for small things that pop. */
+  --spring: linear(0, 0.12, 0.372, 0.638, 0.853, 0.997, 1.071, 1.094, 1.086, 1.063, 1.038, 1.016, 1.002, 0.994, 0.991, 0.992, 0.994, 0.996, 0.998, 1);
   font: 1rem/1.5 system-ui, -apple-system, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -161,8 +165,13 @@ button, summary, select { cursor: pointer; }
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   height: var(--tabs); padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface); border-top: 1px solid var(--line);
+  --tab-text: min(0.75rem, 4.4vw);
 }
-.tabs a { display: grid; place-content: center; justify-items: center; gap: 1px; font-size: min(0.75rem, 4.4vw); font-weight: 600; color: var(--muted); text-decoration: none; }
+/* Behind the icon of the tab K is on */
+.tab-pill { position: absolute; top: calc((58px - 25px - 1.5 * var(--tab-text)) / 2 - 3px); width: 25%; display: grid; justify-items: center; translate: calc(var(--at) * 100%); }
+.tab-pill::before { content: ''; width: 58px; height: 30px; border-radius: 15px; background: var(--accent-soft); }
+.tab-pill.gone { opacity: 0; }
+.tabs a { position: relative; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: var(--tab-text); font-weight: 600; color: var(--muted); text-decoration: none; }
 .tabs a.active { color: var(--accent); }
 /* It has a floor of its own, down to the edge of the screen (the tab bar lies over
    that), so no half lines show under the button. */
@@ -605,63 +614,4 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .facts > div { gap: 0; }
   .trail, .trail-ends { display: none; }
   .action-bar:has(.button + .button, .banner) { position: static; } /* two of them, or a message, would cover half the screen */
-}
-/* Motion. Each one answers a tap or shows what changed, and nothing waits for it:
-   buttons work while a screen is still sliding in. Recipe numbers never move,
-   so they can't be misread halfway. */
-/* How far something travels. Not passed on to what is inside it. */
-@property --x { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --y { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
-@keyframes slide { from { translate: var(--x) var(--y); } }
-@keyframes shade { from { opacity: 0; } }
-@keyframes swap { from { opacity: 0.4; } }
-@keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
-
-[data-move='forward'] .page { --x: 32px; animation: enter 300ms var(--ease); }
-[data-move='back'] .page { --x: -32px; animation: enter 260ms var(--ease); }
-[data-move='swap'] .page { animation: swap 160ms ease-out; }
-[data-move='up'] .timer { --y: 64px; animation: enter 360ms var(--ease); }
-.undo { --y: 16px; animation: enter 260ms var(--ease); }
-details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
-.sheet[open] { --y: 100%; animation: slide 380ms var(--ease); }
-.sheet[open]::backdrop { animation: shade 200ms ease-out; }
-.timer-phase { --y: 10px; animation: enter 280ms var(--ease); }
-.choice-row span, .chip-row span, .scale-row span, .machine, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
-
-@media (prefers-reduced-motion: no-preference) {
-  /* Turns to a new setting. Fast at first, so a flick flows on into it. */
-  .ring-scale { transition: transform 500ms var(--ease); --arrive: transform 500ms 200ms var(--by-hand); will-change: transform; }
-  .switch-water { transition: transform 500ms var(--ease); }
-  .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
-  .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
-  .bean-left { --x: -90px; }
-  .bean-right { --x: 90px; }
-  .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
-  .thumb { transition: translate 260ms var(--ease); }
-  summary::after { transition: rotate 220ms var(--ease); }
-  /* Down at once, back up softly. */
-  .button, .icon-button, .list a, .list button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
-  .button:active, .icon-button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
-  /* The timer's colours change at once. Halfway, the time couldn't be read. */
-  .timer-button, .timer .button { transition: scale 260ms var(--ease); }
-  .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
-  .tabs .icon { transition: scale 260ms var(--ease); }
-  .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
-}
-/* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
-.button, .icon-button, .timer-button, .list a, .list button { position: relative; }
-:is(.button, .icon-button, .timer-button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
-.list :is(a, button)::after { content: ''; position: absolute; inset: 0 max(-2%, -15px); }
-/* A see-through control lies over each of these. Shrinking or dimming brings them
-   to the front, and an iPhone drops a tap when something else has come under the
-   finger. So a finger always passes through them. */
-.bag-pick > :not(select), :is(.choice-row, .chip-row, .scale-row, .picker) span { pointer-events: none; }
-/* Too small or too wide to shrink: these dim while a finger is on them. */
-.link:active, .next-move:active, .note-tag:active, .bag-pick:active > .bag-name, .grind-hint button:active, summary:active { opacity: 0.6; }
-/* Less motion: things still fade and change colour, but nothing travels. */
-@media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }
-  .timer-level { display: none; }
-  .sheet[open] { animation: shade 200ms ease-out; }
 }

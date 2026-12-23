@@ -1,17 +1,30 @@
 // Which way a new screen comes in, so going deeper and coming back look
-// different. App.tsx writes the answer on <html>, and styles.css does the rest.
-export type Move = 'forward' | 'back' | 'up' | 'swap' | 'none';
+// different. ScreenChange.tsx writes the answer on <html>, and motion.css does
+// the rest.
+export type Move = 'forward' | 'back' | 'up' | 'down' | 'left' | 'right' | 'none';
 
 const TABS = ['/', '/bags', '/history', '/settings'];
+const TIMERS = ['/timer', '/brew'];
 const depth = (path: string) => (TABS.includes(path) ? 0 : path.split('/').length - 1);
 
 // swiped: back or forward, but not with the app's own Back button. The phone has
 // already moved the screen under K's finger, so moving it again would look broken.
 export function moveBetween(from: string | null, to: string, swiped: boolean): Move {
   if (from === null || from === to || swiped) return 'none';
-  if (to === '/timer' || to === '/brew') return 'up';
-  if (depth(from) === 0 && depth(to) === 0) return 'swap';
+  if (TIMERS.includes(to)) return 'up';
+  if (TIMERS.includes(from)) return 'down';
+  if (TABS.includes(from) && TABS.includes(to)) return TABS.indexOf(to) < TABS.indexOf(from) ? 'left' : 'right';
   return depth(to) < depth(from) ? 'back' : 'forward';
+}
+
+// Which of the pictures on the screen before is of the same thing as this one, or
+// -1. A picture has one or more names, the most exact one first: "log:s1 bag:b1".
+export function cameFrom(names: string, before: string[]): number {
+  for (const name of names.split(' ')) {
+    const at = before.findIndex((other) => other.split(' ').includes(name));
+    if (at >= 0) return at;
+  }
+  return -1;
 }
 
 let tapped = false;

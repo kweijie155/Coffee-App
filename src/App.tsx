@@ -1,9 +1,7 @@
-import { Component, useLayoutEffect, useRef, type ErrorInfo, type ReactNode } from 'react';
-import { HashRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router';
+import { Component, useState, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
+import { HashRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
-import { moveBetween, takeBackTap } from './app/move';
-import { scrollArea } from './app/scroll';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
 import { BagDetails, Bags } from './screens/Bags';
@@ -22,6 +20,7 @@ import { Timer } from './screens/Timer';
 import { Today } from './screens/Today';
 import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
+import { ScreenChange } from './ui/ScreenChange';
 
 const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', 'Bags', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
 
@@ -71,29 +70,6 @@ export function App() {
   );
 }
 
-// A new screen starts at its top, and going back finds a long list where it was
-// left. It also slides in, from the side it belongs to (styles.css).
-function ScreenChange() {
-  const { pathname, key } = useLocation();
-  const how = useNavigationType();
-  const last = useRef<string | null>(null);
-  const places = useRef(new Map<string, number>()); // how far each visit was scrolled
-  useLayoutEffect(() => {
-    const area = scrollArea();
-    area.scrollTop = how === 'POP' ? (places.current.get(key) ?? 0) : 0;
-    const keep = () => places.current.set(key, area.scrollTop);
-    area.addEventListener('scroll', keep, { passive: true });
-    return () => area.removeEventListener('scroll', keep);
-  }, [key, how]);
-  useLayoutEffect(() => {
-    if (last.current === pathname) return;
-    const tapped = takeBackTap();
-    document.documentElement.dataset.move = moveBetween(last.current, pathname, how === 'POP' && !tapped);
-    last.current = pathname;
-  }, [pathname, how]);
-  return null;
-}
-
 // Recipes need to know the gear, so setup comes first. What K entered before is
 // kept, and questions it answers are skipped.
 function NeedsSetup({ children }: { children: ReactNode }) {
@@ -102,11 +78,16 @@ function NeedsSetup({ children }: { children: ReactNode }) {
 }
 
 function Tabs({ update }: { update: ReactNode }) {
+  const { pathname } = useLocation();
+  const now = TABS.findIndex(([to]) => (to === '/' ? pathname === to : pathname.startsWith(to)));
+  const [at, setAt] = useState(Math.max(0, now));
+  if (now >= 0 && now !== at) setAt(now); // on a shot's page the pill fades out where it was
   return (
     <>
       {update}
       <Outlet />
       <nav className="tabs" aria-label="Main">
+        <i className={now < 0 ? 'tab-pill gone' : 'tab-pill'} style={{ '--at': at } as CSSProperties} />
         {TABS.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>)}
       </nav>
     </>

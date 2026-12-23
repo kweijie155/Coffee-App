@@ -1,0 +1,98 @@
+/* How everything moves. Each movement answers a tap or shows what changed, and
+   nothing waits for it: a button works while its screen is still arriving. The
+   numbers of a recipe never move by themselves, so they can't be misread halfway.
+   What loops is something that is going on right now: a running timer, a machine
+   that is warming up. */
+
+/* How far something travels. Not passed on to what is inside it. */
+@property --x { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@property --y { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+@keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
+@keyframes leave { to { opacity: 0; translate: var(--x) var(--y); } }
+@keyframes slide { from { translate: var(--x) var(--y); } }
+@keyframes shade { from { opacity: 0; } }
+
+/* From one screen to the next. ScreenChange.tsx writes on <html> which way it goes,
+   and lays a copy of the old screen over the new one. The new one comes in from the
+   side it belongs to, and the old one goes out the other way in half the time. The
+   words of the two never show through each other: one fades before the other. */
+#root > main { --x: 32px; }
+:is([data-move='back'], [data-move='left']) #root > main { --x: -32px; }
+:is([data-move='forward'], [data-move='right'], [data-move='back'], [data-move='left']) #root > main { animation: slide 300ms var(--ease), shade 200ms 60ms ease-out backwards; }
+.leaving { position: fixed; inset: 0; z-index: 1; pointer-events: none; --x: -24px; animation: leave 100ms ease-out both; }
+:is([data-move='back'], [data-move='left']) .leaving { --x: 24px; }
+.leaving > div { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.leaving > div * { animation: none !important; }
+/* A timer comes up from below, and its big button grows out of the one K tapped. */
+[data-move='up'] .leaving { --x: 0px; --y: -16px; }
+[data-move='up'] .timer > :is(header, .timer-face, .stats, .brewer, .timer-second) { --y: 40px; animation: slide 420ms var(--ease), shade 220ms 60ms ease-out backwards; }
+[data-move='up'] #root [data-grows] { animation: ink 220ms 60ms ease-out backwards; }
+@keyframes ink { from { color: transparent; } }
+/* When it is over, the coffee on it drains away, and what comes next is under it. */
+[data-move='down'] .leaving { z-index: 3; animation: drain 460ms var(--glide) both; }
+[data-move='down'] .leaving::before { content: ''; position: absolute; inset: -15px 0 auto -96px; height: 16px; background: var(--fill); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 16'%3E%3Cpath d='M0 16V9q24-14 48 0t48 0v7Z'/%3E%3C/svg%3E") repeat-x 0 0 / 96px 16px; --x: 96px; animation: slide 460ms ease-out; }
+[data-move='down'] #root > main { --x: 0px; --y: 28px; animation: slide 460ms var(--glide); }
+@keyframes drain { to { translate: 0 calc(100% + 16px); } }
+/* A coffee that is on both screens: its bag is picked up here and put down there. */
+.flying { position: absolute; z-index: 1; transform-origin: 0 0; pointer-events: none; animation: fly 380ms var(--glide) both; }
+.flying > * { animation: tip 380ms ease-in-out; }
+@keyframes fly { from { transform: var(--from); } to { transform: var(--to); } }
+@keyframes tip { 35% { rotate: -8deg; } }
+
+.undo { --y: 16px; animation: enter 260ms var(--ease); }
+details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
+.sheet[open] { --y: 100%; animation: slide 380ms var(--ease); }
+.sheet[open]::backdrop { animation: shade 200ms ease-out; }
+.timer-phase { --y: 10px; animation: enter 280ms var(--ease); }
+.choice-row span, .chip-row span, .scale-row span, .machine, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The pill slides to the tab, and its icon moves once: the cup steams, the bag
+     hops, the clock runs back, the knobs slide. */
+  .tab-pill { transition: translate 300ms var(--glide), opacity 160ms ease-out; }
+  .tabs .active [data-icon='today'] .icon-part { animation: steam 1100ms ease-in-out; }
+  .tabs .active [data-icon='today'] .icon-part + .icon-part { animation-delay: 140ms; }
+  .tabs .active [data-icon='bags'] { animation: hop 460ms ease-in-out; }
+  .tabs .active [data-icon='history'] .icon-part { transform-origin: 12px 12px; animation: run-back 700ms var(--by-hand); }
+  .tabs .active [data-icon='settings'] .icon-part { --x: -7px; animation: slide 460ms var(--by-hand); }
+  .tabs .active [data-icon='settings'] .icon-part + .icon-part { --x: 7px; }
+  /* Turns to a new setting. Fast at first, so a flick flows on into it. */
+  .ring-scale { transition: transform 500ms var(--ease); --arrive: transform 500ms 200ms var(--by-hand); will-change: transform; }
+  .switch-water { transition: transform 500ms var(--ease); }
+  .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
+  .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
+  .bean-left { --x: -90px; }
+  .bean-right { --x: 90px; }
+  .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
+  .thumb { transition: translate 260ms var(--ease); }
+  summary::after { transition: rotate 220ms var(--ease); }
+  /* Down at once, back up softly. */
+  .button, .icon-button, .list a, .list button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  .button:active, .icon-button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
+  /* The timer's colours change at once. Halfway, the time couldn't be read. */
+  .timer-button, .timer .button { transition: scale 260ms var(--ease); }
+  .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
+  .tabs .icon { transition: scale 260ms var(--ease); }
+  .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
+}
+@keyframes steam { 0% { opacity: 1; } 35% { opacity: 0; translate: 0 -3px; } 36% { opacity: 0; translate: 0 3px; } 70% { opacity: 1; translate: 0 -0.5px; } }
+@keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
+@keyframes run-back { to { rotate: -360deg; } }
+@keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
+
+/* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
+.button, .icon-button, .timer-button, .list a, .list button { position: relative; }
+:is(.button, .icon-button, .timer-button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
+.list :is(a, button)::after { content: ''; position: absolute; inset: 0 max(-2%, -15px); }
+/* A see-through control lies over each of these. Shrinking or dimming brings them
+   to the front, and an iPhone drops a tap when something else has come under the
+   finger. So a finger always passes through them. */
+.bag-pick > :not(select), :is(.choice-row, .chip-row, .scale-row, .picker) span { pointer-events: none; }
+/* Too small or too wide to shrink: these dim while a finger is on them. */
+.link:active, .next-move:active, .note-tag:active, .bag-pick:active > .bag-name, .grind-hint button:active, summary:active { opacity: 0.6; }
+/* Less motion: things still fade and change colour, but nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }
+  .timer-level { display: none; }
+  .sheet[open] { animation: shade 200ms ease-out; }
+}

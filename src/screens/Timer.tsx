@@ -93,7 +93,7 @@ export function Timer() {
           ? <FeltButton className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</FeltButton>
           : <p>First drip at {draft.first_drip_s.toFixed(1)} s</p>)}
       </div>
-      <FeltButton className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
+      <FeltButton className="timer-button" data-grows={running ? undefined : true} onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
     </main>
   );
 }

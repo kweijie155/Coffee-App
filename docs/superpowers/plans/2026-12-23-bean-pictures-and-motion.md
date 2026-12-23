@@ -33,7 +33,7 @@
 
 ## Task 1: What a coffee looks like
 
-- [ ] **Test first**, `src/app/beanLook.test.ts`:
+- [x] **Test first**, `src/app/beanLook.test.ts`:
 
 ```ts
 import { expect, it } from 'vitest';
@@ -66,8 +66,8 @@ it('builds up while the form is filled in', () => {
 });
 ```
 
-- [ ] Run `npx vitest run src/app/beanLook.test.ts`. Expected: FAIL, the file `./beanLook` doesn't exist.
-- [ ] **Write** `src/app/beanLook.ts`:
+- [x] Run `npx vitest run src/app/beanLook.test.ts`. Expected: FAIL, the file `./beanLook` doesn't exist.
+- [x] **Write** `src/app/beanLook.ts`:
 
 ```ts
 export interface BeanLook {
@@ -83,13 +83,13 @@ export function beanLook(bean: LookOf, status?: BagStatus): BeanLook;
 export function draftLook(draft: Pick<BagDraft, 'process' | 'roast_class' | 'species' | 'decaf'>): BeanLook;
 ```
 
-- [ ] Run it again. Expected: PASS.
-- [ ] **Draw** `src/ui/CoffeePicture.tsx`: a `span.coffee` with `data-process`, `data-roast` and `data-state`. In it: the paper bag (zigzag top, side fold, valve) as one `svg`, and the label, an `svg` of 64 by 64 in this order: what is behind the bean, the bean (shadow, two halves, seam, shine), what is in front of it, frost. Then the signs on the corners: snowflake, moon, shot or brew. Colours come from `src/pictures.css`, so dark mode can change them. Props: `{ look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string }`; `fly` becomes `data-fly`, used in Task 5.
-- [ ] Look at all 5 processes by 6 roast levels, at 46, 64 and 96 px, light and dark. Commit.
+- [x] Run it again. Expected: PASS.
+- [x] **Draw** `src/ui/CoffeePicture.tsx`: a `span.coffee` with `data-process`, `data-roast` and `data-state`. In it: the paper bag (zigzag top, side fold, valve) as one `svg`, and the label, an `svg` of 64 by 64 in this order: what is behind the bean, the bean (shadow, two halves, seam, shine), what is in front of it, frost. Then the signs on the corners: snowflake, moon, shot or brew. Colours come from `src/pictures.css`, so dark mode can change them. Props: `{ look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string }`; `fly` becomes `data-fly`, used in Task 5.
+- [x] Look at all 5 processes by 6 roast levels, at 46, 64 and 96 px, light and dark. Commit.
 
 ## Task 2: Flavours
 
-- [ ] **Test first**, `src/app/flavours.test.ts`:
+- [x] **Test first**, `src/app/flavours.test.ts`:
 
 ```ts
 import { expect, it } from 'vitest';
@@ -117,26 +117,26 @@ it('knows every flavour the label rules know', () => {
 });
 ```
 
-- [ ] Run it, see it fail. Write `flavours(notes: string): { word: string; picture: FlavourName | null }[]`, run it, see it pass.
-- [ ] Draw the 14 flavours as `src/ui/flavours/*.svg` (`src/ui/Flavours.tsx` shows the chips) and put them under the name on a bag's page. A sentence stays as text in the facts. Commit.
+- [x] Run it, see it fail. Write `flavours(notes: string): { word: string; picture: FlavourName | null }[]`, run it, see it pass.
+- [x] Draw the 14 flavours as `src/ui/flavours/*.svg` (`src/ui/Flavours.tsx` shows the chips) and put them under the name on a bag's page. A sentence stays as text in the facts. Commit.
 
 ## Task 3: Line icons
 
-- [ ] `src/ui/Icon.tsx`: each icon gets its lines and, where it has a body, a soft fill: `{ d: string; body?: string }`. The four tab icons are split into `<path>` parts with a class, so a part can move. New: calendar, clock, stopwatch, snow, scale, thermometer, drop, flame, globe, pin, person, sprout, mountain, bean, moon, book, note, hourglass, flag, gauge, basket, paper, hopper, kettle, machine, grinder, anchor, wrench, save, jar, spoon, camera, check.
-- [ ] `src/ui/bits.tsx`: `Heading({ icon, children })` for a section, `Fact({ icon, name, children })` for a row of facts, and `Stat` takes `icon`. Use them on Today, a bag's page, a shot's and a brew's page, and Settings.
-- [ ] Look at them at 18, 24 and 36 px in light and dark. Commit.
+- [x] `src/ui/Icon.tsx`: each icon gets its lines and, where it has a body, a soft fill: `{ d: string; body?: string }`. The four tab icons are split into `<path>` parts with a class, so a part can move. New: calendar, clock, stopwatch, snow, scale, thermometer, drop, flame, globe, pin, person, sprout, mountain, bean, moon, book, note, hourglass, flag, gauge, basket, paper, hopper, kettle, machine, grinder, anchor, wrench, save, jar, spoon, camera, check.
+- [x] `src/ui/bits.tsx`: `Heading({ icon, children })` for a section, `Fact({ icon, name, children })` for a row of facts, and `Stat` takes `icon`. Use them on Today, a bag's page, a shot's and a brew's page, and Settings.
+- [x] Look at them at 18, 24 and 36 px in light and dark. Commit.
 
 ## Task 4: Pictures on the screens
 
-- [ ] Today's header: picture of 64 px, coffee, roaster on its own line, then days, roast level and process. The wash is `.page.today::before` in the colour `--wash`, a registered `<color>` so that it can fade from one coffee to the next.
-- [ ] Bags, History, "Their coffees", "Same coffee, new bag", the shot and brew forms, a shot's and a brew's page. In History the espresso or filter icon moves to the corner of the picture.
-- [ ] `src/ui/Pickers.tsx`: `RoastPicker` and `ProcessPicker`, both on one `PicturePicker` with real radio inputs in a `fieldset`, taking `error`, `hint` and `mark` like `Field`. Add a bag shows the picture of the form beside "Needed for a recipe".
-- [ ] Headings and coffee names in `var(--figure)`.
+- [x] Today's header: picture of 64 px, coffee, roaster on its own line, then days, roast level and process. The wash is `.page.today::before` in the colour `--wash`, a registered `<color>` so that it can fade from one coffee to the next.
+- [x] Bags, History, "Their coffees", "Same coffee, new bag", the shot and brew forms, a shot's and a brew's page. In History the espresso or filter icon moves to the corner of the picture.
+- [x] `src/ui/Pickers.tsx`: `RoastPicker` and `ProcessPicker`, both on one `PicturePicker` with real radio inputs in a `fieldset`, taking `error`, `hint` and `mark` like `Field`. Add a bag shows the picture of the form beside "Needed for a recipe".
+- [x] Headings and coffee names in `var(--figure)`.
 - [ ] Check the fold at 390 by 844 and 390 by 664, 320 px, text at 200%, and contrast on the wash. Commit.
 
 ## Task 5: From screen to screen
 
-- [ ] **Test first**, in `src/app/move.test.ts`, replacing "only swaps between tabs":
+- [x] **Test first**, in `src/app/move.test.ts`, replacing "only swaps between tabs":
 
 ```ts
 it('moves to the side of the tab', () => {
@@ -150,15 +150,15 @@ it('knows the timer goes down again', () => {
 });
 ```
 
-- [ ] See it fail, change `moveBetween`, see it pass. Correct the two older expectations that said `forward` and `back` for leaving a timer.
-- [ ] `src/ui/ScreenChange.tsx`, a class component, because only `getSnapshotBeforeUpdate` runs between the tap and the change:
+- [x] See it fail, change `moveBetween`, see it pass. Correct the two older expectations that said `forward` and `back` for leaving a timer.
+- [x] `src/ui/ScreenChange.tsx`, a class component, because only `getSnapshotBeforeUpdate` runs between the tap and the change:
   1. `getSnapshotBeforeUpdate`: for a new path that is not a swipe, copy the screen (`leaving(root)`) and note the box of each `[data-fly]`.
   2. `componentDidUpdate`: set the scroll place, measure each `[data-fly]` of the new screen before it starts to move, set `data-move`, add the copy, and fly.
   3. Both the copy and the flying picture are `inert`, `aria-hidden`, without ids and names, take no taps, and are removed when their animation ends, is cancelled, or the next change starts.
-- [ ] The scroll handling moves over from `App.tsx` unchanged.
-- [ ] Tab bar: one `<i className="tab-pill">` placed by `--at`, and the icon parts move while `.active` is set.
-- [ ] `src/motion.css` takes over the block "Motion" from `styles.css`.
-- [ ] Browser: tap the four tabs quickly, go back half way through, tap a button on the new screen in the first 100 ms, open a long History. No copy is left behind and nothing is logged. Commit.
+- [x] The scroll handling moves over from `App.tsx` unchanged.
+- [x] Tab bar: one `<i className="tab-pill">` placed by `--at`, and the icon parts move while `.active` is set.
+- [x] `src/motion.css` takes over the block "Motion" from `styles.css`.
+- [x] Browser: tap the four tabs quickly, go back half way through, tap a button on the new screen in the first 100 ms, open a long History. No copy is left behind and nothing is logged. Commit.
 
 ## Task 6: Sheets, folds, Undo, ticks
 

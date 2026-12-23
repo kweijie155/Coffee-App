@@ -110,7 +110,7 @@ export function BrewTimer() {
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
           : <p><span>Kettle <strong className="figure">{plan.water_temp_c} °C</strong></span> <span>Done at <strong className="figure">{done}</strong></span></p>)}
       </div>
-      {!running && <FeltButton className="timer-button" onClick={start}>{begin.button}</FeltButton>}
+      {!running && <FeltButton className="timer-button" data-grows onClick={start}>{begin.button}</FeltButton>}
       {running && next && (
         <div className="brew-next">
           <i style={{ transform: `scaleX(${waited})` }} />

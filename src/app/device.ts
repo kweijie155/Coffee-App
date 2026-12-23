@@ -4,11 +4,13 @@ export const isInstalled = () =>
 
 export const isPhone = () => window.matchMedia('(pointer: coarse)').matches;
 
+// K asked the phone for less motion.
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Bring part of the screen into view, gently unless K asked for less motion.
 export function showOnScreen(id: string): void {
   const el = document.getElementById(id);
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  el?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
   el?.focus({ preventScroll: true });
 }
 

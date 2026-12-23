@@ -102,7 +102,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   return (
     <Page
       title={saved ? 'Edit shot' : 'Log the shot'} under={bagTitle(bean, data.roasters)} back={saved ? true : '/'} className="no-tabs" look={bean && beanLook(bean)}
-      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`bag:${bagOf?.id}${saved ? ` log:${saved.id}` : ''}`} />}
+      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`${saved ? `log:${saved.id} ` : ''}bag:${bagOf?.id}`} />}
     >
       {draft && !draft.gear && <Banner>You started this shot before the app was updated. Its basket, puck screen and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This shot is your grinder anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}
