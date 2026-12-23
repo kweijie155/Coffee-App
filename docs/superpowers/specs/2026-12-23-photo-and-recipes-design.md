@@ -20,13 +20,15 @@ Tried on 16 photos of 8 made-up bags (English, Japanese and Chinese, a table, ha
 
 | Reader | Good photo | Poor photo | First download | Costs |
 |---|---|---|---|---|
-| tesseract.js, on the phone | 34 | 19 | 5 MB | nothing |
-| PaddleOCR v4 mobile, on the phone | 38 | 36 | 20 MB | nothing |
-| **PaddleOCR v6 tiny, on the phone** | **46** | **39** | **10 MB** | nothing |
-| PaddleOCR v6 small, on the phone | 47 | 43 | 35 MB | nothing |
+| tesseract.js, on the phone | 34 | 19 | 4 MB, English only | nothing |
+| PaddleOCR v4 mobile, on the phone | 38 | 36 | 18 MB | nothing |
+| **PaddleOCR v6 tiny, on the phone** | **46** | **39** | **9.5 MB** | nothing |
+| PaddleOCR v6 small, on the phone | 47 | 43 | 30 MB | nothing |
 | Claude, through a helper on the internet | not measured, no key here | | none | about 5-7 US cents a photo (estimate) |
 | The Claude app, by hand | not measured | | none | K's own Claude plan |
 | Safari's own text reader (`TextDetector`) | switched off in Safari | | | |
+
+After the label parser learned from these photos (plan tasks 1 to 3), the tiny model gives 51 on the good and 51 on the poor ones, also when the bag is small in the picture. What it can't read is Japanese katakana.
 
 **Chosen: the tiny model on the phone, first and always.** It is free, needs no account, works offline after the first time, and the photo never leaves the phone. **Claude is the second opinion**, for a label the phone gets wrong: by hand with the Claude app from day one, or with one tap once K has set up a helper.
 
@@ -159,7 +161,7 @@ Numbers in a new rule file, `docs/knowledge-bank/data/conversion.json`, each wit
 | Total time | Kept, with 20 s either way when they give one number | heuristic |
 | Grinder setting | See below | heuristic |
 
-**The filter grind.** Honest Coffee Guide lists the V60 range of most grinders on one size chart: a Comandante C40 15-25 clicks, K's 064S 3.3-9.3. The place of their setting in their range gives the place in K's. 24 clicks becomes 8.7. K's own anchor moves the result. But the chart is rough: everyday V60 settings of ten grinders land anywhere from 5.9 to 10.7 on the 064S. K's own anchor is better evidence for what suits this coffee, and their setting is better evidence for how coarse the method is. So the app starts **halfway between the two** and shows both. With words only ("medium-fine"), the words choose the offset, from the same table the app uses for its own recipes.
+**The filter grind.** Honest Coffee Guide lists the V60 range of most grinders on one size chart: a Comandante C40 15-25 clicks, K's 064S 3.3-9.3. The place of their setting in their range gives the place in K's. 24 clicks becomes 8.7. K's own anchor moves the result. But the chart is rough: typical V60 settings of seven grinders land anywhere from 6.3 to 10.7 on the 064S. K's own anchor is better evidence for what suits this coffee, and their setting is better evidence for how coarse the method is. So the app starts **halfway between the two** and shows both. With words only ("medium-fine"), the words choose the offset, from the same table the app uses for its own recipes.
 
 ### What the engine changes
 

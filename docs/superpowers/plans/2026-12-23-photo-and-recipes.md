@@ -36,7 +36,7 @@
 
 ## Task 1: The label parser reads more
 
-- [ ] **Test first**, added to `src/parser/label.test.ts`:
+- [x] **Test first**, added to `src/parser/label.test.ts`:
 
 ```ts
 describe('names and places', () => {
@@ -59,13 +59,13 @@ it('takes a lone past date for the roast date, but says so', () => expect(read('
 it('never takes the best before date', () => expect(read('Best before 12.12.2026').fields.roast_date).toBeUndefined());
 ```
 
-- [ ] Run `npx vitest run src/parser/label.test.ts`. Expected: these fail, the rest pass.
-- [ ] Add to `bean_glossary.json`: `field_labels.{roaster,coffee_name,region,producer}` (words that are also ordinary text, such as "coffee" and "farm", only with a colon), `roaster_words`, `paste_confidence.{alone: 0.5, unsure: 0.4, check_at_or_below: 0.6}`, coloured honeys under `no_context_needed.process`, the Japanese and Chinese forms the trial missed. Then read them in `label.ts`.
-- [ ] Score the 16 trial photos again (`score.mjs`): no fact lost, more found. Commit.
+- [x] Run `npx vitest run src/parser/label.test.ts`. Expected: these fail, the rest pass.
+- [x] Add to `bean_glossary.json`: `field_labels.{roaster,coffee_name,region,producer}` (words that are also ordinary text, such as "coffee" and "farm", only with a colon), `roaster_words`, `paste_confidence.{alone: 0.5, unsure: 0.4, check_at_or_below: 0.6}`, coloured honeys under `no_context_needed.process`, the Japanese and Chinese forms the trial missed. Then read them in `label.ts`.
+- [x] Score the 16 trial photos again (`score.mjs`): no fact lost, more found. Commit.
 
 ## Task 2: From pieces of text to lines
 
-- [ ] **Test first**, `src/reader/lines.test.ts`, with `piece(text, x, y, height = 30)`:
+- [x] **Test first**, `src/reader/lines.test.ts`, with `piece(text, x, y, height = 30)`:
 
 ```ts
 it('joins a label and its value on one row', () => expect(text([piece('ORIGIN', 0, 0), piece('Kenya', 300, 4), piece('PROCESS', 0, 50), piece('Washed', 300, 54)])).toBe('ORIGIN: Kenya\nPROCESS: Washed'));
@@ -76,8 +76,8 @@ it('takes the biggest letters for the name', () => expect(nameOf([line('PAPER BO
 it('joins a name on two lines', () => expect(nameOf([line('FINCA EL', 110), line('MIRADOR', 112), line('Huila, Colombia', 40)])).toBe('Finca El Mirador'));
 ```
 
-- [ ] `src/reader/tidy.test.ts`: `R0AST DATE` becomes `ROAST DATE`, `1750 m.a.s.1.` becomes `1750 m.a.s.l.`, `SL28` and `74110` stay, `Roost level: light` becomes `Roast level: light`.
-- [ ] Write both. Commit.
+- [x] `src/reader/tidy.test.ts`: `R0AST DATE` becomes `ROAST DATE`, `1750 m.a.s.1.` becomes `1750 m.a.s.l.`, `SL28` and `74110` stay, `Roost level: light` becomes `Roast level: light`.
+- [x] Write both. Commit.
 
 ## Task 3: The reader
 
