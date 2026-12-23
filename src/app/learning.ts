@@ -15,6 +15,8 @@ import {
   recommend,
   replayFeedback,
   tasteWeight,
+  timeFromLeverUp,
+  timeWindow,
   type AgingSlope,
   type BagShift,
   type FeedbackBag,
@@ -196,10 +198,27 @@ export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = 
   return Boolean(suggestion?.balanced) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
 }
 
-// Can this shot become an anchor? It also has to be one the app learns from,
-// so not the first after a change, and not one that didn't repeat.
-export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean =>
+// A balanced straight shot the app learns from: not the first after a change,
+// and not one that didn't repeat.
+const couldAnchor = (log: LearningLog, shot: Shot, rules: Rules) =>
   isBalancedStraight(log, shot, rules) && (log.weights.get(shot.id)?.taste ?? 0) > 0;
+
+// How far from the usual time a shot ran, when that is further than the time
+// window can move (learning.window_centre). Such a shot can taste right, but
+// other coffees shouldn't start from it.
+function farFromUsual(shot: Shot, rules: Rules): { pace: 'faster' | 'slower'; usual: [number, number] } | null {
+  const usual = timeWindow(shot.dose_g, shot.yield_g, rules);
+  const { max_shift_s } = rules.esp.learning.window_centre;
+  const time = timeFromLeverUp(shot, rules);
+  if (time < usual[0] - max_shift_s) return { pace: 'faster', usual };
+  return time > usual[1] + max_shift_s ? { pace: 'slower', usual } : null;
+}
+
+// Can this shot become an anchor?
+export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean => couldAnchor(log, shot, rules) && !farFromUsual(shot, rules);
+
+// Why a shot that could be an anchor isn't offered as one.
+export const anchorTooFar = (log: LearningLog, shot: Shot, rules: Rules = defaultRules) => (couldAnchor(log, shot, rules) ? farFromUsual(shot, rules) : null);
 
 // The newest shot that could become the anchor, or null when the anchor in use
 // is already as new.

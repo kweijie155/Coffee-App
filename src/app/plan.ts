@@ -36,7 +36,7 @@ export interface NextShot {
   drink: DrinkTarget | null;
   after: Suggestion | null; // the suggestion this plan follows; null on a new bag
   headline: string | null; // that suggestion in a line, true for this drink
-  note: string | null; // why the card doesn't show the bag's own preset
+  note: string | null; // what to know about the preset, when it isn't simply the one in use
   drift: string | null; // what changed because the beans or the basket did
 }
 
@@ -116,8 +116,9 @@ export function nextShot(
     plan.yield_g = limitYield(pyRound(plan.dose_g * (usualRatio(drink, plan.dose_g) + learnedRatio)), plan.dose_g, rules);
   }
 
+  // Another preset has to wait until the machine is switched on again.
+  let note = last && after?.variable === 'temperature' && after.next.tca_preset !== last.tca_preset ? after.note : null;
   // Preset 4 needs a very light roast and a well warmed machine, every time.
-  let note: string | null = null;
   const state = allowedState({ preset: plan.tca_preset, level: plan.flush_level }, { roast_class: roast, warmup_minutes: warmupMinutes }, rules);
   if (state.preset !== plan.tca_preset) {
     const { warmup_minutes_ge: wait } = rules.esp.tca_mapping.preset_4_rule;
@@ -128,7 +129,7 @@ export function nextShot(
   // The suggestion was written for the last drink, whose yield may differ.
   let headline = after?.title ?? null;
   if (after?.kind === 'dialed') headline = drift ? `Dialed in: ${shift?.state_steps ? 'adjusted for the freezer' : 'moved with the age of the beans'}` : sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
-  if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/stop at \d+ g/, `stop at ${plan.yield_g} g`);
+  if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/\d+ g in the cup/, `${plan.yield_g} g in the cup`);
 
   if (fitted) {
     headline = fitted.title;

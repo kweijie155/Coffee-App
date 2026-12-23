@@ -46,9 +46,19 @@ describe('nextShot', () => {
   it('carries a longer ratio over to other drinks', () => {
     const sour = mediumShot({ taste: taste(-1) }); // in time but sour: ratio +0.25
     expect(next([sour], 'straight', medium).plan.yield_g).toBe(40);
-    expect(next([sour], 'straight', medium).headline).toBe('Pull a longer shot: stop at 40 g');
-    expect(next([sour], 'flat_white', medium).headline).toBe('Pull a longer shot: stop at 36 g');
+    expect(next([sour], 'straight', medium).headline).toBe('Pull a longer shot: 40 g in the cup');
+    expect(next([sour], 'flat_white', medium).headline).toBe('Pull a longer shot: 36 g in the cup');
     expect(next([sour], 'flat_white', medium).plan.yield_g).toBe(36); // 18 x (1.8 + 40/18 - 2) = 36.4
+  });
+  it('says on the card that another preset has to wait until the machine is switched on again', () => {
+    const hot = { ...plan, flush_level: 'hot' as const };
+    const at = (i: number, c: Partial<Shot>) => mediumShot({ id: `s${i}`, timestamp: `2026-12-20T0${i}:00:00Z`, taste: taste(-1), ...c });
+    const longer = { ...hot, yield_g: 40 };
+    const r = next([at(1, { ...hot, plan: hot }), at(2, { ...longer, plan: longer, time_s: 29 })], 'straight', medium);
+    expect(r).toMatchObject({ headline: 'Brew one step hotter: preset 3, flush level hot', plan: { tca_preset: 3, flush_level: 'hot' } });
+    expect(r.note).toBe("Set preset 3 the next time you switch the machine on. It can't be changed while the machine is running, so keep preset 2 until then.");
+    // Another flush level needs no such note.
+    expect(next([at(1, {}), at(2, { plan: { ...plan, yield_g: 40 }, yield_g: 40, time_s: 29 })], 'straight', medium)).toMatchObject({ headline: 'Brew one step hotter: flush level hot', note: null });
   });
   it('drops a hot flush that only the milk drink asked for', () => {
     const natural = bean({ process_normalised: 'natural', altitude_masl: { min: null, max: null, defaulted_from_origin: false } });
@@ -148,8 +158,8 @@ describe('the same recipe later in the bag', () => {
     expect(next([balanced], 'straight', medium, 45, on('2026-12-29'), bag(), 1.42).plan.grind_setting).toBe(1.75);
   });
   it('keeps the time window of the balanced shot', () => {
-    const slow = { ...balanced, time_s: 35.5 }; // 8 s past the middle of 25-30 s
-    expect(next([slow], 'straight', medium, 45, on('2026-12-16')).time_window_s).toEqual([33, 38]);
+    const slow = { ...balanced, time_s: 31.5 }; // 4 s past the middle of 25-30 s
+    expect(next([slow], 'straight', medium, 45, on('2026-12-16')).time_window_s).toEqual([29, 34]);
   });
 });
 
@@ -205,7 +215,7 @@ describe('any run of shots', () => {
           expect(r.plan.yield_g, where).toBeGreaterThanOrEqual(low);
           expect(r.plan.yield_g, where).toBeLessThanOrEqual(high);
         }
-        if (last && r.after && last.drink_type === drink && r.note === null) {
+        if (last && r.after && last.drink_type === drink && (r.note === null || r.note === r.after.note)) {
           expect(r.plan, where).toEqual(r.after.next); // Today agrees with the suggestion screen
           if (r.after.note === null) {
             const changed = [

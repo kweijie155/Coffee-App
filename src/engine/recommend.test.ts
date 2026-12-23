@@ -22,6 +22,7 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'heuristic, adapted from Barista Hustle': 'heuristic',
   'heuristic, direction from Rao 2024': 'heuristic',
   'heuristic, within sourced ranges (CoffeeGeek, Blue Bottle)': 'heuristic',
+  'heuristic; preset change sourced: Whole Latte Love, Seattle Coffee Gear': 'heuristic',
   sourced: 'sourced',
   'sourced (Sample Coffee); fridge rule heuristic': 'heuristic',
   'sourced intervals, heuristic default': 'heuristic',
@@ -38,6 +39,7 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'sourced: SCA 25 Magazine': 'sourced',
   'sourced: Square Mile Switch guide': 'sourced',
   'sourced: Vibrant paper test (paper); heuristic (burrs)': 'heuristic',
+  'sourced: Whole Latte Love': 'sourced',
   sourced_anecdote_heuristic: 'heuristic',
   sourced_chart_values: 'heuristic',
   'sourced_concept_heuristic_values (expert review: +6 prior)': 'heuristic',
@@ -165,8 +167,8 @@ describe('recommend', () => {
   it('says which way to move, with sizes from the feedback rules', () => {
     const rec = recommend(bean, { filter_recipe_id: 'hoffmann_switch' }, now);
     const [lo, hi] = rec.espresso.time_window_s;
-    expect(rec.espresso.if_fast).toBe(`Faster than ${lo} s and sour: grind 1-4 steps finer.`);
-    expect(rec.espresso.if_slow).toBe(`Slower than ${hi} s and bitter: grind 1-4 steps coarser.`);
+    expect(rec.espresso.if_fast).toBe(`Faster than ${lo} s and sour: grind 1-6 steps finer.`);
+    expect(rec.espresso.if_slow).toBe(`Slower than ${hi} s and bitter: grind 1-6 steps coarser.`);
     expect(rec.espresso.grind_rpm).toBeNull(); // no sourced default
     expect(rec.espresso.feed_method).toBe('slow');
   });

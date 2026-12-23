@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { deleteShot } from '../app/actions';
 import { useData } from '../app/data';
-import { activeAnchor, anchorCandidate, currentLog, logOf } from '../app/learning';
+import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '../app/learning';
 import { fitBasket } from '../app/plan';
 import { bagTitle, DRINK, FEED, FLAG, FLUSH, range, TASTED_IN, tasteWords, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
@@ -35,6 +35,7 @@ export function ShotDetails() {
   const isLast = currentLog(data.log, shot.bag_id).shots.at(-1)?.id === shot.id;
   const anchor = activeAnchor(data.log, shot.feed_method);
   const offer = !anchor && anchorCandidate(data.log, shot.feed_method)?.id === shot.id;
+  const tooFar = !anchor && isLast ? anchorTooFar(data.log, shot) : null;
   const teaches = data.log.weights.get(shot.id);
 
   async function remove() {
@@ -47,6 +48,12 @@ export function ShotDetails() {
     <Page title={isLast ? 'Next shot' : 'Shot'} back="/history">
       <SuggestionCard suggestion={suggestion} shot={shot} basket={isLast ? fitBasket(suggestion, basketRating(data.settings)) : null} isLast={isLast} />
       {offer && <AnchorCard shot={shot} data={data} />}
+      {tooFar && (
+        <Banner>
+          <strong>Right for this bag, but not a starting point for others.</strong>
+          <span>It ran much {tooFar.pace} than the usual {range(tooFar.usual, 's')}. Your grinder's anchor should come from a balanced shot closer to that, and the app asks when you pull one.</span>
+        </Banner>
+      )}
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {anchor.setting}. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
         <h2>This shot</h2>

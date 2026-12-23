@@ -51,6 +51,7 @@ export interface EspressoRules {
   grind_offset_cap_tag: string;
   anchor_context: { fields: string[]; tag: string };
   yield_tolerance_g: { value: number; tag: string };
+  stop_early_g: { value: number; tag: string };
   altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number> & { tag: string };
   tca_mapping: {
@@ -63,7 +64,6 @@ export interface EspressoRules {
     recent_shot_window_min: number;
     recent_shot_flush: string;
     flush_endpoint_after_idle: string;
-    temperature_step_order: string[];
     warmup_warning_below_min: number;
     preset_4_rule: { roast_class_any: string[]; from_state: string; to_state: string; warmup_minutes_ge: number };
     tag: string;
@@ -117,7 +117,7 @@ export interface EspressoRules {
   learning: {
     re_anchor_on: string[];
     dialed_offset: { tag: string };
-    window_centre: { tag: string };
+    window_centre: { max_shift_s: number; tag: string };
     similar_coffee: { must_match: string[]; rank_by: string[]; tag: string };
     preferred_ratio: { last_shots: number; min_shots: number; drink_type: string; tag: string };
   };
@@ -137,6 +137,7 @@ export interface EspressoRules {
       warning: string;
       tag: string;
     };
+    dark_roast_in_drinks: { applies_to_roast: string[]; tag: string };
     tag: string;
   };
   puck_prep_checklist: string[];
@@ -161,9 +162,8 @@ export interface FeedbackRule {
   if: Record<string, unknown>;
   then: Record<string, unknown>;
   explain: string;
-  // Filter rules only: why, for each step of next_if_still, and the rule's own
-  // tag. The espresso rules use the file's feedback_rules_tag.
-  explain_next?: string[];
+  explain_next?: string[]; // why, for each step of next_if_still
+  // Filter rules only. The espresso rules use the file's feedback_rules_tag.
   tag?: string;
 }
 

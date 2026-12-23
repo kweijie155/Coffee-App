@@ -37,7 +37,9 @@ export function drinkTarget(
   const preset: DrinkPreset = presets[drink];
   const light = presets.light_roast_in_milk;
   const isLight = light.applies_to_roast.includes(roast) && light.applies_to_drinks.includes(drink);
-  const [lo, hi] = isLight ? light.ratio_range : preset.ratio_range;
+  // Milk and ice never make a dark roast longer than that roast goes.
+  const longest = presets.dark_roast_in_drinks.applies_to_roast.includes(roast) ? rules.esp.roast_baselines[roast].ratio_range[1] : Infinity;
+  const [lo, hi] = (isLight ? light.ratio_range : preset.ratio_range).map((r) => Math.min(r, longest));
   return {
     ratio_range: [lo, hi],
     yield_g: pyRound((doseG * (lo + hi)) / 2),

@@ -5,8 +5,12 @@ import { holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
 import { dropDraft, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, type ShotDraft } from '../app/shotDraft';
 import { range } from '../app/words';
+import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
 import { UndoStrip } from '../ui/bits';
+
+// The cup keeps filling a little after the lever goes down.
+const stopEarly = defaultRules.esp.stop_early_g.value;
 
 const PHASE = { ready: 'Tap as you lift the lever', early: 'Before the window', inside: 'In the window', late: 'Past the window' };
 
@@ -70,7 +74,7 @@ export function Timer() {
         <p key={phase} className="timer-phase">{PHASE[phase]}</p>
       </div>
       <dl className="stats">
-        <div className="stat stop-at"><dt>Stop at</dt><dd><span className="figure">{draft.plan.yield_g} g</span><span className="stat-note">{range(draft.yield_range_g, 'g')}</span></dd></div>
+        <div className="stat stop-at"><dt>Lever down at</dt><dd><span className="figure">{draft.plan.yield_g - stopEarly} g</span><span className="stat-note">{draft.plan.yield_g} g after the last drips</span></dd></div>
         <div className="stat"><dt>Aim for</dt><dd><span className="figure">{range(draft.time_window_s, 's')}</span></dd></div>
       </dl>
       <div className="timer-second">

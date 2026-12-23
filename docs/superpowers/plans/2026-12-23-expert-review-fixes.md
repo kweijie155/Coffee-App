@@ -122,7 +122,67 @@ The model of the coffee is the reviewer's, so only the differences between the c
 
 ## Part B: espresso
 
-Added when the report is in.
+Report: `docs/review/2026-12-espresso.md`. Each finding was read against the code. The reviewer's simulation is run again on our own version at the end.
+
+| Finding | Decision | Why |
+|---|---|---|
+| E1 "Dialed in" repeats what was poured, not the recipe | Fix | True (`feedback.ts`). 1.5 g over each time turns 36 g into 46.5 g in 8 shots |
+| E2 The card compares the grind with this bag only | Done in A4 | It is K's own question |
+| E3 A gusher with an early first drip gets the puck checklist | Fix, and a bit further | An early drip in a fast shot says "too coarse", not "uneven". It also shouldn't take "dialed in" away from a cup that was simply balanced |
+| E4 One lucky cup moves the time window without limit, and can become the anchor | Fix | True. The window moves 5 s at most, and the anchor question waits for a shot near the usual time. An anchor K already saved stays |
+| E5 Up to 6 steps per shot when far off | Fix | Rule data only. The size still follows from the time |
+| E6 "Stop at 45 g" forgets the drips | Fix | The knowledge bank says to stop early, and Whole Latte Love gives a couple of grams |
+| E7 "One step hotter" can be colder | Fix, with another order | True by the app's own numbers. Flush first, then the next preset at the level closest to one step, so it never jumps from preset 1 to 3 |
+| E8 Far off the time, some tastes never lead to the grinder | Fix | Grind first when the time is more than 5 s outside the window and the cup wasn't simply balanced |
+| E9 Two good cups can earn "check your puck prep" | Fix | A balanced cup is dialed in. The pause in learning stays |
+| E10 The checklist has no way out | Fix | The second time in a row: 2 steps coarser, unless the shot ran fast |
+| E11 The words repeat the rule | Fix | Every step says why, names the sign that led to it, and explains the jargon |
+| E12 Milk makes a dark roast's shot longer | Fix | `11-milk-and-iced.md` says to shorten it |
+
+### Task B1: what a balanced shot keeps, teaches and offers (E1, E4, E9)
+
+**Files:** `espresso_rules.json` (`learning.window_centre.max_shift_s`), `src/engine/feedback.ts`, `src/engine/learn.ts`, `src/app/learning.ts`, `src/screens/ShotDetails.tsx`, tests beside them
+
+- [ ] Test: 8 balanced shots, each 1.5 g over, keep the plan at 36 g; a shot 5 g over becomes the new recipe
+- [ ] Test: a balanced shot at 16 s moves the window by 5 s, not 11.5 s
+- [ ] Test: a balanced shot more than 5 s outside the window isn't offered as an anchor, and the page says why
+- [ ] Test: balanced again at a very different time says "Dialed in" and still teaches nothing
+
+### Task B2: time first when it is far off (E3, E5, E8, E10)
+
+**Files:** `espresso_rules.json` (`feedback_rules`, `guardrails`), `src/engine/feedback.ts`, tests
+
+- [ ] Test: 36 g in 12 s goes finer by the time, with or without an early drip, whether sour, bitter or weak
+- [ ] Test: an early drip in time still gets the checklist once, but not when the cup was balanced
+- [ ] Test: up to 6 steps, never more, also after rounding
+- [ ] Test: spurts twice in a row get 2 steps coarser, but not when the shot ran fast
+
+### Task B3: hotter is hotter (E7)
+
+**Files:** `src/engine/tca.ts`, `src/engine/feedback.ts`, `espresso_rules.json` (`temperature_step_order` goes), tests
+
+- [ ] Test: for every brewing state, "hotter" has more degrees and "cooler" fewer, and the flush comes before the preset
+- [ ] Test: a preset change says that it waits for the next time the machine is switched on
+
+### Task B4: stop early, and shorter shots for dark roasts in milk (E6, E12)
+
+**Files:** `espresso_rules.json` (`stop_early_g`, `drink_presets.dark_roast_in_drinks`), `src/engine/drinks.ts`, `src/screens/Timer.tsx`, `src/app/plan.ts`, tests
+
+- [ ] Test: a dark roast's latte is no longer than the longest shot of that roast
+- [ ] Timer: "Lever down at 34 g", about 36 g in the cup. Suggestions say "in the cup" too
+
+### Task B5: words (E11)
+
+**Files:** `espresso_rules.json` (`explain`, `explain_next`, `puck_prep_checklist`), `src/engine/feedback.ts`, tests
+
+- [ ] Test: every later step has its own explanation, and the reason names the sign
+- [ ] The checklist says what WDT, RDT and headspace are
+
+### Task B6: check
+
+- [ ] The reviewer's simulation on our version, next to the version before
+- [ ] `npm run golden`, `npm test`, `npm run build`, and the espresso screens in the browser
+- [ ] Knowledge bank `02`, `06`, `07`, `11` and `SPEC.md` say the same as the rules
 
 ## Part C: UI/UX
 

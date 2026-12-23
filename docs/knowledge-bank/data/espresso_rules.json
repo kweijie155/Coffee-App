@@ -258,6 +258,12 @@
     "note": "The yield range shown is the target yield plus or minus this (07, Output).",
     "tag": "heuristic"
   },
+  "stop_early_g": {
+    "value": 2,
+    "note": "What still drips into the cup after the lever goes down. The timer says to lower the lever this many grams before the yield.",
+    "tag": "sourced: Whole Latte Love",
+    "url": "https://www.wholelattelove.com/blogs/how-to/how-to-dial-in-grind-size"
+  },
   "altitude_bands_masl": {
     "low": [
       0,
@@ -331,20 +337,10 @@
       30,
       45
     ],
-    "temperature_step_order": [
-      "1-cool",
-      "1-standard",
-      "1-hot",
-      "2-cool",
-      "2-standard",
-      "2-hot",
-      "3-cool",
-      "3-standard",
-      "3-hot",
-      "4-cool",
-      "4-standard",
-      "4-hot"
-    ],
+    "temperature_step": {
+      "note": "One step hotter or cooler changes the flush level first. When that runs out, it takes the next preset at the flush level closest to one flush level (1.5 °C) away, going by preset_temps_c_nominal and deg_c_per_extra_s. So a step called hotter is never cooler. The preset can only be changed while switching the machine on.",
+      "tag": "heuristic; preset change sourced: Whole Latte Love, Seattle Coffee Gear"
+    },
     "warmup_warning_below_min": 30,
     "note": "level_from_delta describes the rule in words. The engines read flush_levels, deg_c_per_extra_s and rebound_wait_s.",
     "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic"
@@ -358,15 +354,14 @@
         "time_s_gt": 45
       },
       "then": {
-        "grind_steps": 5,
+        "grind_steps": 6,
         "check": [
           "feed_method",
           "dose_vs_basket",
           "headspace"
         ]
       },
-      "explain": "Choked: much coarser, then check feeding and dose.",
-      "note": "guardrails.max_grind_change_steps_per_shot also applies, so the app suggests that many steps."
+      "explain": "Hardly any water got through, so the grind is far too fine. Go much coarser, and check the dose and how you feed the beans."
     },
     {
       "id": "channeling",
@@ -381,16 +376,25 @@
           "spurts",
           "uneven_side"
         ],
-        "or_any_first_time": [
-          "first_drip_s_lt_5"
-        ]
+        "or_first_time": {
+          "any": [
+            "first_drip_s_lt_5"
+          ],
+          "unless_time": "below_window",
+          "unless_balanced": true
+        }
       },
       "then": {
         "grind_steps": 0,
-        "show": "puck_prep_checklist"
+        "show": "puck_prep_checklist",
+        "next_if_still": "grind_steps +2",
+        "next_unless_time": "below_window"
       },
-      "explain": "Signs of channeling. Fix prep before touching grind.",
-      "note": "uneven_side is in 02 (cues). An early first drip can also mean the grind is far too coarse (02), so it only counts until the prep checklist has been shown for it. After that the other rules decide."
+      "explain": "Water found a weak spot in the coffee and rushed through it, which is called a channel. Even out the puck first; the grind may be fine.",
+      "explain_next": [
+        "You've checked the puck and it still runs unevenly. A slightly coarser grind lets the water through more evenly."
+      ],
+      "note": "uneven_side is in 02 (cues). An early first drip can also mean the grind is far too coarse (02), so it doesn't count when the shot ran fast, and not when the cup was simply balanced. Otherwise it counts until the prep checklist has been shown for it. next_unless_time: after a fast shot the checklist stays, because a coarser grind would make it faster still. That a slightly coarser grind flows more evenly is from Cameron et al. 2020; the 2 steps are heuristic."
     },
     {
       "id": "roast_defect",
@@ -408,37 +412,69 @@
           "temperature one step cooler"
         ]
       },
-      "explain": "Green or vegetal notes didn't fade with more extraction. Likely the roast, not the grind."
+      "explain": "Green or vegetal notes didn't fade with more extraction. That points to the roast, not the grind."
+    },
+    {
+      "id": "far_too_fast",
+      "order": 4,
+      "if": {
+        "time": "below_window",
+        "time_off_by_s_gt": 5,
+        "unless_balanced": true
+      },
+      "then": {
+        "grind_steps": "-clamp(abs(steps_to_target), 1, 6)"
+      },
+      "explain": "That is far too fast, so fix the grind first. The taste will tell you more once the time is close.",
+      "note": "unless_balanced: a cup that was simply balanced (no sourness, bitterness or flag, and the right strength) is dialed in, whatever the time."
+    },
+    {
+      "id": "far_too_slow",
+      "order": 5,
+      "if": {
+        "time": "above_window",
+        "time_off_by_s_gt": 5,
+        "unless_balanced": true
+      },
+      "then": {
+        "check": [
+          "dose_vs_basket",
+          "headspace"
+        ],
+        "grind_steps": "+clamp(abs(steps_to_target), 1, 6)"
+      },
+      "explain": "That is far too slow, so fix the grind first. The taste will tell you more once the time is close.",
+      "note": "unless_balanced: a cup that was simply balanced (no sourness, bitterness or flag, and the right strength) is dialed in, whatever the time."
     },
     {
       "id": "fast_sour",
-      "order": 4,
+      "order": 6,
       "if": {
         "time": "below_window",
         "extraction_le": -1,
         "or_balanced_with_flag": "salty"
       },
       "then": {
-        "grind_steps": "-clamp(abs(steps_to_target), 1, 4)"
+        "grind_steps": "-clamp(abs(steps_to_target), 1, 6)"
       },
-      "explain": "Fast and sour: grind finer."
+      "explain": "The water ran through too fast and took out mostly the sour part. A finer grind slows it down."
     },
     {
       "id": "slow_bitter",
-      "order": 5,
+      "order": 7,
       "if": {
         "time": "above_window",
         "extraction_ge": 1,
         "or_balanced_with_flag": "drying"
       },
       "then": {
-        "grind_steps": "+clamp(abs(steps_to_target), 1, 4)"
+        "grind_steps": "+clamp(abs(steps_to_target), 1, 6)"
       },
-      "explain": "Slow and bitter: grind coarser."
+      "explain": "The water took too long and took out the bitter end as well. A coarser grind speeds it up."
     },
     {
       "id": "slow_sour",
-      "order": 6,
+      "order": 8,
       "if": {
         "time": "above_window",
         "extraction_le": -1,
@@ -452,11 +488,14 @@
         "grind_steps": 2,
         "next_if_still": "temperature one step hotter"
       },
-      "explain": "Slow but sour: likely past the point where flow stays even. Check dose, then go coarser."
+      "explain": "Slow and still sour often means the grind is so fine that the water finds its own way through. Check the dose, then go coarser.",
+      "explain_next": [
+        "Still slow and sour after a coarser grind. Hotter water brings out more sweetness."
+      ]
     },
     {
       "id": "fast_bitter",
-      "order": 7,
+      "order": 9,
       "if": {
         "time": "below_window",
         "extraction_ge": 1,
@@ -469,11 +508,15 @@
           "ratio -0.2"
         ]
       },
-      "explain": "Fast and bitter usually means a channel or a hot shot."
+      "explain": "Fast and bitter together usually means water rushed through a weak spot in the coffee, so check the puck first.",
+      "explain_next": [
+        "The puck had its turn, so now the water: cooler water takes out less of the bitter part.",
+        "The puck and the water had their turn. Stopping sooner leaves the bitter end out."
+      ]
     },
     {
       "id": "drying",
-      "order": 8,
+      "order": 10,
       "if": {
         "time": "in_window",
         "flag_first_time": "drying"
@@ -481,12 +524,12 @@
       "then": {
         "show": "puck_prep_checklist"
       },
-      "explain": "Drying can come from channeling, so check your prep before changing the recipe.",
+      "explain": "A drying finish can come from water rushing through a weak spot, so check the puck before you change the recipe.",
       "note": "10: check channeling first, then over-extraction. Once the checklist has been shown, a drying shot that isn't sour goes on to in_window_bitter."
     },
     {
       "id": "in_window_sour",
-      "order": 9,
+      "order": 11,
       "if": {
         "time": "in_window",
         "extraction_le": -1,
@@ -499,11 +542,15 @@
           "grind_steps -1"
         ]
       },
-      "explain": "In time but sour: longer ratio, then hotter, then finer."
+      "explain": "The time is right, so leave the grind alone. A few more grams bring out more sweetness.",
+      "explain_next": [
+        "The time is right and the yield had its turn. Hotter water brings out more sweetness.",
+        "The yield and the water had their turn, so now the grind: a touch finer takes out a little more."
+      ]
     },
     {
       "id": "in_window_bitter",
-      "order": 10,
+      "order": 12,
       "if": {
         "time": "in_window",
         "extraction_ge": 1,
@@ -516,11 +563,15 @@
           "grind_steps +1"
         ]
       },
-      "explain": "In time but bitter: shorter ratio, then cooler, then coarser."
+      "explain": "The time is right, so leave the grind alone. Stopping sooner leaves the bitter end out.",
+      "explain_next": [
+        "The time is right and the yield had its turn. Cooler water takes out less of the bitter part.",
+        "The yield and the water had their turn, so now the grind: a touch coarser takes out a little less."
+      ]
     },
     {
       "id": "weak",
-      "order": 11,
+      "order": 13,
       "if": {
         "extraction": 0,
         "strength_le": -1
@@ -528,11 +579,11 @@
       "then": {
         "ratio": -0.2
       },
-      "explain": "Balanced but weak: shorter ratio."
+      "explain": "The taste is right, just thin. Less water through the same coffee makes it stronger."
     },
     {
       "id": "intense",
-      "order": 12,
+      "order": 14,
       "if": {
         "extraction": 0,
         "strength_ge": 1
@@ -540,11 +591,11 @@
       "then": {
         "ratio": 0.2
       },
-      "explain": "Balanced but intense: longer ratio."
+      "explain": "The taste is right, just strong. More water through the same coffee makes it milder."
     },
     {
       "id": "dialed",
-      "order": 13,
+      "order": 15,
       "if": {
         "extraction": 0
       },
@@ -556,15 +607,15 @@
     }
   ],
   "feedback_rules_tag": "heuristic",
-  "feedback_rules_note": "or_balanced_with_flag: a shot scored balanced (0) with this flag counts as if the taste condition held. Salty reads as under-extracted and drying as over-extracted (10). _first_time: only until the prep checklist has been shown for that sign, and again once a shot comes without it.",
+  "feedback_rules_note": "or_balanced_with_flag: a shot scored balanced (0) with this flag counts as if the taste condition held. Salty reads as under-extracted and drying as over-extracted (10). explain_next: the reason for each step of next_if_still. _first_time: only until the prep checklist has been shown for that sign, and again once a shot comes without it.",
   "puck_prep_checklist": [
-    "Weigh dose to 0.1 g and match it to the basket size",
-    "WDT with fine needles, reaching the bottom of the basket",
-    "Level, consistent tamp; don't tap the portafilter after tamping",
-    "Check headspace: puck should not touch the shower screen",
-    "Optional: puck screen or a paper filter under the puck",
-    "Optional: RDT on the beans to cut static",
-    "Clean the shower screen and gasket area"
+    "Weigh the dose to 0.1 g and match it to the basket size",
+    "Stir the grounds with fine needles, down to the bottom of the basket (WDT)",
+    "Tamp level and equally hard every time, and don't tap the portafilter afterwards",
+    "Check the gap above the puck (headspace): the coffee shouldn't touch the shower screen",
+    "Optional: a puck screen, or a paper filter under the puck",
+    "Optional: a drop of water on the beans before grinding, against static (RDT)",
+    "Clean the shower screen and the gasket around it"
   ],
   "anchor_context": {
     "fields": [
@@ -676,7 +727,7 @@
   "guardrails": {
     "min_setting": "chirp_point + 0.3 when chirp_point is known",
     "chirp_margin": 0.3,
-    "max_grind_change_steps_per_shot": 4,
+    "max_grind_change_steps_per_shot": 6,
     "dose_limits_vs_basket_g": [
       -1,
       1
@@ -797,6 +848,14 @@
       "warning": "Delicate floral notes may not survive in milk.",
       "tag": "heuristic"
     },
+    "dark_roast_in_drinks": {
+      "applies_to_roast": [
+        "medium_dark",
+        "dark"
+      ],
+      "note": "The drink's ratio_range stops at the top of the roast's own ratio_range (roast_baselines). Milk asks for a shorter shot, not a longer one (11), and an iced americano gets its water from the glass.",
+      "tag": "heuristic"
+    },
     "milk_temp_source": "Barista Hustle: serve 55-60 C, above 70 C scalds",
     "tag": "heuristic except milk temperature"
   },
@@ -840,7 +899,8 @@
       "tag": "heuristic"
     },
     "window_centre": {
-      "note": "After a balanced shot, the time window for this bag moves so its middle is that shot's time, adjusted for yield. Averaged over the bag's balanced shots.",
+      "max_shift_s": 5,
+      "note": "After a balanced shot, the time window for this bag moves so its middle is that shot's time, adjusted for yield. Averaged over the bag's balanced shots, and never more than max_shift_s, so one lucky cup can't take the window along. A balanced shot further than that outside its usual window stays the recipe for its bag, but isn't offered as an anchor.",
       "tag": "heuristic"
     },
     "similar_coffee": {

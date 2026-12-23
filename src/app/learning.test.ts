@@ -4,7 +4,7 @@ import { defaultRules, type Rules } from '../engine';
 import { bag, bean, logData, roaster, shot } from '../storage/testData';
 import type { AppEvent, Bag, Bean, Shot } from '../storage/types';
 import { anchorsAfter, correctRoast, printedLevel } from './actions';
-import { activeAnchor, anchorCandidate, anchorFrom, buildLog, canAnchor, currentLog, learnFor, logOf, recipeFor, shotWeights } from './learning';
+import { activeAnchor, anchorCandidate, anchorFrom, anchorTooFar, buildLog, canAnchor, currentLog, isBalancedStraight, learnFor, logOf, recipeFor, shotWeights } from './learning';
 import type { LogData } from './log';
 
 const NOW = new Date('2026-12-22T09:30:00Z');
@@ -116,10 +116,31 @@ describe('anchors', () => {
     ['a straight shot tasted in milk', { taste: taste(0, 'milk') }, false],
     ['a shot with channeling', { channeling_seen: true }, false],
     ['a choked shot', { taste: null, yield_g: 8, time_s: 50 }, false],
+    ['a balanced shot 5 s outside the usual time', { time_s: 20 }, true],
+    ['a balanced shot far too fast', { time_s: 16 }, false],
+    ['a balanced shot far too slow', { time_s: 41 }, false],
   ])('offers %s: %s', (_name, change, offered) => {
     const log = buildLog(data({ shots: [good('a', 1, change)] }));
     expect(anchorCandidate(log, 'slow')?.id ?? null).toBe(offered ? 'a' : null);
     expect(canAnchor(log, log.data.shots[0])).toBe(offered);
+  });
+  it('says why a balanced shot far from the usual time is not offered', () => {
+    const why = (change: Partial<Shot>) => {
+      const log = buildLog(data({ shots: [good('a', 1, change)] }));
+      return anchorTooFar(log, log.data.shots[0]);
+    };
+    expect(why({ time_s: 16 })).toEqual({ pace: 'faster', usual: [25, 30] });
+    expect(why({ time_s: 41 })).toEqual({ pace: 'slower', usual: [25, 30] });
+    expect(why({ time_s: 27 })).toBeNull();
+    expect(why({ time_s: 16, taste: taste(-1) })).toBeNull(); // not balanced: nothing to explain
+    expect(why({ time_s: 16, drink_type: 'latte' })).toBeNull();
+  });
+  it('keeps an anchor that was saved from such a shot', () => {
+    const d = data({ shots: [good('a', 1, { time_s: 16 })] });
+    d.anchors = [anchorFrom(d.shots[0], d, 'old', NOW)];
+    const log = buildLog(d);
+    expect(activeAnchor(log, 'slow')?.id).toBe('old');
+    expect(isBalancedStraight(log, d.shots[0])).toBe(true);
   });
   it('does not offer the first shot after a gear change', () => {
     const log = buildLog(data({ shots: [good('a', 3, { taste: taste(-1) }), good('b', 1, { grind_rpm: 900 })] }));
@@ -366,9 +387,9 @@ describe('sensitivity and time window of a bag', () => {
     expect(learn(data({ bags, shots: [a, good('b', 2, { ...finer, bag_id: 'g2' })] }), bags[0]).learned.sensitivity).toBeUndefined();
   });
   it('moves the window to the balanced shot', () => {
-    const d = data({ shots: [good('a', 1, { time_s: 34 })] });
-    expect(learn(d).learned.window_shift).toEqual({ seconds: 6.5, from: 'from 1 balanced shot of this bag' });
-    expect(recipe(d).time_window_s).toEqual([31.5, 36.5]);
+    const d = data({ shots: [good('a', 1, { time_s: 31 })] });
+    expect(learn(d).learned.window_shift).toEqual({ seconds: 3.5, from: 'from 1 balanced shot of this bag' });
+    expect(recipe(d).time_window_s).toEqual([28.5, 33.5]);
   });
 });
 
