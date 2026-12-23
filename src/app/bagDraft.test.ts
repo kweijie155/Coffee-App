@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLabel } from '../parser/label';
 import { bag, bean, roaster } from '../storage/testData';
-import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField } from './bagDraft';
+import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
 import { readNumber } from './numbers';
 
 const today = '2026-12-22';
@@ -53,6 +53,65 @@ describe('pasting a label', () => {
   });
   it('ticks "I\'m guessing" for katakana roast names', () => {
     expect(paste('シティロースト').draft).toMatchObject({ roast_class: 'medium', guessing: true });
+  });
+});
+
+describe('reading again', () => {
+  it('leaves nothing of the first reading behind, and everything K typed', () => {
+    const typed = typeField(typeField(emptyForm, 'roaster_name', 'Low Tide'), 'altitude_min', '1700');
+    const first = paste('Ethiopia\nRegion: Kochere\nシティロースト\nVariety: Geisha, Mystery 5\n250 g', typed);
+    expect(first.draft).toMatchObject({ origin: 'Ethiopia', guessing: true, variety_other: 'Mystery 5', altitude_min: '1700' });
+    expect(typedOnly(first)).toEqual(typed);
+    expect(paste('Kenya', typedOnly(first)).draft).toMatchObject({ roaster_name: 'Low Tide', origin: 'Kenya', region: '', roast_class: '', guessing: false, weight_g: '' });
+  });
+  it('takes back a typical altitude that came with an origin from the label', () => {
+    expect(typedOnly(paste('Ethiopia')).draft).toEqual(emptyForm.draft);
+  });
+});
+
+describe('names and places from a label', () => {
+  const label = 'PAPER BOAT ROASTERS\nCoffee: Kochere\nRegion: Yirgacheffe\nProducer: Halo Beriti\nEthiopia';
+  it('fills them in', () => {
+    expect(paste(label).draft).toMatchObject({ roaster_name: 'Paper Boat Roasters', coffee_name: 'Kochere', region: 'Yirgacheffe', producer: 'Halo Beriti' });
+  });
+  it('never over what K typed', () => {
+    const s = paste(label, typeField(typeField(emptyForm, 'roaster_name', 'Paper Boat'), 'region', 'Kochere'));
+    expect(s.draft).toMatchObject({ roaster_name: 'Paper Boat', region: 'Kochere', coffee_name: 'Kochere' });
+    expect(s.fromLabel.roaster_name).toBeUndefined();
+  });
+  it('remembers the words, also after saving', () => {
+    const s = paste(label);
+    const saved = draftToBean(s, keep);
+    expect(saved).toMatchObject({ coffee_name: 'Kochere', region: 'Yirgacheffe', producer_or_farm: 'Halo Beriti' });
+    expect(draftFrom(saved, bag(), roaster).fromLabel).toMatchObject({ coffee_name: { evidence: 'Kochere' }, region: { evidence: 'Yirgacheffe' }, producer: { evidence: 'Halo Beriti' } });
+  });
+});
+
+describe('a roaster K already has', () => {
+  const mine = [{ id: 'r1', name: 'Paper Boat', market: 'SG' as const }, { id: 'r2', name: 'Low Tide Coffee', market: 'US' as const }];
+  it('is found under another spelling', () => {
+    expect(knownRoaster('PAPER BOAT ROASTERS', mine)?.id).toBe('r1');
+    expect(knownRoaster('Low Tide Coffee Roasters', mine)?.id).toBe('r2');
+    expect(knownRoaster('low tide', mine)?.id).toBe('r2');
+  });
+  it('is not mixed up with another one', () => {
+    expect(knownRoaster('Paper Moon Roasters', mine)).toBeUndefined();
+    expect(knownRoaster('Coffee Roasters', mine)).toBeUndefined();
+    expect(knownRoaster('', [{ id: 'r3', name: 'Coffee', market: 'SG' }])).toBeUndefined();
+  });
+  it('keeps its name when a label spells it differently', () => {
+    expect(applyLabel(emptyForm, parseLabel('PAPER BOAT ROASTERS\nEthiopia', { today }), mine).draft.roaster_name).toBe('Paper Boat');
+  });
+});
+
+describe('what K should look at after reading', () => {
+  it('asks to check only what the app is not sure of', () => {
+    const s = paste('Coffee: Kochere (?)\nProcess: Washed\nLIGHT\nEthiopia');
+    expect([toCheck(s, 'coffee_name'), toCheck(s, 'roast_class'), toCheck(s, 'process'), toCheck(s, 'origin'), toCheck(s, 'weight_g')]).toEqual([true, true, false, false, false]);
+  });
+  it('says what a recipe still needs', () => {
+    expect(stillNeeded(emptyForm.draft)).toEqual(['roast level', 'process', 'roast date']);
+    expect(stillNeeded(paste('Process: Washed\nRoast: light\nRoasted on 9 Dec 2026').draft)).toEqual([]);
   });
 });
 

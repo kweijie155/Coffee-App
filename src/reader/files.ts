@@ -19,7 +19,7 @@ export interface ReaderFiles {
 type Name = keyof typeof BYTES;
 
 export class ReaderError extends Error {
-  constructor(public why: 'download' | 'memory' | 'failed', cause?: unknown) {
+  constructor(public why: 'download' | 'memory' | 'failed' | 'stopped', cause?: unknown) {
     super(why, { cause });
   }
 }

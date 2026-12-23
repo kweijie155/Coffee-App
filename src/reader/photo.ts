@@ -1,59 +1,80 @@
-// A photo from the camera or the library, made small enough to read. iPhone
-// photos are HEIC, which only the phone itself can open, so it is drawn first.
+// A photo from the camera or the library: opened, made small enough, turned the
+// right way up, and read. iPhone photos are HEIC, which only the phone itself can
+// open, so a photo is always drawn first.
+import { betterOf, turnNeeded, zoomTo, type Area, type Turn } from './again';
 import type { Piece, Point } from './lines';
 import { readPhoto, type Progress } from './reader';
-import { zoomTo, type Area } from './zoom';
 
 const LONGEST = 2000; // pixels. Small print stays readable, and it fits any phone
-
-export interface Photo {
-  file: Blob;
-  image: ImageData;
-  scale: number; // of the image, compared with the file
-  url: string; // to show it; revoke it when done
-}
-
 const WHOLE: Area = { x: 0, y: 0, width: 1, height: 1 };
 
-// The photo or a part of it, no longer than LONGEST on any side.
-async function draw(file: Blob, area = WHOLE): Promise<Omit<Photo, 'file'>> {
+export interface Photo {
+  url: string; // to show it. Revoke it when done.
+  width: number;
+  height: number;
+}
+// photo comes first, and again when it was turned.
+export type Step = Progress | { step: 'photo'; photo: Photo };
+
+interface Drawn { image: ImageData; scale: number; url: string }
+
+// The photo turned upright, or a part of it, no longer than LONGEST on any side.
+async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
   const source = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = source;
     await img.decode();
-    const [w, h] = [img.naturalWidth * area.width, img.naturalHeight * area.height];
-    const scale = Math.min(1, LONGEST / Math.max(w, h));
+    const [w, h] = turn % 180 === 0 ? [img.naturalWidth, img.naturalHeight] : [img.naturalHeight, img.naturalWidth];
+    const scale = Math.min(1, LONGEST / Math.max(w * area.width, h * area.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
+    canvas.width = Math.round(w * area.width * scale);
+    canvas.height = Math.round(h * area.height * scale);
     const pen = canvas.getContext('2d', { willReadFrequently: true })!;
     pen.fillStyle = '#fff'; // under a see-through screenshot
     pen.fillRect(0, 0, canvas.width, canvas.height);
-    pen.drawImage(img, img.naturalWidth * area.x, img.naturalHeight * area.y, w, h, 0, 0, canvas.width, canvas.height);
+    pen.imageSmoothingQuality = 'high';
+    pen.translate((0.5 - area.x) * w * scale, (0.5 - area.y) * h * scale);
+    pen.rotate((turn * Math.PI) / 180);
+    pen.scale(scale, scale);
+    pen.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
     const image = pen.getImageData(0, 0, canvas.width, canvas.height);
-    const small = area === WHOLE ? await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85)) : null;
+    const jpeg = area === WHOLE ? await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85)) : null;
     canvas.width = canvas.height = 0; // iPhones keep the memory otherwise
-    return { image, scale, url: small ? URL.createObjectURL(small) : '' };
+    return { image, scale, url: jpeg ? URL.createObjectURL(jpeg) : '' };
   } finally {
     URL.revokeObjectURL(source);
   }
 }
 
-export const openPhoto = async (file: Blob): Promise<Photo> => ({ file, ...(await draw(file)) });
+// The text on the bag in this photo, with its places on the photo that was last
+// given to onStep.
+export async function readBag(file: Blob, onStep: (s: Step) => void = () => {}): Promise<Piece[]> {
+  const show = ({ image, url }: Drawn) => onStep({ step: 'photo', photo: { url, width: image.width, height: image.height } });
+  let photo = await draw(file, 0);
+  let turn: Turn = 0;
+  show(photo);
+  let pieces = await readPhoto(photo.image, onStep);
 
-// The text in the photo. When it fills only a part, because the bag is small in
-// the picture, that part of the original is read again, larger.
-export async function readBag(photo: Photo, onProgress: (p: Progress) => void = () => {}): Promise<Piece[]> {
-  const { image, scale, file } = photo;
-  const first = await readPhoto(image, onProgress);
-  const area = zoomTo(first, image.width, image.height, 1 / scale);
-  if (!area) return first;
-  const part = await draw(file, area);
-  // Where a point of the part is in the whole photo.
-  const back = ([x, y]: Point): Point => [(area.x + (x / part.image.width) * area.width) * image.width, (area.y + (y / part.image.height) * area.height) * image.height];
-  const onPhoto = (box: Piece['box']) => box.map(back) as Piece['box'];
-  const second = (await readPhoto(part.image, (p) => onProgress(p.step === 'read' ? { ...p, boxes: p.boxes.map(onPhoto) } : p))).map((p) => ({ ...p, box: onPhoto(p.box) }));
-  const letters = (pieces: Piece[]) => pieces.reduce((n, p) => n + p.text.length, 0);
-  return letters(second) >= 0.8 * letters(first) ? second : first;
+  const needed = turnNeeded(pieces);
+  if (needed !== 0) {
+    const turned = await draw(file, needed);
+    const again = await readPhoto(turned.image, () => {});
+    // Lines that ran downwards were read well too, only in the wrong order.
+    if (betterOf(pieces, again, needed === 270 ? 0.8 : 1) === again) {
+      URL.revokeObjectURL(photo.url);
+      [photo, turn, pieces] = [turned, needed, again];
+      show(photo);
+      onStep({ step: 'read', boxes: pieces.map((p) => p.box), done: pieces.length });
+    } else URL.revokeObjectURL(turned.url);
+  }
+
+  // The bag is small in the photo, so read that part of the original, larger.
+  const { image, scale } = photo;
+  const area = zoomTo(pieces, image.width, image.height, 1 / scale);
+  if (!area) return pieces;
+  const part = await draw(file, turn, area);
+  const onPhoto = (box: Piece['box']) => box.map(([x, y]): Point => [(area.x + (x / part.image.width) * area.width) * image.width, (area.y + (y / part.image.height) * area.height) * image.height]) as Piece['box'];
+  const closer = await readPhoto(part.image, (p) => onStep(p.step === 'read' ? { ...p, boxes: p.boxes.map(onPhoto) } : p));
+  return betterOf(pieces, closer, 0.8) === closer ? closer.map((p) => ({ ...p, box: onPhoto(p.box) })) : pieces;
 }

@@ -42,7 +42,7 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     const boxes = found.map((f) => f.box);
     send({ step: 'read', boxes, done: 0 });
     listen((done) => send({ step: 'read', boxes, done }));
-    const pieces = await rec(found);
+    const pieces = (await rec(found)).filter((p) => p.text.trim());
     send({ step: 'done', pieces: pieces.map(({ text, mean, box }) => ({ text, score: mean, box })) });
   } catch (e) {
     send({ step: 'failed', why: e instanceof ReaderError ? e.why : 'failed', detail: String(e) });

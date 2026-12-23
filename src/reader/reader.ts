@@ -19,11 +19,13 @@ const STUCK_MS = 45_000;
 let worker: Worker | undefined;
 let level = 0;
 let idle: ReturnType<typeof setTimeout> | undefined;
+let giveUp: (() => void) | undefined; // on the photo being read now
 
 export function stopReader(): void {
   clearTimeout(idle);
   worker?.terminate();
   worker = undefined;
+  giveUp?.();
 }
 
 function ask(image: ImageData, onProgress: (p: Progress) => void): Promise<Piece[]> {
@@ -34,16 +36,21 @@ function ask(image: ImageData, onProgress: (p: Progress) => void): Promise<Piece
     let stuck: ReturnType<typeof setTimeout>;
     const alive = () => {
       clearTimeout(stuck);
-      stuck = setTimeout(() => reject(new ReaderError('failed', 'No answer')), STUCK_MS);
+      stuck = setTimeout(() => end(() => reject(new ReaderError('failed', 'No answer'))), STUCK_MS);
     };
+    const end = (how: () => void) => {
+      clearTimeout(stuck);
+      giveUp = undefined;
+      how();
+    };
+    giveUp = () => end(() => reject(new ReaderError('stopped')));
     alive();
-    to.onerror = (e) => { clearTimeout(stuck); reject(new ReaderError('failed', e.message)); };
+    to.onerror = (e) => end(() => reject(new ReaderError('failed', e.message)));
     to.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      if (data.step === 'done') return end(() => resolve(data.pieces));
+      if (data.step === 'failed') return end(() => reject(new ReaderError(data.why, data.detail)));
       alive();
-      if (data.step === 'done' || data.step === 'failed') clearTimeout(stuck);
-      if (data.step === 'done') resolve(data.pieces);
-      else if (data.step === 'failed') reject(new ReaderError(data.why, data.detail));
-      else onProgress(data);
+      onProgress(data);
     };
     to.postMessage({ base: new URL('reader/', document.baseURI).href, pages: PAGES[level], pixels, width: image.width, height: image.height } satisfies ToWorker, [pixels]);
   });
@@ -57,8 +64,9 @@ export async function readPhoto(image: ImageData, onProgress: (p: Progress) => v
       idle = setTimeout(stopReader, IDLE_MS);
       return pieces;
     } catch (e) {
-      stopReader();
       const why = e instanceof ReaderError ? e.why : 'failed';
+      if (why === 'stopped') throw e; // by stopReader, and a new photo may be on its way already
+      stopReader();
       if (why === 'download') throw e;
       // It could be the memory, so try once more with less.
       if (level === PAGES.length - 1) throw new ReaderError('memory', e);

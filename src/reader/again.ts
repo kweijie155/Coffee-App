@@ -1,4 +1,4 @@
-// Which part of the photo to read again, larger.
+// When a photo should be read again: the other way up, or a part of it larger.
 import type { Piece } from './lines';
 
 export interface Area { x: number; y: number; width: number; height: number } // shares of the photo, 0 to 1
@@ -9,6 +9,30 @@ const WORTH_IT = 1.3; // how much larger the letters must get for a second look
 const SMALL_PRINT = 24;
 
 const height = ({ box: [tl, tr, br, bl] }: Piece) => (Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) + Math.hypot(br[0] - tr[0], br[1] - tr[1])) / 2;
+
+export type Turn = 0 | 90 | 180 | 270; // degrees, clockwise
+
+// Trial photos the right way up scored 0.92 or more, and upside down 0.60 to 0.78.
+const LEGIBLE = 0.85;
+const width = ({ box: [tl, tr] }: Piece) => Math.hypot(tr[0] - tl[0], tr[1] - tl[1]);
+const share = (pieces: Piece[], of: (p: Piece) => number) => pieces.reduce((n, p) => n + of(p) * p.text.length, 0) / pieces.reduce((n, p) => n + p.text.length, 0);
+
+// How far to turn the photo to get the text upright. A phone held flat over a
+// counter doesn't know which way is up. Lines that run downwards are read well,
+// lines that run upwards are upside down for the reader.
+export function turnNeeded(pieces: Piece[]): Turn {
+  if (pieces.length === 0) return 0;
+  const upsideDown = share(pieces, (p) => p.score) < LEGIBLE;
+  const onItsSide = share(pieces, (p) => (height(p) > 1.3 * width(p) ? 1 : 0)) > 0.5;
+  return onItsSide ? (upsideDown ? 90 : 270) : upsideDown ? 180 : 0;
+}
+
+// Of two readings of the same photo, the one with more text the reader was sure
+// of. least: how much of the first one's text is enough for the second to win.
+export function betterOf(a: Piece[], b: Piece[], least = 1): Piece[] {
+  const sure = (pieces: Piece[]) => pieces.reduce((n, p) => n + p.score * p.text.length, 0);
+  return sure(b) > least * sure(a) ? b : a;
+}
 
 // detail: how many times larger the original file is than the photo that was read.
 export function zoomTo(pieces: Piece[], photoWidth: number, photoHeight: number, detail: number): Area | null {

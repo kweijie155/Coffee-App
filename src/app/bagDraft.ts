@@ -4,6 +4,7 @@ import type { Process, RoastClass } from '../engine';
 import { localDate } from '../lib/dates';
 import { roastDateProblem } from '../parser/date';
 import { glossary, originAltitudes, speciesForOrigin, type Market } from '../parser/glossary';
+import { bareName } from '../parser/names';
 import { joinVarieties, splitVarieties } from '../parser/variety';
 import type { ParsedLabel } from '../parser/label';
 import type { Bag, Bean, LabelEvidence, Roaster } from '../storage/types';
@@ -84,8 +85,17 @@ export function typeField<K extends DraftField>(state: FormState, field: K, valu
   return { draft, typed, fromLabel };
 }
 
+// The form without anything a label filled in, for when another one is read.
+export const typedOnly = (state: FormState): FormState => state.typed.reduce((s, field) => typeField(s, field, state.draft[field]), emptyForm);
+
+// The roaster K has already, also when a label writes the name differently.
+export function knownRoaster<R extends Pick<Roaster, 'name'>>(name: string, roasters: R[]): R | undefined {
+  const bare = bareName(name, glossary);
+  return roasters.find((r) => r.name.toLowerCase() === name.trim().toLowerCase()) ?? (bare ? roasters.find((r) => bareName(r.name, glossary) === bare) : undefined);
+}
+
 // Fill in what the label says, except where K has typed something.
-export function applyLabel(state: FormState, { fields }: ParsedLabel): FormState {
+export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: Pick<Roaster, 'name'>[] = []): FormState {
   const typed = (f: DraftField) => state.typed.includes(f);
   let next: FormState = { ...state, draft: { ...state.draft }, fromLabel: { ...state.fromLabel } };
   const fill = <K extends DraftField>(field: K, value: BagDraft[K], from: LabelEvidence) => {
@@ -93,6 +103,10 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel): FormState
     next.draft[field] = value;
     next.fromLabel[field] = { confidence: from.confidence, evidence: from.evidence };
   };
+  if (fields.roaster) fill('roaster_name', knownRoaster(fields.roaster.value, roasters)?.name ?? fields.roaster.value, fields.roaster);
+  if (fields.coffee_name) fill('coffee_name', fields.coffee_name.value, fields.coffee_name);
+  if (fields.region) fill('region', fields.region.value, fields.region);
+  if (fields.producer) fill('producer', fields.producer.value, fields.producer);
   if (fields.species) fill('species', fields.species.value, fields.species);
   if (fields.altitude && !typed('altitude_min') && !typed('altitude_max')) {
     fill('altitude_min', String(fields.altitude.value.min), fields.altitude);
@@ -123,6 +137,14 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel): FormState
   return next;
 }
 
+// The app read this, but isn't sure of it.
+export const toCheck = ({ fromLabel }: FormState, field: DraftField): boolean => (fromLabel[field]?.confidence ?? 1) <= glossary.paste_confidence.check_at_or_below;
+
+// What a recipe can't do without, and isn't in the form yet.
+export function stillNeeded(d: BagDraft): string[] {
+  return ([['roast_class', 'roast level'], ['process', 'process'], ['roast_date', 'roast date']] as const).filter(([field]) => !d[field]).map(([, name]) => name);
+}
+
 export type DraftProblems = Partial<Record<DraftField, string>>;
 
 export function checkDraft(d: BagDraft, today: string, original?: BagDraft): DraftProblems {
@@ -150,6 +172,7 @@ export function checkDraft(d: BagDraft, today: string, original?: BagDraft): Dra
 }
 
 const LABEL_NAMES: Partial<Record<DraftField, string>> = {
+  roaster_name: 'roaster', coffee_name: 'coffee_name', region: 'region', producer: 'producer_or_farm',
   roast_class: 'roast_class_resolved', process: 'process_normalised', origin: 'origin_country', altitude_min: 'altitude_masl',
   species: 'species', decaf: 'decaf', tasting_notes: 'tasting_notes', variety: 'variety', agtron: 'agtron', intended_use: 'intended_use',
 };

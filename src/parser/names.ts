@@ -23,6 +23,11 @@ export function nameCase(text: string): string {
 
 const letters = (text: string) => /\p{L}/u.test(text);
 const without = (text: string, words: string[]) => findWords(text, words).reduceRight((t, h) => t.slice(0, h.start) + t.slice(h.end), text);
+// What is left of a roaster's name without the words that many of them have, so
+// "PAPER BOAT ROASTERS" and "Paper Boat" turn out to be the same one.
+export const bareName = (name: string, g: Glossary): string =>
+  without(without(name, g.names.roaster_words), g.names.roaster_words_last).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 const AMOUNT = /^\d+(?:[.,]\d+)?\s*(?:kg|g|gr|grams?|ml|l|oz|%)\b/i;
 
 // A labelled value that can be a name: "Coffee: 15 g" and "Region: unknown" are not.
