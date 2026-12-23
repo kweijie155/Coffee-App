@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useNavigationType, useParams } from 'react-router';
 import { deleteShot, saveAnchor } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '../app/learning';
 import { fitBasket } from '../app/plan';
@@ -9,11 +10,12 @@ import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLi
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
-import type { Suggestion } from '../engine';
+import { stateDegrees, type Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
-import { Banner, Page } from '../ui/bits';
+import { Banner, Fact, Heading, Page } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { DialRing } from '../ui/DialRing';
 import { NextSettings } from '../ui/NextSettings';
 import { TasteTable } from '../ui/TasteHelp';
@@ -41,6 +43,7 @@ export function ShotDetails() {
   const offer = !anchor && anchorCandidate(data.log, shot.feed_method)?.id === shot.id;
   const tooFar = !anchor && isLast ? anchorTooFar(data.log, shot) : null;
   const teaches = data.log.weights.get(shot.id);
+  const look = beanLook(bean);
 
   async function remove() {
     if (!window.confirm(`Delete this shot? This can't be undone.${anchor?.shot_id === shot!.id ? ' It\'s your grinder anchor, so the anchor goes too.' : ''}`)) return;
@@ -49,7 +52,7 @@ export function ShotDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next shot' : 'Shot'} back="/history">
+    <Page title={isLast ? 'Next shot' : 'Shot'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${shot.id} bag:${shot.bag_id}`} />} look={look} back="/history">
       <SuggestionCard suggestion={suggestion} shot={shot} basket={isLast ? fitBasket(suggestion, basketRating(data.settings)) : null} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <AnchorCard shot={shot} data={data} asks={false} />}
       {tooFar && (
@@ -60,17 +63,17 @@ export function ShotDetails() {
       )}
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {dial(anchor.setting)}. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
-        <h2>This shot</h2>
-        <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
+        <Heading icon="espresso">This shot</Heading>
+        <p className="subtitle">{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
         <dl className="facts">
-          <div><dt>In and out</dt><dd>{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</dd></div>
-          <div><dt>Time</dt><dd>{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</dd></div>
-          <div><dt>Grind</dt><dd>{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</dd></div>
-          <div><dt>Machine</dt><dd>Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</dd></div>
-          <div><dt>Drink</dt><dd>{DRINK[shot.drink_type]}</dd></div>
-          <div><dt>Taste</dt><dd>{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</dd></div>
-          {teaches?.why && <div><dt>Learning</dt><dd>{teaches.why}</dd></div>}
-          {shot.notes && <div><dt>Notes</dt><dd>{shot.notes}</dd></div>}
+          <Fact icon="basket" name="In and out">{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</Fact>
+          <Fact icon="stopwatch" name="Time">{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</Fact>
+          <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
+          <Fact icon="machine" name="Machine">Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</Fact>
+          <Fact icon="cup" name="Drink">{DRINK[shot.drink_type]}</Fact>
+          <Fact icon="spoon" name="Taste">{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</Fact>
+          {teaches?.why && <Fact icon="book" name="Learning">{teaches.why}</Fact>}
+          {shot.notes && <Fact icon="note" name="Notes">{shot.notes}</Fact>}
         </dl>
         <div className="buttons">
           <Link className="button" to={`/shots/${shot.id}/edit`}>Edit</Link>
@@ -92,20 +95,24 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast, before }: { sugge
   const next = basket?.plan ?? s.next;
   const changed = basket ? 'dose' : s.variable;
   const dialed = s.kind === 'dialed';
-  const heat = (p: { tca_preset: number; flush_level: Shot['flush_level'] }) => `preset\u00a0${p.tca_preset}, ${FLUSH[p.flush_level].toLowerCase()} flush`;
+  const justSaved = useNavigationType() === 'REPLACE'; // the form takes itself out of the way like that
+  type Heat = Pick<Shot, 'tca_preset' | 'flush_level'>;
+  const degrees = (p: Heat) => stateDegrees({ preset: p.tca_preset, level: p.flush_level });
+  const heat = (p: Heat) => `preset\u00a0${p.tca_preset}, ${FLUSH[p.flush_level].toLowerCase()} flush`;
   const settings = {
     grind: { now: dial(next.grind_setting), was: dial(shot.grind_setting), words: `grind ${dial(next.grind_setting)}` },
-    dose: { now: `${next.dose_g.toFixed(1)} g`, was: `${shot.dose_g.toFixed(1)} g`, words: `${next.dose_g.toFixed(1)}\u00a0g in` },
-    yield: { now: `${next.yield_g} g`, was: `${shot.yield_g} g`, words: `${next.yield_g}\u00a0g out` },
+    dose: { now: `${next.dose_g.toFixed(1)} g`, was: `${shot.dose_g.toFixed(1)} g`, words: `${next.dose_g.toFixed(1)}\u00a0g in`, more: next.dose_g > shot.dose_g },
+    yield: { now: `${next.yield_g} g`, was: `${shot.yield_g} g`, words: `${next.yield_g}\u00a0g out`, more: next.yield_g > shot.yield_g },
     temperature: {
       now: next.tca_preset === shot.tca_preset ? `${FLUSH[next.flush_level]} flush` : `Preset ${next.tca_preset}`,
       was: next.tca_preset === shot.tca_preset ? FLUSH[shot.flush_level].toLowerCase() : heat(shot),
       words: heat(next),
+      more: degrees(next) > degrees(shot),
     },
   };
   return (
     <article className={`card suggestion ${s.kind}`}>
-      {dialed && <BeanMark />}
+      {dialed && <BeanMark joins={justSaved} />}
       <h2>{sentence(s.title)}</h2>
       <p className="reason">{sentence(s.reason)}</p>
       {isLast && (

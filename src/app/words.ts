@@ -9,9 +9,8 @@ export const ROAST: Record<RoastClass, string> = {
   very_light: 'Very light', light: 'Light', medium_light: 'Medium-light', medium: 'Medium', medium_dark: 'Medium-dark', dark: 'Dark',
 };
 export const PROCESS: Record<Process, string> = {
-  washed: 'Washed', natural: 'Natural', honey: 'Honey', experimental: 'Experimental (anaerobic, co-ferment...)', wet_hulled: 'Wet-hulled',
+  washed: 'Washed', natural: 'Natural', honey: 'Honey', experimental: 'Experimental', wet_hulled: 'Wet-hulled',
 };
-export const PROCESS_SHORT: Record<Process, string> = { ...PROCESS, experimental: 'Experimental' };
 export const DRINK: Record<DrinkType, string> = {
   straight: 'Straight', flat_white: 'Flat white', latte: 'Latte', cappuccino: 'Cappuccino', iced_latte: 'Iced latte', iced_americano: 'Iced americano',
 };
@@ -93,7 +92,7 @@ const RULES: Record<string, string> = {
 export function ruleName(id: string): string {
   if (RULES[id]) return RULES[id];
   const roast = (key: string) => ROAST[key as RoastClass];
-  const process = (key: string) => PROCESS_SHORT[key as Process];
+  const process = (key: string) => PROCESS[key as Process];
   const rest = (prefix: string) => (id.startsWith(prefix) ? id.slice(prefix.length) : null);
   const baseline = rest('baseline_');
   if (baseline) return `${roast(baseline)} roast`;

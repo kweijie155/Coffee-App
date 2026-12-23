@@ -1,0 +1,212 @@
+/* The drawings: what they look like. How they move is in motion.css. */
+
+/* A coffee's picture: its bag. The process gives the paper and the label their
+   colours, the roast level the bean its own. --wash is the colour a whole screen
+   takes on (styles.css). */
+.coffee { position: relative; flex: none; display: block; width: 46px; aspect-ratio: 5 / 6; }
+.coffee.m { width: 64px; }
+.coffee.l { width: 96px; }
+.paper { position: absolute; inset: 0; width: 100%; height: 100%; }
+.paper-front { fill: var(--paper-bag); }
+.paper-side { fill: #1c0d05; opacity: 0.16; }
+.crimp { stroke: #fff; stroke-opacity: 0.45; stroke-width: 0.9; }
+.air-hole { fill: #1c0d05; fill-opacity: 0.35; stroke: #fff; stroke-opacity: 0.5; stroke-width: 0.8; }
+.label { position: absolute; top: 30%; left: 14.5%; width: 71%; aspect-ratio: 1; border-radius: 15%; overflow: hidden; background: linear-gradient(var(--label), var(--label-foot)); }
+.label svg { display: block; width: 100%; height: 100%; }
+
+[data-process='none'] { --label: var(--sunken); --label-foot: var(--sunken); --paper-bag: var(--control); --wash: transparent; }
+[data-process='washed'] { --label: #e6f4f6; --label-foot: #b4dae1; --paper-bag: #3f93a6; --wash: #8fcbd8; }
+[data-process='natural'] { --label: #fde6d5; --label-foot: #f5b89d; --paper-bag: #cf5a45; --wash: #f5a98c; }
+[data-process='honey'] { --label: #fff3d3; --label-foot: #f3bd52; --paper-bag: #d9860f; --wash: #f3bd52; }
+[data-process='experimental'] { --label: #efe6fc; --label-foot: #bfa3ea; --paper-bag: #7a52bf; --wash: #b698e6; }
+[data-process='wet_hulled'] { --label: #e4f0d3; --label-foot: #a5c787; --paper-bag: #5a8a42; --wash: #9cc47c; }
+[data-roast='very_light'] { --lit: #e0b87f; --dim: #c99a62; --seam: #8f673a; --shine: 0.35; }
+[data-roast='light'] { --lit: #cd9555; --dim: #ae753a; --seam: #6d4420; --shine: 0.3; }
+[data-roast='medium_light'] { --lit: #b0733f; --dim: #8d5628; --seam: #51300f; --shine: 0.28; }
+[data-roast='medium'] { --lit: #8d5431; --dim: #6b3c1f; --seam: #381d0c; --shine: 0.28; }
+[data-roast='medium_dark'] { --lit: #673a22; --dim: #4a2513; --seam: #251006; --shine: 0.4; }
+[data-roast='dark'] { --lit: #4a2a1d; --dim: #2f1810; --seam: #120804; --shine: 0.55; }
+
+.bean-lit { fill: var(--lit); }
+.bean-dim { fill: var(--dim); }
+.bean-edge { fill: none; stroke: var(--seam); stroke-width: 9; stroke-opacity: 0.5; }
+.bean-line { fill: none; stroke: var(--seam); stroke-width: 24; stroke-linecap: round; }
+.bean-shine { fill: none; stroke: #fff; stroke-width: 20; stroke-linecap: round; stroke-opacity: var(--shine); }
+.bean-shadow { fill: #1c0d05; opacity: 0.16; }
+/* Not picked yet: only the outline of a bean */
+[data-roast='none'] :is(.bean-lit, .bean-dim) { fill: var(--surface); }
+[data-roast='none'] { --seam: var(--control); --shine: 0; }
+[data-roast='none'] .bean-edge { stroke-width: 16; stroke-opacity: 1; stroke-dasharray: 44 34; }
+[data-roast='none'] .bean-shadow { opacity: 0; }
+
+.behind .drop { fill: #6db6c6; }
+.wave.far { fill: #79c0ce; }
+.wave.near { fill: #2f8da3; opacity: 0.62; }
+[data-process='experimental'] .wave.far { fill: #8f67d2; opacity: 0.5; }
+[data-process='experimental'] .wave.near { fill: #6d43b8; opacity: 0.5; }
+.bubble { fill: #fff; fill-opacity: 0.35; stroke: #fff; stroke-width: 1.5; }
+.leaf .stalk { fill: none; stroke: #6d7a35; stroke-width: 2.6; stroke-linecap: round; }
+.leaf .green { fill: #7f9c45; }
+[data-process='wet_hulled'] .green { fill: #6f9f55; }
+[data-process='wet_hulled'] .green.light { fill: #8bb86c; }
+.leaf .vein { fill: none; stroke: #4d7c3a; stroke-width: 1.8; }
+.earth { fill: #7a5a35; opacity: 0.85; }
+.skin { fill: #a81f36; }
+.flesh { fill: #f6c6b2; stroke: #e08f86; stroke-width: 1.4; }
+.label .gleam { fill: none; stroke: #f0798a; stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+.comb { fill: none; stroke: #e8a62d; stroke-width: 1.6; opacity: 0.45; }
+.syrup path { fill: #dc8b10; }
+.label .syrup .gleam { fill: none; stroke: #ffe3a1; stroke-width: 1.8; opacity: 0.9; }
+.ice { fill: #fff; opacity: 0.75; }
+.ice.thin { fill: #f2fbff; opacity: 0.62; }
+.badge { position: absolute; top: 5%; width: 38%; }
+.badge.cold { right: -9%; fill: #2f7fae; }
+.badge.cold path { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.badge.night { left: -9%; fill: #24324a; }
+.badge.night path { fill: #ffe9a8; }
+[data-state='finished'] :is(.paper, .label) { filter: grayscale(0.85); opacity: 0.55; }
+/* Shot or brew, on the corner of the picture */
+.coffee-mark { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.coffee-mark .icon { width: 16px; height: 16px; stroke-width: 2.2; }
+
+@media (prefers-color-scheme: dark) {
+  .lone-bean .bean-edge { stroke: #fff; stroke-opacity: 0.3; } /* a dark roast on black */
+  [data-process='washed'] { --label: #cfe6ea; --label-foot: #8fbfca; }
+  [data-process='natural'] { --label: #f3d5c2; --label-foot: #dd9d82; }
+  [data-process='honey'] { --label: #f2dfae; --label-foot: #d9a03a; }
+  [data-process='experimental'] { --label: #dcd0f1; --label-foot: #a388d3; }
+  [data-process='wet_hulled'] { --label: #d0e1bb; --label-foot: #89ae6a; }
+}
+
+/* Picking the roast level from six beans, and the process from five bags */
+.picker { position: relative; display: grid; }
+.picker label { position: relative; display: grid; }
+.picker.roast { --cols: 3; --rows: 2; grid: auto-flow 1fr / repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }
+/* The frame around the picked bean slides to the next one, also from row to row. */
+.picker .thumb {
+  bottom: auto; width: calc((100% - 4px * (var(--cols) + 1)) / var(--cols)); height: calc((100% - 4px * (var(--rows) + 1)) / var(--rows));
+  translate: calc(mod(var(--at), var(--cols)) * (100% + 4px)) calc(round(down, var(--at) / var(--cols), 1) * (100% + 4px));
+  background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent);
+}
+.picker.roast .pick { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 4px 0 8px; font: 600 0.9375rem/1.1 var(--figure); text-align: center; }
+.lone-bean { width: 100%; max-width: 44px; }
+.picker.process { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.picker.process label:last-child { grid-column: 1 / -1; }
+.picker.process .thumb { display: none; }
+.picker.process .pick { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 6px 8px 6px 10px; border: 1px solid var(--control); border-radius: 12px; font-size: 0.9375rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.picker.process input:checked + .pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.picker small { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.field[aria-invalid] .picker.roast { box-shadow: 0 0 0 2px var(--error); }
+.field[aria-invalid] .picker.process .pick { border-color: var(--error); }
+@container (width > 24rem) {
+  .picker.roast { --cols: 6; --rows: 1; }
+}
+@container (width < 20rem) {
+  .picker.roast .pick { font-size: 0.8125rem; }
+  .picker.process .pick { gap: 6px; padding-inline: 6px; }
+  .picker.process .coffee { width: 38px; }
+}
+@container (width < 14rem) {
+  .picker.roast { --cols: 2; --rows: 3; }
+  .picker.process { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tasting notes */
+.flavours { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.flavours li { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 13px 5px 9px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-weight: 500; overflow-wrap: anywhere; }
+.flavours li:not(:has(img)) { padding-left: 13px; }
+
+/* The colour of the coffee, as a soft pool of light around its bag. It fades out
+   before the edges, so there is no line under the phone's clock. */
+.washed-over { position: relative; isolation: isolate; }
+.washed-over::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 19rem; background-color: var(--wash); mask: radial-gradient(75% 50% at 26% 34%, #000, transparent); opacity: 0.42; pointer-events: none; }
+@media (prefers-color-scheme: dark) {
+  /* Here the light is brighter than the page, so grey text on it needs more light too. */
+  .washed-over::before { opacity: 0.34; }
+  .washed-over > header { --muted: #c3cdc9; }
+}
+
+/* The drink K picked (DrinkPicture.tsx) */
+.drink-picture { width: 48px; height: 48px; margin: -2px -4px -2px -2px; }
+.glass-line { fill: none; stroke: var(--control); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.glass-line.straw { stroke: var(--accent); stroke-width: 2.2; }
+.poured.coffee { fill: #5b3019; }
+.poured.milk { fill: #f1dcc0; }
+.poured.water { fill: #bfdbe2; }
+.crema { fill: #cf9048; }
+.foam { fill: #fffaf0; }
+.cube { fill: #fff; fill-opacity: 0.5; stroke: #fff; stroke-width: 1.2; }
+
+/* The larger drawings: K's bar, the shelf, the notebook, the jar, the three cups
+   (Scenes.tsx, ThreeCups.tsx) */
+.scene {
+  --steel: #cdd7d4; --steel-lit: #eaf0ee; --steel-dim: #a8b6b1; --dark: #2b3633; --copper: #c9783f; --wood: #d3a56b; --wood-dim: #b3834a;
+  --china: #ffffff; --china-line: #9aa8a3; --glass-line: #7f918b; --page: #fffdf6; --page-dim: #dfe5e2; --brew: #b06f33; --bean: #7a4a2b; --bean-line: #4c2a15;
+  display: block; width: 100%; max-width: 25rem; max-height: 34vh; margin-inline: auto; overflow: visible;
+}
+.scene .steel { fill: var(--steel); }
+.scene .steel.lit { fill: var(--steel-lit); stroke: var(--steel-dim); stroke-width: 1.2; }
+.scene .steel.dim { fill: var(--steel-dim); }
+.scene .dark { fill: var(--dark); }
+.scene .copper { fill: var(--copper); }
+.scene .copper.hole { fill: var(--dark); opacity: 0.55; }
+.scene .wood { fill: var(--wood); }
+.scene .wood.dim { fill: var(--wood-dim); }
+.scene .china { fill: var(--china); stroke: var(--china-line); stroke-width: 1.2; }
+.scene .china.edge { stroke-width: 1.8; }
+.wire { fill: none; stroke: var(--steel-dim); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.wire.thin { stroke: var(--dark); stroke-width: 1.8; }
+.wire.china-wire { stroke: var(--china-line); stroke-width: 4; }
+.wire.dark-wire, .wire.group-lever { stroke: var(--dark); stroke-width: 4; }
+.notches { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: 0.8; }
+.glass { fill: none; stroke: var(--glass-line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.glass.gleam { stroke: #fff; stroke-width: 3; opacity: 0.6; }
+.paper-cone { fill: var(--page); }
+.brew { fill: var(--brew); }
+.gap-line { fill: none; stroke: var(--control); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 3.6; }
+.page-paper { fill: var(--page); stroke: var(--page-dim); }
+.page-under { fill: var(--page-dim); }
+.page-lines { fill: none; stroke: var(--page-dim); stroke-width: 1.6; }
+.stain { fill: none; stroke: #b98755; stroke-width: 3.4; opacity: 0.35; stroke-dasharray: 78 30; }
+.written { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; }
+.pencil-wood { fill: #f0d3a5; }
+.pencil-body { fill: #e8b23c; }
+.pencil-end { fill: #d9736a; }
+.scene-steam { fill: none; stroke: var(--control); stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
+.grounds { fill: var(--bean); }
+.holes { fill: none; stroke: var(--steel-lit); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 0.1 8.4; }
+.scene text { fill: #2b3633; font: 600 21px var(--figure); text-anchor: middle; }
+.jar-bean { fill: var(--bean); }
+.jar-seam { fill: none; stroke: var(--bean-line); stroke-width: 1.5; }
+.mercury { fill: #d2553f; }
+.mercury-line { fill: none; stroke: #d2553f; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--level)); }
+.tag-paper { fill: #fbe3a0; stroke: #d9b04c; stroke-width: 1.2; }
+.tonic { fill: #d3ebf0; stroke: #6fa3b0; stroke-width: 1.6; }
+.tonic-label { fill: #6fa3b0; }
+.fizz { fill: #6fa3b0; }
+.three-cups.look .moving-cup { translate: 3px -31px; rotate: -13deg; }
+/* What to change next, beside its new number */
+.change-picture { flex: none; align-self: center; width: 60px; height: 60px; margin: -4px 0; overflow: visible; }
+.vessel { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.level { fill: #8a5533; }
+.water .level { fill: #7fbccb; }
+.temperature .level { fill: #d2553f; }
+.change-hand { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-linecap: round; }
+.change-dot { fill: var(--accent); }
+.way circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.way path { fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-color-scheme: dark) {
+  .scene {
+    --steel: #8c9b96; --steel-lit: #b4c1bc; --steel-dim: #61706b; --dark: #37443f; --wood: #7a5a38; --wood-dim: #5a4028;
+    --china: #dce5e2; --china-line: #6f7e79; --glass-line: #9fb0aa; --page: #d9ddd6; --page-dim: #a9b2ad; --bean: #8d5a37; --bean-line: #3b2010;
+  }
+  .written { stroke: #0b6b57; }
+  .scene .steel.lit { stroke: none; }
+  .scene .needle { stroke: #2b3633; }
+}
+
+/* Line icons: a soft body behind the lines */
+.icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }
+[data-icon='settings'] .icon-part { stroke-width: 6; } /* the two knobs */
+[data-icon='lever'] .icon-part + .icon-part { stroke-width: 5; } /* and the lever's */

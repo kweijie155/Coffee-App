@@ -9,9 +9,11 @@ import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
 import { UndoStrip } from '../ui/bits';
 import { FeltButton } from '../ui/Felt';
+import { Icon } from '../ui/Icon';
 
 // The cup keeps filling a little after the lever goes down.
 const stopEarly = defaultRules.esp.stop_early_g.value;
+const JUST = 1.5; // seconds. Something that just happened shows a ring for this long
 
 export function Timer() {
   const navigate = useNavigate();
@@ -69,13 +71,16 @@ export function Timer() {
 
   return (
     <main className={`timer ${phase}`}>
-      <div key={`${phase} level`} className="timer-level" aria-hidden="true" style={{ transform: `translateY(${100 - level * 100}%)` }} />
+      {draft.first_drip_s !== null && <i className="timer-flow" aria-hidden="true" />}
+      <div key={`${phase} level`} className="timer-level" aria-hidden="true" style={{ transform: `translateY(${100 - level * 100}%)` }}><i className="far" /><span><i /></span><i /></div>
+      {running && elapsed < JUST && <i className="ring-out from-lever" aria-hidden="true" />}
       <header>
         <h1 className="visually-hidden">Shot timer</h1>
         <Link to="/" className="link" onClick={() => (running ? dropDraft(draft) : saveDraft(null))}>Cancel</Link>
         {running && <button type="button" className="link" onClick={restart}>Start again</button>}
       </header>
       <div className="timer-face">
+        {phase === 'inside' && elapsed - low < JUST && <i className="ring-out" aria-hidden="true" />}
         <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
         <p key={phase} className="timer-phase">{say[phase]}</p>
         {/* VoiceOver says when the window starts and ends, not every second of the countdown. */}
@@ -91,9 +96,9 @@ export function Timer() {
           : <button type="button" className="link" onClick={() => toForm(typeShot(draft, Date.now()))}>Type the time instead</button>)}
         {running && (draft.first_drip_s === null
           ? <FeltButton className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</FeltButton>
-          : <p>First drip at {draft.first_drip_s.toFixed(1)} s</p>)}
+          : <p className="dripped"><Icon name="drop" />First drip at {draft.first_drip_s.toFixed(1)} s</p>)}
       </div>
-      <FeltButton className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
+      <FeltButton className="timer-button" data-grows={running ? undefined : true} onClick={lever}><Icon name="lever" />{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
     </main>
   );
 }

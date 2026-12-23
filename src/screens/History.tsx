@@ -1,27 +1,49 @@
-import { Link } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { useData } from '../app/data';
 import { newestFirst, type LogEntry } from '../app/log';
-import { bagTitle } from '../app/words';
+import { isBackTap } from '../app/move';
+import { scrollArea } from '../app/scroll';
 import { localDate, longDate } from '../lib/dates';
 import { Page } from '../ui/bits';
 import { LogList } from '../ui/LogList';
+import { Notebook } from '../ui/Scenes';
+
+// Years of shots take a moment to draw, so the older ones follow while K scrolls
+// towards them. Back from one of them there are as many as before, so the list is
+// still where K left it.
+const PART = 30;
+const shown = new Map<string, number>(); // rows, for each visit
+let last = PART;
 
 export function History() {
+  const { key } = useLocation();
   const { shots, brews, beans, roasters } = useData();
+  const [rows, setRows] = useState(() => shown.get(key) ?? (isBackTap() ? last : PART));
+  const end = useRef<HTMLDivElement>(null);
+  const more = rows < shots.length + brews.length;
+  useEffect(() => {
+    shown.set(key, last = rows);
+    if (!more) return;
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) setRows(rows + PART); }, { root: scrollArea(), rootMargin: '0px 0px 150%' });
+    watch.observe(end.current!);
+    return () => watch.disconnect();
+  }, [key, rows, more]);
   const days = new Map<string, LogEntry[]>();
-  for (const e of newestFirst(shots, brews)) {
+  for (const e of newestFirst(shots, brews).slice(0, rows)) {
     const day = localDate(new Date(e.timestamp));
     days.set(day, [...(days.get(day) ?? []), e]);
   }
   return (
     <Page title="History">
-      {days.size === 0 && <section className="empty"><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Today</Link></section>}
+      {days.size === 0 && <section className="empty"><Notebook /><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Today</Link></section>}
       {[...days].map(([day, list]) => (
         <section key={day}>
           <h2 className="list-head">{longDate(day)}</h2>
-          <LogList entries={list} title={(e) => bagTitle(beans.get(e.bean_id), roasters)} />
+          <LogList entries={list} beans={beans} roasters={roasters} />
         </section>
       ))}
+      <div ref={end} />
     </Page>
   );
 }

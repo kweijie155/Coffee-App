@@ -5,7 +5,7 @@ import { useData } from '../app/data';
 import { isUnsaved, readDraft } from '../app/shotDraft';
 import { localDate, longDate } from '../lib/dates';
 import { describeBackup, readBackup, type Backup } from '../storage/backup';
-import { Banner, Technical } from '../ui/bits';
+import { Banner, Heading, Technical } from '../ui/bits';
 import { EXPORT_FAILED, exportNow } from './exportNow';
 
 // Save everything to a file, or bring a file back. Setup shows only the second half.
@@ -48,7 +48,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
 
   return (
     <section className="card">
-      <h2>{restoreOnly ? 'Used this app before?' : 'Backup'}</h2>
+      <Heading icon="save">{restoreOnly ? 'Used this app before?' : 'Backup'}</Heading>
       <p>{restoreOnly ? 'Bring back your bags, shots, brews and settings from a backup file.' : `Everything stays on this phone. ${data.backup ? `Last backup: ${longDate(localDate(new Date(data.backup.last_export_at)))}.` : 'You have no backup yet.'}`}</p>
       <div className="buttons">
         {!restoreOnly && <button type="button" className="button" onClick={() => void exportFile()}>Save a backup</button>}

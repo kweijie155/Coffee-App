@@ -1,6 +1,6 @@
 import { range, sentence, STRENGTH_ENDS } from '../app/words';
 import { defaultRules } from '../engine';
-import { Sheet } from './bits';
+import { Sheet } from './Sheet';
 
 const { help_table, serve } = defaultRules.tasting;
 

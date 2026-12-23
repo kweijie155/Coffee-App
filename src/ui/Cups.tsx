@@ -5,6 +5,7 @@ import { defaultRules } from '../engine';
 import type { TasteCalibration } from '../storage/types';
 import { Banner, Choice } from './bits';
 import { TasteTable } from './TasteHelp';
+import { ThreeCups } from './ThreeCups';
 
 const { cups, minutes } = defaultRules.tasting.reference_cups;
 const CALLS = cups.map((c) => ({ value: c.id, label: c.label }));
@@ -26,6 +27,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
   if (step === 'make') {
     return (
       <div className="guide">
+        <ThreeCups at="make" />
         <p>About {minutes} minutes. You taste three cups without knowing which is which, so the app knows how far to trust "sour" and "bitter".</p>
         <h2>1. Make the cups</h2>
         <ol>{cups.map((c) => <li key={c.id}><strong>{c.label}.</strong> {unbroken(c.recipe)}.</li>)}</ol>
@@ -38,6 +40,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
   if (step === 'taste') {
     return (
       <div className="guide">
+        <ThreeCups at="taste" calls={calls} />
         <h2>3. Taste and name each one</h2>
         <p>Close your eyes for each sip, because the tea is darker than the others. Drink some water in between, and don't look underneath yet.</p>
         {cups.map((c, i) => <Choice key={c.id} label={place(i)} options={CALLS} value={calls[i]} onChange={(v) => setCalls(at(calls, i, v))} />)}
@@ -47,6 +50,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
   }
   return (
     <div className="guide">
+      <ThreeCups at="look" numbers={numbers} />
       <h2>4. Look underneath</h2>
       <p>Which number is under each cup?</p>
       {cups.map((c, i) => <Choice key={c.id} label={place(i)} options={NUMBERS} value={numbers[i]} onChange={(v) => setNumbers(at(numbers, i, v))} />)}

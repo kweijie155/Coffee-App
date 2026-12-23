@@ -47,3 +47,8 @@ export function sessionState(shots: LoggedShot[], events: AppEvent[], now: Date,
     nextShotIndex: inSession.length + 1,
   };
 }
+
+// How far the machine has warmed up, from 0 to 1. minutes: since it was switched on.
+export function warmth(minutes: number | null, rules: Rules = defaultRules): number {
+  return Math.min(1, (minutes ?? 0) / rules.esp.tca_mapping.warmup_warning_below_min);
+}

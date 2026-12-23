@@ -1,0 +1,169 @@
+import { Component } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
+import { calm } from '../app/device';
+import { cameFrom, moveBetween, takeBackTap, type Move } from '../app/move';
+import { scrollArea } from '../app/scroll';
+import { ghost, haunt } from './ghost';
+
+// From one screen to the next: the old one goes out while the new one comes in,
+// and a coffee that is on both flies from its place on the one to its place on the
+// other. Here is what goes where; how it moves is in src/motion.css. Nothing here
+// ever takes a tap, so the new screen works from its first moment.
+export function ScreenChange() {
+  const { pathname, key } = useLocation();
+  return <Change pathname={pathname} visit={key} how={useNavigationType()} />;
+}
+
+interface Visit { pathname: string; visit: string; how: ReturnType<typeof useNavigationType> }
+interface Picture { names: string; box: DOMRect; twin: HTMLElement }
+interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; button?: DOMRect }
+
+const START_MS = 700; // the app has opened by then
+const GROW_MS = 380;
+const TABS_MS = 300; // the tab bar comes up again after a screen without one
+const BIG = 2; // screens. A list longer than that is copied row by row
+
+// A class, because only a class gets a turn between K's tap and the change
+// (getSnapshotBeforeUpdate), while the old screen is still there to be copied.
+class Change extends Component<Visit> {
+  private places = new Map<string, number>(); // how far each visit was scrolled, and each address the last time
+  private leaving: HTMLElement | null = null;
+  private flying = new Map<HTMLElement, HTMLElement>(); // the picture on the new screen, and what flies to it
+
+  componentDidMount() {
+    const { dataset } = document.documentElement;
+    dataset.move = 'start';
+    setTimeout(() => { if (dataset.move === 'start') dataset.move = 'none'; }, START_MS);
+    scrollArea().addEventListener('scroll', () => this.keep(scrollArea().scrollTop), { passive: true });
+  }
+
+  private keep(top: number) {
+    this.places.set(this.props.visit + this.props.pathname, top).set(this.props.pathname, top);
+  }
+
+  getSnapshotBeforeUpdate(last: Visit): Old | null {
+    const { pathname, how } = this.props;
+    if (last.pathname === pathname) return null;
+    const tapped = takeBackTap();
+    const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped);
+    const screen = scrollArea().querySelector<HTMLElement>(':scope > main');
+    const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [] } : { move, tapped, ...this.copyOf(screen) };
+    this.clear();
+    return old;
+  }
+
+  componentDidUpdate(last: Visit, _: unknown, old: Old | null) {
+    const { pathname, visit, how } = this.props;
+    const area = scrollArea();
+    if (old) delete document.documentElement.dataset.move; // the new screen stands still while it is measured
+    // A new screen starts at its top, and going back finds a long list where it was
+    // left. A tap on the tab K is already on goes up to the top.
+    if (visit !== last.visit || pathname !== last.pathname || how !== last.how) {
+      const top = this.places.get(how === 'POP' ? visit + pathname : old?.tapped ? pathname : '') ?? 0;
+      area.scrollTo({ top, behavior: old || calm() ? 'instant' : 'smooth' });
+      this.keep(top);
+    }
+    if (!old) return;
+    const names = old.pictures.map((p) => p.names);
+    const landings = [...area.querySelectorAll<HTMLElement>('[data-fly]')].flatMap((picture) => {
+      const from = old.pictures[cameFrom(picture.dataset.fly!, names)];
+      const box = from && picture.getBoundingClientRect();
+      return box && !outOfView(box) ? [{ from, picture, box }] : [];
+    });
+    const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
+    const whole = button && button.getBoundingClientRect();
+    const easing = getComputedStyle(area).getPropertyValue('--glide');
+    document.documentElement.dataset.move = old.move; // from here on nothing is measured: each time would cost K a moment
+    if (old.copy) {
+      const copy = this.leaving = old.copy;
+      const tabs = area.querySelector(':scope > .tabs');
+      const before = copy.querySelector('.tabs');
+      if (tabs) before?.remove(); // the bar itself stays
+      if (tabs && !before && old.move !== 'down') tabs.animate({ translate: ['0 100%', '0 0'] }, { duration: TABS_MS, easing });
+      haunt(document.body, copy);
+    }
+    for (const { from, picture, box } of landings) this.fly(from, picture, box);
+    // The big button of a timer grows out of the one that K tapped.
+    if (button && whole) {
+      const { top, right, bottom, left } = old.button!;
+      button.animate(
+        [{ clipPath: `inset(${top - whole.top}px ${whole.right - right}px ${whole.bottom - bottom}px ${left - whole.left}px round 12px)` }, { clipPath: 'inset(0 round 24px)' }],
+        { duration: GROW_MS, easing },
+      );
+    }
+  }
+
+  // The screen as K sees it now, also half way through its own arrival. It has only
+  // what is in view, so a long History is as quick as a short one. ids stay: the
+  // drawings need theirs, and the real screen comes first in the document.
+  private copyOf(screen: HTMLElement): Omit<Old, 'move' | 'tapped'> {
+    const pictures: Picture[] = [];
+    const twinOf = (el: HTMLElement): HTMLElement => {
+      const box = el.getBoundingClientRect();
+      const unseen = box.height > 0 && outOfView(box);
+      const whole = !unseen && box.height < BIG * innerHeight;
+      const twin = el.cloneNode(whole) as HTMLElement;
+      if (unseen) twin.style.height = `${box.height}px`;
+      else if (!whole) twin.append(...[...el.childNodes].map((n) => (n instanceof HTMLElement ? twinOf(n) : n.cloneNode(true))));
+      else {
+        both<HTMLSelectElement>(el, twin, 'select', (a, b) => { b.selectedIndex = a.selectedIndex; });
+        both<HTMLElement>(el, twin, '[data-fly]', (a, b) => {
+          const at = (this.flying.get(a)?.firstElementChild ?? a).getBoundingClientRect();
+          b.style.visibility = '';
+          if (!outOfView(at)) pictures.push({ names: a.dataset.fly!, box: at, twin: b });
+        });
+      }
+      return twin;
+    };
+    const { top, left, width } = screen.getBoundingClientRect();
+    const twin = twinOf(screen);
+    Object.assign(twin.style, { position: 'absolute', top: `${top}px`, left: `${left}px`, width: `${width}px`, margin: '0', opacity: getComputedStyle(screen).opacity });
+    twin.querySelectorAll('dialog').forEach((d) => d.remove());
+    twin.querySelectorAll('[name]').forEach((n) => n.removeAttribute('name')); // or its radio buttons would join the real ones
+    const view = document.createElement('div');
+    view.append(twin);
+    const tabs = scrollArea().querySelector(':scope > .tabs');
+    if (tabs) view.append(tabs.cloneNode(true));
+    const copy = ghost('leaving', view);
+    copy.style.setProperty('--fill', getComputedStyle(screen).getPropertyValue('--fill'));
+    return { copy, pictures, button: screen.querySelector('[data-grows]')?.getBoundingClientRect() };
+  }
+
+  // The larger of the two is drawn, made smaller at the other end, so it is sharp all
+  // the way. It lies in the area that scrolls, and so lands right if K scrolls.
+  private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect) {
+    const area = scrollArea();
+    const width = Math.max(a.width, b.width);
+    const flyer = ghost('flying', (a.width > b.width ? twin : picture).cloneNode(true));
+    Object.assign(flyer.style, { top: `${b.top + area.scrollTop}px`, left: `${b.left}px`, width: `${width}px` });
+    flyer.style.setProperty('--from', `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / width})`);
+    flyer.style.setProperty('--to', `scale(${b.width / width})`);
+    twin.style.visibility = picture.style.visibility = 'hidden';
+    this.flying.set(picture, flyer);
+    haunt(area, flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
+  }
+
+  private land(picture: HTMLElement) {
+    this.flying.get(picture)?.remove();
+    this.flying.delete(picture);
+    picture.style.visibility = '';
+  }
+
+  // K went on before the last change was over.
+  private clear() {
+    this.leaving?.remove();
+    this.leaving = null;
+    for (const picture of this.flying.keys()) this.land(picture);
+  }
+
+  render() {
+    return null;
+  }
+}
+
+const outOfView = ({ top, bottom }: DOMRect) => bottom <= 0 || top >= innerHeight;
+// Each part of a screen with the same part of its copy
+function both<T extends HTMLElement>(el: HTMLElement, twin: HTMLElement, selector: string, each: (a: T, b: T) => void) {
+  const twins = twin.querySelectorAll<T>(selector);
+  el.querySelectorAll<T>(selector).forEach((a, i) => each(a, twins[i]));
+}

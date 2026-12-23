@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useNavigationType, useParams } from 'react-router';
 import { deleteBrew, saveFilterAnchor } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
 import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
@@ -11,7 +12,8 @@ import { db } from '../storage/db';
 import type { Brew } from '../storage/types';
 import { FilterAnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
-import { Banner, Page } from '../ui/bits';
+import { Banner, Fact, Heading, Page } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { DialRing } from '../ui/DialRing';
 import { NextSettings } from '../ui/NextSettings';
 
@@ -36,6 +38,7 @@ export function BrewDetails() {
   const offer = !anchor && filterAnchorCandidate(filter)?.id === brew.id;
   const { plan } = brew;
   const target = totalTimeRange(brew.recipe_id, plan);
+  const look = beanLook(bean);
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
 
   async function remove() {
@@ -45,24 +48,24 @@ export function BrewDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next brew' : 'Brew'} back="/history">
+    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back="/history">
       <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
-        <h2>This brew</h2>
-        <p className="subtitle">{bagTitle(bean, data.roasters)}<br />{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
+        <Heading icon="filter">This brew</Heading>
+        <p className="subtitle">{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
         <dl className="facts">
-          <div><dt>Coffee and water</dt><dd>{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</dd></div>
-          <div><dt>Time</dt><dd>{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</dd></div>
-          {method && <div><dt>Method</dt><dd>{method}</dd></div>}
-          {plan.steep_s !== undefined && <div><dt>Valve</dt><dd>Opened at {clock(plan.steep_s)}</dd></div>}
-          <div><dt>Drained</dt><dd>{DRAWDOWN[brew.drawdown]}</dd></div>
-          <div><dt>Grind</dt><dd>{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</dd></div>
-          <div><dt>Paper</dt><dd>{PAPER[brew.filter_paper] ?? brew.filter_paper}</dd></div>
-          <div><dt>Recipe</dt><dd>{defaultRules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</dd></div>
-          <div><dt>Taste</dt><dd>{tasteLine(brew.taste)}</dd></div>
-          {brew.notes && <div><dt>Notes</dt><dd>{brew.notes}</dd></div>}
+          <Fact icon="kettle" name="Coffee and water">{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</Fact>
+          <Fact icon="stopwatch" name="Time">{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</Fact>
+          {method && <Fact icon="flag" name="Method">{method}</Fact>}
+          {plan.steep_s !== undefined && <Fact icon="hourglass" name="Valve">Opened at {clock(plan.steep_s)}</Fact>}
+          <Fact icon="drop" name="Drained">{DRAWDOWN[brew.drawdown]}</Fact>
+          <Fact icon="grinder" name="Grind">{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</Fact>
+          <Fact icon="paper" name="Paper">{PAPER[brew.filter_paper] ?? brew.filter_paper}</Fact>
+          <Fact icon="book" name="Recipe">{defaultRules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</Fact>
+          <Fact icon="spoon" name="Taste">{tasteLine(brew.taste)}</Fact>
+          {brew.notes && <Fact icon="note" name="Notes">{brew.notes}</Fact>}
         </dl>
         <div className="buttons">
           <Link className="button" to={`/brews/${brew.id}/edit`}>Edit</Link>
@@ -83,19 +86,20 @@ export function BrewDetails() {
 function SuggestionCard({ suggestion: s, brew, isLast, before }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean; before: Brew[] }) {
   const { next, variable: changed } = s;
   const dialed = s.kind === 'dialed';
+  const justSaved = useNavigationType() === 'REPLACE';
   const opens = (plan: BrewPlan) => clock(valveOpensAt(brew.recipe_id, plan)!);
   const settings = {
     grind: { now: dial(next.grind_setting), was: dial(brew.grind_setting), words: `grind ${dial(next.grind_setting)}` },
-    dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee` },
-    water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water` },
-    temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C` },
+    dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee`, more: next.dose_g > brew.dose_g },
+    water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water`, more: next.water_g > brew.water_g },
+    temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C`, more: next.water_temp_c > brew.water_temp_c },
     // Only when it isn't the recipe's own time.
-    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}` } }),
+    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}`, more: valveOpensAt(brew.recipe_id, next)! > valveOpensAt(brew.recipe_id, brew.plan)! } }),
   };
   const stays = next.technique !== undefined && s.technique.length === 0 && defaultRules.fil.techniques[next.technique]?.title;
   return (
     <article className={`card suggestion ${s.kind}`}>
-      {dialed && <BeanMark />}
+      {dialed && <BeanMark joins={justSaved} />}
       <h2>{sentence(s.title)}</h2>
       <p className="reason">{sentence(s.reason)}</p>
       {isLast && (

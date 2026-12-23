@@ -4,7 +4,7 @@ import type { Data } from '../app/data';
 import { dayOf } from '../lib/dates';
 import type { Anchor, Bean, Brew, FilterAnchor } from '../storage/types';
 import { anchorSource } from './AnchorCard';
-import { Sheet } from './bits';
+import { Sheet } from './Sheet';
 
 // "How this was worked out": every rule behind a recipe, what it did, and how
 // well supported it is. again: K's own brew that the recipe is taken from.

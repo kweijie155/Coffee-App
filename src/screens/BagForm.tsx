@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { beanLook, draftLook } from '../app/beanLook';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
@@ -9,15 +10,17 @@ import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
 import { useSaving } from '../app/saving';
-import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, sentence } from '../app/words';
-import type { Process, RoastClass } from '../engine';
+import { dial, MARKET, PROCESS, ROAST, sentence } from '../app/words';
+import type { RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
-import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Market } from '../parser/glossary';
+import { BLEND, OTHER, originAltitudes, roastFromNotes, type Market } from '../parser/glossary';
 import { parseLabel, type ParsedLabel } from '../parser/label';
 import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
-import { Banner, Chips, Field, NotSaved, NumberField, Page, Tick } from '../ui/bits';
+import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { Varieties } from '../ui/Varieties';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
@@ -44,7 +47,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const { saving, failed, save: store } = useSaving();
+  const [bagId] = useState(() => editing?.bag.id ?? newId());
   const d = form.draft;
+  const look = again ? beanLook(again) : draftLook(d);
   const set = <K extends DraftField>(field: K) => (value: BagDraft[K]) => {
     setForm((f) => typeField(f, field, value));
     setProblems(({ [field]: _fixed, ...rest }) => rest);
@@ -90,7 +95,6 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       return;
     }
     const now = new Date();
-    const bagId = editing?.bag.id ?? newId();
     const saved = await store(() => db.transaction('rw', db.roasters, db.beans, db.bags, db.anchors, async () => {
       if (again) {
         await db.bags.add(newBag(bagId, again.id, d, now));
@@ -143,17 +147,17 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     </Field>
   );
   const weight = <NumberField label="Bag weight" unit="g" value={d.weight_g} onChange={set('weight_g')} error={problems.weight_g} mark={mark('weight_g')} />;
-  const saveBar = <div className="action-bar">{failed && <NotSaved error={failed} />}<button type="submit" className="button primary" disabled={saving}>{editing ? 'Save changes' : 'Save bag'}</button></div>;
+  // The bag fills in along with the form, and goes along to the next screen.
+  const saveBar = <div className="action-bar">{failed && <NotSaved error={failed} />}<CoffeePicture look={look} fly={`bag:${bagId}`} /><button type="submit" className="button primary" disabled={saving}>{editing ? 'Save changes' : 'Save bag'}</button></div>;
 
   if (again) {
     const lastBag = data.bags.find((b) => b.bean_id === again.id);
     const { shot, brew } = lastBag ? dialed(lastBag.id) : { shot: null, brew: null };
     return (
-      <Page title="Same coffee, new bag" back={true}>
+      <Page title={again.coffee_name || again.origin_country || roaster?.name || 'Same coffee'} under="Same coffee, new bag" look={look} back={true}>
         <form onSubmit={(e) => void submit(e)} noValidate>
           <section className="card">
-            <h2>{[roaster?.name, again.coffee_name || again.origin_country].filter(Boolean).join(', ')}</h2>
-            <p>{ROAST[again.roast_class_resolved]}, {PROCESS_SHORT[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
+            <p>{roaster && `${roaster.name}. `}{ROAST[again.roast_class_resolved]}, {PROCESS[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
             {(shot || brew) && (
               <Banner>
                 <strong>Your last bag was dialed in.</strong>
@@ -177,7 +181,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         {sharedBags > 1 && <Banner>You've bought this coffee {sharedBags} times. Changes to the coffee apply to every bag of it; roast date, weight and best before are for this bag only.</Banner>}
         {!editing && <p className="subtitle">To start, a recipe needs the roast level, the process and the roast date.</p>}
         <details className="card paste">
-          <summary>Paste label text</summary>
+          <summary><Icon name="note" />Paste label text</summary>
           <p className="hint">In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here. What you've typed yourself stays as it is.</p>
           <Field label="Label text">{(p) => <textarea {...p} rows={5} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
           <button type="button" className="button" disabled={!text.trim()} onClick={readLabel}>Read the label</button>
@@ -197,9 +201,10 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
                 {theirs.map(({ bean, last }) => (
                   <li key={bean.id}>
                     <button type="button" onClick={() => setAgain(bean)}>
+                      <CoffeePicture look={beanLook(bean)} />
                       <span className="row-main">
                         <strong>{bean.coffee_name || bean.origin_country || 'Unnamed coffee'}</strong>
-                        <span>{[bean.origin_country, PROCESS_SHORT[bean.process_normalised], ROAST[bean.roast_class_resolved]].filter(Boolean).join(', ')}</span>
+                        <span>{[bean.origin_country, PROCESS[bean.process_normalised], ROAST[bean.roast_class_resolved]].filter(Boolean).join(', ')}</span>
                         {last && <span className="row-note">Last bought {dayOf(last.created_at)}</span>}
                       </span>
                       <Icon name="next" />
@@ -213,15 +218,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         </section>
 
         <section className="card">
-          <h2>Needed for a recipe</h2>
-          <Field label="Roast level" error={problems.roast_class} mark={mark('roast_class')} hint={hint && `Your tasting notes suggest ${ROAST[hint]}.`}>
-            {(p) => (
-              <select {...p} value={d.roast_class} onChange={(e) => { setPrinted(null); set('roast_class')(e.target.value as RoastClass); }}>
-                <option value="">Choose</option>
-                {ROAST_CLASSES.map((r) => <option key={r} value={r}>{ROAST[r]}</option>)}
-              </select>
-            )}
-          </Field>
+          <Heading icon="gauge">Needed for a recipe</Heading>
+          <RoastPicker look={look} value={d.roast_class} onChange={(level) => { setPrinted(null); set('roast_class')(level); }} error={problems.roast_class} mark={mark('roast_class')} hint={hint && `Your tasting notes suggest ${ROAST[hint]}.`} />
           {corrected && (
             <Banner>
               <span>{roaster!.name}'s "{ROAST[d.roast_class as RoastClass].toLowerCase()}" turned out to be {ROAST[corrected].toLowerCase()} last time.</span>
@@ -229,19 +227,12 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             </Banner>
           )}
           <Tick label="I'm guessing (it's not on the bag)" checked={d.guessing} onChange={set('guessing')} />
-          <Field label="Process" error={problems.process} mark={mark('process')}>
-            {(p) => (
-              <select {...p} value={d.process} onChange={(e) => set('process')(e.target.value as Process)}>
-                <option value="">Choose</option>
-                {Object.entries(PROCESS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-              </select>
-            )}
-          </Field>
+          <ProcessPicker look={look} value={d.process} onChange={set('process')} error={problems.process} mark={mark('process')} />
           {roastDate}
         </section>
 
         <section className="card">
-          <h2>Optional</h2>
+          <Heading icon="note">Optional</Heading>
           <Field label="Origin" mark={mark('origin')}>
             {(p) => (
               <select {...p} value={d.origin} onChange={(e) => set('origin')(e.target.value)}>
@@ -266,7 +257,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         </section>
 
         <details className="card">
-          <summary>More details</summary>
+          <summary><Icon name="more" />More details</summary>
           {([['Region', 'region'], ['Producer or farm', 'producer']] as const).map(([label, field]) => (
             <Field key={field} label={label} mark={mark(field)}>{(p) => <input {...p} type="text" autoComplete="off" value={d[field]} onChange={(e) => set(field)(e.target.value)} />}</Field>
           ))}

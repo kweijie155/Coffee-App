@@ -1,16 +1,20 @@
 // Small building blocks shared by the screens.
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
+import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
-import { Icon } from './Icon';
+import { useGhost } from './ghost';
+import { Icon, type IconName } from './Icon';
 
-// under: a second, quieter line of the title.
+// under: a second, quieter line of the title. picture: beside the title.
 // back: an address, true for the screen before, or what to do instead.
-export function Page({ title, under, back, action, className, children }: { title: string; under?: string; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
+// look: colours the top of the page like this coffee.
+export function Page({ title, under, picture, look, back, action, className, children }: { title: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
   function goBack() {
     tapBack();
@@ -21,13 +25,14 @@ export function Page({ title, under, back, action, className, children }: { titl
     else navigate('/');
   }
   return (
-    <main className={className ? `page ${className}` : 'page'}>
+    <main className={['page', look && 'washed-over', className].filter(Boolean).join(' ')} data-process={look?.process ?? undefined}>
       <header className="page-head">
         {back && (
           <button type="button" className="icon-button" aria-label="Back" onClick={goBack}>
             <Icon name="back" />
           </button>
         )}
+        {picture}
         <h1>{title}{under && <small>{under}</small>}</h1>
         {action}
       </header>
@@ -53,9 +58,16 @@ export function NotSaved({ error }: { error: Error }) {
   );
 }
 
-// What just happened, and a way back.
+// What just happened, and a way back. The line under it runs out with the time.
 export function UndoStrip({ undo, onDone }: { undo: Undo; onDone: () => void }) {
-  return <div className="undo" role="status"><span>{undo.text}</span><button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button></div>;
+  const strip = useRef<HTMLDivElement>(null);
+  useGhost(strip, 'undo-away');
+  return (
+    <div ref={strip} className="undo" role="status" style={{ '--ms': `${UNDO_MS}ms` } as CSSProperties}>
+      <span>{undo.text}</span>
+      <button type="button" onClick={() => { undo.run(); onDone(); }}>Undo</button>
+    </div>
+  );
 }
 
 export function Field({ label, hint, error, mark, children }: { label: string; hint?: ReactNode; error?: string; mark?: ReactNode; children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true }) => ReactNode }) {
@@ -162,6 +174,7 @@ export function Tick({ label, checked, onChange }: { label: string; checked: boo
   return (
     <label className="tick">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="m7 13.5 4.2 4.2L19 9" pathLength="1" /></svg>
       <span>{label}</span>
     </label>
   );
@@ -180,34 +193,16 @@ export function WhatYouUsed({ line, open, wrong, children }: { line: string; ope
   );
 }
 
-// A panel over the screen. The browser's own dialog keeps focus inside it and
-// closes it with Escape.
-export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal();
-    if (!open && ref.current?.open) ref.current.close();
-  }, [open]);
-  return (
-    <dialog ref={ref} className="sheet" aria-labelledby={titleId} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      {open && (
-        <div className="sheet-body">
-          <header>
-            <h2 id={titleId}>{title}</h2>
-            <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-          </header>
-          {children}
-        </div>
-      )}
-    </dialog>
-  );
-}
+// The heading of a section, with its icon.
+export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 className="heading"><Icon name={icon} />{children}</h2>;
 
-export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+// One row of a list of facts.
+export const Fact = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => <div><dt><Icon name={icon} />{name}</dt><dd>{children}</dd></div>;
+
+export function Stat({ icon, label, value, note }: { icon?: IconName; label: string; value: string; note?: string }) {
   return (
     <div className="stat">
-      <dt>{label}</dt>
+      <dt>{icon && <Icon name={icon} />}{label}</dt>
       <dd>
         <span className="figure">{value}</span>
         {note && <span className="stat-note">{note}</span>}

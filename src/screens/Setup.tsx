@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useData, type Data } from '../app/data';
 import { isInstalled, isPhone } from '../app/device';
@@ -12,9 +12,12 @@ import { changeSettings } from '../storage/db';
 import type { Settings, SetupStep, TasteCalibration } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BasketSize } from '../ui/BasketSize';
-import { Choice, NumberField, Page } from '../ui/bits';
+import { BeanMark } from '../ui/BeanMark';
+import { Choice, Fact, NumberField, Page } from '../ui/bits';
+import { LoneBean } from '../ui/CoffeePicture';
 import { Cups, CupsResult } from '../ui/Cups';
 import { RoomTemp } from '../ui/RoomTemp';
+import { StepScene } from '../ui/Scenes';
 import { BackupSection } from './BackupSection';
 
 const TITLES: Record<SetupStep, string> = { gear: 'Your gear', basket: 'Your basket', storage: 'Your beans', taste: 'Your taste' };
@@ -28,6 +31,7 @@ export function Setup() {
   const [started, setStarted] = useState(settings.setup_done.length > 0);
   const [again, setAgain] = useState<SetupStep | null>(null); // a step K went back to
   const [cups, setCups] = useState<TasteCalibration | null>(null);
+  const [way, setWay] = useState<'on' | 'back'>('on');
   const step = again ?? (cups ? 'taste' : left[0]);
   useEffect(scrollToTop, [step, started]);
 
@@ -39,40 +43,49 @@ export function Setup() {
     await changeSettings({ ...answers, setup_done: doneAfter(settings, done) }, { log: false });
     setAgain(null);
     setCups(null);
+    setWay('on');
   }
   const index = SETUP_STEPS.indexOf(step);
   return (
-    <Page title={TITLES[step]} className="no-tabs" back={index > 0 && !cups ? () => setAgain(SETUP_STEPS[index - 1]) : undefined} action={<span className="step-count">{index + 1} of {SETUP_STEPS.length}</span>}>
-      {step === 'gear' && <Gear settings={settings} onDone={(answers) => void finish('gear', answers)} />}
-      {step === 'basket' && (
-        <section className="card">
-          <p>The size of your basket decides how much coffee to use. Rocket doesn't publish it, so check yours.</p>
-          <BasketSize stamped={settings.basket_rated_g} puckScreen={settings.puck_screen} onSave={(size) => void finish('basket', size)} />
-        </section>
-      )}
-      {step === 'storage' && (
-        <>
+    <Page title={TITLES[step]} className="no-tabs" back={index > 0 && !cups ? () => { setWay('back'); setAgain(SETUP_STEPS[index - 1]); } : undefined} action={<span className="step-count">{index + 1} of {SETUP_STEPS.length}</span>}>
+      <Progress done={(index + 1) / SETUP_STEPS.length} />
+      <div key={step} className={`setup-step ${way}`}>
+        {step !== 'taste' && <StepScene step={step} temp={settings.storage_temp_c} />}
+        {step === 'gear' && <Gear settings={settings} onDone={(answers) => void finish('gear', answers)} />}
+        {step === 'basket' && (
           <section className="card">
-            <h2>Where do you keep them?</h2>
-            <RoomTemp value={settings.storage_temp_c} />
+            <p>The size of your basket decides how much coffee to use. Rocket doesn't publish it, so check yours.</p>
+            <BasketSize stamped={settings.basket_rated_g} puckScreen={settings.puck_screen} onSave={(size) => void finish('basket', size)} />
           </section>
-          <div className="action-bar"><button type="button" className="button primary" onClick={() => void finish('storage')}>Continue</button></div>
-        </>
-      )}
-      {step === 'taste' && (cups ? (
-        <section className="card">
-          <CupsResult result={cups} />
-          <button type="button" className="button primary" onClick={() => void finish('taste', { taste_calibration: cups })}>Continue</button>
-        </section>
-      ) : (
-        <>
-          <section className="card"><Cups onDone={setCups} /></section>
-          <button type="button" className="link" onClick={() => void finish('taste')}>Skip for now. It's in Settings when you have lemon, tonic water and tea.</button>
-        </>
-      ))}
+        )}
+        {step === 'storage' && (
+          <>
+            <section className="card">
+              <h2>Where do you keep them?</h2>
+              <RoomTemp value={settings.storage_temp_c} />
+            </section>
+            <div className="action-bar"><button type="button" className="button primary" onClick={() => void finish('storage')}>Continue</button></div>
+          </>
+        )}
+        {step === 'taste' && (cups ? (
+          <section className="card">
+            <CupsResult result={cups} />
+            <button type="button" className="button primary" onClick={() => void finish('taste', { taste_calibration: cups })}>Continue</button>
+          </section>
+        ) : (
+          <>
+            <section className="card"><Cups onDone={setCups} /></section>
+            <button type="button" className="link" onClick={() => void finish('taste')}>Skip for now. It's in Settings when you have lemon, tonic water and tea.</button>
+          </>
+        ))}
+      </div>
     </Page>
   );
 }
+
+// How far K is: a bean that rolls along to the next question. The words "2 of 4" say
+// it too, so VoiceOver skips it.
+const Progress = ({ done }: { done: number }) => <div className="progress" style={{ '--done': done } as CSSProperties} aria-hidden="true"><i /><span><LoneBean roast="medium" round={false} /></span></div>;
 
 function Welcome({ left, onStart }: { left: SetupStep[]; onStart: () => void }) {
   // A Safari tab and the Home Screen app keep separate data, so K should install
@@ -80,6 +93,7 @@ function Welcome({ left, onStart }: { left: SetupStep[]; onStart: () => void }) 
   const install = isPhone() && !isInstalled();
   return (
     <Page title="Set up your coffee app" className="no-tabs">
+      <div className="welcome-mark"><BeanMark joins /></div>
       {install && (
         <section className="card">
           <h2>First, add it to your Home Screen</h2>
@@ -122,9 +136,9 @@ function Gear({ settings, onDone }: { settings: Settings; onDone: (answers: Part
       <section className="card">
         <p>These recipes are for this gear:</p>
         <dl className="facts">
-          <div><dt>Machine</dt><dd>Rocket Appartamento TCA</dd></div>
-          <div><dt>Grinder</dt><dd>Timemore Sculptor 064S</dd></div>
-          <div><dt>Filter</dt><dd>Hario V60 Switch 02, glass, with Hario V60 tabbed papers</dd></div>
+          <Fact icon="machine" name="Machine">Rocket Appartamento TCA</Fact>
+          <Fact icon="grinder" name="Grinder">Timemore Sculptor 064S</Fact>
+          <Fact icon="filter" name="Filter">Hario V60 Switch 02, glass, with Hario V60 tabbed papers</Fact>
         </dl>
       </section>
       <section className="card">

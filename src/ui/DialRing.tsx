@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
+import { calm } from '../app/device';
 import { buzz, HAS_SWITCH, notchTaps } from '../app/feel';
 import { notch, snapGrind } from '../app/grind';
 import { defaultRules } from '../engine';
@@ -119,7 +120,7 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
     const recent = h.path.find((p) => e.timeStamp - p.t < CARRY_MS);
-    const speed = (along: 'x' | 'y') => (recent && !matchMedia('(prefers-reduced-motion: reduce)').matches ? ((along === 'x' ? e.clientX : e.clientY) - recent[along]) / Math.max(1, e.timeStamp - recent.t) : 0);
+    const speed = (along: 'x' | 'y') => (recent && !calm() ? ((along === 'x' ? e.clientX : e.clientY) - recent[along]) / Math.max(1, e.timeStamp - recent.t) : 0);
     if (h.scrolls !== null) {
       if (HAS_SWITCH && speed('y') !== 0) page().scrollBy({ top: -speed('y') * GLIDE_MS, behavior: 'smooth' });
       return cancel();
