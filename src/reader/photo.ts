@@ -2,6 +2,7 @@
 // right way up, and read. iPhone photos are HEIC, which only the phone itself can
 // open, so a photo is always drawn first.
 import { betterOf, turnNeeded, zoomTo, type Area, type Turn } from './again';
+import { ReaderError } from './files';
 import type { Piece, Point } from './lines';
 import { readPhoto, type Progress } from './reader';
 
@@ -24,7 +25,7 @@ async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
   try {
     const img = new Image();
     img.src = source;
-    await img.decode();
+    await img.decode().catch((e) => { throw new ReaderError('photo', e); });
     const [w, h] = turn % 180 === 0 ? [img.naturalWidth, img.naturalHeight] : [img.naturalHeight, img.naturalWidth];
     const scale = Math.min(1, LONGEST / Math.max(w * area.width, h * area.height));
     const canvas = document.createElement('canvas');

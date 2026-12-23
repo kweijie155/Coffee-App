@@ -17,9 +17,10 @@ export interface ReaderFiles {
   letters: string;
 }
 type Name = keyof typeof BYTES;
+type Web = { fetch: typeof fetch; caches?: CacheStorage };
 
 export class ReaderError extends Error {
-  constructor(public why: 'download' | 'memory' | 'failed' | 'stopped', cause?: unknown) {
+  constructor(public why: 'download' | 'memory' | 'failed' | 'stopped' | 'photo', cause?: unknown) {
     super(why, { cause });
   }
 }
@@ -42,10 +43,19 @@ async function download(url: string, fetcher: typeof fetch, onBytes: (n: number)
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
 
+// Without a place to keep them (a full phone, a private tab), they are downloaded each time.
+const openStore = (web: Web) => web.caches?.open(STORE).catch(() => undefined);
+
+// Whether they are on the phone, so the app can say so before a large download.
+export async function hasFiles(web: Web = globalThis): Promise<boolean> {
+  const store = await openStore(web);
+  return ((await store?.keys())?.length ?? 0) >= Object.keys(BYTES).length;
+}
+
 // onShare gets how much of the download is done, from 0 to 1. It isn't called
 // when everything is on the phone already.
-export async function getFiles(base: string, runtime: string, onShare: (share: number) => void, web: Pick<typeof globalThis, 'fetch' | 'caches'> = globalThis): Promise<ReaderFiles> {
-  const store = await web.caches.open(STORE);
+export async function getFiles(base: string, runtime: string, onShare: (share: number) => void, web: Web = globalThis): Promise<ReaderFiles> {
+  const store = await openStore(web);
   const names = Object.entries({ ...FILES, runtime }) as [Name, string][];
   const got = new Map(names.map(([name]) => [name, 0]));
   let missing: Name[] = [];
@@ -56,7 +66,7 @@ export async function getFiles(base: string, runtime: string, onShare: (share: n
     if (share > last) onShare((last = share));
   };
 
-  const kept = await Promise.all(names.map(([, file]) => store.match(base + file)));
+  const kept = await Promise.all(names.map(([, file]) => store?.match(base + file)));
   missing = names.filter((_, i) => !kept[i]).map(([name]) => name);
   const files = await Promise.all(
     names.map(async ([name, file], i) => {
@@ -64,7 +74,7 @@ export async function getFiles(base: string, runtime: string, onShare: (share: n
       try {
         const bytes = await download(base + file, (url) => web.fetch(url), (n) => report(name, n));
         const unpacked = await unpack(bytes); // fails when the end is missing
-        await store.put(base + file, new Response(bytes));
+        await store?.put(base + file, new Response(bytes)).catch(() => {});
         return unpacked;
       } catch (cause) {
         throw new ReaderError('download', cause);
@@ -74,7 +84,7 @@ export async function getFiles(base: string, runtime: string, onShare: (share: n
   if (missing.length > 0) {
     if (last < 1) onShare(1);
     const wanted = new Set(names.map(([, file]) => base + file));
-    for (const { url } of await store.keys()) if (!wanted.has(url)) await store.delete(url);
+    for (const { url } of (await store?.keys()) ?? []) if (!wanted.has(url)) await store!.delete(url);
   }
   const [find, read, letters, wasm] = files;
   return { find, read, letters: new TextDecoder().decode(letters), runtime: wasm };

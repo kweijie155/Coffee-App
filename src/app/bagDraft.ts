@@ -94,8 +94,9 @@ export function knownRoaster<R extends Pick<Roaster, 'name'>>(name: string, roas
   return roasters.find((r) => r.name.toLowerCase() === name.trim().toLowerCase()) ?? (bare ? roasters.find((r) => bareName(r.name, glossary) === bare) : undefined);
 }
 
-// Fill in what the label says, except where K has typed something.
-export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: Pick<Roaster, 'name'>[] = []): FormState {
+// Fill in what the label says, except where K has typed something. A roaster or a
+// coffee K already has is no guess any more.
+export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: Pick<Roaster, 'id' | 'name'>[] = [], beans: Pick<Bean, 'coffee_name' | 'roaster_id'>[] = []): FormState {
   const typed = (f: DraftField) => state.typed.includes(f);
   let next: FormState = { ...state, draft: { ...state.draft }, fromLabel: { ...state.fromLabel } };
   const fill = <K extends DraftField>(field: K, value: BagDraft[K], from: LabelEvidence) => {
@@ -103,8 +104,13 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: 
     next.draft[field] = value;
     next.fromLabel[field] = { confidence: from.confidence, evidence: from.evidence };
   };
-  if (fields.roaster) fill('roaster_name', knownRoaster(fields.roaster.value, roasters)?.name ?? fields.roaster.value, fields.roaster);
-  if (fields.coffee_name) fill('coffee_name', fields.coffee_name.value, fields.coffee_name);
+  const sure = (from: LabelEvidence, known: boolean) => (known ? { ...from, confidence: Math.max(from.confidence, glossary.paste_confidence.labelled_field) } : from);
+  const roaster = knownRoaster(typed('roaster_name') ? state.draft.roaster_name : (fields.roaster?.value ?? ''), roasters);
+  if (fields.roaster) fill('roaster_name', roaster?.name ?? fields.roaster.value, sure(fields.roaster, roaster !== undefined));
+  if (fields.coffee_name) {
+    const name = fields.coffee_name.value;
+    fill('coffee_name', name, sure(fields.coffee_name, roaster !== undefined && beans.some((b) => b.roaster_id === roaster.id && b.coffee_name.toLowerCase() === name.toLowerCase())));
+  }
   if (fields.region) fill('region', fields.region.value, fields.region);
   if (fields.producer) fill('producer', fields.producer.value, fields.producer);
   if (fields.species) fill('species', fields.species.value, fields.species);

@@ -28,7 +28,7 @@ Tried on 16 photos of 8 made-up bags (English, Japanese and Chinese, a table, ha
 | The Claude app, by hand | not measured | | none | K's own Claude plan |
 | Safari's own text reader (`TextDetector`) | switched off in Safari | | | |
 
-After the label parser learned from these photos (plan tasks 1 to 3), the tiny model gives 51 on the good and 51 on the poor ones, also when the bag is small in the picture. What it can't read is Japanese katakana.
+After the label parser learned from these photos (plan tasks 1 to 4), the tiny model gives 53 on the good and 53 on the poor ones in the built app, none of them wrong. Photos lying on their side or upside down give the same, and a bag that fills only 30% of the picture's width 52. The two facts it never finds are in Japanese katakana, which it can't read.
 
 **Chosen: the tiny model on the phone, first and always.** It is free, needs no account, works offline after the first time, and the photo never leaves the phone. **Claude is the second opinion**, for a label the phone gets wrong: by hand with the Claude app from day one, or with one tap once K has set up a helper.
 

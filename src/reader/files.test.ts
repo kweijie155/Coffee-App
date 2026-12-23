@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { FILES, getFiles } from './files';
+import { FILES, getFiles, hasFiles } from './files';
 
 const folder = new URL('../../public/reader/', import.meta.url);
 
@@ -77,6 +77,19 @@ describe('getting them', () => {
     p.web.on = false;
     await expect(get(p)).rejects.toThrow('download');
     await expect(get(phone({ ...files, [FILES.find]: undefined as never }))).rejects.toThrow('download');
+  });
+  it('still reads when the phone has no place to keep them', async () => {
+    const p = phone(files);
+    expect(plain((await getFiles('https://app.example/reader/', 'runtime.wasm.gz', () => {}, { fetch: p.fetch } as never)).find)).toBe('find');
+    const full = { ...p, caches: { open: async () => ({ ...(await p.caches.open()), put: async () => { throw new DOMException('Full', 'QuotaExceededError'); } }) } };
+    expect(plain((await getFiles('https://app.example/reader/', 'runtime.wasm.gz', () => {}, full as never)).read)).toBe('read');
+  });
+  it('knows whether they are on the phone', async () => {
+    const p = phone(files);
+    expect(await hasFiles(p as never)).toBe(false);
+    await get(p);
+    expect(await hasFiles(p as never)).toBe(true);
+    expect(await hasFiles({} as never)).toBe(false);
   });
   it('takes a file the server had already unpacked', async () => {
     expect(plain((await get(phone({ ...files, [FILES.find]: text('find') }))).find)).toBe('find');

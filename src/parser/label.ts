@@ -65,12 +65,19 @@ export function parseLabel(input: string, opts: Options, g: Glossary = glossary)
   const text = input.normalize('NFKC').replace(/\r\n?/g, '\n');
   const label = readLabel(text.replace(UNSURE, ''), opts, g);
   const { unsure } = g.paste_confidence;
-  for (const line of text.split('\n').filter((l) => l.search(UNSURE) >= 0)) {
+  const lines = text.split('\n');
+  const isUnsure = (line: string) => line.search(UNSURE) >= 0;
+  if (!lines.some(isUnsure)) return label;
+  // What another line says as well isn't in doubt.
+  const rest = readLabel(lines.filter((l) => !isUnsure(l)).join('\n'), opts, g);
+  const same = (a: Parsed<unknown> | undefined, b: Parsed<unknown> | undefined) => a !== undefined && JSON.stringify(a.value) === JSON.stringify(b?.value);
+  for (const line of lines.filter(isUnsure)) {
     const { fields, dateChoice } = readLabel(line.replace(UNSURE, ''), opts, g);
     for (const name of Object.keys(fields) as (keyof ParsedFields)[]) {
       const field = label.fields[name];
-      if (field && JSON.stringify(field.value) === JSON.stringify(fields[name]!.value)) field.confidence = Math.min(field.confidence, unsure);
-      if (field && name === 'roast_class') label.fields.roast_class!.guessing = true;
+      if (!field || !same(field, fields[name]) || same(field, rest.fields[name])) continue;
+      field.confidence = Math.min(field.confidence, unsure);
+      if (name === 'roast_class') label.fields.roast_class!.guessing = true;
     }
     if (dateChoice && dateChoice.evidence === label.dateChoice?.evidence) label.dateChoice.confidence = unsure;
   }

@@ -102,6 +102,18 @@ describe('a roaster K already has', () => {
   it('keeps its name when a label spells it differently', () => {
     expect(applyLabel(emptyForm, parseLabel('PAPER BOAT ROASTERS\nEthiopia', { today }), mine).draft.roaster_name).toBe('Paper Boat');
   });
+  it('needs no check, and neither does a coffee bought from them before', () => {
+    const label = parseLabel('Roaster: Paper Boat (?)\nCoffee: Kochere (?)\nEthiopia', { today });
+    const before = [{ coffee_name: 'Kochere', roaster_id: 'r1' }];
+    const asked = (...known: Parameters<typeof applyLabel> extends [unknown, unknown, ...infer K] ? K : never) => {
+      const s = applyLabel(emptyForm, label, ...known);
+      return [toCheck(s, 'roaster_name'), toCheck(s, 'coffee_name')];
+    };
+    expect(asked()).toEqual([true, true]);
+    expect(asked(mine)).toEqual([false, true]);
+    expect(asked(mine, before)).toEqual([false, false]);
+    expect(asked(mine, [{ coffee_name: 'Kochere', roaster_id: 'r2' }])).toEqual([false, true]); // another roaster's
+  });
 });
 
 describe('what K should look at after reading', () => {

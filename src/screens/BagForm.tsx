@@ -1,10 +1,12 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { beanLook, draftLook } from '../app/beanLook';
-import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
+import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, stillNeeded, toCheck, typedOnly, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
+import { showOnScreen } from '../app/device';
 import { currentBrewLog } from '../app/filterLearning';
+import { labelFacts, type LabelFact } from '../app/labelFacts';
 import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
@@ -15,11 +17,13 @@ import type { RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, type Market } from '../parser/glossary';
 import { parseLabel, type ParsedLabel } from '../parser/label';
+import { labelText, type Piece } from '../reader/lines';
 import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
 import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { Varieties } from '../ui/Varieties';
 
@@ -73,17 +77,29 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   // The last balanced shot and brew of a bag.
   const dialed = (id: string) => ({ shot: dialedShot(currentLog(data.log, id)), brew: dialedBrew(currentBrewLog(data.log.filter, id)) });
 
-  function readLabel() {
-    const result = parseLabel(text, { today, market });
+  // Fills in what the label says. What K typed stays as it is.
+  function readLabel(label: string) {
+    let result = parseLabel(label, { today, market });
+    // Whether 03/04 is in March or in April depends on whose label it is.
+    const theirs = !roaster && result.fields.roaster ? knownRoaster(result.fields.roaster.value, data.roasters)?.market : undefined;
+    if (theirs && theirs !== market) result = parseLabel(label, { today, market: theirs });
+    setText(label);
     setParsed(result);
-    setForm((f) => applyLabel(f, result));
+    setForm((f) => applyLabel(editing ? f : typedOnly(f), result, data.roasters, [...data.beans.values()]));
     setProblems({});
   }
+  function readPhoto(pieces: Piece[], adding: boolean) {
+    const before = adding ? text : '';
+    readLabel([before, labelText(pieces, before)].filter(Boolean).join('\n\n'));
+  }
 
+  // Where a field comes from. Saving is K's yes to it, so a saved one isn't in doubt.
   const mark = (field: DraftField): ReactNode => {
     const from = form.fromLabel[field];
-    return from && <details className="from-label"><summary>From label</summary><span>"{from.evidence}"</span></details>;
+    const check = from !== start.fromLabel[field] && toCheck(form, field);
+    return from && <details className={check ? 'from-label check' : 'from-label'}><summary id={`from-${field}`}><span>{check ? 'Check this' : 'From label'}</span></summary><span>"{from.evidence}"</span></details>;
   };
+  const bought = parsed && d.coffee_name && theirs.find(({ bean }) => bean.coffee_name.toLowerCase() === d.coffee_name.trim().toLowerCase())?.bean;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -175,21 +191,40 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     );
   }
 
+  const reading = (
+    <>
+      <PhotoCard look={look} onRead={readPhoto}>
+        {parsed && (
+          <>
+            <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />
+            {bought && (
+              <div className="bought">
+                <CoffeePicture look={beanLook(bought)} />
+                <p><strong>You've bought this coffee before.</strong> Your grind for it is still here.</p>
+                <button type="button" className="button" onClick={() => setAgain(bought)}>New bag of the same coffee</button>
+              </div>
+            )}
+          </>
+        )}
+      </PhotoCard>
+      <details className="label-text">
+        <summary><Icon name="note" />{text ? 'Text on the bag' : 'Or paste the text'}</summary>
+        <p className="hint">{text ? 'Correct what was read wrong, then read it again.' : 'In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here.'} What you've typed below stays as it is.</p>
+        <Field label="Text on the bag">{(p) => <textarea {...p} rows={6} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
+        <button type="button" className="button" disabled={!text.trim()} onClick={() => { readLabel(text); requestAnimationFrame(() => showOnScreen('label-result')); }}>Read this text</button>
+      </details>
+    </>
+  );
+
   return (
     <Page title={editing ? 'Edit bag' : 'Add a bag'} back={true}>
       <form onSubmit={(e) => void submit(e)} noValidate>
         {sharedBags > 1 && <Banner>You've bought this coffee {sharedBags} times. Changes to the coffee apply to every bag of it; roast date, weight and best before are for this bag only.</Banner>}
         {!editing && <p className="subtitle">To start, a recipe needs the roast level, the process and the roast date.</p>}
-        <details className="card paste">
-          <summary><Icon name="note" />Paste label text</summary>
-          <p className="hint">In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here. What you've typed yourself stays as it is.</p>
-          <Field label="Label text">{(p) => <textarea {...p} rows={5} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
-          <button type="button" className="button" disabled={!text.trim()} onClick={readLabel}>Read the label</button>
-          {parsed && <LabelResult parsed={parsed} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />}
-        </details>
+        {editing ? <details className="card"><summary><Icon name="camera" />Read the bag again</summary>{reading}</details> : <section className="card">{reading}</section>}
 
         <section className="card">
-          <Field label="Roaster">
+          <Field label="Roaster" mark={mark('roaster_name')}>
             {(p) => <input {...p} type="text" autoComplete="off" value={d.roaster_name} onChange={(e) => set('roaster_name')(e.target.value)} />}
           </Field>
           {matching.length > 0 && <div className="chip-row">{matching.slice(0, 4).map((r) => <button key={r.id} type="button" className="button small" onClick={() => set('roaster_name')(r.name)}>{r.name}</button>)}</div>}
@@ -214,7 +249,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
               </ul>
             </div>
           )}
-          <Field label="Coffee name">{(p) => <input {...p} type="text" autoComplete="off" value={d.coffee_name} onChange={(e) => set('coffee_name')(e.target.value)} />}</Field>
+          <Field label="Coffee name" mark={mark('coffee_name')}>{(p) => <input {...p} type="text" autoComplete="off" value={d.coffee_name} onChange={(e) => set('coffee_name')(e.target.value)} />}</Field>
         </section>
 
         <section className="card">
@@ -287,11 +322,26 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   );
 }
 
-function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: (iso: string) => void }) {
+function LabelResult({ parsed, facts, needed, onPickDate }: { parsed: ParsedLabel; facts: LabelFact[]; needed: string[]; onPickDate: (iso: string) => void }) {
   const found = Object.keys(parsed.fields).length;
+  // To the field a fact went to, also when that is in a closed fold.
+  function goTo(field: DraftField) {
+    const fold = document.getElementById(`from-${field}`)?.closest<HTMLDetailsElement>('details.card');
+    if (fold) fold.open = true;
+    showOnScreen(`from-${field}`);
+  }
   return (
-    <div className="label-result" aria-live="polite">
-      <p><strong>{found === 0 ? (parsed.warnings.length > 0 ? 'Nothing filled in.' : 'Nothing recognised.') : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {found > 0 && 'Check the fields marked "From label" below.'}</p>
+    <div id="label-result" className="label-result" tabIndex={-1}>
+      <p aria-live="polite"><strong>{found === 0 ? (parsed.warnings.length > 0 ? 'Nothing filled in.' : 'Nothing recognised.') : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {needed.length > 0 ? `A recipe still needs the ${needed.join(needed.length > 2 ? ', ' : ' and ')}.` : 'That is all a recipe needs.'}</p>
+      {facts.length > 0 && (
+        <ul className="read-facts">
+          {facts.map((f, i) => (
+            <li key={f.field} style={{ '--nth': i } as CSSProperties}>
+              <button type="button" className={f.check ? 'check' : undefined} onClick={() => goTo(f.field)}><Icon name={f.icon} /><span className="visually-hidden">{f.name}: </span><span>{f.check && <strong>Check: </strong>}{f.text}</span></button>
+            </li>
+          ))}
+        </ul>
+      )}
       {parsed.dateChoice && (
         <div className="date-choice">
           <p>The label says {parsed.dateChoice.evidence}. When was it roasted?</p>
@@ -300,7 +350,12 @@ function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: 
       )}
       {parsed.dateProblem && <Banner tone="warn">{parsed.dateProblem} Please enter it yourself.</Banner>}
       {parsed.warnings.map((w) => <Banner key={w} tone="warn">{w}</Banner>)}
-      {parsed.ignored.length > 0 && <><p><strong>Ignored</strong></p><ul className="ignored">{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul></>}
+      {parsed.ignored.length > 0 && (
+        <details className="ignored">
+          <summary>{parsed.ignored.length === 1 ? '1 word' : `${parsed.ignored.length} words`} not used</summary>
+          <ul>{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul>
+        </details>
+      )}
     </div>
   );
 }

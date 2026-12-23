@@ -394,6 +394,12 @@ describe('what a photo or Claude leaves unsure', () => {
     expect(parse('Process: Washed (?)\nVariety: SL28').fields).toMatchObject({ process: { value: 'washed', confidence: 0.4 }, variety: { value: 'SL28', confidence: 0.9 } });
     expect(parse('Coffee: Kochere (?)').fields.coffee_name).toMatchObject({ value: 'Kochere', confidence: 0.4 });
   });
+  it('stays sure of what another line says too', () => {
+    const { fields } = parse('Coffee: Guji Natural (?)\nGUJI NATURAL\nEthiopia, 2000-2200 masl\nRoast: light (?)\nLight roast');
+    expect(fields).toMatchObject({ coffee_name: { confidence: 0.4 }, region: { value: 'Guji', confidence: 0.7 }, origin: { value: 'Ethiopia', confidence: 0.7 } });
+    expect(fields.roast_class).toMatchObject({ value: 'light', guessing: false });
+    expect(parse('Coffee: Guji Natural (?)').fields).toMatchObject({ region: { value: 'Guji', confidence: 0.4 } });
+  });
   it.each(['250g - light', '250g-light', 'LIGHT', 'Kochere\nLight\n250 g'])('reads a roast level that stands alone: %j', (text) => expect(parse(text).fields.roast_class).toMatchObject({ value: 'light', confidence: 0.5 }));
   it.each(['Body\nMedium', 'GRIND SIZE\nMedium', 'Acidity: Light'])('takes no roast level from %j', (text) => expect(parse(text).fields.roast_class).toBeUndefined());
   it('leaves a printed scale alone', () => expect(parse('LIGHT\nMEDIUM\nDARK').fields.roast_class).toBeUndefined());

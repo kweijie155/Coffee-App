@@ -81,16 +81,16 @@ it('joins a name on two lines', () => expect(nameOf([line('FINCA EL', 110), line
 
 ## Task 3: The reader
 
-- [ ] Copy the two models, the letters, LICENSE and NOTICE to `public/reader/`, with a README that says where they come from and their checksums. A test compares the checksums.
-- [ ] `vite.config.ts`: a small plugin that serves and emits `reader/runtime-<version>.wasm.gz` out of `node_modules/onnxruntime-web`, and stops Vite from adding the 14.8 MB original.
-- [ ] `files.ts`: `getFiles(onProgress)` from the Cache API or the network; `reader.ts`: `readPhoto(canvas, onProgress): Promise<Piece[]>`, one worker, ended after a minute without work; memory limit 4096 pages, then 2048.
-- [ ] Check in the browser with the 16 photos through the built app, and offline the second time. Commit.
+- [x] Copy the two models, the letters, LICENSE and NOTICE to `public/reader/`, with a README that says where they come from and their checksums. A test compares the checksums.
+- [x] `vite.config.ts`: a small plugin that serves and emits `reader/runtime-<version>.wasm.gz` out of `node_modules/onnxruntime-web`, and stops Vite from adding the 14.8 MB original.
+- [x] `files.ts`: `getFiles(onProgress)` from the Cache API or the network; `reader.ts`: `readPhoto(canvas, onProgress): Promise<Piece[]>`, one worker, ended after a minute without work; memory limit 4096 pages, then 2048.
+- [x] Check in the browser with the 16 photos through the built app, and offline the second time. Commit.
 
 ## Task 4: The form
 
-- [ ] `PhotoCard`: button, photo with frames, progress, "Add the other side", plain messages when it can't start.
-- [ ] `BagForm`: the text goes in the "Text on the bag" box; fields light up in turn; `Check this` for a confidence at or below `check_at_or_below`; "Roaster's recipe" shows what was read in it.
-- [ ] Test first in `bagDraft.test.ts`: names and places fill in, never over what K typed. Commit.
+- [x] `PhotoCard`: button, photo with frames, progress, "Add the other side", plain messages when it can't start.
+- [x] `BagForm`: the text goes in the "Text on the bag" box; fields light up in turn; `Check this` for a confidence at or below `check_at_or_below`.
+- [x] Test first in `bagDraft.test.ts`: names and places fill in, never over what K typed. Commit.
 
 ## Task 5: Conversion
 
@@ -136,7 +136,7 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 ## Task 10: The Recipes screen
 
 - [ ] `recipes.ts` test first: add, use, stop using, remove (not when it has shots or brews), the recipe on the bag follows its text.
-- [ ] `Recipes.tsx`, `RecipeCard`, `Scales`; a line on Today and on the coffee's page. Commit.
+- [ ] `Recipes.tsx`, `RecipeCard`, `Scales`; a line on Today and on the coffee's page; "Roaster's recipe" in the form shows what was read in it. Commit.
 
 ## Task 11: Claude by hand
 
