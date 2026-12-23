@@ -1807,5 +1807,67 @@
       "Kalinga"
     ],
     "tag": "heuristic"
+  },
+  "recipe_labels": {
+    "dose": [
+      "dose",
+      "dose in",
+      "coffee in",
+      "coffee",
+      "in",
+      "dosis",
+      "粉量"
+    ],
+    "out": [
+      "yield",
+      "out",
+      "coffee out",
+      "beverage",
+      "output",
+      "water",
+      "brew water",
+      "注水量",
+      "水量",
+      "粉液比"
+    ],
+    "ratio": [
+      "ratio",
+      "brew ratio",
+      "比例",
+      "粉水比"
+    ],
+    "temperature": [
+      "temperature",
+      "temp",
+      "water temp",
+      "water temperature",
+      "brew temp",
+      "水温",
+      "水溫",
+      "湯温"
+    ],
+    "time": [
+      "time",
+      "brew time",
+      "total time",
+      "extraction time",
+      "shot time",
+      "contact time",
+      "時間",
+      "时间",
+      "抽出時間"
+    ],
+    "grind": [
+      "grind",
+      "grind size",
+      "grind setting",
+      "研磨度",
+      "挽き目"
+    ],
+    "grinder": [
+      "grinder"
+    ],
+    "note": "Words that name a number in a printed brew guide.",
+    "tag": "heuristic"
   }
 }
