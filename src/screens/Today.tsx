@@ -31,6 +31,8 @@ type Mode = 'espresso' | 'filter';
 // one for milk drinks on its drink, without another tap.
 type Picks = Record<string, { mode?: Mode; drink?: DrinkType }>;
 
+const MACHINE_OFF = 'Machine off.';
+
 export function Today() {
   const data = useData();
   const navigate = useNavigate();
@@ -75,8 +77,13 @@ export function Today() {
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;
+    // Off by mistake and straight on again: the warm-up goes on counting.
+    if (!on && undo?.text === MACHINE_OFF) {
+      undo.run();
+      return setUndo(null);
+    }
     const id = await logEvent(on ? 'machine_off' : 'machine_on');
-    setUndo(on ? { text: 'Machine off.', run: () => void db.events.delete(id) } : null);
+    setUndo(on ? { text: MACHINE_OFF, run: () => void db.events.delete(id) } : null);
   }
   return (
     <main className="page today">

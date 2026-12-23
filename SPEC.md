@@ -79,14 +79,14 @@ A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**.
 
 ### 4.2 Daily espresso flow
 
-1. Open the app. **Today** shows the active bag, coffee name first. Tap the name to switch to another active bag.
-2. Optional: tap **Machine on**. The app counts warm-up minutes and shows "On for 12 min, wait until 30" until `warmup_warning_below_min` is reached. **Machine off** offers Undo for 10 s, so a mis-tap doesn't restart the count.
+1. Open the app. **Today** shows the active bag, coffee name first. Tap the name to switch to another active bag. The app remembers for each bag whether K last made espresso or filter, and which drink.
+2. Optional: tap **Machine on**. The button then counts down, "warm in 18 min", until `warmup_warning_below_min` is reached, and after that says how long the machine has been on. **Machine off** offers Undo for 10 s, and tapping **Machine on** in that time does the same, so a mis-tap doesn't restart the count.
 3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**. To use another grind, slide the dial (section 6.1).
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
-5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
-6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), corrects anything done differently, and rates the taste. Answers are saved as they are given.
-7. The suggestion screen shows one change and why, the puck prep checklist, or "Dialed in".
-8. Back on **Today**, the recipe card now shows the next shot.
+5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). It counts down to the time window ("Window in 9 s"). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
+6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), and rates the taste. What was used stands in one line, "Grind 1.60, 18 g in, preset 3, standard flush", and opens when something was done differently. Answers are saved as they are given.
+7. The suggestion screen shows the one change, the new number in large type and why, the puck prep checklist, or "Dialed in".
+8. **See the next recipe** goes to **Today**, where the recipe card now shows the next shot.
 
 If K leaves or the phone closes the app during steps 5 and 6, **Today** offers to go back to the unsaved shot, with its answers, or discard it.
 
@@ -95,7 +95,7 @@ If K leaves or the phone closes the app during steps 5 and 6, **Today** offers t
 The same loop as espresso, from an Espresso / Filter toggle on **Today**.
 
 1. The card shows the grind, coffee, water, temperature and time, then how to get ready and the four steps of the recipe.
-2. **Start brew** opens the brew timer. Tap **Start pouring** with the first pour. The timer says what to do now (pour, stir, open the valve), whether the valve is open or closed, and what comes next and when.
+2. **Start brew** opens the brew timer. Tap **Start pouring** with the first pour. The timer says what to do now (pour, stir, open the valve), and what comes next and when. A drawing of the Switch shows how far to pour, when to stir and whether the valve is open. K's eyes are on the kettle then, so the speaker button turns on a chime for each step: two notes, or three to open the valve. It is off at first.
 3. **Drained** stops it. The button shows once the valve is open; until then there is a small **Already done? Stop the timer** link, so a stray tap can't end a brew that is still steeping.
 4. The brew form asks how it drained (fast, normal, slow or stalled) and the same two taste questions as espresso. The drain answer is filled in from the time, and K can change it.
 5. The next screen shows one change and why, a different way to pour, or "Dialed in". **Today** then shows the next brew.
@@ -106,18 +106,18 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 
 | Screen | Contents | Milestone |
 |---|---|---|
-| Today | Active bag chip, Espresso/Filter toggle, recipe card, banners (section 6.3), Machine on, Pull shot or Start brew, backup reminder | M3, filter M4 |
+| Today | Active bag, with its days off roast; Espresso/Filter and Machine on in one row; recipe card; banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4 |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
-| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
+| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, how long until the window, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
-| Suggestion | One change with its reason, or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
-| Brew timer | Full screen. The time in minutes and seconds, the step to do now, the valve, what comes next, water, kettle and when it should be done. "Type the time instead" link | M4 |
+| Suggestion | One change with its reason, the new number in large type with the old one beside it, and for the grind the dial, turning from the old setting to the new one. Or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
+| Brew timer | Full screen. The time in minutes and seconds, the step to do now, a drawing of the brewer, what comes next, water, kettle and when it should be done. A button for the chime. "Type the time instead" link | M4 |
 | Brew form | Time, drawdown, two-axis taste, flags, notes, and what was used (coffee, water, temperature, grind) | M4 |
 | Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
 | Bags | Active bags, frozen bags, finished bags. Add bag | M2 |
 | Add or edit bag | Paste box, roaster, bean fields (section 5) | M2 |
-| Bag details | Bean fields, days off roast, effective age, rest status, dialed settings, this bag's shots and brews. Finish bag, move to freezer, take out of freezer | M2, history M3 |
-| History | All shots and brews, newest first; tap to view or edit one | M3 |
+| Bag details | This bag's shots and brews first, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**. Then bean fields, days off roast, effective age, rest status and dialed settings. Finish bag, move to freezer, take out of freezer | M2, history M3 |
+| History | All shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it | M3 |
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
 | Onboarding | Section 7 | M5 |
 
@@ -133,22 +133,24 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 - A **What do these mean?** link opens the help table from `10`. If taste calibration found sour and bitter swapped, the table shows on every taste prompt.
 - UI text is plain English and uses hyphens for ranges ("43-47 g").
 
-### 4.6 Motion
+### 4.6 Motion, touch and sound
 
 The screen moves the way the equipment does. Each movement answers a tap or shows what changed. Nothing waits for one to finish, and recipe numbers never move, so they can't be misread halfway.
 
 | Where | What moves |
 |---|---|
-| Grinder dial, on Today and Next shot | Turns from the last setting shown to the new one, once. On Today it also follows K's thumb |
+| Grinder dial, on Today and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. On Today it also stays under K's thumb, a flick carries on, it can be caught while it turns, it always rests on a mark, and it gives way a little at the end |
 | Shot timer | Coffee rises up the screen and is full as the shot enters the time window |
-| Brew timer | The same coffee rises while the valve is closed, and sinks once it is open |
-| Dialed in | The two halves of a bean join |
+| Brew timer | The brewer fills to the line of each pour, the spoon stirs, the lever tips and the ball drops when the valve opens, and the water runs into the server. A band fills up until the next step |
+| Dialed in | The two halves of a bean join. The dial shows a hollow circle for each setting tried on the way |
 | Screens | Slide in from the side they belong to; the timer comes up from below; tabs only fade |
-| Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across |
+| Buttons and choices | Press in when tapped; the green behind Espresso or Filter slides across. Links and tags dim |
 
 - Plain CSS, no animation library. `src/app/move.ts` decides which way a screen comes in, and `styles.css` holds the rest under "Motion".
 - With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels and the timer doesn't fill.
 - After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
+- **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
+- **Sound:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
 ![Animations](docs/screenshots/motion.gif)
 
@@ -260,10 +262,10 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - If faster than X s and sour, go finer by N; if slower than Y s and bitter, go coarser.
 - Banners and the rule trace (section 6.3).
 
-**Changing the grind.** The grind is the number on the grinder's dial, so the card calls it "Grinder dial". The rules live in `src/app/grind.ts`.
+**Changing the grind.** The grind is the number on the grinder's dial, so the card has "Grinder" beside it and a picture of the dial's ring under it. The rules live in `src/app/grind.ts`.
 
-- Slide left or right anywhere on the row and the dial follows. It settles on the marks the recipes use (`recommended_resolution` in `gear.json`). A tap on the left or right end moves one mark. VoiceOver and a keyboard get a normal slider.
-- The big number is then K's setting, an empty pointer marks the recipe's, and **Back to 1.35** undoes it. The row never changes size, so it stays under the thumb.
+- Slide the ring left or right and it follows. It settles on the marks the recipes use (`recommended_resolution` in `gear.json`). A tap on **finer** or **coarser** moves one mark. VoiceOver and a keyboard get a normal slider. Swiping up or down on it scrolls the page and never changes the grind.
+- The big number is then K's setting, an empty pointer marks the recipe's, and **Back to 1.35** undoes it. A small circle marks the last thing K ground. The words beside the number never change the ring's place, so it stays under the thumb.
 - K's setting goes into the shot form as the grind used. The recipe itself doesn't change, and the shot keeps both.
 - It counts until a shot of that bag is logged. The next suggestion starts from the grind that shot really used.
 - With a chirp point saved, the dial stops before the burrs touch.
@@ -273,11 +275,11 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 
 **Finer, coarser or keep it.** The card says something about the grind at every stage, for espresso and filter:
 
-- Beside **Grinder dial**: which way to turn it from the last thing K ground, espresso or filter, for example "turn it finer, from 9.50" (`src/app/compare.ts`). K has one grinder, so the dial stands wherever the last shot or brew left it.
+- Beside the number: which way to turn the dial, "Go finer, from 1.60" or "Keep it as it is" (`src/app/compare.ts`). K has one grinder, so it stands wherever the last shot or brew left it. When that was another bag or the other kind of coffee, the line only says where: "Now at 9.50 (filter)". Then "go finer" can't stand under a headline that says "coarser".
 - The very first shot or brew: start here, then log the taste, and what would make the app say finer or coarser.
-- A new bag: how many steps finer or coarser it starts than the last coffee, and the main reason, for example "because this coffee is roasted lighter".
+- A new bag: how many steps finer or coarser it starts than the last coffee, and the main reason, for example "Start 2 steps finer. Roasted lighter than your last espresso."
 - After a shot or brew: the one change to make. When that change isn't the grind, the card says to keep the grind as it is.
-- Dialed in: repeat this.
+- Dialed in: repeat this. When the grind follows the beans, it says so: "Dialed in: 1.5 steps finer. The beans are 14 days older now."
 
 ### 6.2 Filter recipe card (Hario Switch 02, Hoffmann Switch)
 
@@ -291,7 +293,7 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 
 ### 6.3 Banners and transparency
 
-Banners shown on the card. Rest warning, low confidence and uncalibrated also show as short tags beside the grind; tapping one goes to its banner:
+Banners shown under the card. Three of them also have a short tag at the top, where K sees it before the shot: Still fresh and Low confidence under the coffee's name, Uncalibrated beside the grind. Tapping a tag goes to its banner:
 
 | Banner | When |
 |---|---|
@@ -310,7 +312,7 @@ The JSON's tags are richer than these five, for example `consensus_direction` or
 
 - **Espresso**: the ordered `feedback_rules` in `espresso_rules.json`, first match wins.
   - Time is compared with the window computed from the shot's actual yield.
-  - Each suggestion changes one variable and gives the reason, for example "Ran 6 s fast and sour: 2 steps finer".
+  - Each suggestion changes one variable and gives the reason, for example "Grind 2 steps finer. Ran 6 s fast and sour."
   - Rules with `next_if_still` remember their step. If the next shot matches the same rule after K applied the suggestion, the app moves to the next step. Each step has its own explanation (`explain_next`).
   - More than 5 s off the time window, the grind comes first, up to 6 steps, whatever the taste. A simply balanced cup is left alone.
   - An uneven puck gets the prep checklist, with the sign that led to it. If the next shot is still uneven, 2 steps coarser.
@@ -449,6 +451,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | Review | `filter_rules.json` | Memory for what was tried: `halfway` for every setting, `repeat_before_change`, `back_to_balanced`, `small_miss` | heuristic |
 | Review | `filter_rules.json`, `schemas.json` | A longer steep (`steep_change`, `with_valve`) and water first as part of the recipe: `BrewPlan` gains optional `steep_s` and `technique` | sourced direction (Hario UK, Square Mile), heuristic limits |
 | Review | `filter_rules.json` | `learning.same_coffee` and `learning.other_paper`: better starting points | heuristic |
+| Review | `filter_rules.json` | `prepare.check` and the `check` of a technique's timer: the last look before the clock starts, in one line | as the text they shorten |
 | Review | `espresso_rules.json` | New rules `far_too_fast` and `far_too_slow`, and up to 6 steps per suggestion (was 4). `choked` gives 6 (was 5). The uneven-puck rule has a next step and leaves fast shots to the grinder | heuristic |
 | Review | `espresso_rules.json` | `temperature_step` replaces `temperature_step_order`, whose order had steps that went the wrong way by the file's own numbers | heuristic; preset change sourced |
 | Review | `espresso_rules.json` | `learning.window_centre.max_shift_s` 5, `stop_early_g` 2, `drink_presets.dark_roast_in_drinks` | heuristic, sourced (Whole Latte Love), heuristic |

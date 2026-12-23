@@ -2,7 +2,13 @@
 
 22 December 2026, app version 0.1.0. This was step 1 of the polish pass: findings only.
 
-**Update, step 2:** findings 1 to 13 are fixed. See [After the fixes](#after-the-fixes) for the results. 14 to 16 are still open. Everything between here and that section describes the app before the fixes.
+**Update, step 2:** findings 1 to 13 are fixed. See [After the fixes](#after-the-fixes) for the results. Everything between here and that section describes the app before the fixes.
+
+**Update, 23 December 2026:** the last three are done too, together with a second UI/UX review ([report](review/2026-12-uiux.md)).
+
+- 14: the app now remembers espresso or filter and the drink for each bag, so changing to another bag takes 4 taps, or 5 with Machine on. There is no extra button beside Pull shot.
+- 15: the big button after a shot is "See the next recipe", and Pull shot is one tap further. That one stays, because the grinder has to be turned to the new number first.
+- 16: all small items are done. The blank moment while your data loads stays: it is too short to see.
 
 ## In short
 

@@ -614,6 +614,14 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
   .tabs .icon { transition: scale 260ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+/* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
+.button, .icon-button, .timer-button, .list a, .list button { position: relative; }
+:is(.button, .icon-button, .timer-button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
+.list :is(a, button)::after { content: ''; position: absolute; inset: 0 max(-2%, -15px); }
+/* A see-through control lies over each of these. Shrinking or dimming brings them
+   to the front, and an iPhone drops a tap when something else has come under the
+   finger. So a finger always passes through them. */
+.bag-pick > :not(select), .choice-row span, .chip-row span, .scale-row span { pointer-events: none; }
 /* Too small or too wide to shrink: these dim while a finger is on them. */
 .link:active, .next-move:active, .note-tag:active, .bag-pick:active > strong, .grind-hint button:active, summary:active { opacity: 0.6; }
 /* Less motion: things still fade and change colour, but nothing travels. */

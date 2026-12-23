@@ -197,4 +197,73 @@ The model of the coffee is the reviewer's, so only the differences mean somethin
 
 ## Part C: UI/UX
 
-Added when the report is in.
+Report: `docs/review/2026-12-uiux.md`. The reviewer built most fixes as prototypes. Each one was read, tried and taken over one commit at a time, then changed where parts A and B had moved on.
+
+| Finding | Decision | Why |
+|---|---|---|
+| U1 The flush line is hidden behind Pull shot | Fix, and further | True, and worse with real names: a two-line name pushed time and preset under the button too. The bag line, Espresso/Filter and Machine on now take two rows instead of four |
+| U2 The dial should be the ring K turns | Take over | A notch is 13.8 px of thumb instead of 7.4 |
+| U3 Nothing reaches K when a brew step changes | Take over | A drawing of the brewer and a chime that K can turn on. "Water first" got its own drawing |
+| U4 After a shot, the one change is small and said three times | Take over | The change, the new number, one reason |
+| U5 A tap K can feel | Take over | The only way an iPhone allows it. A real iPhone has to tell whether it is felt |
+| U6 The crema line runs through the timer's words | Fix | One line of CSS, as the reviewer tried it |
+| U7 "Before the window" doesn't say how long | Take over | "Window in 9 s" |
+| U8, U9 Half lines of text and hidden fields around the button bar | Take over | |
+| U10 A third of the shot form is settings that rarely change | Take over | One line above Save, open to change |
+| U11 Dialed in deserves more | Take over | |
+| U12 A bag should show how K got there | Take over, shortened | The first 6 rows, then "Show all 42 shots". A bag of 42 shots was 7008 px long and is now 2392 |
+| U13 Controls out of thumb reach | Fix another way | The app remembers espresso or filter and the drink for each bag, so K rarely needs them. No second button beside Pull shot |
+| U14 History has one card per day | Leave | Tried on paper: a day on every row wraps to one more line, and a week's heading costs what it saves. A year of 729 logs opens in 0.2 s |
+| U15, U16, U17 No sign of a press, numbers without units, large text | Take over | Ranges are kept whole as well: "grind 1-6 steps" could end a line at "grind 1-" |
+| Sound stays quiet after a reload | Fix | The button shows muted until a tap has started the sound |
+| VoiceOver isn't told about the window | Fix | A hidden line, "In the window" and "Past the window" |
+| Lever up is the brightest thing in a dark kitchen | Fix | A deeper green in dark mode, white text at 4.86 to 1 |
+| Explanations written like notes | Done in A1 and B5 | |
+| The screen is blank for one frame between pages | Leave | The fix can break more than it gives |
+
+### Task C1: the ring and the taps (U2, U5)
+
+**Files:** `src/ui/DialRing.tsx`, `src/ui/GrindDial.tsx`, `src/ui/Felt.tsx`, `src/app/feel.ts`, `src/config.ts`, `src/styles.css`
+
+- [x] The number is right at once, the ring always rests on a mark, and a flick can be caught
+- [x] One tap for each mark, with WebKit's own rule replayed in Chromium
+- [x] Swiping up from the ring scrolls the page and never changes the grind
+
+### Task C2: the brew timer (U3)
+
+**Files:** `src/ui/SwitchDrawing.tsx`, `src/app/brewSteps.ts`, `src/app/sound.ts`, `src/screens/BrewTimer.tsx`, tests in `src/app/brewSteps.test.ts`
+
+- [x] Test: the water level, the valve and the stir follow the steps, also with a longer steep and with the water first
+- [x] The chime: none while off, two notes for a step, three for the valve, none twice, and an honest button after a reload
+
+### Task C3: one thing after a shot (U4, U7, U11)
+
+**Files:** `src/ui/NextSettings.tsx`, `src/screens/ShotDetails.tsx`, `src/screens/BrewDetails.tsx`, `src/screens/Timer.tsx`
+
+- [x] The change is the title, the new number is the largest thing, and the bar has "See the next recipe" or the anchor question
+
+### Task C4: Today above the button (U1, U13)
+
+**Files:** `src/screens/Today.tsx`, `src/app/compare.ts`, `src/app/plan.ts`, `src/app/draft.ts`, `src/styles.css`, tests beside them
+
+- [x] Test: beside the grind it says "Go finer, from 1.60" only when the last thing K ground is the shot the headline is about. Otherwise it says where the dial stands: "Now at 9.50 (filter)"
+- [x] Test: no reason is longer than what fits on one line of an iPhone
+- [x] Test: Undo is about the last thing K cancelled, a shot or a brew
+- [x] In the browser: 16 states of Today with real names, all numbers above the button
+
+### Task C5: forms, lists and small things (U6, U8 to U10, U12, U15 to U17)
+
+**Files:** `src/ui/LogList.tsx`, `src/ui/bits.tsx`, `src/screens/ShotForm.tsx`, `src/screens/BrewForm.tsx`, `src/screens/Bags.tsx`, `src/app/words.ts`, `src/styles.css`
+
+- [x] Test: a range and its unit stay on one line
+- [x] Names that are very long, very short, Vietnamese, Chinese or full of symbols, and notes of 2000 characters
+
+### Task C6: check
+
+- [x] `npm test`, `npm run build`, and every screen in light, dark, on small phones and with large text
+- [x] impeccable's detector on 24 screens in light and dark: nothing found. Planted flaws showed that it sees the app, but not pale text, so contrast comes from axe: 0 failures
+- [x] Every control pressed on every screen, also at its edges (`src/styles.css`). Found and fixed:
+  - Pressing the coffee's name or a choice button brought its visible part in front of the see-through menu or answer. An iPhone looks again when the finger lifts, and may drop the tap when something else lies there. Fingers now pass through the visible part.
+  - A pressed button shrinks by 5%, so on a wide one the outer 9 px slipped out from under the finger. The place where the button was now stays part of it.
+- [x] "Machine off" by mistake and straight on again: the warm-up goes on counting (`src/screens/Today.tsx`)
+- [ ] On K's iPhone: the list "Only a real iPhone can tell" in the report
