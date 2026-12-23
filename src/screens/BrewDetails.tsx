@@ -11,7 +11,7 @@ import type { Brew } from '../storage/types';
 import { FilterAnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
 import { Banner, Page } from '../ui/bits';
-import { DialStrip } from '../ui/DialStrip';
+import { DialRing } from '../ui/DialRing';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
 // from History.
@@ -80,7 +80,7 @@ function SuggestionCard({ suggestion: s, brew, isLast }: { suggestion: BrewSugge
       <p>{s.kind === 'dialed' ? 'Repeat these settings. They are saved for this bag, whatever the time was.' : s.explain}</p>
       {s.technique.length > 0 && <ol className="technique">{s.technique.map((t) => <li key={t}>{t}</li>)}</ol>}
       {s.note && <p className="hint">{s.note}</p>}
-      {isLast && variable === 'grind' && <DialStrip value={next.grind_setting} previous={brew.grind_setting} />}
+      {isLast && variable === 'grind' && <DialRing value={next.grind_setting} previous={brew.grind_setting} />}
       {isLast && (
         <dl className="next-settings">
           <div className={variable === 'grind' ? 'changed' : undefined}><dt>Grinder dial</dt><dd>{next.grind_setting.toFixed(2)}{variable === 'grind' && <small>was {brew.grind_setting.toFixed(2)}</small>}</dd></div>

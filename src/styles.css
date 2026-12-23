@@ -29,6 +29,11 @@
   --on-go: #ffffff;
   --over: #ffbe5c;
   --on-over: #2b1800;
+  /* The grinder's ring: dark in both themes, like the real one. */
+  --ring: #1b2421;
+  --ring-ink: #f3f7f5;
+  --ring-quiet: #a7b5af;
+  --ring-now: #62cdb1;
   --radius: 14px;
   --tabs: calc(58px + env(safe-area-inset-bottom));
   --figure: 'Barlow Semi Condensed', system-ui, sans-serif;
@@ -63,6 +68,7 @@
     --bitter: #5a402c;
     --coffee: #3a2c22;
     --crema: #8a5c28;
+    --ring: #070b0a;
   }
 }
 
@@ -190,45 +196,59 @@ a { color: var(--accent); }
 .bag-pick .icon { color: var(--muted); }
 .machine > :first-child { flex: 1 1 8rem; }
 .machine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); }
-.machine.cold { margin: 0 -8px; padding: 6px 8px 6px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); font-weight: 600; }
+.machine.cold { margin: -6px -8px; padding: 6px 8px 6px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); font-weight: 600; }
 .next-move { display: grid; gap: 0; margin: -16px -16px 0; padding: 8px 16px; border-radius: var(--radius) var(--radius) 0 0; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.next-move { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+.next-move > * { grid-column: 1; }
+.next-move .icon { grid-area: 1 / 2 / 3 / 3; align-self: center; }
 .next-move strong { font-size: 1.125rem; }
 .next-move span { font-size: 0.9375rem; }
 .next-move.checklist, .next-move.none { background: var(--warn-soft); color: var(--warn-ink); }
 /* Nothing logged yet: how to begin, so it isn't a link like the others. */
 .next-move.start { background: var(--accent-soft); color: inherit; }
-/* The whole row slides. Up and down still scrolls the page. */
-.grind { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
-.grind > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.grind:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
-.grind-dial { display: grid; gap: 3px; min-width: 0; }
-.grind-hint { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 0.875rem; line-height: 1.2; text-align: center; }
-.grind-hint button { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.grind-hint button::after { content: ''; position: absolute; inset: -12px -10px -14px; }
-.grind-hint .icon { width: 1rem; height: 1rem; color: var(--accent); }
+/* The grind: number, words, and the ring from edge to edge of the card. */
+.grind { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px; }
+.grind-hint { color: var(--muted); font-size: 0.9375rem; line-height: 1.3; }
+.grind-hint strong { color: var(--accent); }
+.grind-hint button { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.grind-hint button::after { content: ''; position: absolute; inset: -14px -10px -12px; }
+.ring { grid-column: 1 / -1; position: relative; height: 3.5rem; margin-inline: -16px; overflow: hidden; background: var(--ring); }
+/* Sliding sideways turns it. Up and down still scrolls the page. */
+.ring-turns { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
+.ring-scale { position: absolute; top: 0; left: 50%; height: 100%; }
+.ring-scale > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
+.ring-scale path { stroke: var(--ring-ink); stroke-width: 1.5; }
+.ring-scale .ring-half { stroke-width: 2.5; }
+.ring-scale .ring-grip { stroke: var(--ring-quiet); stroke-width: 1; }
+.ring-scale text { fill: var(--ring-ink); font: 600 20px var(--figure); text-anchor: middle; }
+/* The ring curves away from K at both ends, and the words sit on the curve. */
+.ring::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, var(--ring) 3%, transparent 30%, transparent 70%, var(--ring) 97%); pointer-events: none; }
+.ring-now { position: absolute; top: 0; left: 50%; z-index: 1; height: 36%; translate: -50%; fill: var(--ring-now); }
+.ring-way { position: absolute; top: 0; height: 4px; background: var(--ring-now); }
+.ring-was { position: absolute; top: 0; width: 13px; height: 13px; margin-left: -6.5px; border: 2.5px solid var(--ring-now); border-radius: 50%; background: var(--ring); }
+.ring-scale .ring-recipe { position: absolute; top: 0; height: 32%; translate: -50%; overflow: visible; }
+.ring-scale .ring-recipe path { fill: var(--ring); stroke: var(--ring-now); stroke-width: 2; stroke-linejoin: round; }
+.ring-end { position: absolute; bottom: 1px; z-index: 2; display: flex; align-items: center; padding: 0 8px 0 4px; background: var(--ring); color: var(--ring-quiet); font-size: 0.8125rem; font-weight: 600; line-height: 1; pointer-events: none; }
+.ring-end:nth-of-type(2) { right: 0; padding: 0 4px 0 8px; }
+.ring-end .icon { width: 1rem; height: 1rem; }
+.ring[data-press='finer'] .ring-end:nth-of-type(1), .ring[data-press='coarser'] .ring-end:nth-of-type(2) { color: var(--ring-now); }
+.ring > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
 .page.today { gap: 12px; container-type: inline-size; }
 .recipe { container-type: inline-size; gap: 12px; }
-.grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: -8px; }
-.grind-advice { color: var(--accent); }
+.grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 1.75rem; line-height: 1.3; }
 /* 44 px to tap, 28 px to look at, so the tags don't push the numbers down. */
 .note-tag { min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; }
 .note-tag span { display: block; padding: 3px 10px; border-radius: 14px; background: var(--warn-soft); color: var(--warn-ink); font-size: 0.875rem; font-weight: 600; }
-.grind-value { font-size: min(4rem, 20vw); line-height: 0.95; letter-spacing: -0.01em; }
-.dial { width: 100%; max-height: 56px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-.dial line { stroke: var(--control); stroke-width: 1.5; }
-.dial text { fill: var(--muted); font: 500 22px var(--figure); text-anchor: middle; }
-.dial { pointer-events: none; }
-.dial .dial-now { fill: var(--accent); }
-.dial .dial-recipe { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
-.dial .dial-old { fill: none; stroke: var(--accent); stroke-width: 1.8; }
-.dial .dial-move { stroke: var(--accent); stroke-dasharray: 3 3; transform-origin: 150px 5px; }
+.grind-value { font-size: min(4rem, 20vw); line-height: 0.84; letter-spacing: -0.01em; }
 .stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; padding: 12px 0; border-block: 1px solid var(--line); }
 .stat dd { display: grid; }
 /* Read from a step away, so far bigger than text. The vw part keeps "29.5-34.5 s"
    on one line on a small phone or with large text. */
 .stat .figure { font-size: min(2.25rem, 9.2vw); line-height: 1.05; white-space: nowrap; }
 .stats.four { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 4px 16px; padding: 8px 0; }
+.grind + .stats.four { margin-top: -6px; padding: 0; border: 0; } /* the ring is the line between them */
 .stats.four dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .stats.four .stat:nth-child(even) { min-width: 6.5rem; }
 .stat-note { color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
@@ -433,6 +453,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .scale-ends { display: grid; gap: 4px; }
   .scale-ends span:last-child { text-align: left; }
   .grind { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ring-end { font-size: 0; }
   /* The grind before the machine */
   .today > .machine, .today > .recipe ~ * { order: 1; }
   .stats.four, .facts > div { grid-template-columns: minmax(0, 1fr); }
@@ -446,8 +467,6 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 @property --x { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
 @property --y { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
 @keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
-@keyframes turn { from { transform: translateX(var(--from)); } }
-@keyframes stretch { from { transform: scaleX(0); } }
 @keyframes slide { from { translate: var(--x) var(--y); } }
 @keyframes shade { from { opacity: 0; } }
 @keyframes swap { from { opacity: 0.4; } }
@@ -464,11 +483,8 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
 .choice-row span, .chip-row span, .scale-row span, .machine, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dial-turn .dial-marks { animation: turn 900ms 200ms var(--by-hand) backwards; }
-  .dial-turn .dial-move { animation: stretch 900ms 200ms var(--by-hand) backwards; }
-  /* K turned it, so it settles at once. */
-  .by-hand.dial-turn .dial-marks { animation: turn 160ms var(--ease) backwards; }
-  .by-hand.dial-turn .dial-move { animation: none; }
+  /* Turns to a new setting. Fast at first, so a flick flows on into it. */
+  .ring-scale { transition: transform 500ms var(--ease); will-change: transform; }
   .bean-left { --x: -90px; }
   .bean-right { --x: 90px; }
   .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }

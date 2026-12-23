@@ -13,7 +13,7 @@ import type { Shot } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
 import { Banner, Page } from '../ui/bits';
-import { DialStrip } from '../ui/DialStrip';
+import { DialRing } from '../ui/DialRing';
 import { TasteTable } from '../ui/TasteHelp';
 
 // One shot, and what to change after it. Opens right after saving a shot, and
@@ -99,7 +99,7 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast }: { suggestion: S
       {s.checks.length > 0 && <><h3>Check first</h3><ul>{s.checks.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.checklist.length > 0 && <><h3>Puck prep checklist</h3><ul>{s.checklist.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {s.note && <p className="hint">{s.note}</p>}
-      {isLast && changed === 'grind' && <DialStrip value={next.grind_setting} previous={shot.grind_setting} />}
+      {isLast && changed === 'grind' && <DialRing value={next.grind_setting} previous={shot.grind_setting} />}
       {isLast && (
         <dl className="next-settings">
           <div className={changed === 'grind' ? 'changed' : undefined}><dt>Grinder dial</dt><dd>{next.grind_setting.toFixed(2)}{changed === 'grind' && <small>was {shot.grind_setting.toFixed(2)}</small>}</dd></div>

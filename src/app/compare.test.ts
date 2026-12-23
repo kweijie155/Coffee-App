@@ -29,9 +29,9 @@ describe('what the grinder is set to now', () => {
 
 describe('which way to turn it', () => {
   it.each<[number | null, number, string | null]>([
-    [9.5, 1.8, 'turn it finer, from 9.50'],
-    [1.8, 9.5, 'turn it coarser, from 1.80'],
-    [1.8, 1.8, 'keep it as it is'],
+    [9.5, 1.8, 'Turn it finer, from 9.50'],
+    [1.8, 9.5, 'Turn it coarser, from 1.80'],
+    [1.8, 1.8, 'Keep it as it is'],
     [null, 1.8, null],
   ])('from %s to %s: %s', (from, to, advice) => {
     expect(turnAdvice(from, to)).toBe(advice);

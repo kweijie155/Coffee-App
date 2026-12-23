@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { droppedBrewDraft, isBrewing, isUnsavedBrew, readBrewDraft, saveBrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
-import { comparedWithLast, lastGround, turnAdvice } from '../app/compare';
+import { comparedWithLast, lastGround } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
@@ -93,34 +93,19 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
     return (
       <div className="next-move start">
         <strong>{headline ?? 'Start here, then log the taste'}</strong>
-        <span>{headline ? why : 'After that, this says finer, coarser or keep it.'}</span>
+        <span>{headline ? why : 'After that it says finer, coarser or keep.'}</span>
       </div>
     );
   }
   return (
     <Link className={`next-move ${after.kind}`} to={to}>
       <strong>{headline}</strong>
-      <span>{why ?? after.reason} See why</span>
+      <span>{why ?? after.reason}</span>
+      <Icon name="next" />
     </Link>
   );
 }
 
-// The grinder's setting, and which way to turn the dial from the last thing K
-// ground. Leaving it alone is an answer too, so that is said as well.
-function Grind({ value, recipe, data, tags, onChange }: { value: number; recipe: number; data: Data; tags: Tag[]; onChange: (v: number) => void }) {
-  const from = lastGround(data.log)?.grind_setting ?? null;
-  const advice = turnAdvice(from, value);
-  return (
-    <>
-      <div className="grind-head">
-        <span className="grind-label">Grinder dial</span>
-        {advice && <strong className="grind-advice">{advice}</strong>}
-        <Notes tags={tags} />
-      </div>
-      <GrindDial value={value} recipe={recipe} previous={from ?? undefined} limits={grindLimits(data.settings.chirp_point)} onChange={onChange} />
-    </>
-  );
-}
 
 function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date }) {
   const navigate = useNavigate();
@@ -134,6 +119,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
   const last = learning.log.shots.at(-1);
   const { grind, setGrind } = useGrind(`${bag.id} espresso`, plan.grind_setting, last?.id ?? null);
   const { anchor, learned } = learning;
+  const from = lastGround(data.log)?.grind_setting ?? null;
   const first = after ? null : comparedWithLast(data.log, 'espresso', rec, learned, bag, bean, now);
   const { feed_method, grind_rpm } = rec.espresso;
   const anchorRpm = anchor?.context.rpm ?? null;
@@ -161,10 +147,9 @@ function EspressoToday({ data, bag, bean, rec, learning, now }: { data: Data; ba
       <Machine session={session} onTap={() => void switchMachine()} />
       <article className="card recipe" aria-label="Espresso recipe">
         <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} />
-        <Grind
-          value={grind} recipe={plan.grind_setting} data={data} onChange={setGrind}
-          tags={[rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess', rec.espresso.uncalibrated && 'uncalibrated']}
-        />
+        <GrindDial value={grind} recipe={plan.grind_setting} from={from} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+          <Notes tags={[rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess', rec.espresso.uncalibrated && 'uncalibrated']} />
+        </GrindDial>
         <dl className="stats four">
           <Stat label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
           <Stat label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
@@ -315,6 +300,7 @@ function FilterToday({ data, bag, bean, rec, learning, now }: { data: Data; bag:
   const f = rec.filter;
   const { anchor, otherPaper, again, log } = learning;
   const { plan, after, headline, why } = nextBrew(rec, learning);
+  const from = lastGround(data.log)?.grind_setting ?? null;
   const first = headline ? null : comparedWithLast(data.log, 'filter', rec, {}, bag, bean, now);
   const last = log.brews.at(-1);
   const { grind, setGrind } = useGrind(`${bag.id} filter`, plan.grind_setting, last?.id ?? null);
@@ -337,7 +323,9 @@ function FilterToday({ data, bag, bean, rec, learning, now }: { data: Data; bag:
     <>
       <article className="card recipe" aria-label="Filter recipe">
         <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} />
-        <Grind value={grind} recipe={plan.grind_setting} data={data} onChange={setGrind} tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} />
+        <GrindDial value={grind} recipe={plan.grind_setting} from={from} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+          <Notes tags={[isLowConfidence(rec) && 'guess', f.uncalibrated && 'uncalibrated']} />
+        </GrindDial>
         <dl className="stats four">
           <Stat label="Coffee" value={`${plan.dose_g} g`} />
           <Stat label="Water" value={`${plan.water_g} g`} />

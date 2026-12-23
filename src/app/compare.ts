@@ -19,7 +19,7 @@ export function lastGround({ data, filter }: LearningLog): LogEntry | null {
 export function turnAdvice(from: number | null, to: number, rules: Rules = defaultRules): string | null {
   if (from === null) return null;
   const change = grindChange(from, to, rules);
-  return change ? `turn it ${to < from ? 'finer' : 'coarser'}, from ${from.toFixed(2)}` : 'keep it as it is';
+  return change ? `Turn it ${to < from ? 'finer' : 'coarser'}, from ${from.toFixed(2)}` : 'Keep it as it is';
 }
 
 const BANDS = ['low', 'medium', 'high'];
