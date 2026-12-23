@@ -11,7 +11,11 @@
       "lavado",
       "水洗",
       "chế biến ướt",
-      "proses washed"
+      "proses washed",
+      "ウォッシュト",
+      "ウォッシュド",
+      "フルウォッシュト",
+      "水洗式"
     ],
     "natural": [
       "natural",
@@ -22,7 +26,9 @@
       "日晒",
       "phơi tự nhiên",
       "chế biến khô",
-      "proses natural"
+      "proses natural",
+      "ナチュラル",
+      "非水洗式"
     ],
     "honey": [
       "honey",
@@ -33,7 +39,10 @@
       "white honey",
       "miel",
       "蜜处理",
-      "mật ong"
+      "mật ong",
+      "ハニー",
+      "パルプドナチュラル",
+      "蜜處理"
     ],
     "experimental": [
       "anaerobic",
@@ -49,14 +58,19 @@
       "extended fermentation",
       "lactic",
       "厌氧",
-      "厭氧"
+      "厭氧",
+      "アナエロビック",
+      "嫌気性発酵"
     ],
     "wet_hulled": [
       "wet hulled",
       "wet-hulled",
       "giling basah",
       "semi-washed",
-      "semi washed"
+      "semi washed",
+      "スマトラ式",
+      "湿刨",
+      "湿剥"
     ],
     "decaf_methods": [
       "swiss water",
@@ -86,7 +100,8 @@
       "rang nhạt",
       "คั่วอ่อน",
       "sangrai ringan",
-      "light city"
+      "light city",
+      "浅煎"
     ],
     "medium_light": [
       "medium light",
@@ -103,7 +118,8 @@
       "中焙",
       "rang vừa",
       "คั่วกลาง",
-      "sangrai sedang"
+      "sangrai sedang",
+      "中煎"
     ],
     "medium_dark": [
       "medium dark",
@@ -111,7 +127,8 @@
       "full city",
       "full city+",
       "中深煎り",
-      "中深焙"
+      "中深焙",
+      "中深煎"
     ],
     "dark": [
       "dark",
@@ -124,7 +141,8 @@
       "深焙",
       "rang đậm",
       "คั่วเข้ม",
-      "sangrai gelap"
+      "sangrai gelap",
+      "深煎"
     ],
     "tag": "heuristic"
   },
@@ -157,7 +175,13 @@
   },
   "field_labels_tags": {
     "tasting_notes": "heuristic",
-    "best_before": "heuristic"
+    "best_before": "heuristic",
+    "roaster": "heuristic",
+    "coffee_name": "heuristic",
+    "origin": "heuristic",
+    "region": "heuristic",
+    "producer": "heuristic",
+    "intended_use": "heuristic"
   },
   "field_labels": {
     "roast_date": [
@@ -219,7 +243,10 @@
       "notes",
       "flavour notes",
       "flavor notes",
-      "cup notes"
+      "cup notes",
+      "风味",
+      "風味",
+      "フレーバー"
     ],
     "best_before": [
       "best before",
@@ -236,6 +263,68 @@
       "baik digunakan sebelum",
       "hạn sử dụng",
       "ควรบริโภคก่อน"
+    ],
+    "roaster": [
+      "roaster:",
+      "roastery:",
+      "roasted by",
+      "brand:",
+      "焙煎所",
+      "烘焙商",
+      "品牌"
+    ],
+    "coffee_name": [
+      "coffee:",
+      "coffee name",
+      "name:",
+      "商品名",
+      "豆名"
+    ],
+    "origin": [
+      "origin",
+      "country",
+      "産地",
+      "产地",
+      "產地",
+      "生産国",
+      "原産国"
+    ],
+    "region": [
+      "region",
+      "area:",
+      "province:",
+      "地区",
+      "地區",
+      "地域",
+      "wilayah",
+      "vùng trồng"
+    ],
+    "producer": [
+      "producer",
+      "producers:",
+      "farm",
+      "farmer:",
+      "farmers:",
+      "grower:",
+      "growers:",
+      "washing station",
+      "station:",
+      "estate:",
+      "cooperative:",
+      "農園",
+      "农园",
+      "庄园",
+      "莊園",
+      "农场",
+      "農場",
+      "生産者",
+      "生产者"
+    ],
+    "intended_use": [
+      "sold for",
+      "best for",
+      "suitable for",
+      "recommended for"
     ]
   },
   "tasting_note_priors": {
@@ -578,7 +667,12 @@
       "roasted nut",
       "roasted nuts",
       "mexico city",
-      "quezon city"
+      "quezon city",
+      "decaf: no",
+      "decaf: none",
+      "not decaf",
+      "no decaf",
+      "non-decaf"
     ],
     "require_nearby_for_decaf": {
       "tokens": [
@@ -642,7 +736,11 @@
         "中深烘",
         "中深烘焙",
         "深烘",
-        "深烘焙"
+        "深烘焙",
+        "浅煎",
+        "中煎",
+        "中深煎",
+        "深煎"
       ],
       "process": [
         "washed",
@@ -670,7 +768,23 @@
         "日晒",
         "蜜处理",
         "厌氧",
-        "厭氧"
+        "厭氧",
+        "yellow honey",
+        "red honey",
+        "black honey",
+        "white honey",
+        "蜜處理",
+        "ウォッシュト",
+        "ウォッシュド",
+        "フルウォッシュト",
+        "水洗式",
+        "非水洗式",
+        "パルプドナチュラル",
+        "アナエロビック",
+        "嫌気性発酵",
+        "スマトラ式",
+        "湿刨",
+        "湿剥"
       ],
       "note": "Terms that mean only one thing on a coffee bag, so they count without a label or context word. Ambiguous ones such as natural, honey, light and dark are left out on purpose.",
       "tag": "heuristic"
@@ -682,7 +796,43 @@
       ],
       "note": "Washed coffees are sun dried too. These mean natural only when the label names no other process.",
       "tag": "heuristic"
-    }
+    },
+    "roast_alone": {
+      "words": [
+        "light",
+        "medium light",
+        "medium-light",
+        "light-medium",
+        "medium",
+        "medium dark",
+        "medium-dark",
+        "dark"
+      ],
+      "not_after": [
+        "body",
+        "acidity",
+        "sweetness",
+        "bitterness",
+        "intensity",
+        "strength",
+        "grind",
+        "grind size"
+      ],
+      "note": "A roast level that is the only word on its line, or stands only beside the weight, counts at paste_confidence.alone. Not after a line that asks about something else.",
+      "tag": "heuristic"
+    },
+    "date_alone_note": "When no roast date is labelled, one full date in the text that can be a roast date counts at paste_confidence.alone. Two such dates, or one beside best before, count for nothing. [heuristic]",
+    "no_value": [
+      "unknown",
+      "not printed",
+      "not stated",
+      "not given",
+      "not visible",
+      "n/a",
+      "none",
+      "-",
+      "?"
+    ]
   },
   "date_rules": {
     "default_order_by_market": {
@@ -1157,7 +1307,505 @@
     "labelled_field": 0.9,
     "near_context_word": 0.8,
     "found_in_text": 0.7,
-    "note": "Confidence given to a field read from pasted label text, by how it was found. Katakana roast words use roast_words_ja_katakana.confidence instead.",
+    "alone": 0.5,
+    "unsure": 0.4,
+    "check_at_or_below": 0.6,
+    "note": "Confidence given to a field read from pasted label text, by how it was found. Katakana roast words use roast_words_ja_katakana.confidence instead. alone: the only sign is where it stands. unsure: marked (?) by the photo reader or by Claude. The form asks K to check a field at or below check_at_or_below.",
+    "tag": "heuristic"
+  },
+  "names": {
+    "roaster_words": [
+      "roasters",
+      "roastery",
+      "coffee co",
+      "coffee co.",
+      "coffee company",
+      "coffee roasting",
+      "roasting co",
+      "roasting co.",
+      "coffee lab",
+      "coffee works",
+      "ロースターズ",
+      "ロースタリー",
+      "焙煎所",
+      "咖啡烘焙"
+    ],
+    "roaster_words_last": [
+      "coffee",
+      "coffees",
+      "café",
+      "cafe",
+      "咖啡",
+      "珈琲",
+      "コーヒー",
+      "珈琲店",
+      "咖啡馆"
+    ],
+    "ordinary_words": [
+      "specialty",
+      "speciality",
+      "single",
+      "origin",
+      "origins",
+      "filter",
+      "espresso",
+      "omni",
+      "whole",
+      "bean",
+      "beans",
+      "ground",
+      "roast",
+      "roasted",
+      "roasting",
+      "freshly",
+      "fresh",
+      "premium",
+      "gourmet",
+      "organic",
+      "decaf",
+      "natural",
+      "washed",
+      "honey",
+      "arabica",
+      "robusta",
+      "blend",
+      "house",
+      "we",
+      "our",
+      "us",
+      "the",
+      "your",
+      "you",
+      "this",
+      "that",
+      "these",
+      "for",
+      "with",
+      "from",
+      "of",
+      "by",
+      "hand",
+      "small",
+      "batch",
+      "batches",
+      "brew",
+      "brewed",
+      "brewing",
+      "drip",
+      "iced",
+      "black",
+      "great",
+      "good",
+      "best",
+      "enjoy",
+      "love",
+      "more",
+      "about",
+      "every",
+      "is",
+      "are",
+      "it",
+      "to",
+      "a",
+      "an",
+      "and",
+      "in",
+      "pour",
+      "over",
+      "instant",
+      "micro",
+      "100%",
+      "精品",
+      "单品",
+      "單品",
+      "手冲",
+      "手沖",
+      "挂耳",
+      "掛耳",
+      "意式",
+      "有机",
+      "スペシャルティ",
+      "シングルオリジン",
+      "ブレンド",
+      "アイス"
+    ],
+    "max_words": 5,
+    "farm_words": [
+      "finca",
+      "fazenda",
+      "hacienda",
+      "sitio",
+      "sítio",
+      "estate",
+      "farm",
+      "washing station",
+      "station",
+      "cooperative",
+      "coop",
+      "mill",
+      "lot",
+      "wet mill",
+      "smallholders",
+      "small holders"
+    ],
+    "note": "A line with a word from roaster_words, or one that ends in a word from roaster_words_last, is the roaster when its other words are a name. With roaster_words_last it counts at paste_confidence.alone, because a coffee can end in one too. farm_words name a farm or a mill, so not a region.",
+    "tag": "heuristic"
+  },
+  "origin_also_written": {
+    "Ethiopia": [
+      "エチオピア",
+      "埃塞俄比亚",
+      "衣索比亞",
+      "衣索匹亞"
+    ],
+    "Kenya": [
+      "ケニア",
+      "肯尼亚",
+      "肯亞"
+    ],
+    "Rwanda": [
+      "ルワンダ",
+      "卢旺达",
+      "盧安達"
+    ],
+    "Burundi": [
+      "ブルンジ",
+      "布隆迪"
+    ],
+    "Uganda": [
+      "ウガンダ",
+      "乌干达"
+    ],
+    "Tanzania": [
+      "タンザニア",
+      "坦桑尼亚",
+      "坦尚尼亞"
+    ],
+    "Yemen": [
+      "イエメン",
+      "也门",
+      "葉門"
+    ],
+    "Colombia": [
+      "コロンビア",
+      "哥伦比亚",
+      "哥倫比亞"
+    ],
+    "Peru": [
+      "ペルー",
+      "秘鲁",
+      "秘魯"
+    ],
+    "Bolivia": [
+      "ボリビア",
+      "玻利维亚"
+    ],
+    "Ecuador": [
+      "エクアドル",
+      "厄瓜多尔",
+      "厄瓜多"
+    ],
+    "Panama": [
+      "パナマ",
+      "巴拿马",
+      "巴拿馬"
+    ],
+    "Costa Rica": [
+      "コスタリカ",
+      "哥斯达黎加",
+      "哥斯大黎加"
+    ],
+    "Guatemala": [
+      "グアテマラ",
+      "危地马拉",
+      "瓜地馬拉"
+    ],
+    "Honduras": [
+      "ホンジュラス",
+      "洪都拉斯",
+      "宏都拉斯"
+    ],
+    "El Salvador": [
+      "エルサルバドル",
+      "萨尔瓦多",
+      "薩爾瓦多"
+    ],
+    "Nicaragua": [
+      "ニカラグア",
+      "尼加拉瓜"
+    ],
+    "Mexico": [
+      "メキシコ",
+      "墨西哥",
+      "méxico"
+    ],
+    "Brazil": [
+      "ブラジル",
+      "巴西",
+      "brasil"
+    ],
+    "Indonesia (Sumatra)": [
+      "スマトラ",
+      "苏门答腊",
+      "蘇門答臘"
+    ],
+    "Indonesia (Java)": [
+      "ジャワ",
+      "爪哇"
+    ],
+    "Indonesia (Sulawesi)": [
+      "スラウェシ",
+      "苏拉威西",
+      "蘇拉維西"
+    ],
+    "Papua New Guinea": [
+      "パプアニューギニア",
+      "巴布亚新几内亚",
+      "png"
+    ],
+    "India": [
+      "インド",
+      "印度"
+    ],
+    "China (Yunnan)": [
+      "云南",
+      "雲南"
+    ],
+    "Thailand": [
+      "タイ",
+      "泰国",
+      "泰國"
+    ],
+    "Laos": [
+      "ラオス",
+      "老挝"
+    ],
+    "Myanmar": [
+      "ミャンマー",
+      "缅甸",
+      "緬甸"
+    ],
+    "Philippines": [
+      "フィリピン",
+      "菲律宾"
+    ],
+    "Indonesia": [
+      "インドネシア",
+      "印度尼西亚",
+      "印尼"
+    ],
+    "Vietnam": [
+      "ベトナム",
+      "越南",
+      "việt nam"
+    ],
+    "tag": "heuristic"
+  },
+  "origin_regions": {
+    "note": "Well-known growing regions. One names the region field, and the origin when no country is printed.",
+    "Ethiopia": [
+      "Yirgacheffe",
+      "Guji",
+      "Sidama",
+      "Sidamo",
+      "Gedeo",
+      "Gedeb",
+      "Limu",
+      "Jimma",
+      "Harrar",
+      "Kaffa",
+      "Bench Maji"
+    ],
+    "Kenya": [
+      "Nyeri",
+      "Kirinyaga",
+      "Embu",
+      "Kiambu",
+      "Murang'a",
+      "Machakos",
+      "Kericho"
+    ],
+    "Rwanda": [
+      "Nyamasheke",
+      "Gakenke",
+      "Rutsiro",
+      "Huye"
+    ],
+    "Burundi": [
+      "Kayanza",
+      "Ngozi",
+      "Muyinga"
+    ],
+    "Uganda": [
+      "Mount Elgon",
+      "Rwenzori",
+      "Sipi Falls"
+    ],
+    "Tanzania": [
+      "Kilimanjaro",
+      "Mbeya",
+      "Arusha",
+      "Mbinga",
+      "Ngorongoro"
+    ],
+    "Yemen": [
+      "Haraz",
+      "Haraaz",
+      "Bani Matar"
+    ],
+    "Colombia": [
+      "Huila",
+      "Nariño",
+      "Tolima",
+      "Cauca",
+      "Antioquia",
+      "Quindío",
+      "Risaralda",
+      "Valle del Cauca",
+      "Sierra Nevada de Santa Marta"
+    ],
+    "Peru": [
+      "Cajamarca",
+      "Cusco",
+      "Junín",
+      "Chanchamayo"
+    ],
+    "Bolivia": [
+      "Caranavi",
+      "Yungas"
+    ],
+    "Ecuador": [
+      "Loja",
+      "Pichincha"
+    ],
+    "Panama": [
+      "Boquete",
+      "Chiriquí",
+      "Renacimiento"
+    ],
+    "Costa Rica": [
+      "Tarrazú",
+      "West Valley",
+      "Central Valley",
+      "Tres Ríos",
+      "Brunca"
+    ],
+    "Guatemala": [
+      "Huehuetenango",
+      "Atitlán",
+      "Acatenango",
+      "Cobán",
+      "Fraijanes"
+    ],
+    "Honduras": [
+      "Copán",
+      "Marcala",
+      "Opalaca",
+      "Montecillos",
+      "Comayagua"
+    ],
+    "El Salvador": [
+      "Apaneca-Ilamatepec",
+      "Chalatenango"
+    ],
+    "Nicaragua": [
+      "Jinotega",
+      "Matagalpa",
+      "Nueva Segovia",
+      "Dipilto"
+    ],
+    "Mexico": [
+      "Chiapas",
+      "Oaxaca",
+      "Veracruz",
+      "Nayarit"
+    ],
+    "Brazil": [
+      "Cerrado Mineiro",
+      "Cerrado",
+      "Sul de Minas",
+      "Mogiana",
+      "Minas Gerais",
+      "Espírito Santo",
+      "Caparaó",
+      "Carmo de Minas",
+      "Mantiqueira",
+      "Chapada Diamantina"
+    ],
+    "Indonesia (Sumatra)": [
+      "Mandheling",
+      "Lintong",
+      "Gayo",
+      "Aceh",
+      "Kerinci",
+      "マンデリン",
+      "曼特宁",
+      "曼特寧"
+    ],
+    "Indonesia (Java)": [
+      "Ijen",
+      "Preanger"
+    ],
+    "Indonesia (Sulawesi)": [
+      "Toraja",
+      "Enrekang",
+      "トラジャ"
+    ],
+    "Papua New Guinea": [
+      "Eastern Highlands",
+      "Western Highlands",
+      "Jiwaka",
+      "Simbu"
+    ],
+    "India": [
+      "Chikmagalur",
+      "Chikkamagaluru",
+      "Coorg",
+      "Baba Budangiri",
+      "Karnataka"
+    ],
+    "China (Yunnan)": [
+      "Baoshan",
+      "Pu'er",
+      "Lincang",
+      "Menglian",
+      "保山",
+      "普洱",
+      "临沧",
+      "孟连"
+    ],
+    "Thailand": [
+      "Chiang Mai",
+      "Chiang Rai",
+      "Doi Chaang",
+      "Doi Chang",
+      "Doi Tung"
+    ],
+    "Vietnam (arabica)": [
+      "Cau Dat",
+      "Cầu Đất",
+      "Son La",
+      "Da Lat",
+      "Dalat",
+      "Đà Lạt"
+    ],
+    "Vietnam (robusta)": [
+      "Dak Lak",
+      "Buon Ma Thuot",
+      "Gia Lai"
+    ],
+    "Laos": [
+      "Bolaven"
+    ],
+    "Myanmar": [
+      "Ywangan",
+      "Pyin Oo Lwin"
+    ],
+    "Philippines": [
+      "Benguet",
+      "Sagada",
+      "Kalinga"
+    ],
     "tag": "heuristic"
   }
 }
