@@ -406,6 +406,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .bars { width: 28px; height: 14px; fill: currentColor; }
 .scale-ends { display: flex; justify-content: space-between; gap: 20px; margin-top: 8px; color: var(--muted); font-size: 0.9375rem; line-height: 1.35; }
 .scale-ends strong { color: var(--ink); }
+.end-mark { display: inline-block; width: 22px; height: 22px; margin: -4px 6px -4px 0; vertical-align: -0.2em; }
 .scale-ends span { flex: 0 1 auto; min-width: 0; max-width: 11rem; overflow-wrap: anywhere; }
 .scale-ends span:last-child { text-align: right; }
 
@@ -451,6 +452,13 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Setup, settings and guides */
 .page.no-tabs { --tabs: env(safe-area-inset-bottom); }
 .step-count { color: var(--muted); font-size: 0.9375rem; }
+.setup-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.setup-step > .scene { margin-block: 4px 2px; }
+/* How far the setup is: a bean that rolls along */
+.progress { position: relative; height: 10px; margin: 8px 14px 8px 0; border-radius: 5px; background: var(--line); }
+.progress i { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); clip-path: inset(0 calc(100% - 100% * var(--done)) 0 0 round 5px); }
+.progress span { position: absolute; inset: 0; translate: calc(100% * var(--done)); }
+.progress .lone-bean { position: absolute; top: -10px; left: -15px; width: 30px; rotate: calc(540deg * var(--done)); }
 .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .guide h2 { font-size: 1rem; }
 .guide ol, .guide-list, .plain { display: grid; gap: 6px; padding-left: 1.4em; }
@@ -473,6 +481,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .suggestion h2 + .reason { margin-top: -6px; }
 .one-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
 .one-change .grind-value { line-height: 1; }
+.one-change .long { font-size: min(2.5rem, 9.5vw); }
 .suggestion.dialed { position: relative; }
 .suggestion.dialed h2 { font-size: 2.25rem; }
 .suggestion.dialed h2, .suggestion.dialed .reason { max-width: calc(100% - min(7.5rem, 30vw)); }
@@ -481,6 +490,11 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .bean-left { fill: #e3a455; }
 .bean-right { fill: #b8722f; }
 .bean-seam { fill: none; stroke: var(--surface); stroke-width: 22; }
+.small-bean { opacity: 0; fill: #b8722f; } /* only seen while they fly */
+.small-bean path { fill: none; stroke: #6d3d14; stroke-width: 7; stroke-linecap: round; }
+.welcome-mark { display: grid; justify-items: center; }
+.welcome-mark .bean-mark { width: min(9rem, 24vh); }
+.welcome-mark .bean-seam { stroke: var(--bg); }
 .suggestion .reason { color: var(--muted); }
 .suggestion h3 { margin-bottom: -8px; }
 .suggestion ul, .suggestion ol { gap: 6px; }

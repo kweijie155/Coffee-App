@@ -31,6 +31,7 @@ import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { MachineButton } from '../ui/MachineButton';
 import { RecipeDetails } from '../ui/RecipeDetails';
+import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
 
 type Mode = 'espresso' | 'filter';
@@ -67,6 +68,7 @@ export function Today() {
         <header className="page-head"><h1>Today</h1></header>
         <Unsaved data={data} />
         <section className="empty">
+          <Bar gap />
           <h2>No open bags</h2>
           <p>Add the coffee you're using and you'll get an espresso recipe and a filter recipe for it.</p>
           <Link className="button primary" to="/bags/new">Add a bag</Link>

@@ -169,7 +169,7 @@ it('knows the timer goes down again', () => {
 
 ## Task 7: Today
 
-- [ ] **Test first**, `src/app/session.test.ts`:
+- [x] **Test first**, `src/app/session.test.ts`:
 
 ```ts
 import { expect, it } from 'vitest';
@@ -186,27 +186,27 @@ it('warms up evenly over the minutes the rules ask for', () => {
 });
 ```
 
-- [ ] See it fail, write `warmth(minutes: number | null, rules = defaultRules): number`, see it pass.
-- [ ] `Machine`: icon, two lines, and a bar with `transform: scaleX(warmth)`. Steam while it is under 1.
-- [ ] Bag change: `key={bag.id}` on the picture, the old one rolls out as a copy. Card: `data-from="left|right"` from the last choice, 260 ms, 28 px.
-- [ ] `DrinkPicture`: layers move with `transform`, one drawing per drink.
-- [ ] Pull shot and Start brew: `pressed(button)` keeps the button's box, and `.timer-button` grows out of it with `clip-path`, 380 ms. Commit.
+- [x] See it fail, write `warmth(minutes: number | null, rules = defaultRules): number`, see it pass.
+- [x] `Machine`: icon, two lines, and a bar with `transform: scaleX(warmth)`. Steam while it is under 1.
+- [x] Bag change: `key={bag.id}` on the picture, the old one rolls out as a copy. Card: `data-from="left|right"` from the last choice, 260 ms, 28 px.
+- [x] `DrinkPicture`: layers move with `transform`, one drawing per drink.
+- [x] Pull shot and Start brew: `pressed(button)` keeps the button's box, and `.timer-button` grows out of it with `clip-path`, 380 ms. Commit.
 
 ## Task 8: Timers
 
-- [ ] Shot timer: wave (two paths, 3 and 4.5 s, `transform` only), ripple at Lever up, streams after First drip, one ring as the window opens, drains away at Lever down (from Task 5).
-- [ ] Brew timer: water from the kettle while a step pours, bubbles while it steeps, moving dashes in the stream, a wave in the server.
+- [x] Shot timer: wave (two paths, 3 and 4.5 s, `transform` only), ripple at Lever up, streams after First drip, one ring as the window opens, drains away at Lever down (from Task 5).
+- [x] Brew timer: water from the kettle while a step pours, bubbles while it steeps, moving dashes in the stream, a wave in the server.
 - [ ] The digits stay readable: contrast of digits on wave and stream at least 4.5 to 1. Nothing runs while the timer is not. Commit.
 
 ## Task 9: After a shot
 
-- [ ] `BeanMark`: joins only when the page was opened by saving (`useNavigationType() === 'REPLACE'`), then small beans fly out, 700 ms.
-- [ ] `ChangePicture` beside the new number for dose, yield, water and temperature: the level goes from the old one to the new one.
-- [ ] The trail draws itself from the oldest to the newest, 500 ms in all. Commit.
+- [x] `BeanMark`: joins only when the page was opened by saving (`useNavigationType() === 'REPLACE'`), then small beans fly out, 700 ms.
+- [x] `ChangePicture` beside the new number for dose, yield, water and temperature: the level goes from the old one to the new one.
+- [x] The trail draws itself from the oldest to the newest, 500 ms in all. Commit.
 
 ## Task 10: The other screens
 
-- [ ] Empty Today, Bags and History: a drawing each. Setup: bar and drawing per step. Taste check: three cups that change places, and lift at the end. Taste: lemon and cocoa at the ends. Commit.
+- [x] Empty Today, Bags and History: a drawing each. Setup: bar and drawing per step. Taste check: three cups that change places, and lift at the end. Taste: lemon and cocoa at the ends. Commit.
 
 ## Task 11: Check, publish, tell K
 

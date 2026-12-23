@@ -107,9 +107,9 @@ export function CoffeePicture({ look, size = 's', fly, mark }: { look: BeanLook;
       </svg>
       <span className="label">
         <svg viewBox="0 0 64 64">
-          {scene && <g className="behind">{scene.back}</g>}
-          <Bean look={look} y={inside ? 36.5 : look.process === 'honey' ? 39 : 33} scale={inside ? 0.093 : 0.126} shadow={!inside} />
-          {scene?.front && <g className="before">{scene.front}</g>}
+          {scene && <g key={`${look.process} behind`} className="behind">{scene.back}</g>}
+          <Bean key={look.roast} look={look} y={inside ? 36.5 : look.process === 'honey' ? 39 : 33} scale={inside ? 0.093 : 0.126} shadow={!inside} />
+          {scene?.front && <g key={`${look.process} before`} className="before">{scene.front}</g>}
           {look.state === 'frozen' && (
             <g className="frost">
               <path className="ice thin" d="M0 0h64v64H0Zm32 12C18 13 11 23 11 35s9 20 21 20 22-8 22-20-8-22-22-23Z" />

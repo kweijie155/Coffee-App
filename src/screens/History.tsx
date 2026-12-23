@@ -4,6 +4,7 @@ import { newestFirst, type LogEntry } from '../app/log';
 import { localDate, longDate } from '../lib/dates';
 import { Page } from '../ui/bits';
 import { LogList } from '../ui/LogList';
+import { Notebook } from '../ui/Scenes';
 
 export function History() {
   const { shots, brews, beans, roasters } = useData();
@@ -14,7 +15,7 @@ export function History() {
   }
   return (
     <Page title="History">
-      {days.size === 0 && <section className="empty"><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Today</Link></section>}
+      {days.size === 0 && <section className="empty"><Notebook /><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Today</Link></section>}
       {[...days].map(([day, list]) => (
         <section key={day}>
           <h2 className="list-head">{longDate(day)}</h2>

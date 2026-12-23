@@ -7,6 +7,9 @@
 /* How far something travels. Not passed on to what is inside it. */
 @property --x { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
 @property --y { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+/* The colours of a coffee's label, so one can fade into the next */
+@property --label { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --label-foot { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
 @keyframes settle { from { opacity: 0.35; translate: var(--x) var(--y); } } /* what takes the place of something like it */
 @keyframes leave { to { opacity: 0; translate: var(--x) var(--y); } }
@@ -79,6 +82,9 @@
 /* A fold opens and closes (folds.ts), and its words come in. */
 details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 260ms var(--ease); }
 .timer-phase { --y: 10px; animation: enter 280ms var(--ease); }
+.setup-step { --x: 32px; animation: enter 320ms var(--ease); }
+.setup-step.back { --x: -32px; }
+.page.update .banner { --y: -14px; animation: enter 320ms var(--ease); }
 .machine { transition: background-color 400ms ease-out, border-color 400ms ease-out; }
 .choice-row span, .chip-row span, .scale-row span, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
 
@@ -152,15 +158,92 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .brew-next.soon i { animation: beat 1s ease-in-out infinite; }
   .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
   .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
-  .bean-left { --x: -90px; }
-  .bean-right { --x: 90px; }
-  .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
+  /* Dialed in: the halves of the bean come together, and small beans fly out. */
+  .joins .bean-left { --x: -90px; }
+  .joins .bean-right { --x: 90px; }
+  .joins :is(.bean-left, .bean-right) { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }
+  .small-bean { animation: fly-out 1000ms 660ms var(--ease) backwards; }
+  .falls { animation: drop-away 1000ms 660ms ease-in backwards; }
+  /* What to change next: it fills up, or runs down, to the new level. */
+  .change-picture .level:not(.still) { animation: slide 1000ms 450ms var(--by-hand) backwards; }
+  .change-hand { transform-origin: 28px 30px; animation: turn 1000ms 450ms var(--by-hand) backwards; }
+  .way { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 420ms 1150ms var(--spring) backwards; }
+  .way path { --y: 3px; animation: point 700ms 1500ms ease-in-out 2; }
+  .way.more path { --y: -3px; }
+  /* The line through the shots of a bag is drawn from the oldest to the newest. */
+  .trails:not(.drawn) .trail > * { opacity: 0; }
+  .drawn .trail > svg { animation: draw-up calc(var(--part) * 700ms) calc(150ms + var(--from) * 700ms) linear backwards; }
+  .drawn .trail > .bead { animation: pop-in 380ms calc(150ms + (var(--from) + var(--part) / 2) * 700ms) var(--spring) backwards; }
+  /* Bags are put down on a list, the first few one after another. */
+  .list > :first-child { --nth: 0; }
+  .list > :nth-child(2) { --nth: 1; }
+  .list > :nth-child(3) { --nth: 2; }
+  .list > :nth-child(4) { --nth: 3; }
+  :is([data-move='left'], [data-move='right']) section:nth-of-type(-n + 3) > .list > :nth-child(-n + 7) .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(80ms + var(--nth, 4) * 45ms) ease-out backwards; }
+  /* A large bag: what is on its label moves a few times, and comes to rest. */
+  :is(.coffee.l, .coffee.m) .wave { --x: 32px; animation: away 3s 500ms linear 2, away 5.2s 6500ms ease-out; }
+  :is(.coffee.l, .coffee.m) .wave.near { --x: -32px; animation-duration: 2.2s, 3.8s; animation-delay: 500ms, 4900ms; }
+  :is(.coffee.l, .coffee.m) .drop { animation: drops 2.4s 500ms ease-in 3; }
+  :is(.coffee.l, .coffee.m) .drop + .drop { animation-delay: 1500ms; }
+  :is(.coffee.l, .coffee.m) .leaf { transform-origin: 33px 13px; animation: sway 2.6s 500ms ease-in-out 3; }
+  :is(.coffee.l, .coffee.m)[data-process='wet_hulled'] .leaf { transform-origin: 6px 60px; }
+  :is(.coffee.l, .coffee.m)[data-process='wet_hulled'] .leaf.right { transform-origin: 60px 60px; animation-delay: 700ms; }
+  :is(.coffee.l, .coffee.m) .syrup { transform-origin: 32px 0; animation: ooze 2.8s 500ms ease-in-out 3; }
+  :is(.coffee.l, .coffee.m) .bubble { animation: bob 2.2s 500ms ease-in-out 4; }
+  :is(.coffee.l, .coffee.m) .bubble:nth-of-type(even) { animation-delay: 1200ms; }
+  :is(.coffee.l, .coffee.m) .badge.cold path { --was: -240deg; transform-origin: 9px 9px; animation: turn 1800ms 500ms var(--by-hand) backwards; }
+  .coffee[data-state='finished'] * { animation: none !important; } /* its days are over */
+  /* The bag beside Save fills in along with the form. */
+  .action-bar .coffee { transition: --label 320ms ease-out, --label-foot 320ms ease-out; }
+  .action-bar .paper-front { transition: fill 320ms ease-out; }
+  .action-bar .bean { animation: roll 620ms var(--by-hand); }
+  .action-bar .behind { --y: 64px; animation: slide 460ms var(--glide); }
+  .action-bar [data-process='honey'] .before { --y: -64px; }
+  .action-bar .before { --y: 64px; animation: slide 460ms 60ms var(--glide) backwards; }
+  /* The larger drawings: what stands on the counter is put there, one after another. */
+  .piece { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 500ms calc(140ms + var(--nth, 0) * 110ms) ease-out backwards; }
+  .scene > :nth-of-type(2) { --nth: 1; }
+  .scene > :nth-of-type(3) { --nth: 2; }
+  .scene > :nth-of-type(4) { --nth: 3; }
+  .needle { --was: -120deg; transform-origin: 39px -80px; animation: turn 1200ms 600ms var(--spring) backwards; }
+  .dial-turns { --was: -200deg; transform-origin: 0 -60px; animation: turn 1100ms 700ms var(--by-hand) backwards; }
+  .gap-line { --dash: -91.2px; animation: dashes 6s 900ms ease-out; }
+  .scene-steam { animation: waft 2.4s 900ms ease-in-out 3; }
+  .scene-steam + .scene-steam { animation-delay: 1300ms; }
+  /* The pencil writes three lines. */
+  .written { animation: write 570ms 500ms linear backwards; }
+  .written:nth-of-type(3) { animation-duration: 390ms; animation-delay: 1160ms; }
+  .written:nth-of-type(4) { animation-duration: 360ms; animation-delay: 1640ms; }
+  .pencil { animation: pencil 1500ms 500ms linear backwards; }
+  /* The basket is filled, the beans fall into their jar, the thermometer follows. */
+  .scene-fills { --y: 92px; animation: slide 1000ms 200ms var(--by-hand) backwards; }
+  .stamp { transform-origin: 50% 50%; animation: pop-in 420ms 1000ms var(--spring) backwards; }
+  .falls-in { --y: -92px; animation: fall-in 460ms calc(120ms + var(--n) * 55ms) backwards; }
+  .lid { animation-delay: 1050ms; }
+  .mercury-line { transition: stroke-dashoffset 700ms var(--glide); animation: write 1000ms 300ms var(--by-hand) backwards; }
+  /* The three cups of the taste check: put down, moved around, and lifted. */
+  .three-cups > g { --nth: 0; }
+  .three-cups > g:nth-of-type(2) { --nth: 1; }
+  .three-cups > g:nth-of-type(3) { --nth: 2; }
+  .moving-cup { transform-box: fill-box; transform-origin: 50% 100%; transition: translate 460ms calc(var(--n) * 90ms) var(--by-hand), rotate 460ms calc(var(--n) * 90ms) var(--by-hand); }
+  .three-cups.make .moving-cup { animation: put-down 480ms calc(120ms + var(--n) * 90ms) ease-out backwards; }
+  .three-cups.taste .moving-cup { animation: first-cup 1300ms 120ms ease-in-out; }
+  .three-cups.taste g:nth-of-type(2) > .moving-cup { animation-name: second-cup; }
+  .three-cups.taste g:nth-of-type(3) > .moving-cup { animation-name: third-cup; }
+  .tastes-like { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 460ms ease-out backwards; }
+  .three-cups.make .tastes-like { animation-delay: calc(520ms + var(--n) * 90ms); }
+  .under text { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 380ms var(--spring); }
+  /* The setup: the bean rolls on to the next question. */
+  .progress i { transition: clip-path 700ms var(--by-hand); animation: grow-along 700ms 200ms var(--by-hand) backwards; }
+  .progress span { transition: translate 700ms var(--by-hand); animation: slide 700ms 200ms var(--by-hand) backwards; }
+  .progress .lone-bean { --was: 0deg; transition: rotate 700ms var(--by-hand); animation: turn 700ms 200ms var(--by-hand) backwards; }
   /* What K picks: the frame slides to it, an answer pops, a bean rolls into its
      place, a bag hops, a tick is drawn. */
   .thumb { transition: translate 260ms var(--ease); }
   :is(.chip-row, .scale-row, .picker.process) input:checked + span { animation: pop 340ms var(--ease); }
   .picker.roast input:checked + .pick .bean { animation: roll 560ms var(--ease); }
   .picker.process input:checked + .pick .coffee { animation: hop 460ms 60ms ease-in-out; }
+  .end-mark.picked { animation: hop 520ms ease-in-out; }
   .tick input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
   .tick input:checked { animation: pop 340ms var(--ease); }
   .tick svg { transition: opacity 100ms ease-out; }
@@ -175,6 +258,25 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .tabs .icon { transition: scale 260ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+@keyframes fly-out { 0% { opacity: 0; translate: 0 0; scale: 0.3; rotate: 0deg; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: 1; rotate: var(--turn); } }
+@keyframes drop-away { to { translate: 0 170px; } }
+@keyframes turn { from { rotate: var(--was); } }
+@keyframes pop-in { from { opacity: 0; scale: 0.4; } }
+@keyframes point { 40% { translate: 0 var(--y); } }
+@keyframes draw-up { from { clip-path: inset(100% -4px 0); } to { clip-path: inset(0 -4px); } }
+@keyframes drops { 0% { opacity: 0; translate: 0 -16px; } 22%, 100% { opacity: 1; translate: 0 0; } }
+@keyframes sway { 25% { rotate: 5deg; } 75% { rotate: -5deg; } }
+@keyframes ooze { 50% { scale: 1 1.12; } }
+@keyframes bob { 50% { translate: 0 -5px; } }
+@keyframes waft { 50% { opacity: 0.2; translate: 0 -5px; } }
+@keyframes write { from { stroke-dashoffset: 1; } }
+@keyframes pencil { 0% { translate: -49px -35px; } 38% { translate: 31px -35px; } 44% { translate: -49px -17px; } 70% { translate: 15px -17px; } 76% { translate: -49px 0; } }
+@keyframes fall-in { 0% { opacity: 0; translate: var(--x) var(--y); animation-timing-function: ease-in; } 20% { opacity: 1; } 72% { translate: 0 0; } 86% { translate: 0 -6px; } }
+/* Three cups change places: 1 and 2, then 2 and 3, then 1 and 2. 104px from one to the next */
+@keyframes first-cup { 0%, 33% { translate: 208px 0; } 50% { translate: 156px -20px; } 66% { translate: 104px 0; } 83% { translate: 52px -20px; } }
+@keyframes second-cup { 0% { translate: 0 0; } 17% { translate: -52px -20px; } 33%, 66% { translate: -104px 0; } }
+@keyframes third-cup { 0% { translate: -208px 0; } 33% { translate: -104px 0; } 66% { translate: 0 0; } }
+@keyframes grow-along { from { clip-path: inset(0 100% 0 0 round 5px); } }
 @keyframes steam { 0% { opacity: 1; } 35% { opacity: 0; translate: 0 -3px; } 36% { opacity: 0; translate: 0 3px; } 70% { opacity: 1; translate: 0 -0.5px; } }
 @keyframes pop { from { scale: 0.94; } 45% { scale: 1.045; } }
 @keyframes roll { from { rotate: -1turn; } }

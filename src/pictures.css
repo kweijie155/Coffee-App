@@ -130,6 +130,75 @@
 .foam { fill: #fffaf0; }
 .cube { fill: #fff; fill-opacity: 0.5; stroke: #fff; stroke-width: 1.2; }
 
+/* The larger drawings: K's bar, the shelf, the notebook, the jar, the three cups
+   (Scenes.tsx, ThreeCups.tsx) */
+.scene {
+  --steel: #cdd7d4; --steel-lit: #eaf0ee; --steel-dim: #a8b6b1; --dark: #2b3633; --copper: #c9783f; --wood: #d3a56b; --wood-dim: #b3834a;
+  --china: #ffffff; --china-line: #9aa8a3; --glass-line: #7f918b; --page: #fffdf6; --page-dim: #dfe5e2; --brew: #b06f33; --bean: #7a4a2b; --bean-line: #4c2a15;
+  display: block; width: 100%; max-width: 25rem; max-height: 34vh; margin-inline: auto; overflow: visible;
+}
+.scene .steel { fill: var(--steel); }
+.scene .steel.lit { fill: var(--steel-lit); stroke: var(--steel-dim); stroke-width: 1.2; }
+.scene .steel.dim { fill: var(--steel-dim); }
+.scene .dark { fill: var(--dark); }
+.scene .copper { fill: var(--copper); }
+.scene .copper.hole { fill: var(--dark); opacity: 0.55; }
+.scene .wood { fill: var(--wood); }
+.scene .wood.dim { fill: var(--wood-dim); }
+.scene .china { fill: var(--china); stroke: var(--china-line); stroke-width: 1.2; }
+.scene .china.edge { stroke-width: 1.8; }
+.wire { fill: none; stroke: var(--steel-dim); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.wire.thin { stroke: var(--dark); stroke-width: 1.8; }
+.wire.china-wire { stroke: var(--china-line); stroke-width: 4; }
+.wire.dark-wire, .wire.group-lever { stroke: var(--dark); stroke-width: 4; }
+.notches { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: 0.8; }
+.glass { fill: none; stroke: var(--glass-line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.glass.gleam { stroke: #fff; stroke-width: 3; opacity: 0.6; }
+.paper-cone { fill: var(--page); }
+.brew { fill: var(--brew); }
+.gap-line { fill: none; stroke: var(--control); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 3.6; }
+.page-paper { fill: var(--page); stroke: var(--page-dim); }
+.page-under { fill: var(--page-dim); }
+.page-lines { fill: none; stroke: var(--page-dim); stroke-width: 1.6; }
+.stain { fill: none; stroke: #b98755; stroke-width: 3.4; opacity: 0.35; stroke-dasharray: 78 30; }
+.written { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; }
+.pencil-wood { fill: #f0d3a5; }
+.pencil-body { fill: #e8b23c; }
+.pencil-end { fill: #d9736a; }
+.scene-steam { fill: none; stroke: var(--control); stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
+.grounds { fill: var(--bean); }
+.holes { fill: none; stroke: var(--steel-lit); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 0.1 8.4; }
+.scene text { fill: #2b3633; font: 600 21px var(--figure); text-anchor: middle; }
+.jar-bean { fill: var(--bean); }
+.jar-seam { fill: none; stroke: var(--bean-line); stroke-width: 1.5; }
+.mercury { fill: #d2553f; }
+.mercury-line { fill: none; stroke: #d2553f; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--level)); }
+.tag-paper { fill: #fbe3a0; stroke: #d9b04c; stroke-width: 1.2; }
+.tonic { fill: #d3ebf0; stroke: #6fa3b0; stroke-width: 1.6; }
+.tonic-label { fill: #6fa3b0; }
+.fizz { fill: #6fa3b0; }
+.three-cups.look .moving-cup { translate: 3px -31px; rotate: -13deg; }
+/* What to change next, beside its new number */
+.change-picture { flex: none; align-self: center; width: 60px; height: 60px; margin: -4px 0; overflow: visible; }
+.vessel { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.level { fill: #8a5533; }
+.water .level { fill: #7fbccb; }
+.temperature .level { fill: #d2553f; }
+.change-hand { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-linecap: round; }
+.change-dot { fill: var(--accent); }
+.way circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.way path { fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (prefers-color-scheme: dark) {
+  .scene {
+    --steel: #8c9b96; --steel-lit: #b4c1bc; --steel-dim: #61706b; --dark: #37443f; --wood: #7a5a38; --wood-dim: #5a4028;
+    --china: #dce5e2; --china-line: #6f7e79; --glass-line: #9fb0aa; --page: #d9ddd6; --page-dim: #a9b2ad; --bean: #8d5a37; --bean-line: #3b2010;
+  }
+  .written { stroke: #0b6b57; }
+  .scene .steel.lit { stroke: none; }
+  .scene .needle { stroke: #2b3633; }
+}
+
 /* Line icons: a soft body behind the lines */
 .icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }
 [data-icon='settings'] .icon-part { stroke-width: 6; } /* the two knobs */

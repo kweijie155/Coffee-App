@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useNavigationType, useParams } from 'react-router';
 import { deleteShot, saveAnchor } from '../app/actions';
 import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
@@ -10,7 +10,7 @@ import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLi
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
-import type { Suggestion } from '../engine';
+import { stateDegrees, type Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
@@ -95,20 +95,24 @@ function SuggestionCard({ suggestion: s, shot, basket, isLast, before }: { sugge
   const next = basket?.plan ?? s.next;
   const changed = basket ? 'dose' : s.variable;
   const dialed = s.kind === 'dialed';
-  const heat = (p: { tca_preset: number; flush_level: Shot['flush_level'] }) => `preset\u00a0${p.tca_preset}, ${FLUSH[p.flush_level].toLowerCase()} flush`;
+  const justSaved = useNavigationType() === 'REPLACE'; // the form takes itself out of the way like that
+  type Heat = Pick<Shot, 'tca_preset' | 'flush_level'>;
+  const degrees = (p: Heat) => stateDegrees({ preset: p.tca_preset, level: p.flush_level });
+  const heat = (p: Heat) => `preset\u00a0${p.tca_preset}, ${FLUSH[p.flush_level].toLowerCase()} flush`;
   const settings = {
     grind: { now: dial(next.grind_setting), was: dial(shot.grind_setting), words: `grind ${dial(next.grind_setting)}` },
-    dose: { now: `${next.dose_g.toFixed(1)} g`, was: `${shot.dose_g.toFixed(1)} g`, words: `${next.dose_g.toFixed(1)}\u00a0g in` },
-    yield: { now: `${next.yield_g} g`, was: `${shot.yield_g} g`, words: `${next.yield_g}\u00a0g out` },
+    dose: { now: `${next.dose_g.toFixed(1)} g`, was: `${shot.dose_g.toFixed(1)} g`, words: `${next.dose_g.toFixed(1)}\u00a0g in`, more: next.dose_g > shot.dose_g },
+    yield: { now: `${next.yield_g} g`, was: `${shot.yield_g} g`, words: `${next.yield_g}\u00a0g out`, more: next.yield_g > shot.yield_g },
     temperature: {
       now: next.tca_preset === shot.tca_preset ? `${FLUSH[next.flush_level]} flush` : `Preset ${next.tca_preset}`,
       was: next.tca_preset === shot.tca_preset ? FLUSH[shot.flush_level].toLowerCase() : heat(shot),
       words: heat(next),
+      more: degrees(next) > degrees(shot),
     },
   };
   return (
     <article className={`card suggestion ${s.kind}`}>
-      {dialed && <BeanMark />}
+      {dialed && <BeanMark joins={justSaved} />}
       <h2>{sentence(s.title)}</h2>
       <p className="reason">{sentence(s.reason)}</p>
       {isLast && (

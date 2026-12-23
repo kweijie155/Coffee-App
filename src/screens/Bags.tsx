@@ -15,6 +15,7 @@ import { CoffeePicture } from '../ui/CoffeePicture';
 import { Flavours } from '../ui/Flavours';
 import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
+import { Shelf } from '../ui/Scenes';
 
 export function Bags() {
   const { bags, beans, roasters } = useData();
@@ -24,7 +25,7 @@ export function Bags() {
   ];
   return (
     <Page title="Bags" action={<Link className="button small" to="/bags/new">Add a bag</Link>}>
-      {bags.length === 0 && <section className="empty"><h2>No bags yet</h2><p>Type in what's on the bag, or paste the label text and check it.</p></section>}
+      {bags.length === 0 && <section className="empty"><Shelf /><h2>No bags yet</h2><p>Type in what's on the bag, or paste the label text and check it.</p></section>}
       {groups.filter(([, list]) => list.length > 0).map(([name, list]) => (
         <section key={name}>
           <h2 className="list-head">{name}</h2>

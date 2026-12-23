@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useNavigationType, useParams } from 'react-router';
 import { deleteBrew, saveFilterAnchor } from '../app/actions';
 import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
@@ -86,19 +86,20 @@ export function BrewDetails() {
 function SuggestionCard({ suggestion: s, brew, isLast, before }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean; before: Brew[] }) {
   const { next, variable: changed } = s;
   const dialed = s.kind === 'dialed';
+  const justSaved = useNavigationType() === 'REPLACE';
   const opens = (plan: BrewPlan) => clock(valveOpensAt(brew.recipe_id, plan)!);
   const settings = {
     grind: { now: dial(next.grind_setting), was: dial(brew.grind_setting), words: `grind ${dial(next.grind_setting)}` },
-    dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee` },
-    water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water` },
-    temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C` },
+    dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee`, more: next.dose_g > brew.dose_g },
+    water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water`, more: next.water_g > brew.water_g },
+    temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C`, more: next.water_temp_c > brew.water_temp_c },
     // Only when it isn't the recipe's own time.
-    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}` } }),
+    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}`, more: valveOpensAt(brew.recipe_id, next)! > valveOpensAt(brew.recipe_id, brew.plan)! } }),
   };
   const stays = next.technique !== undefined && s.technique.length === 0 && defaultRules.fil.techniques[next.technique]?.title;
   return (
     <article className={`card suggestion ${s.kind}`}>
-      {dialed && <BeanMark />}
+      {dialed && <BeanMark joins={justSaved} />}
       <h2>{sentence(s.title)}</h2>
       <p className="reason">{sentence(s.reason)}</p>
       {isLast && (
