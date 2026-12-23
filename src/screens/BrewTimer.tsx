@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { dropBrewDraft, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, typeBrew, type BrewDraft } from '../app/brewDraft';
 import { brewMoment, brewStart, brewSteps, type BrewStep } from '../app/brewSteps';
@@ -12,6 +12,9 @@ import { UndoStrip } from '../ui/bits';
 import { FeltButton } from '../ui/Felt';
 import { Icon } from '../ui/Icon';
 import { SwitchDrawing } from '../ui/SwitchDrawing';
+
+const SOON = 3; // seconds before the next step, when the band beats for K's eyes
+const POURS = 6; // seconds that the water takes to rise in the picture
 
 // Chimes when it is time for the next step. Not for the first: K's tap was that.
 function StepChime({ step }: { step: BrewStep }) {
@@ -83,7 +86,7 @@ export function BrewTimer() {
   const done = target.map(clock).join('-');
 
   return (
-    <main className={`timer brew ${running ? phase : 'ready'}`}>
+    <main className={`timer brew ${running ? phase : 'ready'}`} style={{ '--pours': `${POURS}s` } as CSSProperties}>
       {running && sound && <StepChime step={step} />}
       <header>
         <h1 className="visually-hidden">Brew timer</h1>
@@ -99,7 +102,7 @@ export function BrewTimer() {
         {!running && <p className="brew-check">{begin.check && sentence(begin.check)}</p>}
       </div>
       <div className="brewer">
-        <SwitchDrawing {...(running ? { coffee: true, water, lines: step.g ? [step] : [] } : begin.brewer)} open={step.valve === 'open'} stir={running && stir} />
+        <SwitchDrawing {...(running ? { coffee: true, water, lines: step.g ? [step] : [] } : begin.brewer)} open={step.valve === 'open'} stir={running && stir} pour={running && step.g && elapsed - step.at_s < POURS ? step.at_s : null} />
         <p className="valve">Valve {step.valve}</p>
       </div>
       <div className="timer-second">
@@ -110,15 +113,15 @@ export function BrewTimer() {
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
           : <p><span>Kettle <strong className="figure">{plan.water_temp_c} °C</strong></span> <span>Done at <strong className="figure">{done}</strong></span></p>)}
       </div>
-      {!running && <FeltButton className="timer-button" data-grows onClick={start}>{begin.button}</FeltButton>}
+      {!running && <FeltButton className="timer-button" data-grows onClick={start}><Icon name={begin.brewer.coffee ? 'kettle' : 'bean'} />{begin.button}</FeltButton>}
       {running && next && (
-        <div className="brew-next">
+        <div className={next_in_s! <= SOON ? 'brew-next soon' : 'brew-next'}>
           <i style={{ transform: `scaleX(${waited})` }} />
           <p>Next in <strong className="figure">{clock(next_in_s!)}</strong></p>
           <p>{sentence(next.say)}</p>
         </div>
       )}
-      {running && !next && <FeltButton className="timer-button" onClick={stop}>Drained<small>Tap when it stops dripping</small></FeltButton>}
+      {running && !next && <FeltButton className="timer-button" onClick={stop}><Icon name="drop" />Drained<small>Tap when it stops dripping</small></FeltButton>}
     </main>
   );
 }

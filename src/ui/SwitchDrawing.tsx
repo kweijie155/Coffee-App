@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Pour } from '../app/brewSteps';
 
 // The Hario Switch, cut through the middle: a 60 degree cone, the base with its
@@ -11,25 +12,36 @@ const side = (y: number) => (TIP - y) * Math.tan(Math.PI / 6); // half the cone'
 // reaches more than half way up, as in the real one.
 const surface = (water: number) => TIP - FULL * Math.cbrt(COFFEE + (1 - COFFEE) * water);
 
+// Water with a wavy surface at 0. A wave is 60 wide, and one more than fits, so the
+// whole can move along by one.
+const SWELL = `M-70 0q15-7 30 0${'t30 0'.repeat(15)}V240H-70Z`;
+const BUBBLES = [[128, 44, 3.4], [166, 60, 4.2], [147, 74, 2.6], [178, 36, 2.4], [116, 30, 2.8]];
+
 const cone = (top: number, bottom: number, inset = 0) => `M${150 - side(top) + inset} ${top}H${150 + side(top) - inset}L${150 + side(bottom) - inset} ${bottom}H${150 - side(bottom) + inset}Z`;
 
 // What the brewer should look like now. water: how much of the brew's water is in
 // the cone, 0 to 1. The rest has drained once the valve is open. lines: how far to
-// pour, as marks on the cone.
-export function SwitchDrawing({ coffee, water, lines, open, stir }: { coffee: boolean; water: number; lines: Pour[]; open: boolean; stir: boolean }) {
+// pour, as marks on the cone. pour: the step that K pours in now, or null.
+export function SwitchDrawing({ coffee, water, lines, open, stir, pour = null }: { coffee: boolean; water: number; lines: Pour[]; open: boolean; stir: boolean; pour?: number | null }) {
+  const wet = coffee ? 'switch-water' : 'switch-water clear';
   return (
     <svg className={open ? 'switch open' : 'switch'} viewBox="-10 0 320 236" aria-hidden="true">
       <clipPath id="in-cone"><path d={cone(22, 152)} /></clipPath>
       <clipPath id="in-server"><path d="M106 186h88l8 34q2 12-10 12h-84q-12 0-10-12z" /></clipPath>
       <path className="switch-paper" d={cone(13, 150, 4)} />
+      {/* Down to the coffee, and behind the water, so it always ends at the surface */}
+      {pour !== null && <path key={pour} className="switch-pour" d={`M150 0V${surface(0)}`} />}
       <g clipPath="url(#in-cone)">
-        <rect className={coffee ? 'switch-water' : 'switch-water clear'} width="300" height="236" style={{ transform: `translateY(${surface(water)}px)` }} />
+        <g className={wet} style={{ transform: `translateY(${surface(water)}px)` }}>
+          <path className="switch-swell" d={SWELL} />
+          {coffee && water > 0 && BUBBLES.map(([x, y, r]) => <circle key={x} className="switch-bubble" cx={x} cy={y} r={r} style={{ '--deep': `${y - 7}px` } as CSSProperties} />)}
+        </g>
         {coffee && <path className="switch-coffee" d={cone(surface(0), 160)} />}
       </g>
       {stir && <path className="switch-spoon" d="M150 2v112" />}
       <path className="switch-glass" d={`${cone(22, 150)}M${150 - side(22) + 30} 24q14 74 42 122M150 24q0 74 0 60M${150 + side(22) - 30} 24q-14 74-42 122`} />
       {open && water > 0 && <path className="switch-stream" d="M150 160v72" />}
-      <g clipPath="url(#in-server)"><rect className="switch-water" width="300" height="60" style={{ transform: `translateY(${232 - 36 * (open ? 1 - water : 0)}px)` }} /></g>
+      <g clipPath="url(#in-server)"><g className="switch-water" style={{ transform: `translateY(${236 - 40 * (open ? 1 - water : 0)}px)` }}><path className="switch-swell" d={SWELL} /></g></g>
       <path className="switch-glass" d="M106 186h88l8 34q2 12-10 12h-84q-12 0-10-12z" />
       <path className="switch-base" d="M126 142h48l7 24h17v10h-96v-10h17z" />
       <path className="switch-lever" d="M184 164l30-1" />

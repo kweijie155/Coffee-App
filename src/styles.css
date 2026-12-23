@@ -45,6 +45,7 @@
   --ring-now: #62cdb1;
   --radius: 14px;
   --tabs: calc(58px + env(safe-area-inset-bottom));
+  --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V8q40-14 80 0t80 0v6Z'/%3E%3C/svg%3E");
   --figure: 'Barlow Semi Condensed', system-ui, sans-serif;
   /* Quick at first, then settles. */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -196,7 +197,6 @@ button, summary, select { cursor: pointer; }
 .button:active { opacity: 0.8; }
 .button:disabled { opacity: 0.5; cursor: default; }
 .action-bar .button { flex: 1 1 auto; gap: 9px; min-height: 54px; font-size: 1.125rem; }
-.action-bar .icon-part + .icon-part { stroke-width: 5; } /* the knob of the lever */
 .action-bar > .banner { flex-basis: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
@@ -514,17 +514,36 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 }
 .timer.inside { --fill: var(--go); --on: var(--on-go); --quiet: var(--on-go); --key: var(--on-go); --on-key: var(--go); }
 .timer.late { --fill: var(--over); --on: var(--on-over); --quiet: var(--on-over); --key: var(--on-over); --on-key: var(--over); }
-/* Coffee rising up the screen, with crema on top. The timer moves it ten times a
-   second, so it is right even after the phone was locked. */
-.timer-level { position: absolute; inset: 0; z-index: -1; background: var(--coffee); border-top: 6px solid var(--crema); transition: transform 100ms linear; }
+/* Coffee rising up the screen. The timer moves it ten times a second, so it is
+   right even after the phone was locked. Its surface is two rows of waves. */
+.timer-level { position: absolute; inset: 0; z-index: -1; background: var(--coffee); transition: transform 100ms linear; }
+.timer-level i { position: absolute; inset: -13px 0 auto -160px; height: 14px; background: var(--coffee); mask: var(--waves) repeat-x 0 0 / 160px 14px; }
+.timer-level .far { top: -20px; height: 21px; background: color-mix(in srgb, var(--coffee) 45%, var(--fill)); mask-size: 160px 21px; }
+/* Crema only at the sides, like a rim: across the middle it ran through the numbers. */
+.timer-level span { position: absolute; inset: -24px 0 auto; height: 24px; overflow: hidden; mask: linear-gradient(90deg, #000 8%, transparent 8% 92%, #000 92%); }
+.timer-level span i { top: 5px; height: 19px; background: var(--crema); mask-size: 160px 14px; }
+.timer.inside .timer-level span { display: none; }
+.timer.inside .timer-level { --coffee: var(--go-deep); }
 .timer.ready .timer-level, .timer.late .timer-level { display: none; }
-/* Only at the sides, like a rim: across the middle it ran through the numbers. */
-.timer.early .timer-level { border-image: linear-gradient(90deg, var(--crema) 8%, transparent 8% 92%, var(--crema) 92%) 1; }
-.timer.inside .timer-level { background: var(--go-deep); border-color: transparent; }
+/* After the first drip it runs down both sides, beside the words and never behind
+   them. It ends where the surface is, because that lies over it. */
+.timer-flow { position: absolute; z-index: -1; inset: calc(56px + env(safe-area-inset-top)) 6px 0; overflow: hidden; --drops: var(--crema); }
+.timer.inside .timer-flow { --drops: var(--go-deep); }
+.timer.late .timer-flow { --drops: color-mix(in srgb, var(--on-over) 45%, var(--over)); }
+.timer-flow::before, .timer-flow::after { content: ''; position: absolute; top: -48px; bottom: 0; left: 0; width: 5px; border-radius: 3px; background: repeating-linear-gradient(var(--drops) 0 30px, color-mix(in srgb, var(--drops) 35%, var(--fill)) 38px 40px, var(--drops) 48px); }
+.timer-flow::after { left: auto; right: 0; }
+/* One ring: from around the time when the window opens, and out of the lever at the
+   start. It only gets wider, so it never crosses the digits. */
+.ring-out { position: absolute; z-index: -1; top: 50%; left: 50%; width: 60vmin; aspect-ratio: 1; margin: -30vmin; border: 5px solid var(--on); border-radius: 50%; opacity: 0; }
+.ring-out.from-lever { top: 86%; border-color: var(--key); --from: 0.6; }
+.timer-button .icon { justify-self: center; width: min(44px, 7dvh); height: min(44px, 7dvh); margin-bottom: 4px; stroke-width: 1.7; }
+[data-icon='lever'] .icon-part { transform-origin: 9.5px 15px; }
+.timer:not(.ready) [data-icon='lever'] .icon-part { rotate: -62deg; }
+.dripped { display: flex; align-items: center; gap: 6px; }
 .timer > header { display: flex; justify-content: space-between; min-height: 44px; }
 .timer.inside .link, .timer.late .link { color: inherit; }
 .timer :focus-visible { outline-color: currentColor; }
-.timer-face { align-self: center; text-align: center; }
+.timer-face { position: relative; align-self: center; text-align: center; }
 .timer-time { font-size: min(11rem, 34vw); line-height: 1; }
 .timer-time small { font-size: 0.35em; margin-left: 0.1em; }
 .timer-phase { font-size: min(2rem, 8vw); font-weight: 700; line-height: 1.2; }
@@ -572,12 +591,14 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer:is(.inside, .late) .switch-paper { fill: color-mix(in srgb, #fff 60%, var(--fill)); }
 .switch-water { fill: var(--brewed); }
 .switch-water.clear { fill: var(--water); }
+.switch-bubble { fill: none; stroke: var(--paper); stroke-width: 1.8; opacity: 0; }
+.switch-pour { stroke: var(--water); stroke-width: 7; stroke-linecap: round; opacity: 0; }
 .switch-coffee { fill: var(--grounds); }
 .switch-glass { fill: none; stroke: var(--on); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .switch-base { fill: var(--on); }
 .switch-ball { fill: var(--fill); }
 .switch-lever { fill: none; stroke: var(--on); stroke-width: 8; stroke-linecap: round; transform-origin: 184px 164px; rotate: -16deg; }
-.switch-stream { stroke: var(--brewed); stroke-width: 4; }
+.switch-stream { fill: none; stroke: var(--brewed); stroke-width: 5; stroke-dasharray: 15 4; }
 .switch-spoon { stroke: var(--on); stroke-width: 6; stroke-linecap: round; transform-origin: 150px 114px; }
 .switch-line { fill: none; stroke: var(--on); stroke-width: 2.5; stroke-dasharray: 5 5; }
 .switch text { fill: var(--on); font: 600 24px var(--figure); }

@@ -118,13 +118,38 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .cube + .cube { animation-delay: 60ms; }
   .straw { --y: -14px; animation: enter 260ms 520ms var(--ease) backwards; }
   /* The lever goes up, the kettle tips. */
-  [data-icon='lever'] .icon-part { transform-origin: 9.5px 15px; transition: rotate 420ms var(--spring); }
-  :active > [data-icon='lever'] .icon-part { rotate: -55deg; transition-duration: 80ms; }
-  .button > [data-icon='kettle'] { transition: rotate 420ms var(--spring); }
-  :active > [data-icon='kettle'] { rotate: -20deg; transition-duration: 80ms; }
+  [data-icon='lever'] .icon-part { transition: rotate 420ms var(--spring); }
+  :is(.button, .felt):active [data-icon='lever'] .icon-part { rotate: -62deg; transition-duration: 80ms; }
+  .timer:not(.ready) .felt:active [data-icon='lever'] .icon-part, .timer:not(.ready) .timer-button:active [data-icon='lever'] .icon-part { rotate: 0deg; }
+  :is(.button, .timer-button) > [data-icon='kettle'] { transition: rotate 420ms var(--spring); }
+  .button:active > [data-icon='kettle'] { rotate: -20deg; transition-duration: 80ms; }
   /* Turns to a new setting. Fast at first, so a flick flows on into it. */
   .ring-scale { transition: transform 500ms var(--ease); --arrive: transform 500ms 200ms var(--by-hand); will-change: transform; }
+  /* The shot timer: its surface moves while the shot runs. Each row of waves moves
+     along by one wave, and starts again. The time itself stands still. */
+  .timer-level i { animation: along 4.5s linear infinite; }
+  .timer-level .far { animation: along 7s linear infinite reverse; }
+  .timer-flow { animation: run-down 460ms ease-in backwards; }
+  .timer-flow::before, .timer-flow::after { animation: fall 420ms linear infinite; }
+  .ring-out { animation: ring-out 1100ms ease-out both; }
+  .dripped .icon { animation: drip 560ms ease-in backwards; }
+  /* Before the start the lever shows what to do: three times, then it waits. */
+  .timer.ready [data-icon='lever'] .icon-part { animation: lift 1500ms 900ms ease-in-out 3; }
+  .timer.ready [data-icon='kettle'] { transform-origin: 70% 40%; animation: tilt 1500ms 900ms ease-in-out 3; }
+  /* The Switch: water runs in for as long as its surface takes to rise. While the
+     coffee steeps it moves and bubbles, and then it runs into the server. */
   .switch-water { transition: transform 500ms var(--ease); }
+  .timer.steep .switch-water { transition: transform var(--pours) cubic-bezier(0.3, 0.3, 0.5, 1); }
+  .switch-pour { stroke-dasharray: 26 3; animation: pour-in var(--pours) linear both, dashes 500ms linear infinite; --dash: -29px; }
+  .timer:not(.ready) .switch-swell { animation: swell 3.2s linear infinite; }
+  .timer.steep .switch-bubble { animation: rise 2.8s var(--after, 0s) ease-in infinite; }
+  .switch-bubble:nth-of-type(2) { --after: 0.6s; }
+  .switch-bubble:nth-of-type(3) { --after: 1.1s; }
+  .switch-bubble:nth-of-type(4) { --after: 1.7s; }
+  .switch-bubble:nth-of-type(5) { --after: 2.2s; }
+  .switch-stream { --dash: -19px; animation: dashes 380ms linear infinite; }
+  /* The last seconds before the next step, for when the sound is off */
+  .brew-next.soon i { animation: beat 1s ease-in-out infinite; }
   .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
   .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
   .bean-left { --x: -90px; }
@@ -158,6 +183,17 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes puff { 0% { opacity: 0; translate: 0 3px; } 45% { opacity: 1; } 100% { opacity: 0; translate: 0 -3px; } }
 @keyframes drip { 0% { opacity: 0; translate: 0 -14px; scale: 0.8 1.15; } 55% { opacity: 1; translate: 0 0; scale: 1; } 72% { scale: 1.16 0.82; } }
 @keyframes nudge { 25%, 75% { translate: 5px 0; } 50% { translate: 0 0; } }
+@keyframes along { to { translate: 160px 0; } }
+@keyframes fall { to { translate: 0 48px; } }
+@keyframes run-down { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes ring-out { from { opacity: 0.55; scale: var(--from, 1.3); } to { opacity: 0; scale: 2.1; } }
+@keyframes lift { 35%, 60% { rotate: -62deg; } }
+@keyframes tilt { 35%, 60% { rotate: -22deg; } }
+@keyframes swell { to { translate: 60px 0; } }
+@keyframes rise { 0% { opacity: 0; } 25% { opacity: 0.75; } 85% { opacity: 0.75; } 100% { opacity: 0; translate: 0 calc(-1 * var(--deep)); } }
+@keyframes pour-in { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dashes { to { stroke-dashoffset: var(--dash); } }
+@keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
 @keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }

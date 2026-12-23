@@ -133,3 +133,4 @@
 /* Line icons: a soft body behind the lines */
 .icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }
 [data-icon='settings'] .icon-part { stroke-width: 6; } /* the two knobs */
+[data-icon='lever'] .icon-part + .icon-part { stroke-width: 5; } /* and the lever's */
