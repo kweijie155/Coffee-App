@@ -11,7 +11,7 @@ import { localDate, longDate } from '../lib/dates';
 import { changeSettings, logEvent, PAPERS } from '../storage/db';
 import type { Anchor, AppEvent, FilterAnchor } from '../storage/types';
 import { AnchorCard, AnchorFacts, anchorSource, FilterAnchorCard, FilterAnchorFacts } from '../ui/AnchorCard';
-import { Banner, Choice, Field, Page, Tick } from '../ui/bits';
+import { Banner, Choice, Field, Heading, Page, Tick } from '../ui/bits';
 import { RoomTemp } from '../ui/RoomTemp';
 import { SavedNumber } from '../ui/SavedNumber';
 import { BackupSection } from './BackupSection';
@@ -35,7 +35,7 @@ export function Settings() {
   return (
     <Page title="Settings">
       <section className="card">
-        <h2>Espresso gear</h2>
+        <Heading icon="espresso">Espresso gear</Heading>
         <div className="setting-row"><div><strong>Basket</strong><span>{basketWords(settings)}</span></div><Link className="button small" to="/settings/basket">Change</Link></div>
         <Choice label="How you feed the beans" options={Object.entries(FEED).map(([value, label]) => ({ value: value as FeedMethod, label }))} value={settings.feed_method} onChange={(feed_method) => void changeSettings({ feed_method })} />
         <p className="hint">Each way of feeding has its own grinder anchor, because the same setting pours at a different speed.</p>
@@ -49,7 +49,7 @@ export function Settings() {
         </details>
       </section>
       <section className="card">
-        <h2>Filter gear</h2>
+        <Heading icon="filter">Filter gear</Heading>
         <div className="setting-row"><div><strong>Brewer</strong><span>Hario V60 Switch {brewer.size}, {brewer.material}</span></div></div>
         <Field label="Paper" hint="Papers drain at different speeds, so each has its own grinder anchor. Go back to an earlier paper and its anchor comes back too.">
           {(p) => <select {...p} value={settings.filter_paper} onChange={(e) => void changeSettings({ filter_paper: e.target.value })}>{PAPERS.map((id) => <option key={id} value={id}>{PAPER[id]}</option>)}</select>}
@@ -59,7 +59,7 @@ export function Settings() {
       <Changes data={data} sure={(question) => sure(question, [...data.shots, ...data.brews])} />
       <TasteCheckRow data={data} />
       <section className="card">
-        <h2>Where you keep your beans</h2>
+        <Heading icon="jar">Where you keep your beans</Heading>
         <RoomTemp value={settings.storage_temp_c} />
       </section>
       <BackupSection />
@@ -87,7 +87,7 @@ function Anchors({ data }: { data: Data }) {
   }
   return (
     <section className="card">
-      <h2>Grinder anchors</h2>
+      <Heading icon="anchor">Grinder anchors</Heading>
       <p>An anchor is the setting that gave you a balanced cup. The app works out other coffees from it.</p>
       {feeds.map(({ feed, anchor }) => (
         <details key={feed} className="anchor">
@@ -143,7 +143,7 @@ function Changes({ data, sure }: { data: Data; sure: (question: string) => boole
   ];
   return (
     <section className="card">
-      <h2>Did something change?</h2>
+      <Heading icon="wrench">Did something change?</Heading>
       <p>Record it before your next shot, so the app doesn't blame the coffee.</p>
       {rows.map((r) => (
         <div key={r.name} className="setting-row">
@@ -161,7 +161,7 @@ function TasteCheckRow({ data }: { data: Data }) {
   const months = done && monthsSince(done.at, now);
   return (
     <section className="card">
-      <h2>Your taste</h2>
+      <Heading icon="spoon">Your taste</Heading>
       <div className="setting-row">
         <div>
           <strong>Reference cups</strong>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { saveEditedBrew, saveNewBrew, type MadeBrew } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { answersFromBrew, answersFromBrewDraft, keepBrewing, readBrewDraft, saveBrewDraft, totalSeconds, type BrewAnswers, type BrewDraft } from '../app/brewDraft';
 import { useData } from '../app/data';
 import { activeFilterAnchor } from '../app/filterLearning';
@@ -11,6 +12,7 @@ import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRAWDOWNS, drawdownFromTime, totalTimeRange } from '../engine';
 import type { Brew } from '../storage/types';
 import { Banner, Choice, Field, NotSaved, NumberField, Page, WhatYouUsed } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 export function BrewForm() {
@@ -87,11 +89,14 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
+  const bean = data.beans.get(bagOf?.bean_id ?? '');
   const grind = readNumber(a.grind_setting);
   const used = `Grind ${grind === null ? 'missing' : dial(grind)}, ${a.dose_g || '?'} g of coffee, ${a.water_g || '?'} g of water at ${a.water_temp_c || '?'} °C`;
   return (
-    <Page title={saved ? 'Edit brew' : 'Log the brew'} back={saved ? true : '/'} className="no-tabs">
-      <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
+    <Page
+      title={saved ? 'Edit brew' : 'Log the brew'} under={bagTitle(bean, data.roasters)} back={saved ? true : '/'} className="no-tabs" look={bean && beanLook(bean)}
+      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`bag:${bagOf?.id}${saved ? ` log:${saved.id}` : ''}`} />}
+    >
       {draft && !draft.gear && <Banner>You started this brew before the app was updated. Its paper and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This brew is your filter anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}
       <form onSubmit={(e) => void submit(e)} noValidate>

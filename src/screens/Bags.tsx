@@ -5,7 +5,7 @@ import { currentLog, recipeFor } from '../app/learning';
 import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
 import { dialedBrew, dialedShot } from '../app/plan';
-import { bagNames, clock, dayCount, daysAgo, dial, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
+import { bagNames, clock, dayCount, daysAgo, dial, PROCESS, range, ROAST, sentence } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
@@ -40,7 +40,7 @@ export function Bags() {
                     <span className="row-main">
                       <strong className="two-lines">{coffee}</strong>
                       {roaster && <span className="row-note">{roaster}</span>}
-                      {bean && <span>{ROAST[bean.roast_class_resolved]}, {PROCESS_SHORT[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</span>}
+                      {bean && <span>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</span>}
                       {b.status === 'finished' && <span className="row-note">Roasted {shortDate(b.roast_date)}</span>}
                     </span>
                     {b.status !== 'finished' && <span className="row-figure"><span className="figure">{days}</span><small>{days === 1 ? 'day' : 'days'}<span className="visually-hidden"> off roast</span></small></span>}
@@ -109,7 +109,7 @@ export function BagDetails() {
         <div className="section-head"><Heading icon="bean">Coffee</Heading><Link className="link" to={`/bags/${bag.id}/edit`}>Edit</Link></div>
         <dl className="facts">
           <Fact icon="flame" name="Roast level">{ROAST[bean.roast_class_resolved]}</Fact>
-          <Fact icon="drop" name="Process">{PROCESS_SHORT[bean.process_normalised]}</Fact>
+          <Fact icon="drop" name="Process">{PROCESS[bean.process_normalised]}</Fact>
           {bean.origin_country && <Fact icon="globe" name="Origin">{bean.origin_country}</Fact>}
           {bean.region && <Fact icon="pin" name="Region">{bean.region}</Fact>}
           {bean.producer_or_farm && <Fact icon="person" name="Producer">{bean.producer_or_farm}</Fact>}

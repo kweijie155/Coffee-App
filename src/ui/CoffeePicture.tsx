@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BeanLook } from '../app/beanLook';
-import type { Process } from '../engine';
+import type { Process, RoastClass } from '../engine';
 
 // The picture of one coffee: its bag. On the label is the bean, in the colour of the
 // roast, among what tells how it was processed. src/pictures.css has the colours,
@@ -68,7 +68,7 @@ const SHAPES = {
   round: { rx: 150, ry: 168, seam: 'M256 88c-16 57 16 111 0 168s-16 111 0 168' },
 };
 
-function Bean({ look, y, scale, shadow }: { look: BeanLook; y: number; scale: number; shadow: boolean }) {
+function Bean({ look, y, scale, shadow }: { look: Pick<BeanLook, 'round' | 'tilt' | 'flip'>; y: number; scale: number; shadow: boolean }) {
   const { rx, ry, seam } = SHAPES[look.round ? 'round' : 'long'];
   const turn = HOW_IT_LIES + look.tilt;
   const half = (sweep: 0 | 1) => `${seam}A${rx} ${ry} 0 0 ${sweep} 256 ${256 - ry}Z`;
@@ -86,9 +86,14 @@ function Bean({ look, y, scale, shadow }: { look: BeanLook; y: number; scale: nu
   );
 }
 
+// One bean without its bag, to pick a roast level by.
+export const LoneBean = ({ roast, round }: { roast: RoastClass; round: boolean }) => (
+  <svg className="lone-bean" viewBox="0 0 64 64" data-roast={roast} aria-hidden="true"><Bean look={{ round, tilt: 0, flip: false }} y={31} scale={0.155} shadow /></svg>
+);
+
 // size: s in a list, m beside a heading, l at the top of a page. fly: what this is
-// a picture of. When the next screen has the same one, it flies there
-// (src/ui/ScreenChange.tsx). mark: a small sign on the corner.
+// a picture of, one or more names. When the next screen has one of them too, it
+// flies there (src/ui/ScreenChange.tsx). mark: a small sign on the corner.
 export function CoffeePicture({ look, size = 's', fly, mark }: { look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string; mark?: ReactNode }) {
   const scene = look.process && SCENES[look.process];
   const inside = look.process === 'natural'; // the bean is still in its cherry

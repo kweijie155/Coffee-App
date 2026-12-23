@@ -5,7 +5,7 @@ import type { Bag, Bean, Brew, Shot } from '../storage/types';
 import { grindChange } from './grind';
 import { beanAt, type LearningLog } from './learning';
 import { byTime, ms, newestFirst, type LogEntry } from './log';
-import { PROCESS_SHORT, ROAST } from './words';
+import { PROCESS, ROAST } from './words';
 
 // The last thing K ground, for any bag. There is one grinder for espresso and
 // filter, so this is where its dial stands now. Taking the burrs out moves the
@@ -30,7 +30,7 @@ export function turnAdvice(stands: LogEntry | null, before: LogEntry | undefined
 
 const BANDS = ['low', 'medium', 'high'];
 const ROASTS = Object.keys(ROAST);
-const processName = (b: PreparedBean) => PROCESS_SHORT[(b.process ?? 'washed') as Process];
+const processName = (b: PreparedBean) => PROCESS[(b.process ?? 'washed') as Process];
 const others = (b: PreparedBean) => b.species.filter((s) => s !== 'arabica');
 
 // What the grind rules look at, and how to say it. Each fits on one line of the

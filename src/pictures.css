@@ -77,6 +77,38 @@
   [data-process='wet_hulled'] { --label: #d0e1bb; --label-foot: #89ae6a; }
 }
 
+/* Picking the roast level from six beans, and the process from five bags */
+.picker { position: relative; display: grid; }
+.picker label { position: relative; display: grid; }
+.picker.roast { --cols: 3; --rows: 2; grid: auto-flow 1fr / repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }
+/* The frame around the picked bean slides to the next one, also from row to row. */
+.picker .thumb {
+  bottom: auto; width: calc((100% - 4px * (var(--cols) + 1)) / var(--cols)); height: calc((100% - 4px * (var(--rows) + 1)) / var(--rows));
+  translate: calc(mod(var(--at), var(--cols)) * (100% + 4px)) calc(round(down, var(--at) / var(--cols), 1) * (100% + 4px));
+  background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent);
+}
+.picker.roast .pick { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 4px 0 8px; font: 600 0.9375rem/1.1 var(--figure); text-align: center; }
+.lone-bean { width: 100%; max-width: 44px; }
+.picker.process { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.picker.process label:last-child { grid-column: 1 / -1; }
+.picker.process .thumb { display: none; }
+.picker.process .pick { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 6px 8px 6px 10px; border: 1px solid var(--control); border-radius: 12px; font-size: 0.9375rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.picker.process input:checked + .pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.picker small { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.field[aria-invalid] .picker.roast { box-shadow: 0 0 0 2px var(--error); }
+.field[aria-invalid] .picker.process .pick { border-color: var(--error); }
+@container (width > 24rem) {
+  .picker.roast { --cols: 6; --rows: 1; }
+}
+@container (width < 20rem) {
+  .picker.process .pick { gap: 6px; padding-inline: 6px; }
+  .picker.process .coffee { width: 38px; }
+}
+@container (width < 14rem) {
+  .picker.roast { --cols: 2; --rows: 3; }
+  .picker.process { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Tasting notes */
 .flavours { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .flavours li { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 13px 5px 9px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-weight: 500; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { saveEditedShot, saveNewShot, type PulledShot } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeAnchor } from '../app/learning';
 import { isAbove, readNumber } from '../app/numbers';
@@ -11,6 +12,7 @@ import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel } from '../engine';
 import type { Shot } from '../storage/types';
 import { Banner, Chips, Choice, Field, NotSaved, NumberField, Page, Tick, WeightField, WhatYouUsed } from '../ui/bits';
+import { CoffeePicture } from '../ui/CoffeePicture';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 const CUES: { value: Cue; label: string }[] = [
@@ -94,11 +96,14 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
+  const bean = data.beans.get(bagOf?.bean_id ?? '');
   const grind = readNumber(a.grind_setting);
   const used = `Grind ${grind === null ? 'missing' : dial(grind)}, ${a.dose_g || '?'} g in, preset ${a.tca_preset}, ${FLUSH[a.flush_level].toLowerCase()} flush${a.drink === 'straight' ? '' : `. ${DRINK[a.drink]}`}`;
   return (
-    <Page title={saved ? 'Edit shot' : 'Log the shot'} back={saved ? true : '/'} className="no-tabs">
-      <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
+    <Page
+      title={saved ? 'Edit shot' : 'Log the shot'} under={bagTitle(bean, data.roasters)} back={saved ? true : '/'} className="no-tabs" look={bean && beanLook(bean)}
+      picture={bean && <CoffeePicture look={beanLook(bean)} fly={`bag:${bagOf?.id}${saved ? ` log:${saved.id}` : ''}`} />}
+    >
       {draft && !draft.gear && <Banner>You started this shot before the app was updated. Its basket, puck screen and room temperature are taken from your settings now.</Banner>}
       {isAnchor && <Banner>This shot is your grinder anchor, so what you change here changes the anchor too. If it's no longer balanced, the anchor is removed.</Banner>}
       <form onSubmit={(e) => void submit(e)} noValidate>

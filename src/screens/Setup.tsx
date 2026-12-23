@@ -12,7 +12,7 @@ import { changeSettings } from '../storage/db';
 import type { Settings, SetupStep, TasteCalibration } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BasketSize } from '../ui/BasketSize';
-import { Choice, NumberField, Page } from '../ui/bits';
+import { Choice, Fact, NumberField, Page } from '../ui/bits';
 import { Cups, CupsResult } from '../ui/Cups';
 import { RoomTemp } from '../ui/RoomTemp';
 import { BackupSection } from './BackupSection';
@@ -122,9 +122,9 @@ function Gear({ settings, onDone }: { settings: Settings; onDone: (answers: Part
       <section className="card">
         <p>These recipes are for this gear:</p>
         <dl className="facts">
-          <div><dt>Machine</dt><dd>Rocket Appartamento TCA</dd></div>
-          <div><dt>Grinder</dt><dd>Timemore Sculptor 064S</dd></div>
-          <div><dt>Filter</dt><dd>Hario V60 Switch 02, glass, with Hario V60 tabbed papers</dd></div>
+          <Fact icon="machine" name="Machine">Rocket Appartamento TCA</Fact>
+          <Fact icon="grinder" name="Grinder">Timemore Sculptor 064S</Fact>
+          <Fact icon="filter" name="Filter">Hario V60 Switch 02, glass, with Hario V60 tabbed papers</Fact>
         </dl>
       </section>
       <section className="card">
