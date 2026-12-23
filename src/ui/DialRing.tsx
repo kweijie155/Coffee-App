@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
+import { buzz, HAS_SWITCH, notchTaps } from '../app/feel';
 import { notch, snapGrind } from '../app/grind';
 import { defaultRules } from '../engine';
+import { FeltSwitch } from './Felt';
 import { Icon } from './Icon';
 
 const { min, max, step_unit, recommended_resolution } = defaultRules.gear.grinder.dial;
@@ -31,17 +33,19 @@ const SCALE = (
 // there, so it turns the way K has to turn the grinder, and only once.
 let stoodAt: number | null = null;
 
-interface Hold { id: number; x: number; at: number; before: number; sliding: boolean; path: { t: number; x: number }[] }
+interface Hold { id: number; x: number; at: number; before: number; notch: number; sliding: boolean; path: { t: number; x: number }[]; taps: ReturnType<typeof notchTaps> }
 
 // The ring of the grinder. The pointer stays still and the ring turns behind it,
 // as on the real one. previous: the last shot's setting, with a line to the
 // pointer. recipe: an empty pointer, when K has set something else.
 // With onChange it can be turned: it follows the thumb exactly, a flick carries
-// it a bit further, and it always comes to rest in a notch. The number is right
+// it a bit further, and it always comes to rest in a notch. Each notch gives the
+// thumb a small tap, on phones that can. The number is right
 // at once; only the ring takes a moment. K can catch it while it still turns.
 export function DialRing({ value, previous, recipe, limits = [min, max], onChange }: { value: number; previous?: number; recipe?: number; limits?: [number, number]; onChange?: (v: number) => void }) {
   const ring = useRef<HTMLDivElement>(null);
   const turning = useRef<HTMLDivElement>(null);
+  const felt = useRef<HTMLInputElement>(null);
   const hold = useRef<Hold | null>(null);
   const own = recipe !== undefined && recipe !== value;
   const moved = previous !== undefined && previous !== value && !(own && previous === recipe);
@@ -68,7 +72,8 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
     if (!onChange || !e.isPrimary || e.button !== 0) return;
     // Where the ring is right now, also half way through a turn: it stops there.
     const at = min - new DOMMatrix(getComputedStyle(turning.current!).transform).m41 * perPixel();
-    hold.current = { id: e.pointerId, x: e.clientX, at, before: value, sliding: false, path: [] };
+    hold.current = { id: e.pointerId, x: e.clientX, at, before: value, notch: value, sliding: false, path: [], taps: notchTaps(felt.current) };
+    hold.current.taps.land(e.clientX);
     smooth(false);
     place(at);
     ring.current!.dataset.press = side(e) < 0 ? 'finer' : 'coarser';
@@ -88,13 +93,19 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
     h.path.push({ t: e.timeStamp, x: e.clientX });
     const at = h.at - (e.clientX - h.x) * perPixel();
     place(within(at) + (at - within(at)) / 5); // past the end it gives way a little
-    set(snapGrind(at, limits));
+    const to = snapGrind(at, limits);
+    if (to === h.notch) return h.taps.follow(e.clientX);
+    h.notch = to;
+    h.taps.tap(e.clientX);
+    set(to);
   }
   function up(e: PointerEvent) {
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
     let to = notch(value, side(e), limits);
-    if (h.sliding) {
+    if (!h.sliding) {
+      if (!HAS_SWITCH) buzz();
+    } else {
       const recent = h.path.find((p) => e.timeStamp - p.t < CARRY_MS);
       const speed = recent && !matchMedia('(prefers-reduced-motion: reduce)').matches ? (e.clientX - recent.x) / Math.max(1, e.timeStamp - recent.t) : 0;
       to = snapGrind(h.at - (e.clientX - h.x + speed * CARRY_MS) * perPixel(), limits);
@@ -106,6 +117,7 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
     if (hold.current) rest(hold.current.sliding ? hold.current.before : value);
   }
   function rest(v: number) {
+    hold.current!.taps.lift();
     hold.current = null;
     delete ring.current!.dataset.press;
     smooth(true);
@@ -133,6 +145,7 @@ export function DialRing({ value, previous, recipe, limits = [min, max], onChang
             min={limits[0]} max={limits[1]} step={recommended_resolution}
             value={value} onChange={(e) => set(snapGrind(Number(e.target.value), limits))}
           />
+          <FeltSwitch ref={felt} />
         </>
       )}
     </div>

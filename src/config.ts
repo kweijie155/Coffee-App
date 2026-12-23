@@ -11,6 +11,9 @@ export const MACHINE_ON_FORGET_HOURS = 8;
 // shot. No real shot is this short.
 export const TIMER_STOP_GUARD_MS = 2000;
 
+// How long a phone that can vibrate does so for one tap: a click, not a buzz.
+export const TAP_MS = 8;
+
 // How long an Undo button stays on screen.
 export const UNDO_MS = 10_000;
 

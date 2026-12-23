@@ -232,6 +232,7 @@ a { color: var(--accent); }
 .ring-end:nth-of-type(2) { right: 0; padding: 0 4px 0 8px; }
 .ring-end .icon { width: 1rem; height: 1rem; }
 .ring[data-press='finer'] .ring-end:nth-of-type(1), .ring[data-press='coarser'] .ring-end:nth-of-type(2) { color: var(--ring-now); }
+.ring > .felt-switch { z-index: 3; pointer-events: auto; }
 .ring > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
@@ -424,6 +425,11 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer-button { display: grid; place-content: center; min-height: 26dvh; border: 0; border-radius: 24px; background: var(--key); color: var(--on-key); font-size: min(2.25rem, 10vw); font-weight: 700; line-height: 1.2; }
 .timer-button small { font-size: min(1.0625rem, 6vw); font-weight: 600; }
 .timer-button:active { opacity: 0.9; }
+/* On an iPhone only: a label over the button, see src/ui/Felt.tsx */
+.felt { position: relative; display: grid; }
+.felt > label { position: absolute; inset: 0; }
+.felt > label > input { position: absolute; opacity: 0; pointer-events: none; }
+.timer-second .felt { width: 100%; }
 /* The brew timer: the same screen, with the step to do now under the time. */
 .timer.brew .timer-phase { text-wrap: balance; }
 .timer.brew:not(.ready) .timer-phase { min-height: 2.4em; }
@@ -495,7 +501,7 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
   .button:active, .icon-button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
   .timer-button, .timer .button { transition: scale 260ms var(--ease); }
-  .timer-button:active, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
+  .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
 }
 /* Less motion: things still fade and change colour, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {

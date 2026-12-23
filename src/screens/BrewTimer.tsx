@@ -8,6 +8,7 @@ import { secondsSince } from '../app/draft';
 import { clock } from '../app/words';
 import { totalTimeRange } from '../engine';
 import { UndoStrip } from '../ui/bits';
+import { FeltButton } from '../ui/Felt';
 
 // The Switch recipe, step by step. K's hands are busy with the kettle, so there
 // is nothing to tap until the coffee is draining. The screen fills like the
@@ -77,9 +78,9 @@ export function BrewTimer() {
           : !running ? <button type="button" className="link" onClick={() => toForm(resetBrew(draft))}>Type the time instead</button>
             : phase === 'steep' && <button type="button" className="link" onClick={stop}>Already done? Stop the timer</button>}
       </div>
-      {!running && <button type="button" className="timer-button" onClick={start}>{begin.button}</button>}
+      {!running && <FeltButton className="timer-button" onClick={start}>{begin.button}</FeltButton>}
       {running && next && <div className="brew-next"><p>Next, in <strong className="figure">{clock(next_in_s!)}</strong></p><p>{next.say}</p></div>}
-      {running && !next && <button type="button" className="timer-button" onClick={stop}>Drained<small>Tap when it stops dripping</small></button>}
+      {running && !next && <FeltButton className="timer-button" onClick={stop}>Drained<small>Tap when it stops dripping</small></FeltButton>}
     </main>
   );
 }

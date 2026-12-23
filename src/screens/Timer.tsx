@@ -8,6 +8,7 @@ import { range } from '../app/words';
 import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
 import { UndoStrip } from '../ui/bits';
+import { FeltButton } from '../ui/Felt';
 
 // The cup keeps filling a little after the lever goes down.
 const stopEarly = defaultRules.esp.stop_early_g.value;
@@ -82,10 +83,10 @@ export function Timer() {
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
           : <button type="button" className="link" onClick={() => toForm(resetTimer(draft))}>Type the time instead</button>)}
         {running && (draft.first_drip_s === null
-          ? <button type="button" className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</button>
+          ? <FeltButton className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</FeltButton>
           : <p>First drip at {draft.first_drip_s.toFixed(1)} s</p>)}
       </div>
-      <button type="button" className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</button>
+      <FeltButton className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
     </main>
   );
 }
