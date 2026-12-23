@@ -166,7 +166,7 @@ function matches(rule: FeedbackRule, brew: FeedbackBrew, before: FeedbackBrew | 
 
 // --- Words ---------------------------------------------------------------------
 
-const SPEED: Record<Drawdown, string> = { fast: 'Drained fast', normal: 'Drained at a normal speed', slow: 'Drained slowly', stalled: 'Stalled' };
+const SPEED: Record<Drawdown, string> = { fast: 'Drained fast', normal: 'Drained normally', slow: 'Drained slowly', stalled: 'Stalled' };
 
 const list = (words: string[]) => (words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 

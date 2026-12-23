@@ -119,15 +119,15 @@ describe('the same recipe later in the bag', () => {
     // 28 days is 40.4 effective days: (40.4 - 21) / 14 = 1.4 steps finer.
     const r = next([balanced], 'straight', medium, 45, on('2026-12-29'));
     expect(r.plan).toEqual({ ...plan, grind_setting: 1.65 });
-    expect(r.headline).toBe('Dialed in: moved with the age of the beans');
-    expect(r.drift).toBe('1.5 steps finer than your balanced shot, because the beans are 14 days older than at your last shot.');
+    expect(r.headline).toBe('Dialed in: 1.5 steps finer');
+    expect(r.drift).toBe('The beans are 14 days older now.');
     expect(next([balanced], 'straight', medium, 45, on('2026-12-16'))).toMatchObject({ plan, drift: null, headline: 'Dialed in: repeat this' });
   });
   it('adds half a gram after day 42, and keeps the ratio', () => {
     // 30 days is 43.2 effective days.
     const r = next([balanced], 'straight', medium, 45, on('2026-12-31'));
     expect(r.plan).toMatchObject({ dose_g: 18.5, yield_g: 37 });
-    expect(r.drift).toMatch(/^1\.5 steps finer and 0\.5 g more coffee than/);
+    expect(r.headline).toBe('Dialed in: 1.5 steps finer, 0.5 g more coffee');
   });
   it('leaves age out while the bag is still being dialed in', () => {
     expect(next([sour], 'straight', medium, 45, on('2026-12-31'))).toMatchObject({ plan: { ...plan, grind_setting: 1.6 }, drift: null });
@@ -136,7 +136,13 @@ describe('the same recipe later in the bag', () => {
     const frozen = bag({ status: 'frozen', freezer: [{ in: '2026-12-16', out: null }] });
     const after = next([sour], 'straight', medium, 45, on('2026-12-17'), frozen);
     expect(after.plan.grind_setting).toBe(1.8);
-    expect(after.drift).toBe('2 steps coarser than the suggestion, because the beans are frozen now.');
+    // The headline is about the number under it: 1.80, as for the last shot.
+    expect(after).toMatchObject({ headline: 'Keep the grind as it is', drift: '2 steps finer for the taste, 2 steps coarser because the beans are frozen now.' });
+    const bitter = mediumShot({ timestamp: '2026-12-15T01:00:00Z', time_s: 35, taste: taste(1) });
+    const more = next([bitter], 'straight', medium, 45, on('2026-12-17'), frozen);
+    expect(more).toMatchObject({ headline: 'Grind 4 steps coarser', drift: '2 steps coarser for the taste, 2 steps coarser because the beans are frozen now.' });
+    const longer = next([mediumShot({ timestamp: '2026-12-15T01:00:00Z', taste: taste(-1) })], 'straight', medium, 45, on('2026-12-17'), frozen);
+    expect(longer).toMatchObject({ headline: 'Pull a longer shot: 40 g in the cup', drift: 'Also 2 steps coarser, because the beans are frozen now.' });
     expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen).plan.grind_setting).toBe(2);
   });
   it('never blames the freezer for beans that were not in it', () => {
@@ -148,7 +154,7 @@ describe('the same recipe later in the bag', () => {
   });
   it('names the freezer when that is what moved the recipe', () => {
     const frozen = bag({ status: 'frozen', freezer: [{ in: '2026-12-16', out: null }] });
-    expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen).headline).toBe('Dialed in: adjusted for the freezer');
+    expect(next([balanced], 'straight', medium, 45, on('2026-12-17'), frozen)).toMatchObject({ headline: 'Dialed in: 2 steps coarser', drift: 'The beans are frozen now.' });
   });
   it('leaves a setting between two marks alone when nothing moved', () => {
     expect(next([{ ...balanced, grind_setting: 1.72 }], 'straight', medium, 45, on('2026-12-15'))).toMatchObject({ plan: { grind_setting: 1.72 }, drift: null });
@@ -170,7 +176,7 @@ describe('a dose outside the basket limits', () => {
   it('comes down when the coin test gave a smaller size', () => {
     const r = inBasket([mediumShot({})], 16);
     expect(r).toMatchObject({ plan: { ...plan, dose_g: 17, yield_g: 34 }, headline: 'Use 17 g of coffee' });
-    expect(r.drift).toMatch(/^Your basket takes 15-17 g, and the last recipe had 18 g\./);
+    expect(r.drift).toBe('Your basket takes 15-17 g. The yield follows the dose.');
   });
   it('goes up when the basket turned out larger', () => {
     expect(inBasket([mediumShot({})], 20).plan).toMatchObject({ dose_g: 19, yield_g: 38 });

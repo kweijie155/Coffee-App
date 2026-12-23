@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { turnAdvice } from '../app/compare';
 import { grindChange } from '../app/grind';
+import type { LogEntry } from '../app/log';
 import { defaultRules } from '../engine';
 import { DialRing } from './DialRing';
 
@@ -8,12 +9,13 @@ import { DialRing } from './DialRing';
 // The words are beside the number, not under the ring, where K's hand would
 // cover them. Both sets of words lie in the same place, one of them unseen, so the
 // ring stays where it is when they change under K's thumb.
-// from: the last setting K ground at, espresso or filter, which is where the
-// grinder stands now. children: the notes about how sure the recipe's number is.
-export function GrindDial({ value, recipe, from, limits, onChange, children }: { value: number; recipe: number; from: number | null; limits: [number, number]; onChange: (v: number) => void; children?: ReactNode }) {
+// stands: the last thing K ground, espresso or filter, which is where the grinder
+// stands now. before: the shot or brew that the card's headline compares with.
+// children: a note about how sure the recipe's number is.
+export function GrindDial({ value, recipe, stands, before, limits, onChange, children }: { value: number; recipe: number; stands: LogEntry | null; before: LogEntry | undefined; limits: [number, number]; onChange: (v: number) => void; children?: ReactNode }) {
   const change = grindChange(recipe, value);
   const finest = value === limits[0] && value > defaultRules.gear.grinder.dial.min;
-  const advice = turnAdvice(from, recipe);
+  const advice = turnAdvice(stands, before, recipe);
   return (
     <div className="grind">
       <span className="grind-value figure">{value.toFixed(2)}</span>
@@ -27,7 +29,7 @@ export function GrindDial({ value, recipe, from, limits, onChange, children }: {
           <p className="grind-hint"><button type="button" onClick={() => onChange(recipe)}>Back to {recipe.toFixed(2)}</button></p>
         </div>
       </div>
-      <DialRing value={value} earlier={from === null ? [] : [from]} recipe={recipe} limits={limits} onChange={onChange} />
+      <DialRing value={value} earlier={stands ? [stands.grind_setting] : []} recipe={recipe} limits={limits} onChange={onChange} />
     </div>
   );
 }

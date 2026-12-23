@@ -212,6 +212,11 @@ a { color: var(--accent); }
 
 /* Today */
 .bag-head p { color: var(--muted); font-size: 0.9375rem; }
+/* One line, whatever the roaster is called, so the numbers below stay in view. */
+.bag-line { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.bag-line p { flex: 1; display: flex; white-space: pre; }
+.bag-line p span:last-child { flex: 1; width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bag-line .note-tag span { padding-inline: 9px; }
 .field select, .field input, .field textarea, .drink select {
   width: 100%; min-height: 48px; padding: 10px 12px;
   border: 1px solid var(--control); border-radius: 10px; background: var(--surface);
@@ -225,9 +230,11 @@ a { color: var(--accent); }
 .bag-pick strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
 .bag-pick select:focus-visible ~ strong { outline: 3px solid var(--accent); outline-offset: 2px; }
 .bag-pick .icon { color: var(--muted); }
-.machine > :first-child { flex: 1 1 8rem; }
-.machine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); }
-.machine.cold { margin: -6px -8px; padding: 6px 8px 6px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); font-weight: 600; }
+.today-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.button.machine { flex-direction: column; min-width: 8.5rem; padding: 4px 10px; line-height: 1.25; }
+.machine small { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+.machine.cold { background: var(--warn-soft); }
+.machine.cold small { color: var(--warn-ink); font-weight: 600; }
 .next-move { display: grid; gap: 0; margin: -16px -16px 0; padding: 8px 16px; border-radius: var(--radius) var(--radius) 0 0; background: var(--accent); color: var(--on-accent); text-decoration: none; }
 .next-move { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
 .next-move > * { grid-column: 1; }
@@ -527,6 +534,17 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 
 /* Too narrow for the text size: a list reads better than broken words. Measured
    against the text, so large text on a wide phone counts as narrow too. */
+@container (width < 24rem) {
+  .bag-line:has(.note-tag + .note-tag) p span:last-child { display: none; }
+}
+@container (width < 18rem) {
+  .bag-line { flex-wrap: wrap; }
+  .bag-line p { flex-basis: 100%; }
+  .bag-line:has(.note-tag + .note-tag) p span:last-child { display: inline; }
+  /* The grind before the machine */
+  .today-bar { display: contents; }
+  .machine, .today > .recipe ~ * { order: 1; }
+}
 @container (width < 15rem) {
   .scale-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .scale-row span { min-height: 48px; font-size: 1.125rem; }
@@ -534,8 +552,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .scale-ends span:last-child { text-align: left; }
   .grind { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .ring-end { font-size: 0; }
-  /* The grind before the machine */
-  .today > .machine, .today > .recipe ~ * { order: 1; }
+  .bag-line p { display: block; white-space: normal; }
   .stats.four, .facts > div { grid-template-columns: minmax(0, 1fr); }
   .stats.four .stat { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
   .facts > div { gap: 0; }

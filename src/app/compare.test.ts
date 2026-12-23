@@ -28,13 +28,21 @@ describe('what the grinder is set to now', () => {
 });
 
 describe('which way to turn it', () => {
-  it.each<[number | null, number, string | null]>([
-    [9.5, 1.8, 'Turn it finer, from 9.50'],
-    [1.8, 9.5, 'Turn it coarser, from 1.80'],
-    [1.8, 1.8, 'Keep it as it is'],
-    [null, 1.8, null],
-  ])('from %s to %s: %s', (from, to, advice) => {
-    expect(turnAdvice(from, to)).toBe(advice);
+  const at = last({ id: 's1', grind_setting: 1.6 });
+  it('goes from the shot that the card compares with', () => {
+    expect(turnAdvice(at, at, 1.4)).toBe('Go finer, from 1.60');
+    expect(turnAdvice(at, at, 1.8)).toBe('Go coarser, from 1.60');
+    expect(turnAdvice(at, at, 1.6)).toBe('Keep it as it is');
+    expect(turnAdvice(null, undefined, 1.6)).toBeNull();
+  });
+  // "Grind 2 steps coarser" than the last shot, while the dial stands at 9.50:
+  // "go finer" would say the opposite of the headline.
+  it('only says where the dial is, when something else was ground since', () => {
+    expect(turnAdvice(lastBrew(), at, 1.8)).toBe('Now at 9.50 (filter)');
+    expect(turnAdvice(at, lastBrew(), 9)).toBe('Now at 1.60 (espresso)');
+    expect(turnAdvice(at, last({ id: 's2', bag_id: 'g3' }), 1.8)).toBe('Now at 1.60 (other bag)');
+    expect(turnAdvice(at, undefined, 9)).toBe('Now at 1.60 (espresso)');
+    expect(turnAdvice(at, last({ id: 's2', bag_id: 'g3' }), 1.6)).toBe('Already at 1.60');
   });
 });
 
@@ -51,29 +59,31 @@ describe('a new bag, against the last coffee made the same way', () => {
   };
 
   it.each<[string, Parameters<typeof compare>[1], string, string]>([
-    ['a lighter roast', { now: { roast_class_resolved: 'light' } }, 'Start 2 steps finer', 'this coffee is roasted lighter'],
-    ['a darker roast', { now: { roast_class_resolved: 'dark' } }, 'Start 2 steps coarser', 'this coffee is roasted darker'],
-    ['a natural', { now: { process_normalised: 'natural' } }, 'Start 1 step coarser', 'this coffee is natural, not washed'],
-    ['a washed one after a natural', { then: { process_normalised: 'natural' } }, 'Start 1 step finer', 'this coffee is washed, not natural'],
-    ['one with robusta', { now: { species: ['arabica', 'robusta'] } }, 'Start 1 step coarser', 'this coffee has robusta in it'],
-    ['beans from the freezer', { bagNow: { freezer: [{ in: '2026-12-13', out: null }], status: 'frozen' } }, 'Start 2 steps coarser', 'these beans are frozen'],
-    ['old beans', { bagNow: { roast_date: '2026-11-01' } }, 'Start 2 steps finer', 'these beans are older'],
+    ['a lighter roast', { now: { roast_class_resolved: 'light' } }, 'Start 2 steps finer', 'Roasted lighter than your last espresso.'],
+    ['a darker roast', { now: { roast_class_resolved: 'dark' } }, 'Start 2 steps coarser', 'Roasted darker than your last espresso.'],
+    ['a natural', { now: { process_normalised: 'natural' } }, 'Start 1 step coarser', 'Natural. Your last espresso was washed.'],
+    ['a washed one after a natural', { then: { process_normalised: 'natural' } }, 'Start 1 step finer', 'Washed. Your last espresso was natural.'],
+    ['one with robusta', { now: { species: ['arabica', 'robusta'] } }, 'Start 1 step coarser', 'It has robusta in it, unlike the last.'],
+    ['one without it', { then: { species: ['arabica', 'robusta'] } }, 'Start 1 step finer', 'No robusta in it, unlike the last.'],
+    ['beans from the freezer', { bagNow: { freezer: [{ in: '2026-12-13', out: null }], status: 'frozen' } }, 'Start 2 steps coarser', 'These beans are frozen, the last weren\'t.'],
+    ['old beans', { bagNow: { roast_date: '2026-11-01' } }, 'Start 2 steps finer', 'Older beans than for your last espresso.'],
   ])('explains %s', (_name, change, title, why) => {
-    expect(compare('espresso', change)).toEqual({ title, why: `Than your last shot, because ${why}.` });
+    expect(compare('espresso', change)).toEqual({ title, why });
+    expect(why.length).toBeLessThanOrEqual(43); // one line on the card
   });
   it('explains the altitude', () => {
-    expect(compare('espresso', { now: { altitude_masl: { min: 2000, max: 2200, defaulted_from_origin: false }, roast_class_confidence: 0.3 } })).toMatchObject({ why: 'Than your last shot, because this coffee grew higher up.' });
+    expect(compare('espresso', { now: { altitude_masl: { min: 2000, max: 2200, defaulted_from_origin: false }, roast_class_confidence: 0.3 } })).toMatchObject({ why: 'Grown higher up than your last espresso.' });
   });
   it('names the largest reason when there are more', () => {
     const { title, why } = compare('espresso', { now: { roast_class_resolved: 'dark', process_normalised: 'natural' } })!;
-    expect([title, why]).toEqual(['Start 3 steps coarser', 'Than your last shot, because this coffee is roasted darker.']);
+    expect([title, why]).toEqual(['Start 3 steps coarser', 'Roasted darker than your last espresso.']);
   });
   it('says so when nothing changes', () => {
-    expect(compare('espresso', {})).toEqual({ title: 'Start at the same grind', why: 'As your last shot.' });
+    expect(compare('espresso', {})).toEqual({ title: 'Start at the same grind', why: 'As your last espresso.' });
   });
   it('says when the difference is only the default setting', () => {
     const far = { shots: [last({ grind_setting: 2.4, taste: { extraction: 1, strength: 0, flags: [], tasted_in: 'straight' } })] };
-    expect(compare('espresso', { data: far, anchored: false })).toEqual({ title: 'Start 6 steps finer', why: 'Than your last shot, because your grinder isn\'t calibrated yet.' });
+    expect(compare('espresso', { data: far, anchored: false })).toEqual({ title: 'Start 6 steps finer', why: 'Your grinder isn\'t calibrated yet.' });
   });
   it('says when it starts from a coffee like it', () => {
     const light = medium({ id: 'b3', roast_class_resolved: 'light' });
@@ -83,14 +93,14 @@ describe('a new bag, against the last coffee made the same way', () => {
     d.anchors = [anchorFrom(d.shots[1], d, 'a1', NOW)];
     const log = buildLog(d);
     const { rec, learning } = recipeFor(log, d.bags[2], d.beans.get('b2')!, NOW);
-    expect(comparedWithLast(log, 'espresso', rec, learning.learned, d.bags[2], d.beans.get('b2')!, NOW)).toEqual({ title: 'Start 4 steps coarser', why: 'Than your last shot, because it starts from a coffee like this that you dialed in.' });
+    expect(comparedWithLast(log, 'espresso', rec, learning.learned, d.bags[2], d.beans.get('b2')!, NOW)).toEqual({ title: 'Start 4 steps coarser', why: 'Starts from a similar coffee you dialed in.' });
   });
   it('says when the last coffee had moved away from its recipe', () => {
     const sour = last({ id: 's2', timestamp: hoursAgo(2), grind_setting: 1.4, taste: { extraction: 1, strength: 0, flags: [], tasted_in: 'straight' } });
-    expect(compare('espresso', { data: { shots: [last(), sour] } })).toEqual({ title: 'Start 4 steps coarser', why: 'Than your last shot, because that one was finer than its recipe.' });
+    expect(compare('espresso', { data: { shots: [last(), sour] } })).toEqual({ title: 'Start 4 steps coarser', why: 'The last one was finer than its recipe.' });
   });
   it('works the same for filter', () => {
-    expect(compare('filter', { now: { roast_class_resolved: 'dark' }, anchored: false })).toEqual({ title: 'Start 5 steps coarser', why: 'Than your last brew, because this coffee is roasted darker.' });
+    expect(compare('filter', { now: { roast_class_resolved: 'dark' }, anchored: false })).toEqual({ title: 'Start 5 steps coarser', why: 'Roasted darker than your last brew.' });
   });
   it('has nothing to compare with before the first coffee, or after the learning started again', () => {
     expect(compare('espresso', { data: { shots: [] }, anchored: false })).toBeNull();

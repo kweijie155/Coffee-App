@@ -29,7 +29,7 @@ describe('each rule', () => {
     const s = chain({ flags: ['sour_and_bitter'], e: -1 }, 3);
     expect(s[0]).toMatchObject({ rule_id: 'uneven', kind: 'technique', variable: null, next: plan });
     expect(s[0].technique).toEqual(defaultRules.fil.techniques.even_pour.steps);
-    expect(s[0].reason).toBe('Drained at a normal speed and tasted sour and bitter at once.');
+    expect(s[0].reason).toBe('Drained normally and tasted sour and bitter at once.');
     expect(titles(s)).toEqual(['Wet the coffee evenly, same recipe', 'Grind 5 steps coarser', 'Use hotter water: 96 °C']);
   });
   it('past_peak: drying after a finer grind goes back', () => {
@@ -39,12 +39,12 @@ describe('each rule', () => {
   });
   it.each(['drying', 'harsh'])('uneven_sour: sour and %s at once is uneven too', (flag) => {
     const s = chain({ flags: [flag], e: -1 }, 3);
-    expect(s[0]).toMatchObject({ rule_id: 'uneven_sour', reason: `Drained at a normal speed and tasted sour and ${flag}.` });
+    expect(s[0]).toMatchObject({ rule_id: 'uneven_sour', reason: `Drained normally and tasted sour and ${flag}.` });
     expect(titles(s)).toEqual(['Wet the coffee evenly, same recipe', 'Grind 5 steps coarser', 'Use hotter water: 96 °C']);
   });
   it('drying: coarser, then cooler', () => {
     const s = chain({ flags: ['drying'] }, 2);
-    expect(s[0]).toMatchObject({ rule_id: 'drying', reason: 'Drained at a normal speed and tasted balanced but drying.' });
+    expect(s[0]).toMatchObject({ rule_id: 'drying', reason: 'Drained normally and tasted balanced but drying.' });
     expect(titles(s)).toEqual(['Grind 5 steps coarser', 'Use cooler water: 92 °C']);
   });
   it.each(['fast', 'normal', 'slow', 'stalled'] as const)('dialed: a balanced brew that drained %s is the bag\'s recipe', (drawdown) => {
@@ -54,13 +54,13 @@ describe('each rule', () => {
   });
   it('harsh: an even pour first, then coarser, then cooler', () => {
     const s = chain({ flags: ['harsh'] }, 3);
-    expect(s[0]).toMatchObject({ rule_id: 'harsh', balanced: false, reason: 'Drained at a normal speed and tasted balanced but harsh.' });
+    expect(s[0]).toMatchObject({ rule_id: 'harsh', balanced: false, reason: 'Drained normally and tasted balanced but harsh.' });
     expect(titles(s)).toEqual(['Wet the coffee evenly, same recipe', 'Grind 5 steps coarser', 'Use cooler water: 92 °C']);
     expect(after([brew({ flags: ['harsh'], e: 1 })]).rule_id).toBe('bitter'); // harsh and bitter is simply too much
   });
   it('salty: hotter, then finer, even when the rest tasted balanced', () => {
     const s = chain({ flags: ['salty'] }, 2);
-    expect(s[0]).toMatchObject({ rule_id: 'salty', balanced: false, reason: 'Drained at a normal speed and tasted balanced but salty.' });
+    expect(s[0]).toMatchObject({ rule_id: 'salty', balanced: false, reason: 'Drained normally and tasted balanced but salty.' });
     expect(titles(s)).toEqual(['Use hotter water: 96 °C', 'Grind 5 steps finer']);
   });
   it('natural_stall: coarser, then water first, then cooler', () => {
@@ -76,7 +76,7 @@ describe('each rule', () => {
   });
   it('sour_intense: less coffee before a finer grind', () => {
     const s = chain({ e: -1, s: 1 }, 2);
-    expect(s[0]).toMatchObject({ rule_id: 'sour_intense', variable: 'dose', reason: 'Drained at a normal speed and tasted sour and intense.' });
+    expect(s[0]).toMatchObject({ rule_id: 'sour_intense', variable: 'dose', reason: 'Drained normally and tasted sour and intense.' });
     expect(s[0].next).toEqual({ ...plan, dose_g: 14 });
     expect(titles(s)).toEqual(['Use less coffee: 14 g', 'Grind 5 steps finer']);
   });
@@ -126,7 +126,7 @@ describe('each rule', () => {
   });
   it('weak_clean: more coffee, same grind', () => {
     const s = after([brew({ s: -1 })]);
-    expect(s).toMatchObject({ rule_id: 'weak_clean', title: 'Use more coffee: 16 g', reason: 'Drained at a normal speed and tasted balanced but weak.' });
+    expect(s).toMatchObject({ rule_id: 'weak_clean', title: 'Use more coffee: 16 g', reason: 'Drained normally and tasted balanced but weak.' });
     expect(s.next).toEqual({ ...plan, dose_g: 16 });
   });
   it('strong_clean: less coffee, and hot water for this cup', () => {
@@ -145,11 +145,11 @@ describe('the words', () => {
     expect(why({ e: -1 }, 3)[2]).toMatch(/valve closed for longer/);
   });
   it('add what a vegetal or stale taste usually means, whatever the rule', () => {
-    expect(after([brew({ flags: ['vegetal'] })])).toMatchObject({ kind: 'dialed', reason: 'Drained at a normal speed and tasted balanced but vegetal.', note: expect.stringMatching(/roast/) });
+    expect(after([brew({ flags: ['vegetal'] })])).toMatchObject({ kind: 'dialed', reason: 'Drained normally and tasted balanced but vegetal.', note: expect.stringMatching(/roast/) });
     expect(after([brew({ flags: ['stale'], e: 1 })])).toMatchObject({ rule_id: 'bitter', note: expect.stringMatching(/old beans/) });
   });
   it('list more than one off taste', () => {
-    expect(after([brew({ s: 1, flags: ['drying', 'stale'] })]).reason).toBe('Drained at a normal speed and tasted balanced but intense, drying and stale.');
+    expect(after([brew({ s: 1, flags: ['drying', 'stale'] })]).reason).toBe('Drained normally and tasted balanced but intense, drying and stale.');
   });
 });
 
@@ -289,7 +289,7 @@ describe('a second try', () => {
   it('comes before a change when these settings tasted balanced before', () => {
     const s = after([good, good, brew({ e: -1 })]);
     expect(s).toMatchObject({ rule_id: 'repeat', kind: 'none', variable: null, title: 'Same grind, brew it once more', tag: defaultRules.fil.repeat_before_change.tag, next: plan });
-    expect(s.reason).toBe('Drained at a normal speed and tasted sour.');
+    expect(s.reason).toBe('Drained normally and tasted sour.');
   });
   it('only until two of the last three cups were off the same way', () => {
     const [sour, bitter, thin] = [brew({ e: -1 }), brew({ e: 1 }), brew({ e: -2, s: -1 })];
