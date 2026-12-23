@@ -1,0 +1,87 @@
+/* The drawings: what they look like. How they move is in motion.css. */
+
+/* A coffee's picture: its bag. The process gives the paper and the label their
+   colours, the roast level the bean its own. --wash is the colour a whole screen
+   takes on (styles.css). */
+.coffee { position: relative; flex: none; display: block; width: 46px; aspect-ratio: 5 / 6; }
+.coffee.m { width: 64px; }
+.coffee.l { width: 96px; }
+.paper { position: absolute; inset: 0; width: 100%; height: 100%; }
+.paper-front { fill: var(--paper-bag); }
+.paper-side { fill: #1c0d05; opacity: 0.16; }
+.crimp { stroke: #fff; stroke-opacity: 0.45; stroke-width: 0.9; }
+.air-hole { fill: #1c0d05; fill-opacity: 0.35; stroke: #fff; stroke-opacity: 0.5; stroke-width: 0.8; }
+.label { position: absolute; top: 30%; left: 14.5%; width: 71%; aspect-ratio: 1; border-radius: 15%; overflow: hidden; background: linear-gradient(var(--label), var(--label-foot)); }
+.label svg { display: block; width: 100%; height: 100%; }
+
+[data-process='none'] { --label: var(--sunken); --label-foot: var(--sunken); --paper-bag: var(--line); --wash: transparent; }
+[data-process='washed'] { --label: #e6f4f6; --label-foot: #b4dae1; --paper-bag: #3f93a6; --wash: #8fcbd8; }
+[data-process='natural'] { --label: #fde6d5; --label-foot: #f5b89d; --paper-bag: #cf5a45; --wash: #f5a98c; }
+[data-process='honey'] { --label: #fff3d3; --label-foot: #f3bd52; --paper-bag: #d9860f; --wash: #f3bd52; }
+[data-process='experimental'] { --label: #efe6fc; --label-foot: #bfa3ea; --paper-bag: #7a52bf; --wash: #b698e6; }
+[data-process='wet_hulled'] { --label: #e4f0d3; --label-foot: #a5c787; --paper-bag: #5a8a42; --wash: #9cc47c; }
+[data-roast='very_light'] { --lit: #e0b87f; --dim: #c99a62; --line: #8f673a; --shine: 0.35; }
+[data-roast='light'] { --lit: #cd9555; --dim: #ae753a; --line: #6d4420; --shine: 0.3; }
+[data-roast='medium_light'] { --lit: #b0733f; --dim: #8d5628; --line: #51300f; --shine: 0.28; }
+[data-roast='medium'] { --lit: #8d5431; --dim: #6b3c1f; --line: #381d0c; --shine: 0.28; }
+[data-roast='medium_dark'] { --lit: #673a22; --dim: #4a2513; --line: #251006; --shine: 0.4; }
+[data-roast='dark'] { --lit: #4a2a1d; --dim: #2f1810; --line: #120804; --shine: 0.55; }
+
+.bean-lit { fill: var(--lit); }
+.bean-dim { fill: var(--dim); }
+.bean-edge { fill: none; stroke: var(--line); stroke-width: 9; stroke-opacity: 0.5; }
+.bean-line { fill: none; stroke: var(--line); stroke-width: 24; stroke-linecap: round; }
+.bean-shine { fill: none; stroke: #fff; stroke-width: 20; stroke-linecap: round; stroke-opacity: var(--shine); }
+.bean-shadow { fill: #1c0d05; opacity: 0.16; }
+/* Not picked yet: only the outline of a bean */
+[data-roast='none'] :is(.bean-lit, .bean-dim) { fill: var(--surface); }
+[data-roast='none'] { --line: var(--control); --shine: 0; }
+[data-roast='none'] .bean-edge { stroke-width: 16; stroke-opacity: 1; stroke-dasharray: 44 34; }
+[data-roast='none'] .bean-shadow { opacity: 0; }
+
+.behind .drop { fill: #6db6c6; }
+.wave.far { fill: #79c0ce; }
+.wave.near { fill: #2f8da3; opacity: 0.62; }
+[data-process='experimental'] .wave.far { fill: #8f67d2; opacity: 0.5; }
+[data-process='experimental'] .wave.near { fill: #6d43b8; opacity: 0.5; }
+.bubble { fill: #fff; fill-opacity: 0.35; stroke: #fff; stroke-width: 1.5; }
+.leaf .stalk { fill: none; stroke: #6d7a35; stroke-width: 2.6; stroke-linecap: round; }
+.leaf .green { fill: #7f9c45; }
+[data-process='wet_hulled'] .green { fill: #6f9f55; }
+[data-process='wet_hulled'] .green.light { fill: #8bb86c; }
+.leaf .vein { fill: none; stroke: #4d7c3a; stroke-width: 1.8; }
+.earth { fill: #7a5a35; opacity: 0.85; }
+.skin { fill: #a81f36; }
+.flesh { fill: #f6c6b2; stroke: #e08f86; stroke-width: 1.4; }
+.label .gleam { fill: none; stroke: #f0798a; stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+.comb { fill: none; stroke: #e8a62d; stroke-width: 1.6; opacity: 0.45; }
+.syrup path { fill: #dc8b10; }
+.label .syrup .gleam { fill: none; stroke: #ffe3a1; stroke-width: 1.8; opacity: 0.9; }
+.ice { fill: #fff; opacity: 0.75; }
+.ice.thin { fill: #f2fbff; opacity: 0.62; }
+.badge { position: absolute; top: 5%; width: 38%; }
+.badge.cold { right: -9%; fill: #2f7fae; }
+.badge.cold path { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.badge.night { left: -9%; fill: #24324a; }
+.badge.night path { fill: #ffe9a8; }
+[data-state='finished'] :is(.paper, .label) { filter: grayscale(0.85); opacity: 0.55; }
+/* Shot or brew, on the corner of the picture */
+.coffee-mark { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+.coffee-mark .icon { width: 16px; height: 16px; stroke-width: 2.2; }
+
+@media (prefers-color-scheme: dark) {
+  [data-process='washed'] { --label: #cfe6ea; --label-foot: #8fbfca; }
+  [data-process='natural'] { --label: #f3d5c2; --label-foot: #dd9d82; }
+  [data-process='honey'] { --label: #f2dfae; --label-foot: #d9a03a; }
+  [data-process='experimental'] { --label: #dcd0f1; --label-foot: #a388d3; }
+  [data-process='wet_hulled'] { --label: #d0e1bb; --label-foot: #89ae6a; }
+}
+
+/* Tasting notes */
+.flavours { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.flavours li { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 13px 5px 9px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); font-weight: 500; overflow-wrap: anywhere; }
+.flavours li:not(:has(img)) { padding-left: 13px; }
+
+/* Line icons: a soft body behind the lines */
+.icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }
+[data-icon='settings'] .icon-part { stroke-width: 6; } /* the two knobs */

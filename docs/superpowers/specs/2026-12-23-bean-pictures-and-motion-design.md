@@ -37,20 +37,20 @@ Motion, checked with the emil-design guides (`improve-animations`, `find-animati
 
 ## 3. The idea
 
-**Everything looks and moves like coffee.** Beans roll. Water and coffee pour, wave and settle. Steam rises. The dial clicks. Each coffee has a face of its own.
+**Everything looks and moves like coffee.** Bags are put down. Beans roll. Water and coffee pour, wave and settle. Steam rises. The dial clicks. Each coffee has a face of its own.
 
 ### 3.1 A picture for every coffee
 
-A rounded tile with a bean on it. It is worked out from what K already entered, so old bags get one too:
+A coffee bag, as K asked, with a bean on its label. It is worked out from what K already entered, so old bags get one too:
 
 | What K entered | What the picture shows |
 |---|---|
 | Roast level | The colour of the bean, six steps from sand to nearly black. The darker, the more it shines, as oily beans do |
-| Process: washed | Pale blue, with waves and drops |
-| Process: natural | Pink, with the bean still inside a red coffee cherry |
-| Process: honey | Amber, with honey dripping over the bean |
-| Process: experimental | Violet, with bubbles |
-| Process: wet-hulled | Green, with leaves |
+| Process: washed | A blue bag, with waves and drops on the label |
+| Process: natural | A red bag, with the bean still inside its cherry |
+| Process: honey | An amber bag, with honey dripping over the bean |
+| Process: experimental | A violet bag, with bubbles |
+| Process: wet-hulled | A green bag, with leaves |
 | Species: robusta, liberica or excelsa without arabica | A rounder bean with a straight seam |
 | Decaf | A small moon |
 | In the freezer | Frost, and a snowflake |
@@ -64,7 +64,7 @@ It stands beside the coffee on Today, Bags, the bag page, History, the shot and 
 
 - **Flavours:** tasting notes become chips with a small drawing: berry, citrus, flower, stone fruit, tropical, apple, grape, chocolate, nut, caramel, spice, tea, wood. A note the app doesn't know is a chip without a drawing.
 - **Line icons** beside the facts of a bag, the four numbers of a recipe, and the sections in Settings. One set: 24 by 24, line 1.8, with a soft fill.
-- **Adding a bag:** the roast level is picked from six beans and the process from five tiles, and the picture of the coffee builds itself while K fills in the form. Real radio inputs underneath, so VoiceOver, the error marks and "From label" work as before.
+- **Adding a bag:** the roast level is picked from six beans and the process from five bags, and the bag of the coffee builds itself while K fills in the form. Real radio inputs underneath, so VoiceOver, the error marks and "From label" work as before.
 - **Drink:** a small glass beside the drink, with its layers of coffee, milk, foam, water and ice.
 - **What to change next:** a basket, a cup or a thermometer beside the new number, going from the old level to the new one. For the grind the ring already does this.
 - **Empty screens, setup and the taste check** get a drawing each.
@@ -110,9 +110,9 @@ They extend the two curves in `styles.css`.
 | Screen | What moves |
 |---|---|
 | Tab bar | The pill. The icon of the tab moves once: the cup steams, the bag hops, the clock runs back, the sliders slide |
-| Today | The bean rolls in. Another bag: the old bean rolls out and the next one in, the wash changes colour, the card comes in from the side. Espresso or Filter: the card comes from the side of that button. The machine button fills while it warms up, and steams |
+| Today | Another bag: the old one is lifted out and the next one put down, the wash changes colour, the card comes in from the side. Espresso or Filter: the card comes from the side of that button. The machine button fills while it warms up, and steams |
 | Drink | The layers in the glass rise and sink |
-| Bags | The beans roll into their tiles, one after the other, the first seven only |
+| Bags | The bags drop into place, one after the other, the first seven only |
 | Bag | The picture flies in. Its water waves, its honey drips, its bubbles rise, three times, and then it rests. The trail draws itself |
 | History | The same pictures, and they fly to the shot's page |
 | Shot timer | The button grows out of Pull shot. A ripple at Lever up. The coffee has a wave on it, and after First drip two streams run into it. One ring spreads as the window opens. At Lever down the screen drains away and the form is under it |
@@ -147,8 +147,9 @@ With Reduce Motion on, nothing travels, rolls or loops. Things fade and change c
 | `src/app/flavours.ts` | From tasting notes to chips. Tested |
 | `src/app/move.ts` | Which way a screen moves. Tested |
 | `src/app/session.ts` | How far the machine has warmed up, 0 to 1. Tested |
-| `src/ui/CoffeePicture.tsx` | The tile |
-| `src/ui/pictures.tsx` | Flavours, drinks, the change after a shot, empty screens, setup |
+| `src/ui/CoffeePicture.tsx` | The bag |
+| `src/ui/Flavours.tsx`, `src/ui/flavours/` | The chips and their drawings |
+| `src/ui/Scenes.tsx` | Drinks, the change after a shot, empty screens, setup |
 | `src/ui/Icon.tsx` | The line icons |
 | `src/ui/Pickers.tsx` | Roast level and process, as pictures |
 | `src/ui/ScreenChange.tsx` | Old screen out, new screen in, pictures fly |
@@ -169,4 +170,4 @@ No new package, and no change to a rule, a recipe or the saved data.
 - Reduce Motion: nothing travels.
 - It works offline, and an app that is already installed updates to it with its data intact.
 
-What I can't check here is a real iPhone. I use Chrome's engine, and Apple's release notes for what Safari can do. One thing is an extra that only shows where the browser has it: beans that roll a little as the list scrolls (Safari 26 and newer).
+What I can't check here is a real iPhone. I use Chrome's engine, and Apple's release notes for what Safari can do.

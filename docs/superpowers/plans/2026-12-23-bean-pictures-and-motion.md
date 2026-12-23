@@ -20,8 +20,9 @@
 | `src/app/flavours.ts`, `flavours.test.ts` | new | Tasting notes to chips |
 | `src/app/move.ts`, `move.test.ts` | changed | Tabs move left or right |
 | `src/app/session.ts`, `session.test.ts` | changed, new test | How warm the machine is, 0 to 1 |
-| `src/ui/CoffeePicture.tsx` | new | The tile |
-| `src/ui/pictures.tsx` | new | Flavours, drinks, changes, empty screens, setup |
+| `src/ui/CoffeePicture.tsx` | new | A coffee's bag |
+| `src/ui/Flavours.tsx`, `src/ui/flavours/*.svg` | new | Tasting notes as chips, and their drawings |
+| `src/ui/Scenes.tsx` | new | Drinks, changes, empty screens, setup |
 | `src/ui/Icon.tsx` | changed | More line icons, a soft fill, parts that move |
 | `src/ui/Pickers.tsx` | new | Roast level and process as pictures |
 | `src/ui/ScreenChange.tsx` | new, out of `App.tsx` | Old screen out, new screen in |
@@ -83,8 +84,8 @@ export function draftLook(draft: Pick<BagDraft, 'process' | 'roast_class' | 'spe
 ```
 
 - [ ] Run it again. Expected: PASS.
-- [ ] **Draw** `src/ui/CoffeePicture.tsx`: a `span.coffee` with `data-process`, `data-roast` and `data-state`, holding one `svg` of 64 by 64 in this order: what is behind the bean, the bean (shadow, two halves, seam, shine), what is in front of it, frost, moon. Colours come from `src/pictures.css`, so dark mode can change them. Props: `{ look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string }`; `fly` becomes `data-fly`, used in Task 5.
-- [ ] Look at all 5 processes by 6 roast levels, at 44, 64 and 96 px, light and dark. Commit.
+- [ ] **Draw** `src/ui/CoffeePicture.tsx`: a `span.coffee` with `data-process`, `data-roast` and `data-state`. In it: the paper bag (zigzag top, side fold, valve) as one `svg`, and the label, an `svg` of 64 by 64 in this order: what is behind the bean, the bean (shadow, two halves, seam, shine), what is in front of it, frost. Then the signs on the corners: snowflake, moon, shot or brew. Colours come from `src/pictures.css`, so dark mode can change them. Props: `{ look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string }`; `fly` becomes `data-fly`, used in Task 5.
+- [ ] Look at all 5 processes by 6 roast levels, at 46, 64 and 96 px, light and dark. Commit.
 
 ## Task 2: Flavours
 
@@ -117,7 +118,7 @@ it('knows every flavour the label rules know', () => {
 ```
 
 - [ ] Run it, see it fail. Write `flavours(notes: string): { word: string; picture: FlavourName | null }[]`, run it, see it pass.
-- [ ] Draw the 14 flavours in `src/ui/pictures.tsx` (`Flavours` shows the chips) and put them under the name on a bag's page. A sentence stays as text in the facts. Commit.
+- [ ] Draw the 14 flavours as `src/ui/flavours/*.svg` (`src/ui/Flavours.tsx` shows the chips) and put them under the name on a bag's page. A sentence stays as text in the facts. Commit.
 
 ## Task 3: Line icons
 
@@ -127,7 +128,7 @@ it('knows every flavour the label rules know', () => {
 
 ## Task 4: Pictures on the screens
 
-- [ ] Today's header: picture of 72 px, coffee, roaster on its own line, then days, roast level and process. The wash is `.page.today::before` in the colour `--wash`, a registered `<color>` so that it can fade from one coffee to the next.
+- [ ] Today's header: picture of 64 px, coffee, roaster on its own line, then days, roast level and process. The wash is `.page.today::before` in the colour `--wash`, a registered `<color>` so that it can fade from one coffee to the next.
 - [ ] Bags, History, "Their coffees", "Same coffee, new bag", the shot and brew forms, a shot's and a brew's page. In History the espresso or filter icon moves to the corner of the picture.
 - [ ] `src/ui/Pickers.tsx`: `RoastPicker` and `ProcessPicker`, both on one `PicturePicker` with real radio inputs in a `fieldset`, taking `error`, `hint` and `mark` like `Field`. Add a bag shows the picture of the form beside "Needed for a recipe".
 - [ ] Headings and coffee names in `var(--figure)`.
