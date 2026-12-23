@@ -177,7 +177,7 @@ export interface FilterRecipeRule {
   ice_g?: number;
   target_total?: string;
   drawdown_s?: number[];
-  prepare?: { text: string; tag: string };
+  prepare?: { text: string; check: string; tag: string }; // check: the same, in short, for the timer
   steps?: FilterStep[];
   tag: string;
 }
@@ -200,7 +200,7 @@ export interface Technique {
   title: string;
   steps: string[];
   stays?: boolean;
-  timer?: { prepare: string; ready: string; button: string; first_step: string; tag: string };
+  timer?: { prepare: string; check: string; ready: string; button: string; first_step: string; tag: string };
   tag: string;
 }
 

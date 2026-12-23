@@ -26,6 +26,11 @@
   --go-deep: #07503f;
   --coffee: #ecdfd3;
   --crema: #c98a3c;
+  /* The drawing of the Switch */
+  --paper: #fffdf8;
+  --brewed: #b06f33;
+  --water: #cfdfe2;
+  --grounds: #4a2d19;
   --on-go: #ffffff;
   --over: #ffbe5c;
   --on-over: #2b1800;
@@ -68,6 +73,10 @@
     --bitter: #5a402c;
     --coffee: #3a2c22;
     --crema: #8a5c28;
+    --paper: #665140;
+    --brewed: #b9793b;
+    --water: #7f979b;
+    --grounds: #23150b;
     --ring: #070b0a;
   }
 }
@@ -430,19 +439,56 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .felt > label { position: absolute; inset: 0; }
 .felt > label > input { position: absolute; opacity: 0; pointer-events: none; }
 .timer-second .felt { width: 100%; }
-/* The brew timer: the same screen, with the step to do now under the time. */
+/* The brew timer: the same rows in every state, so nothing jumps while K pours.
+   The picture takes the room that is left, and gives way to large text. */
+.timer.brew { grid-template-rows: auto auto minmax(2.5rem, 1fr) auto auto; gap: 10px; }
+.timer.brew.ready { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.timer.brew.steep, .timer.brew.drain { --fill: var(--coffee); }
 .timer.brew .timer-phase { text-wrap: balance; }
 .timer.brew:not(.ready) .timer-phase { min-height: 2.4em; }
-.brew-prepare { max-width: 24rem; margin: 10px auto 0; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: pretty; }
-.valve { display: inline-block; margin-top: 10px; padding: 4px 16px; border: 2px solid currentColor; border-radius: 99px; font-size: min(1.0625rem, 6vw); font-weight: 600; }
-.brew-next { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 26dvh; padding: 12px; border-radius: 24px; background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 6vw); font-weight: 600; line-height: 1.25; }
-.brew-next p:first-child { font-weight: 400; }
-.brew-next strong { font-size: 1.6em; }
+.brew-check { margin-top: 4px; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: balance; }
+.timer.brew .timer-second { min-height: 48px; }
+.timer-second, .timer-second .link { text-align: center; }
+.timer-second span { display: inline-block; margin: 0 0.4em; }
+.timer-second strong { font-size: 1.5em; white-space: nowrap; }
+.timer > header .icon-button { color: inherit; }
+.brewer { position: relative; container-type: size; display: grid; place-items: center; }
+.valve { padding: 4px 16px; border: 2px solid currentColor; border-radius: 99px; font-size: min(1.0625rem, 6vw); font-weight: 600; }
+.ready .valve { display: none; } /* the line above it says so */
+.switch { display: none; }
+@container (height > 110px) {
+  .switch { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .valve { position: absolute; clip-path: inset(50%); } /* the picture says it, VoiceOver still reads it */
+}
+.switch-paper { fill: var(--paper); }
+.switch-water { fill: var(--brewed); }
+.switch-water.clear { fill: var(--water); }
+.switch-coffee { fill: var(--grounds); }
+.switch-glass { fill: none; stroke: var(--on); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.switch-base { fill: var(--on); }
+.switch-ball { fill: var(--fill); }
+.switch-lever { fill: none; stroke: var(--on); stroke-width: 8; stroke-linecap: round; transform-origin: 184px 164px; rotate: -16deg; }
+.switch-stream { stroke: var(--brewed); stroke-width: 4; }
+.switch-spoon { stroke: var(--on); stroke-width: 6; stroke-linecap: round; transform-origin: 150px 114px; }
+.switch-line { fill: none; stroke: var(--on); stroke-width: 2.5; stroke-dasharray: 5 5; }
+.switch text { fill: var(--on); font: 600 24px var(--figure); }
+.switch .switch-g { text-anchor: end; }
+.switch .switch-valve { font-size: 20px; }
+.switch.open .switch-lever { rotate: 16deg; }
+.switch.open .switch-ball { translate: 0 -9px; }
+/* Edge to edge and square, so it can't be taken for a button. */
+.brew-next { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: calc(26dvh + 16px + env(safe-area-inset-bottom)); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left))) calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 7vw); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.brew-next i { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--on) 9%, transparent); transform-origin: left; }
+.brew-next p:first-of-type { font-weight: 400; }
+.brew-next strong { font-size: 1.8em; }
 @media (orientation: landscape) and (max-height: 500px) {
   .timer { grid-template: auto 1fr auto auto / 1fr 1fr; gap: 6px 20px; }
   .timer > header { grid-column: 1 / -1; }
   .timer-time { font-size: 5rem; }
   .timer-phase { font-size: 1.5rem; }
+  .timer.brew { grid-template: auto 1fr minmax(0, auto) auto / 1fr 1fr; }
+  .brewer { display: none; }
+  .brew-next { grid-area: 2 / 2 / 5 / 3; min-height: 0; }
   .timer .stats { grid-area: 3 / 1; padding: 6px 0; }
   .timer .stop-at .figure { font-size: 2.25rem; }
   .timer .stat dd { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
@@ -476,6 +522,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 @keyframes slide { from { translate: var(--x) var(--y); } }
 @keyframes shade { from { opacity: 0; } }
 @keyframes swap { from { opacity: 0.4; } }
+@keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
 
 [data-move='forward'] .page { --x: 32px; animation: enter 300ms var(--ease); }
 [data-move='back'] .page { --x: -32px; animation: enter 260ms var(--ease); }
@@ -491,6 +538,9 @@ details[open] > :not(summary) { --y: -6px; animation: enter 220ms var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
   /* Turns to a new setting. Fast at first, so a flick flows on into it. */
   .ring-scale { transition: transform 500ms var(--ease); will-change: transform; }
+  .switch-water { transition: transform 500ms var(--ease); }
+  .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
+  .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
   .bean-left { --x: -90px; }
   .bean-right { --x: 90px; }
   .bean-left, .bean-right { animation: shade 200ms 100ms ease-out backwards, slide 650ms 350ms var(--by-hand) backwards; }

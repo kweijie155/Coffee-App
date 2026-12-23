@@ -237,6 +237,7 @@
       "temp_c": 95,
       "prepare": {
         "text": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve, add the coffee, shake it level and set the scale to zero. The water will come close to the rim.",
+        "check": "Paper rinsed, valve closed, coffee in, scale at zero.",
         "tag": "sourced: Hario UK Switch guide"
       },
       "steps": [
@@ -901,6 +902,7 @@
       ],
       "timer": {
         "prepare": "Rinse the paper with hot water to warm the brewer, then empty it. Close the valve, set the scale to zero and pour in {g} of water. It will come close to the rim.",
+        "check": "Paper rinsed, valve closed, {g} of water in.",
         "ready": "Tap as you add the coffee",
         "button": "Add the coffee",
         "first_step": "Add the coffee and stir until it is all wet",
