@@ -13,6 +13,8 @@ import type { AnchorContext, BeanInput, TraceEntry } from './types';
 const DATA_TAGS: Record<string, TraceTag> = {
   'coin sourced: Barista Hustle; doses heuristic': 'heuristic',
   consensus: 'consensus',
+  'consensus; heuristic size': 'heuristic',
+  'consensus; heuristic step sizes': 'heuristic',
   consensus_direction: 'heuristic',
   heuristic: 'heuristic',
   'heuristic (Q10 1.5 for whole-bean degassing, Labuza 2001 via SCA review)': 'heuristic',
@@ -20,6 +22,7 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'heuristic, adapted from Barista Hustle': 'heuristic',
   'heuristic, direction from Rao 2024': 'heuristic',
   'heuristic, within sourced ranges (CoffeeGeek, Blue Bottle)': 'heuristic',
+  'heuristic; preset change sourced: Whole Latte Love, Seattle Coffee Gear': 'heuristic',
   sourced: 'sourced',
   'sourced (Sample Coffee); fridge rule heuristic': 'heuristic',
   'sourced intervals, heuristic default': 'heuristic',
@@ -29,12 +32,30 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'sourced: Barista Hustle': 'sourced',
   'sourced: Clive': 'sourced',
   'sourced: Clive, Rao': 'sourced',
+  'sourced: Hario UK Switch guide': 'sourced',
   'sourced: Rao 2019': 'sourced',
   'sourced: Rao 2024': 'sourced',
+  'sourced: Rao; r/Coffee advice; heuristic next step': 'heuristic',
+  'sourced: SCA 25 Magazine': 'sourced',
+  'sourced: Square Mile Switch guide': 'sourced',
+  'sourced: Vibrant paper test (paper); heuristic (burrs)': 'heuristic',
+  'sourced: Whole Latte Love': 'sourced',
   sourced_anecdote_heuristic: 'heuristic',
   sourced_chart_values: 'heuristic',
   'sourced_concept_heuristic_values (expert review: +6 prior)': 'heuristic',
   sourced_direction: 'sourced_direction',
+  'sourced_direction: Barista Hustle; heuristic step sizes': 'heuristic',
+  'sourced_direction: Hario UK Switch guide (30 s longer); heuristic order and sizes': 'heuristic',
+  'sourced_direction: Hario UK Switch guide; heuristic limit': 'heuristic',
+  'sourced_direction: Hario UK, Square Mile, Hoffmann; heuristic step sizes': 'heuristic',
+  'sourced_direction: Hario UK, Square Mile; heuristic step sizes': 'heuristic',
+  'sourced_direction: Rao (see 04)': 'sourced_direction',
+  'sourced_direction: Rao 2024; heuristic step size': 'heuristic',
+  'sourced_direction: Rao; heuristic step sizes': 'heuristic',
+  'sourced_direction: Square Mile, Hoffmann; heuristic step sizes': 'heuristic',
+  'sourced_direction: Square Mile, Kasuya; heuristic size': 'heuristic',
+  'sourced_direction: Square Mile; heuristic rounding': 'heuristic',
+  'sourced_direction: Square Mile; heuristic size': 'heuristic',
   sourced_direction_heuristic_values: 'heuristic',
   sourced_mapping_low_confidence: 'heuristic',
   sourced_ratio: 'heuristic',
@@ -146,14 +167,16 @@ describe('recommend', () => {
   it('says which way to move, with sizes from the feedback rules', () => {
     const rec = recommend(bean, { filter_recipe_id: 'hoffmann_switch' }, now);
     const [lo, hi] = rec.espresso.time_window_s;
-    expect(rec.espresso.if_fast).toBe(`Faster than ${lo} s and sour: grind 1-4 steps finer.`);
-    expect(rec.espresso.if_slow).toBe(`Slower than ${hi} s and bitter: grind 1-4 steps coarser.`);
+    expect(rec.espresso.if_fast).toBe(`Faster than ${lo} s and sour: grind 1-6 steps finer.`);
+    expect(rec.espresso.if_slow).toBe(`Slower than ${hi} s and bitter: grind 1-6 steps coarser.`);
     expect(rec.espresso.grind_rpm).toBeNull(); // no sourced default
     expect(rec.espresso.feed_method).toBe('slow');
   });
 
   it('copes with details it does not have', () => {
-    const rec = recommend({ roast_class: 'light', roast_confidence: 0.5 }, { filter_recipe_id: 'hoffmann_switch' }, now);
+    const recipes = defaultRules.fil.recipes.map((r) => ({ ...r, target_total: undefined }));
+    const rules: Rules = { ...defaultRules, fil: { ...defaultRules.fil, recipes } };
+    const rec = recommend({ roast_class: 'light', roast_confidence: 0.5 }, { filter_recipe_id: 'hoffmann_switch' }, now, rules);
     expect('bean_id' in rec).toBe(false);
     expect('target_total' in rec.filter).toBe(false);
     expect(rec.days_off_roast).toBeNull();

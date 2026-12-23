@@ -1,5 +1,6 @@
 // Names shown on screen for the values the rules use.
-import { defaultRules, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
+import { createElement, type ReactNode } from 'react';
+import { defaultRules, type Drawdown, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
 import { basketRating } from '../storage/bags';
 import type { Bean, Roaster, Settings } from '../storage/types';
 import { MARKET_NAMES } from './markets';
@@ -27,10 +28,29 @@ const cue = (label: string): ScaleEnd => {
 export const EXTRACTION_ENDS: [ScaleEnd, ScaleEnd] = [cue('Sour'), cue('Bitter')];
 export const STRENGTH_ENDS: [ScaleEnd, ScaleEnd] = [{ label: 'Weak', cue: 'watery' }, { label: 'Intense', cue: 'thick and heavy' }];
 export const TASTED_IN: Record<NonNullable<Taste['tasted_in']>, string> = { straight: 'Straight spoonful', milk: 'In the milk drink', iced: 'Iced' };
+export const DRAWDOWN: Record<Drawdown, string> = { fast: 'Fast', normal: 'Normal', slow: 'Slow', stalled: 'Stalled' };
+export const PAPER: Record<string, string> = {
+  hario_tabbed: 'Hario V60, tabbed', cafec_traditional: 'Cafec Traditional', cafec_abaca_brown: 'Cafec Abaca, brown', cafec_t90: 'Cafec T-90',
+  cafec_abaca_white: 'Cafec Abaca, white', sibarist_fast: 'Sibarist Fast', other: 'Another paper',
+};
 export const FEED = { slow: 'Slow, motor running', dump: 'All at once' };
 export const MARKET = MARKET_NAMES;
 
-export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]} ${unit}`;
+// The engine's sentences, with each number kept on the same line as its unit.
+export const unbroken = (text: string) => text.replace(/(\d) (?=(g|s|min|mm|ml|tsp|minutes|°C|RPM|steps?|days?)\b)/g, '$1\u00a0');
+// The same, ready to show. A browser may end a line after the hyphen of "1-6
+// steps", and then it reads as "grind 1", so a range gets a span that doesn't wrap.
+export const sentence = (text: string): ReactNode =>
+  unbroken(text).split(/(\d[\d.:]*-\d[\d.:]*(?:\u00a0\S+)?)/).map((part, i) => (i % 2 ? createElement('span', { key: i, className: 'nowrap' }, part) : part));
+// A setting the way the dial is read: 1.30, not 1.3.
+export const dial = (setting: number) => setting.toFixed(2);
+export const range = (r: readonly number[], unit: string) => `${r[0]}-${r[1]}\u00a0${unit}`;
+
+export const dayCount = (n: number) => `${n}\u00a0${n === 1 ? 'day' : 'days'}`;
+export const daysAgo = (n: number) => (n < 1 ? 'today' : `${dayCount(n)} ago`);
+export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' });
+// 212 as "3:32"
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 // The flush in a few words, to read from a step away. The full instruction and
 // the reason for it are shown under it. The \u00a0 spaces don't break, so a
@@ -48,6 +68,9 @@ export function tasteWords(taste: Taste | null): string {
   return taste.strength === 0 ? extraction : `${extraction}, ${word(STRENGTH, taste.strength).toLowerCase()}`;
 }
 
+// With what else K noticed: "Balanced. Drying".
+export const tasteLine = (taste: Taste | null) => [tasteWords(taste), taste?.flags?.map((f) => FLAG[f]).join(', ')].filter(Boolean).join('. ');
+
 export function basketWords(s: Settings): string {
   const known = [s.basket_rated_g !== null && `${s.basket_rated_g} g stamped on it`, s.max_dose_passing_coin_test_g !== null && `${s.max_dose_passing_coin_test_g} g by the coin test`].filter(Boolean);
   if (known.length === 0) return 'size not known';
@@ -62,6 +85,7 @@ const RULES: Record<string, string> = {
   yield_tolerance: 'Yield range', time_window_model: 'Time for this yield', tca_mapping: 'TCA preset and flush', min_rest_days: 'Rest after roasting',
   dialed_offset: 'Your shots of this bag', similar_coffee: 'The closest coffee you dialed in', preferred_ratio: 'The ratio you like', window_centre: 'Time of your balanced shots',
   sensitivity_model: 'How your grinder responds', learned_aging: 'How this bag ages',
+  filter_same_coffee: 'Your last recipe for this coffee', filter_other_paper: 'Your anchor for another paper',
   finest_setting: 'Finest safe setting', filter_temp_limits: 'Temperature limits', filter_rpm: 'Filter RPM', filter_temp_decaf: 'Decaf water temperature',
 };
 

@@ -111,7 +111,7 @@ level   = nearest of {hot: 0 s, standard: 3 s, cool: 6 s}
 instruction: "flush until the stream runs steady, then <extra> s more, wait 30 s"
 ```
 
-Temperature moves through the ordered states 1-cool, 1-standard, 1-hot, 2-cool ... 3-hot, one state per suggestion. Preset 4 only under the rule in `06`. No decimal degrees in the UI unless a group thermometer is logged. `[sourced technique: home-barista HX guide, WLL; TCA magnitudes heuristic]`
+Temperature moves one step per suggestion: another flush level first, then the next preset at the level closest to one flush level (1.5 °C) away, so a step called hotter is never cooler. A new preset waits until the machine is switched on again (`06`). Preset 4 only under the rule in `06`. No decimal degrees in the UI unless a group thermometer is logged. `[sourced technique: home-barista HX guide, WLL; TCA magnitudes heuristic]`
 
 ### Modes
 
@@ -137,6 +137,8 @@ Always a range and the next move, never one bare number:
 4. RPM 800-900. `[sourced: Coffee Chronicler]`
 5. Store `brewer` and `filter_paper` with the anchor. A paper change is a re-anchor event. `[sourced: Vibrant paper test]`
 6. Grind changes in feedback: 5 steps by default, 10 when total time misses by more than 45 s. Change grind before temperature. `[heuristic; Batali 2020]`
+7. A new bag of a coffee that was dialed in before starts from its last balanced brew with the same brewer, paper and recipe: coffee, water, temperature, grind, steep time and way of brewing. That is the user's own number, so it comes before the formula. `[heuristic]`
+8. A paper without its own anchor starts from the newest anchor of another paper for the same brewer, and stays marked uncalibrated. `[heuristic]`
 
 ## Step 4. Feedback loop
 
@@ -147,26 +149,51 @@ Only the extraction axis feeds grind, ratio and temperature rules. The strength 
 Espresso rules run in this order; first match wins (full JSON in `espresso_rules.json`):
 
 1. choked
-2. channeling (sour_and_bitter or harsh flag, spurts, uneven_side, channeling_seen, first drip < 5 s): prep checklist, no grind change. An early first drip can also mean a far too coarse grind (`02`), so it counts only until the checklist has been shown for it
+2. channeling (sour_and_bitter or harsh flag, spurts, uneven_side, channeling_seen, first drip < 5 s): prep checklist, no grind change. When it happens again right after the checklist: 2 steps coarser, unless the shot ran fast. An early first drip can also mean a far too coarse grind (`02`), so it doesn't count in a fast shot or a simply balanced cup, and otherwise only until the checklist has been shown for it
 3. roast defect (vegetal twice after raising extraction): ratio -0.2, then one step cooler, then stop adjusting. It stays in force for the whole run of vegetal shots
-4. fast and sour → finer
-5. slow and bitter → coarser
-6. slow and sour → check dose/headspace, then 2 steps coarser, then hotter
-7. fast and bitter → prep checklist, then cooler, then ratio -0.2
-8. in window, drying → prep checklist once, then on to rule 9 or 10 by taste
-9. in window, sour → ratio +0.25, then hotter, then finer
-10. in window, bitter → ratio -0.25, then cooler, then coarser
-11. balanced, weak → ratio -0.2
-12. balanced, intense → ratio +0.2
-13. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
+4. more than 5 s too fast → finer, whatever the taste
+5. more than 5 s too slow → check dose/headspace, then coarser, whatever the taste
+6. fast and sour → finer
+7. slow and bitter → coarser
+8. slow and sour → check dose/headspace, then 2 steps coarser, then hotter
+9. fast and bitter → prep checklist, then cooler, then ratio -0.2
+10. in window, drying → prep checklist once, then on to rule 11 or 12 by taste
+11. in window, sour → ratio +0.25, then hotter, then finer
+12. in window, bitter → ratio -0.25, then cooler, then coarser
+13. balanced, weak → ratio -0.2
+14. balanced, intense → ratio +0.2
+15. balanced → save as dialed for this bag, whatever the time; learn the window centre from it
 
-A balanced score with the salty flag counts as sour in rules 4, 6 and 9, and with the drying flag as bitter in rules 5, 7 and 10 (`10`).
+Rules 4 and 5 leave a simply balanced cup alone (no sourness, bitterness or flag, and the right strength). "Dialed" keeps the planned recipe when the shot was within 2 g of yield and 0.3 g of dose, because small misses on the scale would add up. The window centre moves at most 5 s from the usual one (`learning.window_centre`). `[heuristic]`
+
+A balanced score with the salty flag counts as sour in rules 6, 8 and 11, and with the drying flag as bitter in rules 7, 9 and 12 (`10`).
 
 A ratio change starts from the ratio the shot really had, but "longer" never lands below the planned yield and "shorter" never above it. The result stays within the lowest and highest `ratio_range` of any roast level. `[heuristic]`
 
-Grind step size for rules 4-5 comes from the sensitivity model, clamped to 1-4 steps. One variable per suggestion, with the reason shown ("ran 9 s fast and sour: 3 steps finer").
+Grind step size for rules 4-7 comes from the sensitivity model, clamped to 1-6 steps. One variable per suggestion, with the reason shown ("ran 9 s fast and sour: 3 steps finer"). Every step of a rule has its own explanation (`explain`, then `explain_next`).
 
-Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and intense → longer ratio first", because sourness in filter rises with strength (UC Davis data behind the 2024 SCA chart). `[sourced]`
+Filter rules: `feedback_rules` in `filter_rules.json`. They work the same way, in this order:
+
+1. sour and bitter at once, or sour with a dry or harsh finish → wet the coffee evenly, then coarser, then hotter
+2. drying right after a finer grind → undo it, then cooler; drying otherwise → coarser, then cooler
+3. balanced, the right strength, not harsh or salty → save as dialed, whatever the time
+4. stalled → coarser, then water first (and cooler for a natural or experimental coffee)
+5. harsh → wet it evenly, then coarser, then cooler; salty → hotter, then finer
+6. sour and intense → less coffee first, because sourness in filter rises with strength (UC Davis data behind the 2024 SCA chart) `[sourced]`, then finer
+7. fast and sour → finer, finer again, then hotter; slow and bitter → coarser, coarser again, pour gently, then cooler. The first step is twice as far when the time misses by more than 45 s
+8. slow and sour → hotter, then a 30 s longer steep `[sourced: Hario UK]`, then finer
+9. bitter and weak → more coffee, then coarser; bitter at any other speed → coarser, then cooler
+10. sour at a normal speed → finer, then hotter, then a longer steep
+11. strong and slow → less coffee, then coarser; weak or strong but otherwise right → more or less coffee, then finer for weak, or hot water in the cup for strong
+
+A ratio change moves the coffee, not the water (`ratio_change`). Four rules work on top of these `[heuristic]`:
+
+- **Halfway** (`halfway`): a change that would reach or pass a recipe which already tasted the opposite way goes halfway instead, for grind, temperature, coffee and steep time. Closer than `min_change`, the rule's next step is used.
+- **A second try** (`repeat_before_change`): a recipe that has been balanced only changes when two of its last three cups were off the same way.
+- **Back to balanced** (`back_to_balanced`): when the user changed one setting of a balanced recipe and the cup is off, that setting goes back.
+- **Small misses** (`small_miss`): a balanced brew within 0.5 g of coffee and 5 g of water keeps the plan.
+
+Vegetal and stale add a note instead of a change (`flag_notes` in `tasting.json`): no setting fixes the roast or old beans.
 
 ## Step 5. Learning
 
@@ -182,9 +209,10 @@ Filter rules: `feedback_rules` in `filter_rules.json`, including "sour and inten
 
 ### Guardrails `[heuristic]`
 
-- Never finer than `chirp_point + 0.3` when known. Max 4 steps per suggestion. Dose within basket rating ±1 g.
+- Never finer than `chirp_point + 0.3` when known. Max 6 steps per suggestion. Dose within basket rating ±1 g.
 - No learning from the first shot after a change of water, basket, burrs, feed method, RPM, flow control or puck screen. Exclude 2 shots after maintenance.
 - No sensitivity update from shots under 12 s or over 60 s.
+- A balanced shot more than 5 s outside its usual window stays the recipe of its bag, but isn't offered as the grinder's anchor. Other coffees shouldn't start from a lucky cup.
 - Two shots with identical inputs more than 4 s apart: pause learning, show the prep checklist. `same_inputs` says how close counts as identical. Neither shot counts until a repeat lands within 4 s of one of them. A shot whose own taste or signs ask for the prep checklist isn't compared, and its time never feeds the sensitivity.
 - Weight the first shot of a session, and tastes judged through milk or ice, at 0.5.
 - If `timer_source == first_drip`, add `first_drip_s` (default 7) before comparing.

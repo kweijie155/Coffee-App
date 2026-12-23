@@ -6,15 +6,14 @@ import { activeAnchor } from '../app/learning';
 import { isAbove, readNumber } from '../app/numbers';
 import { sessionState } from '../app/session';
 import { answersFromDraft, answersFromShot, keepTiming, readDraft, saveDraft, tastedInFor, type Cue, type ShotAnswers } from '../app/shotDraft';
-import { bagTitle, DRINK, EXTRACTION, EXTRACTION_ENDS, FEED, FLAG, FLUSH, range, STRENGTH, STRENGTH_ENDS, TASTED_IN } from '../app/words';
+import { bagTitle, dial, DRINK, FEED, FLUSH, range, TASTED_IN } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
-import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel, type TasteFlag } from '../engine';
+import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel } from '../engine';
 import { basketRating, isFrozen } from '../storage/bags';
 import { db, newId } from '../storage/db';
 import type { Shot } from '../storage/types';
-import { Banner, Chips, Choice, Field, NumberField, Page, Tick, WeightField } from '../ui/bits';
-import { TasteHelp, TasteTable } from '../ui/TasteHelp';
-import { TasteScale } from '../ui/TasteScale';
+import { Banner, Chips, Choice, Field, NumberField, Page, Tick, WeightField, WhatYouUsed } from '../ui/bits';
+import { TasteQuestions } from '../ui/TasteQuestions';
 
 const CUES: { value: Cue; label: string }[] = [
   { value: 'spurts', label: 'Spurts' }, { value: 'uneven_side', label: 'One side runs faster' }, { value: 'channeling_seen', label: 'Channeling seen' },
@@ -37,23 +36,23 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   const plan = saved?.plan ?? draft!.plan;
   const [a, setA] = useState<ShotAnswers>(() => (saved ? answersFromShot(saved) : answersFromDraft(draft!, data.settings)));
   const change = (answers: Partial<ShotAnswers>) => setA((old) => ({ ...old, ...answers }));
-  const [help, setHelp] = useState(false);
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'extraction' | 'strength', string>>>({});
   const [saving, setSaving] = useState(false);
   // A new shot's answers are kept as they are given, so a stray tap or a closed
   // app loses nothing. Not while saving, which would bring the draft back.
   useEffect(() => { if (draft && !saving) saveDraft({ ...draft, answers: a }); }, [draft, a, saving]);
 
-  const fixed = (key: keyof typeof problems) => setProblems(({ [key]: _fixed, ...rest }) => rest);
-  const set = (key: NumberKey) => (v: string) => {
-    change({ [key]: v });
-    fixed(key);
+  // An answer takes its own problem away.
+  const answer = (answers: Partial<ShotAnswers>) => {
+    change(answers);
+    setProblems((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !(key in answers))));
   };
+  const set = (key: NumberKey) => (v: string) => answer({ [key]: v });
   // The app's own timer starts at lever up. A typed time may come from a scale.
   const timed = saved ? (saved.timer_source === 'app' ? saved.time_s : null) : draft!.time_s;
   const typedTime = timed === null || readNumber(a.time_s) !== timed;
   const early = draft?.lever_up_at != null && draft.time_s !== null && draft.time_s < draft.time_window_s[0] && !typedTime && Date.now() - draft.lever_up_at < KEEP_TIMING_MS;
-  const { dial, rpm } = defaultRules.gear.grinder;
+  const { dial: turns, rpm } = defaultRules.gear.grinder;
   const levels = defaultRules.esp.tca_mapping.flush_levels;
   // Could K tell sour from bitter in the reference cups? Kept with each taste.
   const cups = data.settings.taste_calibration;
@@ -71,7 +70,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
     if (!isAbove(n.time_s, 0)) p.time_s = 'Enter the shot time in seconds.';
     if (n.first_drip_s !== null && !(isAbove(n.first_drip_s, 0) && ((typedTime && a.clock === 'first_drip') || n.first_drip_s < (n.time_s ?? 0)))) p.first_drip_s = 'This must be shorter than the whole shot. Leave it empty if you missed it.';
     if (!isAbove(n.dose_g, 0)) p.dose_g = 'Enter the dose in grams.';
-    if (n.grind_setting === null || !(n.grind_setting >= dial.min && n.grind_setting <= dial.max)) p.grind_setting = `Enter a dial setting from ${dial.min} to ${dial.max}.`;
+    if (n.grind_setting === null || !(n.grind_setting >= turns.min && n.grind_setting <= turns.max)) p.grind_setting = `Enter a dial setting from ${turns.min} to ${turns.max}.`;
     if (n.grind_rpm !== null && !(n.grind_rpm >= rpm.min && n.grind_rpm <= rpm.max)) p.grind_rpm = `Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`;
     if (!a.choked && a.extraction === null) p.extraction = 'Pick how it tasted.';
     if (!a.choked && a.strength === null) p.strength = 'Pick how strong it was.';
@@ -119,6 +118,8 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
+  const grind = readNumber(a.grind_setting);
+  const used = `Grind ${grind === null ? 'missing' : dial(grind)}, ${a.dose_g || '?'} g in, preset ${a.tca_preset}, ${FLUSH[a.flush_level].toLowerCase()} flush${a.drink === 'straight' ? '' : `. ${DRINK[a.drink]}`}`;
   return (
     <Page title={saved ? 'Edit shot' : 'Log the shot'} back={saved ? true : '/'} className="no-tabs">
       <p className="subtitle">{bagTitle(data.beans.get(bagOf?.bean_id ?? ''), data.roasters)}</p>
@@ -136,15 +137,12 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
         </section>
 
         {!a.choked && (
-          <section className="card taste">
-            <div className="section-head"><h2>Taste</h2><button type="button" className="link" onClick={() => setHelp(true)}>What do these mean?</button></div>
-            {isSteamedMilk(a.drink) && <p className="hint">Taste a spoonful straight before adding milk. Milk hides sourness.</p>}
-            {cups?.swapped && <TasteTable />}
-            <TasteScale kind="extraction" label="Sour or bitter?" options={EXTRACTION} ends={EXTRACTION_ENDS} value={a.extraction} onChange={(extraction) => { change({ extraction }); fixed('extraction'); }} error={problems.extraction} />
-            <TasteScale kind="strength" label="How strong?" options={STRENGTH} ends={STRENGTH_ENDS} value={a.strength} onChange={(strength) => { change({ strength }); fixed('strength'); }} error={problems.strength} />
-            <Chips label="Anything else? (optional)" options={Object.entries(FLAG).map(([value, label]) => ({ value: value as TasteFlag, label }))} value={a.flags} onChange={(flags) => change({ flags })} />
+          <TasteQuestions
+            drink="espresso" value={a} onChange={answer} problems={problems} swapped={cups?.swapped === true}
+            hint={isSteamedMilk(a.drink) && <p className="hint">Taste a spoonful straight before adding milk. Milk hides sourness.</p>}
+          >
             <Choice label="How did you taste it?" options={Object.entries(TASTED_IN).map(([value, label]) => ({ value: value as ShotAnswers['tasted_in'], label }))} value={a.tasted_in} onChange={(tasted_in) => change({ tasted_in })} />
-          </section>
+          </TasteQuestions>
         )}
 
         <section className="card">
@@ -152,9 +150,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
           <Field label="Notes">{(p) => <textarea {...p} rows={2} value={a.notes} onChange={(e) => change({ notes: e.target.value })} />}</Field>
         </section>
 
-        <section className="card">
-          <h2>What you used</h2>
-          <p className="hint">Filled in from the recipe. Change anything you did differently.</p>
+        <WhatYouUsed line={used} open={saved !== undefined} wrong={Boolean(problems.dose_g ?? problems.grind_setting ?? problems.grind_rpm)}>
           <div className="two">
             <NumberField label="Dose" unit="g" value={a.dose_g} onChange={set('dose_g')} error={problems.dose_g} />
             <NumberField label="Grinder dial" value={a.grind_setting} onChange={set('grind_setting')} error={problems.grind_setting} />
@@ -170,11 +166,10 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
             )}</Field>
             <NumberField label="Grinder RPM" value={a.grind_rpm} onChange={set('grind_rpm')} error={problems.grind_rpm} hint={range([rpm.min, rpm.max], 'RPM')} />
           </div>
-        </section>
+        </WhatYouUsed>
         {Object.keys(problems).length > 0 && <Banner tone="error">Some answers are missing. They're marked in red above.</Banner>}
         <div className="action-bar"><button type="submit" className="button primary" disabled={saving}>{saved ? 'Save changes' : 'Save shot'}</button></div>
       </form>
-      <TasteHelp open={help} onClose={() => setHelp(false)} />
     </Page>
   );
 }

@@ -11,6 +11,9 @@ export const MACHINE_ON_FORGET_HOURS = 8;
 // shot. No real shot is this short.
 export const TIMER_STOP_GUARD_MS = 2000;
 
+// How long a phone that can vibrate does so for one tap: a click, not a buzz.
+export const TAP_MS = 8;
+
 // How long an Undo button stays on screen.
 export const UNDO_MS = 10_000;
 
@@ -20,7 +23,7 @@ export const KEEP_TIMING_MS = 60_000;
 
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
 export const APP_VERSION = __APP_VERSION__;

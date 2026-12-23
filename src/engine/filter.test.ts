@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
-import { filterRecipe } from './filter';
+import { filterRecipe, normaliseFilterAnchor } from './filter';
 import { defaultRules } from './rules';
 
 const medium = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: 'washed', days_room: 10 });
@@ -13,7 +13,6 @@ describe('filterRecipe', () => {
     expect(r.water_temp_c).toBe(94);
     expect(r.dose_g).toBe(15);
     expect(r.water_g).toBe(250);
-    expect(r.target_total).toBeNull();
     expect(r.uncalibrated).toBe(true);
     expect(r.rule_trace.map((t) => t.rule_id)).toContain('filter_brewer_hario_switch');
   });
@@ -45,6 +44,25 @@ describe('filterRecipe', () => {
     const bean = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process });
     expect(filterRecipe(bean, sw).grind_setting).toBe(grind);
   });
+  it('starts from another paper\'s anchor while this one has none, and stays uncalibrated', () => {
+    const r = filterRecipe(medium, { ...sw, prior: 8.6 });
+    expect(r).toMatchObject({ grind_setting: 9.1, anchor_setting: 8.6, uncalibrated: true });
+    expect(r.rule_trace).toContainEqual({ rule_id: 'filter_other_paper', tag: defaultRules.fil.learning.other_paper.tag, effect: { anchor_setting: 8.6 } });
+    const own = filterRecipe(medium, { ...sw, anchor: 8.8, prior: 8.6 });
+    expect(own).toMatchObject({ grind_setting: 9.3, uncalibrated: false });
+    expect(own.rule_trace.map((t) => t.rule_id)).not.toContain('filter_other_paper');
+  });
+  it('starts from K\'s own recipe for a coffee dialed in before, instead of the rules', () => {
+    const plan = { dose_g: 16, water_g: 250, water_temp_c: 96, grind_setting: 9.05, steep_s: 165, technique: 'water_first' };
+    const r = filterRecipe(medium, { ...sw, again: { plan, from: 'from your brew of 3 Dec' } });
+    expect(r).toMatchObject({ ...plan, uncalibrated: true });
+    expect(r.rule_trace).toEqual([
+      { rule_id: 'filter_recipe_hoffmann_switch', tag: 'sourced', effect: { set_dose_g: 15, water_g: 250 } },
+      { rule_id: 'filter_same_coffee', tag: 'learned: from your brew of 3 Dec', effect: { set_dose_g: 16, water_g: 250, set_temp_c: 96, grind_setting: 9.05 } },
+      { rule_id: 'filter_rpm', tag: defaultRules.fil.rpm.tag, effect: { rpm: defaultRules.fil.rpm.default } },
+    ]);
+    expect(filterRecipe(medium, { ...sw, again: { plan, from: 'x' }, anchor: 8.6 }).uncalibrated).toBe(false);
+  });
   it('traces every rule with its tag', () => {
     const bean = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'natural', altitude_min: 2000, decaf: true });
     const r = filterRecipe(bean, sw);
@@ -62,7 +80,36 @@ describe('filterRecipe', () => {
       { rule_id: 'filter_rpm', tag: 'sourced', effect: { rpm: 850 } },
     ]);
   });
+  it('has the total time of the Switch recipe', () => {
+    expect(filterRecipe(medium, sw).target_total).toBe('3:15-4:15');
+  });
   it('rejects an unknown recipe', () => {
     expect(() => filterRecipe(medium, { recipeId: 'nope' })).toThrow(/Unknown filter recipe/);
+  });
+});
+
+it('never asks for a setting the grinder does not have', () => {
+  const dark = prepareBean({ roast_class: 'dark', roast_confidence: 0.9, process: 'natural' });
+  expect(filterRecipe(dark, { ...sw, anchor: 15.8 }).grind_setting).toBe(16);
+  const light = prepareBean({ roast_class: 'very_light', roast_confidence: 0.9, process: 'washed' });
+  expect(filterRecipe(light, { ...sw, anchor: 0.1 }).grind_setting).toBe(0);
+});
+
+describe('normaliseFilterAnchor', () => {
+  it('takes this bag\'s offsets out, back to a medium washed coffee in a V60', () => {
+    expect(normaliseFilterAnchor(9.5, medium, 'hoffmann_switch')).toBe(9);
+    const natural = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'natural', altitude_min: 1000 });
+    expect(normaliseFilterAnchor(9.4, natural, 'hoffmann_switch')).toBe(9.4 - 0.1 * (-5 + 2 + 2 + 5) );
+  });
+  it('gives the same bag its own setting back, whatever the coffee', () => {
+    for (const roast_class of ['very_light', 'light', 'medium_light', 'medium', 'medium_dark', 'dark'] as const) {
+      for (const process of ['washed', 'natural', 'honey', 'experimental', 'wet_hulled'] as const) {
+        for (const altitude_min of [null, 800, 1500, 2100]) {
+          const bean = prepareBean({ roast_class, roast_confidence: 0.9, process, altitude_min });
+          const anchor = normaliseFilterAnchor(9.35, bean, 'hoffmann_switch');
+          expect(filterRecipe(bean, { ...sw, anchor }).grind_setting).toBe(9.35);
+        }
+      }
+    }
   });
 });

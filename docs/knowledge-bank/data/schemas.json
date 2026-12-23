@@ -147,6 +147,38 @@
         "tca_preset",
         "flush_level"
       ]
+    },
+    "BrewPlan": {
+      "type": "object",
+      "description": "The settings the app had asked for before the brew",
+      "properties": {
+        "dose_g": {
+          "type": "number"
+        },
+        "water_g": {
+          "type": "number"
+        },
+        "water_temp_c": {
+          "type": "number"
+        },
+        "grind_setting": {
+          "type": "number"
+        },
+        "steep_s": {
+          "type": "number",
+          "description": "When the valve opens, in seconds after the start. Only there when it isn't the recipe's own time"
+        },
+        "technique": {
+          "type": "string",
+          "description": "A way of brewing that isn't the recipe's own, by its name under techniques in filter_rules.json"
+        }
+      },
+      "required": [
+        "dose_g",
+        "water_g",
+        "water_temp_c",
+        "grind_setting"
+      ]
     }
   },
   "BeanProfile": {
@@ -815,6 +847,19 @@
       "bean_id": {
         "type": "string"
       },
+      "bag_id": {
+        "type": "string"
+      },
+      "recommendation_id": {
+        "type": "string"
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "plan": {
+        "$ref": "#/$defs/BrewPlan"
+      },
       "recipe_id": {
         "type": "string"
       },
@@ -859,6 +904,35 @@
       "filter_paper": {
         "type": "string"
       },
+      "bean_state": {
+        "enum": [
+          "room",
+          "frozen",
+          "thawed"
+        ]
+      },
+      "frozen": {
+        "type": "boolean"
+      },
+      "days_off_roast": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "storage_temp_c": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "open_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date"
+      },
       "kettle_temp_c": {
         "type": "number"
       },
@@ -878,8 +952,11 @@
         ]
       },
       "total_time_s": {
-        "type": "number",
-        "description": "replace the m:ss string with seconds"
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "seconds from the first pour until the bed is dry"
       },
       "ice_g": {
         "type": [

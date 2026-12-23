@@ -1,7 +1,7 @@
 // Sample rows for tests only. Nothing in the app imports this file.
-import type { LogData } from '../app/learning';
+import type { LogData } from '../app/log';
 import { defaultSettings } from './db';
-import type { Bag, Bean, Roaster, Shot } from './types';
+import type { Bag, Bean, Brew, Roaster, Shot } from './types';
 
 export const roaster: Roaster = { id: 'r1', name: 'Test Roaster', market: 'SG' };
 
@@ -28,7 +28,14 @@ export const shot = (changes: Partial<Shot> = {}): Shot => ({
   milk_drinks_before_shot: 0, session_shot_index: 1, flow_control: 'none', preinfusion_mode: 'stock', ...changes,
 });
 
+export const brew = (changes: Partial<Brew> = {}): Brew => ({
+  id: 'w1', recommendation_id: 'rec2', bean_id: 'b1', bag_id: 'g1', timestamp: '2026-12-20T03:00:00.000Z', recipe_id: 'hoffmann_switch',
+  plan: { dose_g: 15, water_g: 250, water_temp_c: 96, grind_setting: 9.1 }, dose_g: 15, water_g: 250, water_temp_c: 96, grind_setting: 9.1, grind_rpm: 1100,
+  total_time_s: 225, drawdown: 'normal', taste: { extraction: 0, strength: 0, flags: [] }, notes: '', brewer: 'hario_switch', filter_paper: 'hario_tabbed',
+  bean_state: 'room', frozen: false, days_off_roast: 19, storage_temp_c: 30, open_date: '2026-12-10', ...changes,
+});
+
 export const logData = ({ beans = [bean()], ...rest }: Partial<Omit<LogData, 'beans'>> & { beans?: Bean[] } = {}): LogData => ({
   settings: { ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 }, roasters: [roaster], beans: new Map(beans.map((b) => [b.id, b])),
-  bags: [bag()], shots: [], events: [], anchors: [], ...rest,
+  bags: [bag()], shots: [], brews: [], events: [], anchors: [], filterAnchors: [], ...rest,
 });

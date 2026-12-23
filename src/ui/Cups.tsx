@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { scoreCups } from '../app/setup';
+import { unbroken } from '../app/words';
 import { defaultRules } from '../engine';
 import type { TasteCalibration } from '../storage/types';
 import { Banner, Choice } from './bits';
@@ -26,9 +27,9 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
     return (
       <div className="guide">
         <p>About {minutes} minutes. You taste three cups without knowing which is which, so the app knows how far to trust "sour" and "bitter".</p>
-        <h3>1. Make the cups</h3>
-        <ol>{cups.map((c) => <li key={c.id}><strong>{c.label}.</strong> {c.recipe}.</li>)}</ol>
-        <h3>2. Hide them</h3>
+        <h2>1. Make the cups</h2>
+        <ol>{cups.map((c) => <li key={c.id}><strong>{c.label}.</strong> {unbroken(c.recipe)}.</li>)}</ol>
+        <h2>2. Hide them</h2>
         <p>Use three cups that look the same. Write 1, 2 or 3 underneath, to match the list. Then shuffle them with your eyes closed, or ask someone else to, and put them in a row.</p>
         <button type="button" className="button primary" onClick={() => setStep('taste')}>They're ready</button>
       </div>
@@ -37,7 +38,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
   if (step === 'taste') {
     return (
       <div className="guide">
-        <h3>3. Taste and name each one</h3>
+        <h2>3. Taste and name each one</h2>
         <p>Close your eyes for each sip, because the tea is darker than the others. Drink some water in between, and don't look underneath yet.</p>
         {cups.map((c, i) => <Choice key={c.id} label={place(i)} options={CALLS} value={calls[i]} onChange={(v) => setCalls(at(calls, i, v))} />)}
         <button type="button" className="button primary" disabled={calls.includes(null)} onClick={() => setStep('reveal')}>Next</button>
@@ -46,7 +47,7 @@ export function Cups({ onDone }: { onDone: (result: TasteCalibration) => void })
   }
   return (
     <div className="guide">
-      <h3>4. Look underneath</h3>
+      <h2>4. Look underneath</h2>
       <p>Which number is under each cup?</p>
       {cups.map((c, i) => <Choice key={c.id} label={place(i)} options={NUMBERS} value={numbers[i]} onChange={(v) => setNumbers(at(numbers, i, v))} />)}
       {!numbers.includes(null) && !allDifferent && <p className="error-text">Two cups have the same number. Check underneath again.</p>}

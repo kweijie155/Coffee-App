@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { isAbove, readNumber } from '../app/numbers';
+import { unbroken } from '../app/words';
 import { coinTest, defaultRules, doseLimits, type CoinMark } from '../engine';
 import type { Settings } from '../storage/types';
 import { Choice, NumberField } from './bits';
@@ -44,21 +45,21 @@ function CoinTest({ stamped, puckScreen, onSave }: { stamped: number | null; puc
     <div className="guide" aria-live="polite">
       {next !== null && (
         <>
-          <h3>Coin test: {next} g</h3>
+          <h2>{unbroken(`Coin test: ${next} g`)}</h2>
           <ol>
-            <li>Dose {next} g at your usual espresso grind, then tamp.</li>
-            <li>{puckScreen ? 'Put the puck screen on, and lay' : 'Lay'} a clean coin about {coin_test.coin_mm} mm thick on top.</li>
+            <li>{unbroken(`Dose ${next} g at your usual espresso grind, then tamp.`)}</li>
+            <li>{puckScreen ? 'Put the puck screen on, and lay' : 'Lay'} {unbroken(`a clean coin about ${coin_test.coin_mm} mm thick on top.`)}</li>
             <li>Lock the portafilter in, don't brew, and take it out again.</li>
           </ol>
-          <Choice label={`What did the coin do at ${next} g?`} options={MARKS} value={null} onChange={(mark) => setResults([...results, { dose_g: next, mark }])} />
+          <Choice label={unbroken(`What did the coin do at ${next} g?`)} options={MARKS} value={null} onChange={(mark) => setResults([...results, { dose_g: next, mark }])} />
           <p className="hint">A slight mark is right. A deep mark means there's too much coffee. No mark means there's extra room, which is fine.</p>
         </>
       )}
       {next === null && largest !== null && (
         <>
-          <h3>{largest} g fits your basket</h3>
+          <h2>{unbroken(`${largest} g fits your basket`)}</h2>
           <p>{roomy
-            ? `So there's room to spare. Your recipes stay at ${stamped} g, the size stamped on it.`
+            ? unbroken(`So there's room to spare. Your recipes stay at ${stamped} g, the size stamped on it.`)
             : 'That\'s the largest dose that didn\'t leave a deep mark, so your recipes will be built around it.'}</p>
           <button type="button" className="button primary" onClick={() => onSave(largest)}>{roomy ? 'Save the test' : `Use ${largest} g`}</button>
         </>

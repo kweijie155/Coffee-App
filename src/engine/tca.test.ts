@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flushPlan, stepTemperature, tcaSetting } from './tca';
+import { flushPlan, stateDegrees, stepTemperature, tcaSetting } from './tca';
 
 describe('tcaSetting', () => {
   it('light roast target picks preset 3, hot level', () => {
@@ -48,10 +48,23 @@ describe('stepTemperature', () => {
     const to = stepTemperature({ preset: Number(preset), level: level as 'hot' }, d, { roast_class: roast, warmup_minutes });
     return to && `${to.preset}-${to.level}`;
   };
-  it('moves one state at a time, across presets', () => {
-    expect(step('2-standard', 1)).toBe('2-hot');
-    expect(step('2-hot', 1)).toBe('3-cool');
-    expect(step('2-cool', -1)).toBe('1-hot');
+  // From one end to the other, always taking the suggestion.
+  const walk = (from: string, d: 1 | -1) => {
+    const path = [from];
+    for (let next = step(from, d); next && path.length < 12; next = step(next, d)) path.push(next);
+    return path;
+  };
+  it('changes the flush first, then the preset next to it', () => {
+    expect(walk('1-cool', 1)).toEqual(['1-cool', '1-standard', '1-hot', '2-standard', '2-hot', '3-hot']);
+    expect(walk('3-hot', -1)).toEqual(['3-hot', '3-standard', '3-cool', '2-cool', '1-standard', '1-cool']);
+  });
+  it('never calls a cooler state hotter, or the other way round', () => {
+    for (const preset of [1, 2, 3]) for (const level of ['cool', 'standard', 'hot'] as const) {
+      const from = { preset, level };
+      const [hotter, cooler] = ([1, -1] as const).map((d) => stepTemperature(from, d, { roast_class: 'light', warmup_minutes: 60 }));
+      if (hotter) expect(stateDegrees(hotter), `${preset}-${level} hotter`).toBeGreaterThan(stateDegrees(from));
+      if (cooler) expect(stateDegrees(cooler), `${preset}-${level} cooler`).toBeLessThan(stateDegrees(from));
+    }
   });
   it('stops at both ends', () => {
     expect(step('1-cool', -1)).toBeNull();

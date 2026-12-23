@@ -86,6 +86,8 @@ export interface RuleEffect {
   flush_level?: FlushLevel;
   min_rest_days?: number;
   water_g?: number;
+  grind_setting?: number;
+  anchor_setting?: number; // where the grind steps are counted from
   rpm?: number;
   time_per_step?: number; // learned: how much one step changes the flow time, as a fraction
   drift_per_10_days?: number; // learned: grind steps for every 10 days of age
@@ -142,5 +144,8 @@ export interface FilterRecipe {
   anchor_setting: number;
   target_total: string | null;
   uncalibrated: boolean;
+  // Only in K's own recipe for a coffee, when they differ from the recipe.
+  steep_s?: number;
+  technique?: string;
   rule_trace: TraceEntry[];
 }

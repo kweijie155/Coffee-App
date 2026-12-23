@@ -266,11 +266,12 @@ def filter_recipe(bean, recipe_id="hoffmann_1cup_v60", anchor=None):
     if bean.get("altitude_band"):
         steps += go["altitude_band"][bean["altitude_band"]]
     steps += GEAR["grinder"]["brewer_offsets_steps_from_filter_anchor"].get(RECIPE_TO_BREWER.get(recipe_id, ""), 0)
+    dial = GEAR["grinder"]["dial"]
+    setting = round_to(anchor + dial["step_unit"] * steps, dial["recommended_resolution"])
     r = next(x for x in FIL["recipes"] if x["id"] == recipe_id)
     return {"recipe_id": recipe_id, "dose_g": r.get("dose_g"), "water_g": r.get("water_g", r.get("hot_water_g")),
             "ice_g": r.get("ice_g"), "water_temp_c": temp,
-            "grind_setting": round_to(anchor + GEAR["grinder"]["dial"]["step_unit"] * steps,
-                                      GEAR["grinder"]["dial"]["recommended_resolution"]),
+            "grind_setting": min(dial["max"], max(dial["min"], setting)),
             "grind_rpm": FIL["rpm"]["default"],
             "target_total": r.get("target_total")}
 

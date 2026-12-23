@@ -51,6 +51,7 @@ export interface EspressoRules {
   grind_offset_cap_tag: string;
   anchor_context: { fields: string[]; tag: string };
   yield_tolerance_g: { value: number; tag: string };
+  stop_early_g: { value: number; tag: string };
   altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number> & { tag: string };
   tca_mapping: {
@@ -63,7 +64,6 @@ export interface EspressoRules {
     recent_shot_window_min: number;
     recent_shot_flush: string;
     flush_endpoint_after_idle: string;
-    temperature_step_order: string[];
     warmup_warning_below_min: number;
     preset_4_rule: { roast_class_any: string[]; from_state: string; to_state: string; warmup_minutes_ge: number };
     tag: string;
@@ -117,7 +117,7 @@ export interface EspressoRules {
   learning: {
     re_anchor_on: string[];
     dialed_offset: { tag: string };
-    window_centre: { tag: string };
+    window_centre: { max_shift_s: number; tag: string };
     similar_coffee: { must_match: string[]; rank_by: string[]; tag: string };
     preferred_ratio: { last_shots: number; min_shots: number; drink_type: string; tag: string };
   };
@@ -137,6 +137,7 @@ export interface EspressoRules {
       warning: string;
       tag: string;
     };
+    dark_roast_in_drinks: { applies_to_roast: string[]; tag: string };
     tag: string;
   };
   puck_prep_checklist: string[];
@@ -153,33 +154,54 @@ export interface DrinkPreset {
   ice_g?: number[];
 }
 
-// One ordered next-shot rule. feedback.ts reads these conditions and actions.
+// One ordered next-shot or next-brew rule. feedback.ts reads the espresso
+// conditions and actions, brewFeedback.ts the filter ones.
 export interface FeedbackRule {
   id: string;
   order: number;
   if: Record<string, unknown>;
   then: Record<string, unknown>;
   explain: string;
+  explain_next?: string[]; // why, for each step of next_if_still
+  // Filter rules only. The espresso rules use the file's feedback_rules_tag.
+  tag?: string;
 }
 
 export interface FilterRecipeRule {
   id: string;
   name: string;
+  brewer?: string;
   dose_g?: number;
   water_g?: number;
   hot_water_g?: number;
   ice_g?: number;
   target_total?: string;
+  drawdown_s?: number[];
+  prepare?: { text: string; check: string; tag: string }; // check: the same, in short, for the timer
   steps?: FilterStep[];
   tag: string;
 }
 
 export interface FilterStep {
   t: string;
+  at_s?: number; // for the brew timer; only the Switch recipe has it
   action: string;
+  say?: string; // the action in plain words, with {g} for its water
+  valve?: 'closed' | 'open'; // from this step on
+  with_valve?: boolean; // moves along when the valve stays closed for longer
   to_g?: number;
   to_g_range?: number[];
   note?: string;
+}
+
+// A way of brewing that a feedback rule can ask for. One that stays is used for
+// every next brew too, so it says what the brew timer shows instead.
+export interface Technique {
+  title: string;
+  steps: string[];
+  stays?: boolean;
+  timer?: { prepare: string; check: string; ready: string; button: string; first_step: string; tag: string };
+  tag: string;
 }
 
 export interface FilterRules {
@@ -200,6 +222,20 @@ export interface FilterRules {
   };
   rpm: { default: number; tag: string };
   recipes: FilterRecipeRule[];
+  pouring: { bloom_s: number[] };
+  papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
+  feedback_rules: FeedbackRule[];
+  feedback_rules_tag: string;
+  techniques: Record<string, Technique>;
+  repeat_before_change: { title: string; explain: string; recent_cups: number; tag: string };
+  back_to_balanced: { explain: string; tag: string };
+  steep_change: { longest_s: number; tag: string };
+  ratio_change: { moves: string; dose_step_g: number; ratio_limits: number[]; tag: string };
+  drawdown_from_time: { tag: string };
+  grind_step_defaults: { large_miss_threshold_s: number; tag: string };
+  halfway: { min_change: { grind_steps: number; temp_c: number; steep_s: number }; explain: string; tag: string };
+  small_miss: { dose_g: number; water_g: number; tag: string };
+  learning: { anchor_per: string[]; re_anchor_on: string[]; tag: string; same_coffee: { tag: string }; other_paper: { tag: string } };
 }
 
 export interface GearRules {
@@ -214,6 +250,7 @@ export interface GearRules {
     };
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
+  filter_brewer: { id: string; size: string; material: string; paper: string };
   machine: { baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
   storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
 }
@@ -227,6 +264,7 @@ export interface TastingRules {
   extraction: TasteWord[];
   strength: TasteWord[];
   flags: Record<string, string>;
+  flag_notes: Record<string, { text: string; tag: string }>;
   serve: { temp_c: number[] };
   help_table: { label: string; when: string; feel: string; means: string; tag: string }[];
   reference_cups: { minutes: number; repeat_every_months: number[]; cups: { id: string; label: string; recipe: string }[]; tag: string };

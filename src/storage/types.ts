@@ -1,6 +1,6 @@
-// What the app saves on the phone. Shots follow ShotLog and beans follow
+// What the app saves on the phone. Shots follow ShotLog, brews BrewLog and beans
 // BeanProfile in docs/knowledge-bank/data/schemas.json.
-import type { AnchorContext, DrinkType, FeedMethod, FlushLevel, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
+import type { AnchorContext, BrewPlan, Drawdown, DrinkType, FeedMethod, FlushLevel, Process, Recommendation, RoastClass, ShotPlan, Taste } from '../engine';
 import type { Market } from '../parser/glossary';
 
 export interface Settings {
@@ -14,6 +14,7 @@ export interface Settings {
   chirp_point: number | null;
   storage_temp_c: number;
   filter_recipe_id: string;
+  filter_paper: string; // a name from papers in filter_rules.json, or 'other'
   taste_calibration: TasteCalibration | null;
   setup_done: SetupStep[]; // onboarding steps K has answered or skipped
 }
@@ -148,10 +149,31 @@ export interface AppEvent {
   detail?: Record<string, unknown>; // gear_changed: { field, from, to }
 }
 
-// Filled when filter brews can be logged. It exists now so that export files
-// keep one shape.
+// A filter brew. K always tastes it, so unlike a shot it always has a taste.
 export interface Brew {
   id: string;
+  recommendation_id: string;
+  bean_id: string;
+  bag_id: string;
+  timestamp: string;
+  recipe_id: string;
+  brewer: string;
+  filter_paper: string;
+  plan: BrewPlan;
+  dose_g: number;
+  water_g: number;
+  water_temp_c: number;
+  grind_setting: number;
+  grind_rpm?: number;
+  total_time_s: number | null; // from the first pour until it has drained; null when K didn't time it
+  drawdown: Drawdown;
+  taste: Taste;
+  notes: string;
+  bean_state: 'room' | 'frozen';
+  frozen: boolean;
+  days_off_roast: number;
+  storage_temp_c: number;
+  open_date: string | null;
 }
 
 // The anchor_context fields in espresso_rules.json: the bag the anchor was
@@ -171,6 +193,7 @@ export interface SavedAnchorContext extends AnchorContext {
 // stay as history; app/learning.ts picks the one in use.
 export interface Anchor {
   id: string;
+  kind?: undefined; // only filter anchors have one
   created_at: string;
   shot_id: string;
   shot_at: string; // when that shot was pulled
@@ -178,4 +201,29 @@ export interface Anchor {
   feed_method: FeedMethod;
   setting: number;
   context: SavedAnchorContext;
+}
+
+// The same for filter, from a balanced brew. The setting is as K dialed it, with
+// that coffee's own offsets still in it (normalised in app/filterLearning.ts).
+export interface FilterAnchor {
+  id: string;
+  kind: 'filter';
+  created_at: string;
+  brew_id: string;
+  brew_at: string;
+  bag_id: string;
+  brewer: string;
+  filter_paper: string;
+  setting: number;
+  context: {
+    roast_class: RoastClass;
+    roast_confidence: number;
+    process: Process | null;
+    altitude_band: AnchorContext['altitude_band'];
+    recipe_id: string;
+    rpm: number | null;
+    dose_g: number;
+    water_g: number;
+    water_temp_c: number;
+  };
 }

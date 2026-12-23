@@ -4,6 +4,7 @@ import { useData, type Data } from '../app/data';
 import { isInstalled, isPhone } from '../app/device';
 import { activeAnchor, anchorCandidate } from '../app/learning';
 import { isAbove, readNumber } from '../app/numbers';
+import { scrollToTop } from '../app/scroll';
 import { doneAfter, SETUP_STEPS, setupLeft } from '../app/setup';
 import { FEED, range } from '../app/words';
 import { defaultRules, type FeedMethod } from '../engine';
@@ -28,7 +29,7 @@ export function Setup() {
   const [again, setAgain] = useState<SetupStep | null>(null); // a step K went back to
   const [cups, setCups] = useState<TasteCalibration | null>(null);
   const step = again ?? (cups ? 'taste' : left[0]);
-  useEffect(() => { window.scrollTo(0, 0); }, [step, started]);
+  useEffect(scrollToTop, [step, started]);
 
   if (!step) return <Finish data={data} />;
   if (!started) return <Welcome steps={left.length} onStart={() => setStarted(true)} />;

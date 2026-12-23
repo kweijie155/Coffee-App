@@ -30,7 +30,21 @@ export {
   type CoinMark,
   type Sensitivity,
 } from './learn';
-export { filterRecipe, type FilterOptions } from './filter';
+export { filterGrindSteps, filterRecipe, normaliseFilterAnchor, type FilterOptions, type OwnRecipe } from './filter';
+export {
+  brewMoves,
+  DRAINED,
+  DRAWDOWNS,
+  drawdownFromTime,
+  replayBrews,
+  totalTimeRange,
+  type BrewBag,
+  type BrewPlan,
+  type BrewSuggestion,
+  type Drawdown,
+  type FeedbackBrew,
+  valveOpensAt,
+} from './brewFeedback';
 export {
   nextMoves,
   normaliseTag,
@@ -43,7 +57,7 @@ export {
   type UserProfile,
 } from './recommend';
 export { pyRound, roundTo } from './round';
-export { defaultRules, type Rules, type TasteWord } from './rules';
+export { defaultRules, type FilterStep, type Rules, type TasteWord } from './rules';
 export { allowedState, flushPlan, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
 export type * from './types';
 export { shiftWindow, timeWindow } from './window';

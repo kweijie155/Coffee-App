@@ -1,3 +1,4 @@
+import { pyRound } from './round';
 import { defaultRules, type Rules } from './rules';
 import type { FlushLevel, RoastClass } from './types';
 
@@ -53,16 +54,31 @@ export interface TcaState {
   level: FlushLevel;
 }
 
-// The machine's brewing states in order, coolest first: 1-cool ... 3-hot, 4-cool.
-export function tcaStates(rules: Rules = defaultRules): TcaState[] {
-  return rules.esp.tca_mapping.temperature_step_order.map((s) => {
-    const [preset, level] = s.split('-');
-    return { preset: Number(preset), level: level as FlushLevel };
-  });
+const stateName = (s: TcaState) => `${s.preset}-${s.level}`;
+function stateNamed(name: string): TcaState {
+  const [preset, level] = name.split('-');
+  return { preset: Number(preset), level: level as FlushLevel };
 }
 
-// One state hotter (+1) or cooler (-1), or null when there is nowhere to go.
-// Preset 4 is only for a very light roast on a well warmed machine (06).
+// Roughly how hot a state brews, by the numbers in the JSON. Only for comparing
+// states: the machine shows no degrees, so the app doesn't either (06).
+export function stateDegrees({ preset, level }: TcaState, rules: Rules = defaultRules): number {
+  const t = rules.esp.tca_mapping;
+  const extra = t.flush_levels[level].extra_s - t.flush_levels.standard.extra_s;
+  return pyRound(t.preset_temps_c_nominal[String(preset)] - extra * t.deg_c_per_extra_s, 2);
+}
+
+// Is preset 4 all right here? Only for a very light roast on a well warmed
+// machine (06).
+function preset4Allowed(bean: { roast_class: RoastClass; warmup_minutes?: number | null }, rules: Rules): boolean {
+  const p4 = rules.esp.tca_mapping.preset_4_rule;
+  return p4.roast_class_any.includes(bean.roast_class) && (bean.warmup_minutes ?? 0) >= p4.warmup_minutes_ge;
+}
+
+// One state hotter (+1) or cooler (-1), or null when there is nowhere to go:
+// another flush first, because the preset can only be changed while switching
+// the machine on. When the flush runs out, the preset next to this one, at the
+// level that is closest to one flush level away (tca_mapping.temperature_step).
 export function stepTemperature(
   from: TcaState,
   direction: 1 | -1,
@@ -70,20 +86,23 @@ export function stepTemperature(
   rules: Rules = defaultRules,
 ): TcaState | null {
   const t = rules.esp.tca_mapping;
-  const states = tcaStates(rules);
-  const at = states.findIndex((s) => s.preset === from.preset && s.level === from.level);
-  const next = states[at + direction];
-  if (at < 0 || !next) return null;
-  if (direction === 1 && !t.auto_select_presets.includes(next.preset)) {
-    const p4 = t.preset_4_rule;
-    const allowed =
-      p4.roast_class_any.includes(bean.roast_class) &&
-      `${from.preset}-${from.level}` === p4.from_state &&
-      `${next.preset}-${next.level}` === p4.to_state &&
-      (bean.warmup_minutes ?? 0) >= p4.warmup_minutes_ge;
-    if (!allowed) return null;
+  const p4 = t.preset_4_rule;
+  // Preset 4 has one way in and the same way out.
+  if (stateName(from) === p4.to_state) return direction === -1 ? stateNamed(p4.from_state) : null;
+  if (stateName(from) === p4.from_state && direction === 1) return preset4Allowed(bean, rules) ? stateNamed(p4.to_state) : null;
+
+  const levels = Object.keys(t.flush_levels) as FlushLevel[];
+  const oneLevel = (t.flush_levels.standard.extra_s - t.flush_levels.hot.extra_s) * t.deg_c_per_extra_s;
+  const warmer = (to: TcaState) => (stateDegrees(to, rules) - stateDegrees(from, rules)) * direction;
+  for (const preset of [from.preset, from.preset + direction]) {
+    if (!t.auto_select_presets.includes(preset)) continue;
+    const [nearest] = levels
+      .map((level) => ({ preset, level }))
+      .filter((to) => warmer(to) > 0)
+      .sort((a, b) => Math.abs(warmer(a) - oneLevel) - Math.abs(warmer(b) - oneLevel));
+    if (nearest) return nearest;
   }
-  return next;
+  return null;
 }
 
 // A state the app may recommend: the state itself, or the hottest ordinary one
@@ -94,13 +113,8 @@ export function allowedState(
   rules: Rules = defaultRules,
 ): TcaState {
   const t = rules.esp.tca_mapping;
-  const p4 = t.preset_4_rule;
   if (t.auto_select_presets.includes(state.preset)) return state;
-  const ok =
-    p4.roast_class_any.includes(bean.roast_class) &&
-    `${state.preset}-${state.level}` === p4.to_state &&
-    (bean.warmup_minutes ?? 0) >= p4.warmup_minutes_ge;
-  return ok ? state : tcaStates(rules).find((s) => `${s.preset}-${s.level}` === p4.from_state)!;
+  return stateName(state) === t.preset_4_rule.to_state && preset4Allowed(bean, rules) ? state : stateNamed(t.preset_4_rule.from_state);
 }
 
 export interface FlushPlan {

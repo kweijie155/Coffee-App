@@ -35,3 +35,6 @@ export function shortDate(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS[m - 1].slice(0, 3)}`;
 }
+
+// "3 Dec" for a moment, on the phone's own calendar.
+export const dayOf = (iso: string): string => shortDate(localDate(new Date(iso)));

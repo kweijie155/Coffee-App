@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { defaultRules } from '../engine';
-import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, Roaster, SavedRecommendation, Settings, Shot } from './types';
+import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
 export const STORES = ['settings', 'roasters', 'beans', 'bags', 'shots', 'brews', 'recommendations', 'anchors', 'events'] as const;
 export type StoreName = (typeof STORES)[number];
@@ -15,7 +15,7 @@ export class CoffeeDb extends Dexie {
   shots!: Table<Shot, string>;
   brews!: Table<Brew, string>;
   recommendations!: Table<SavedRecommendation, string>;
-  anchors!: Table<Anchor, string>;
+  anchors!: Table<Anchor | FilterAnchor, string>;
   events!: Table<AppEvent, string>;
 
   constructor(name = 'coffee-app') {
@@ -36,6 +36,9 @@ export class CoffeeDb extends Dexie {
 
 export const db = new CoffeeDb();
 
+// The papers the rules know something about, and any other one.
+export const PAPERS = [...Object.keys(defaultRules.fil.papers.relative_total_time_vs_hario_tabbed), 'other'];
+
 export const defaultSettings: Settings = {
   id: 'main',
   basket_id: 'basket-1',
@@ -47,6 +50,7 @@ export const defaultSettings: Settings = {
   chirp_point: null,
   storage_temp_c: defaultRules.gear.storage.default_if_unknown,
   filter_recipe_id: 'hoffmann_switch',
+  filter_paper: defaultRules.gear.filter_brewer.paper,
   taste_calibration: null,
   setup_done: [],
 };
@@ -59,7 +63,7 @@ type Changes = Partial<Omit<Settings, 'id'>>;
 
 // Settings that describe the gear. Changing one is logged, so learning can tell
 // the shots before and after it apart.
-const GEAR: (keyof Changes)[] = ['basket_id', 'basket_rated_g', 'max_dose_passing_coin_test_g', 'feed_method', 'espresso_rpm', 'puck_screen', 'chirp_point', 'filter_recipe_id'];
+const GEAR: (keyof Changes)[] = ['basket_id', 'basket_rated_g', 'max_dose_passing_coin_test_g', 'feed_method', 'espresso_rpm', 'puck_screen', 'chirp_point', 'filter_recipe_id', 'filter_paper'];
 
 // Changes settings. The rest of the row is read inside the transaction, so two
 // changes made at the same moment (leaving a field by tapping a tick box) can't

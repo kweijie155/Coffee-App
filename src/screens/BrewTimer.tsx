@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { dropBrewDraft, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, type BrewDraft } from '../app/brewDraft';
+import { brewMoment, brewStart, brewSteps, type BrewStep } from '../app/brewSteps';
+import { useData, useStored, useUndo } from '../app/data';
+import { holdScreenOn } from '../app/device';
+import { secondsSince } from '../app/draft';
+import { chime, soundReady, wakeSound } from '../app/sound';
+import { clock, sentence } from '../app/words';
+import { totalTimeRange } from '../engine';
+import { UndoStrip } from '../ui/bits';
+import { FeltButton } from '../ui/Felt';
+import { Icon } from '../ui/Icon';
+import { SwitchDrawing } from '../ui/SwitchDrawing';
+
+// Chimes when it is time for the next step. Not for the first: K's tap was that.
+function StepChime({ step }: { step: BrewStep }) {
+  const last = useRef(step.at_s);
+  useEffect(() => {
+    if (last.current !== step.at_s) chime(step.valve === 'open' ? 3 : 2);
+    last.current = step.at_s;
+  }, [step]);
+  return null;
+}
+
+// The Switch recipe, step by step. K's hands are busy with the kettle, so there
+// is nothing to tap until the coffee is draining. The picture shows what the
+// brewer should look like now, and the band at the bottom fills until it is time
+// for the next step.
+export function BrewTimer() {
+  const navigate = useNavigate();
+  const { bags } = useData();
+  const [draft, setDraft] = useState(() => readBrewDraft(bags));
+  const [undo, setUndo] = useUndo();
+  const [now, setNow] = useState(() => Date.now());
+  const [sound, setSound] = useStored('sound', false);
+  const running = draft?.started_at != null;
+
+  useEffect(holdScreenOn, []);
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(id);
+  }, [running]);
+
+  if (!draft) return <Navigate to="/" replace />;
+  const change = (next: BrewDraft) => {
+    saveBrewDraft(next);
+    setDraft(next);
+    setNow(Date.now());
+  };
+  const toForm = (next: BrewDraft) => {
+    saveBrewDraft(next);
+    navigate('/brews/new', { replace: true });
+  };
+  function start() {
+    if (sound) wakeSound();
+    setUndo(null);
+    change(startBrew(draft!, Date.now()));
+  }
+  // What the button shows is what K will hear. Start wakes the sound by itself.
+  const audible = sound && (!running || soundReady());
+  // K hears it at once, and so knows whether the phone is on silent.
+  function switchSound() {
+    if (!audible) {
+      wakeSound();
+      chime(2);
+    }
+    setSound(!audible);
+  }
+  function restart() {
+    setUndo({ text: 'Timer reset.', run: () => change(draft!) });
+    change(resetBrew(draft!));
+  }
+
+  const { plan } = draft;
+  const begin = brewStart(draft.recipe_id, plan);
+  const target = totalTimeRange(draft.recipe_id, plan)!;
+  const elapsed = draft.started_at === null ? 0 : secondsSince(draft.started_at, now);
+  const { step, next, next_in_s, phase, water, waited, stir } = brewMoment(brewSteps(draft.recipe_id, plan), target, elapsed);
+  const say = !running ? begin.ready : phase === 'inside' ? 'Should be drained about now' : phase === 'late' ? 'Slower than this recipe usually is' : step.say;
+  const stop = () => toForm(stopBrew(draft, Date.now()));
+  const done = target.map(clock).join('-');
+
+  return (
+    <main className={`timer brew ${running ? phase : 'ready'}`}>
+      {running && sound && <StepChime step={step} />}
+      <header>
+        <h1 className="visually-hidden">Brew timer</h1>
+        <Link to="/" className="link" onClick={() => (running ? dropBrewDraft(draft) : saveBrewDraft(null))}>Cancel</Link>
+        <button type="button" className="icon-button" aria-label="Chime at each step" aria-pressed={audible} onClick={switchSound}><Icon name={audible ? 'sound' : 'mute'} /></button>
+        {running
+          ? <button type="button" className="link" onClick={restart}>Start again</button>
+          : <button type="button" className="link" onClick={() => toForm(resetBrew(draft))}>Type the time</button>}
+      </header>
+      <div className="timer-face">
+        <p className="timer-time figure" role="timer">{clock(elapsed)}</p>
+        <div aria-live="polite"><p key={say} className="timer-phase">{sentence(say)}</p></div>
+        {!running && <p className="brew-check">{begin.check && sentence(begin.check)}</p>}
+      </div>
+      <div className="brewer">
+        <SwitchDrawing {...(running ? { coffee: true, water, lines: step.g ? [step] : [] } : begin.brewer)} open={step.valve === 'open'} stir={running && stir} />
+        <p className="valve">Valve {step.valve}</p>
+      </div>
+      <div className="timer-second">
+        {running && (phase === 'steep'
+          ? <button type="button" className="link" onClick={stop}>Already done? Stop the timer</button>
+          : <p>Should be drained at <strong className="figure">{done}</strong></p>)}
+        {!running && (undo
+          ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
+          : <p><span>Kettle <strong className="figure">{plan.water_temp_c} °C</strong></span> <span>Done at <strong className="figure">{done}</strong></span></p>)}
+      </div>
+      {!running && <FeltButton className="timer-button" onClick={start}>{begin.button}</FeltButton>}
+      {running && next && (
+        <div className="brew-next">
+          <i style={{ transform: `scaleX(${waited})` }} />
+          <p>Next in <strong className="figure">{clock(next_in_s!)}</strong></p>
+          <p>{sentence(next.say)}</p>
+        </div>
+      )}
+      {running && !next && <FeltButton className="timer-button" onClick={stop}>Drained<small>Tap when it stops dripping</small></FeltButton>}
+    </main>
+  );
+}

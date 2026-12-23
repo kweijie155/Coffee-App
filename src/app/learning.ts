@@ -15,6 +15,8 @@ import {
   recommend,
   replayFeedback,
   tasteWeight,
+  timeFromLeverUp,
+  timeWindow,
   type AgingSlope,
   type BagShift,
   type FeedbackBag,
@@ -25,23 +27,13 @@ import {
   type Rules,
   type Suggestion,
 } from '../engine';
-import { shortDate } from '../lib/dates';
+import { dayOf, shortDate } from '../lib/dates';
 import { basketRating, beanInput, userProfile } from '../storage/bags';
-import type { Anchor, AppEvent, Bag, Bean, Roaster, SavedAnchorContext, Settings, Shot } from '../storage/types';
+import type { Anchor, AppEvent, Bag, Bean, SavedAnchorContext, Settings, Shot } from '../storage/types';
+import { buildFilterLog, learnFilterFor, normalised, type FilterLearning, type FilterLog } from './filterLearning';
+import { byTime, eraOf, ms, type LogData } from './log';
 import { bagTitle, ROAST } from './words';
 
-export interface LogData {
-  settings: Settings;
-  roasters: Roaster[];
-  beans: Map<string, Bean>;
-  bags: Bag[];
-  shots: Shot[];
-  events: AppEvent[];
-  anchors: Anchor[];
-}
-
-const ms = (iso: string) => Date.parse(iso);
-export const byTime = (a: Pick<Shot, 'timestamp'>, b: Pick<Shot, 'timestamp'>) => ms(a.timestamp) - ms(b.timestamp);
 const usesScreen = (s: Shot) => s.puck_prep.includes('puck_screen');
 
 // What each name in guardrails.no_learning_after_change_of means in the log.
@@ -121,6 +113,7 @@ export interface LearningLog {
   weights: Map<string, ShotWeight>;
   logs: Map<string, BagLog>;
   dialed: DialedShot[]; // oldest first, only since startedAt
+  filter: FilterLog; // the same for brews
 }
 
 export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
@@ -135,7 +128,6 @@ export function feedbackBag(bean: Bean, settings: Settings): FeedbackBag {
 
 const restarts = (events: AppEvent[], rules: Rules) => events.filter((e) => isReAnchor(e, rules)).map((e) => ms(e.at));
 const logKey = (bagId: string, feed: FeedMethod, era: number) => `${bagId} ${feed} ${era}`;
-const eraOf = (at: number, starts: number[]) => starts.filter((t) => t <= at).length;
 
 export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLog {
   const starts = restarts(data.events, rules);
@@ -165,7 +157,7 @@ export function buildLog(data: LogData, rules: Rules = defaultRules): LearningLo
     });
   }
   dialed.sort((a, b) => byTime(a.shot, b.shot));
-  return { data, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed };
+  return { data, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed, filter: buildFilterLog(data, rules) };
 }
 
 // The log a shot belongs to, also from before a re-anchor.
@@ -178,7 +170,7 @@ export const currentLog = (log: LearningLog, bagId: string, rules: Rules = defau
 
 // What the beans were like when a shot was pulled. The storage temperature is
 // the one to age them at.
-function beanAt(shot: Shot, bean: Bean, bag: Bag, settings: Settings, storageTempC: number, rules: Rules): PreparedBean {
+export function beanAt(shot: Pick<Shot, 'timestamp' | 'frozen'>, bean: Bean, bag: Bag, settings: Settings, storageTempC: number, rules: Rules): PreparedBean {
   const input = beanInput(bean, bag, { ...settings, storage_temp_c: storageTempC }, new Date(shot.timestamp));
   return prepareBean({ ...input, frozen: shot.frozen }, rules);
 }
@@ -206,10 +198,27 @@ export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = 
   return Boolean(suggestion?.balanced) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
 }
 
-// Can this shot become an anchor? It also has to be one the app learns from,
-// so not the first after a change, and not one that didn't repeat.
-export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean =>
+// A balanced straight shot the app learns from: not the first after a change,
+// and not one that didn't repeat.
+const couldAnchor = (log: LearningLog, shot: Shot, rules: Rules) =>
   isBalancedStraight(log, shot, rules) && (log.weights.get(shot.id)?.taste ?? 0) > 0;
+
+// How far from the usual time a shot ran, when that is further than the time
+// window can move (learning.window_centre). Such a shot can taste right, but
+// other coffees shouldn't start from it.
+function farFromUsual(shot: Shot, rules: Rules): { pace: 'faster' | 'slower'; usual: [number, number] } | null {
+  const usual = timeWindow(shot.dose_g, shot.yield_g, rules);
+  const { max_shift_s } = rules.esp.learning.window_centre;
+  const time = timeFromLeverUp(shot, rules);
+  if (time < usual[0] - max_shift_s) return { pace: 'faster', usual };
+  return time > usual[1] + max_shift_s ? { pace: 'slower', usual } : null;
+}
+
+// Can this shot become an anchor?
+export const canAnchor = (log: LearningLog, shot: Shot, rules: Rules = defaultRules): boolean => couldAnchor(log, shot, rules) && !farFromUsual(shot, rules);
+
+// Why a shot that could be an anchor isn't offered as one.
+export const anchorTooFar = (log: LearningLog, shot: Shot, rules: Rules = defaultRules) => (couldAnchor(log, shot, rules) ? farFromUsual(shot, rules) : null);
 
 // The newest shot that could become the anchor, or null when the anchor in use
 // is already as new.
@@ -383,9 +392,16 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   };
 }
 
-// Today's recipe for a bag, with everything learned so far.
-export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning } {
+// Today's recipes for a bag, with everything learned so far.
+export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
   const learning = learnFor(log, bag, bean, now, rules);
   const { settings } = log.data;
-  return { rec: recommend(beanInput(bean, bag, settings, now), userProfile(settings, learning.anchor, learning.learned), now, rules), learning };
+  const filter = learnFilterFor(log.filter, bag);
+  const { again } = filter;
+  const profile = userProfile(settings, learning.anchor, learning.learned, {
+    filter_anchor: filter.anchor && normalised(filter.anchor, rules),
+    filter_prior: filter.otherPaper && normalised(filter.otherPaper, rules),
+    filter_again: again && { plan: again.plan, from: `from your balanced brew of ${dayOf(again.brew.timestamp)}` },
+  });
+  return { rec: recommend(beanInput(bean, bag, settings, now), profile, now, rules), learning, filter };
 }

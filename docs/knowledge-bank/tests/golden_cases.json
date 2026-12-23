@@ -384,7 +384,7 @@
           "water_temp_c": 99,
           "grind_setting": 8.8,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     },
@@ -653,7 +653,7 @@
           "water_temp_c": 93,
           "grind_setting": 9.9,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     },
@@ -934,7 +934,7 @@
           "water_temp_c": 88,
           "grind_setting": 10.2,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     },
@@ -1215,7 +1215,7 @@
           "water_temp_c": 91,
           "grind_setting": 9.5,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     },
@@ -1580,7 +1580,7 @@
           "water_temp_c": 95,
           "grind_setting": 9.3,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     },
@@ -1997,7 +1997,7 @@
           "water_temp_c": 100,
           "grind_setting": 8.7,
           "grind_rpm": 850,
-          "target_total": null
+          "target_total": "3:15-4:15"
         }
       }
     }

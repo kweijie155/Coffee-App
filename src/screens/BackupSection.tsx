@@ -12,7 +12,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
   const [message, setMessage] = useState<{ tone: 'note' | 'error'; text: string } | null>(null);
   const [incoming, setIncoming] = useState<Backup | null>(null);
   const [copySaved, setCopySaved] = useState(false);
-  const hasData = data.bags.length > 0 || data.shots.length > 0;
+  const hasData = data.bags.length + data.shots.length + data.brews.length > 0;
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -41,7 +41,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
   return (
     <section className="card">
       <h2>{restoreOnly ? 'Used this app before?' : 'Backup'}</h2>
-      <p>{restoreOnly ? 'Bring back your bags, shots and settings from a backup file.' : `Everything stays on this phone. ${data.backup ? `Last backup: ${longDate(localDate(new Date(data.backup.last_export_at)))}.` : 'You have no backup yet.'}`}</p>
+      <p>{restoreOnly ? 'Bring back your bags, shots, brews and settings from a backup file.' : `Everything stays on this phone. ${data.backup ? `Last backup: ${longDate(localDate(new Date(data.backup.last_export_at)))}.` : 'You have no backup yet.'}`}</p>
       <div className="buttons">
         {!restoreOnly && <button type="button" className="button" onClick={() => void exportFile()}>Save a backup</button>}
         <button type="button" className="button" onClick={() => input.current?.click()}>Import a backup</button>

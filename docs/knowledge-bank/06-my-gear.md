@@ -28,7 +28,7 @@ Whole Latte Love measured the boiler at about 1.0 bar on the lowest setting up t
 | 4 | highest | ~208 °F avg (97.8 °C) | Too hot for brewing per WLL; boosts steam |
 
 - Kaffeemacher's lab test is less flattering: their unit needed about 42 minutes and was still below target, all presets ran below target, and they suspect the presets were tuned to temperatures reached after more than an hour of running. They rate temperature stability as the machine's main weakness. `[sourced]`
-- Changing preset: raise the E61 lever fully before switching on to enter programming mode; the LED shows the setting by colour and flash pattern. `[sourced: WLL]` Confirm against the manual before putting the steps in the app.
+- Changing preset: raise the E61 lever fully before switching on to enter programming mode; the LED shows the setting by colour and flash pattern. `[sourced: WLL, Seattle Coffee Gear]` So the preset can only change when the machine is switched on, not between two shots, and the app says so when it asks for another preset. Confirm the exact steps against the manual before putting them in the app.
 - Preset 4 for brewing only when a very light roast stays sour at preset 3 on the hot flush level after a 40+ minute warm-up, and then with the cool level. `[heuristic]`
 
 ### Temperature routine (heat exchanger)
@@ -48,7 +48,7 @@ The app offers three flush levels per preset `[heuristic]`:
 | Standard | 3 s | Preset nominal |
 | Cool | 6 s | Preset nominal -1.5 °C |
 
-Presets 1-3 times three levels give 9 ordered brewing states (12 with preset 4). The engine moves one state at a time and shows no decimal degrees unless a group thermometer is fitted.
+Presets 1-3 times three levels give 9 brewing states (12 with preset 4). They overlap: by the numbers above, preset 2 on the cool level is a little cooler than preset 1 on the hot level. So one step hotter or cooler changes the flush level first. When that runs out it takes the next preset, at the level closest to one flush level (1.5 °C) away. The engine moves one step at a time and shows no decimal degrees unless a group thermometer is fitted. `[heuristic]`
 
 Caveats:
 

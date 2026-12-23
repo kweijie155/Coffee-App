@@ -3,12 +3,14 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, newBag, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
-import { currentLog, type LogData } from '../app/learning';
+import { currentBrewLog } from '../app/filterLearning';
+import { currentLog } from '../app/learning';
+import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
-import { dialedShot } from '../app/plan';
-import { MARKET, PROCESS, PROCESS_SHORT, ROAST } from '../app/words';
+import { dialedBrew, dialedShot } from '../app/plan';
+import { dial, MARKET, PROCESS, PROCESS_SHORT, ROAST, sentence } from '../app/words';
 import type { Process, RoastClass } from '../engine';
-import { localDate, longDate, shortDate } from '../lib/dates';
+import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, ROAST_CLASSES, type Market } from '../parser/glossary';
 import { parseLabel, type ParsedLabel } from '../parser/label';
 import { db, newId } from '../storage/db';
@@ -62,6 +64,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const corrected = !editing && !printed && !d.guessing && d.roast_class ? roaster?.roast_corrections?.[d.roast_class] : undefined;
   const sharedBags = editing ? data.bags.filter((b) => b.bean_id === editing.bean.id).length : 0;
 
+  // The last balanced shot and brew of a bag.
+  const dialed = (id: string) => ({ shot: dialedShot(currentLog(data.log, id)), brew: dialedBrew(currentBrewLog(data.log.filter, id)) });
+
   function readLabel() {
     const result = parseLabel(text, { today, market });
     setParsed(result);
@@ -100,7 +105,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         await db.roasters.update(roaster.id, { market: d.market });
       }
       const level = draftToBean(form, { id: editing?.bean.id ?? newId(), created_at: editing?.bean.created_at ?? now.toISOString(), roaster_id: roasterId });
-      const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && dialedShot(currentLog(data.log, b.id)));
+      const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && Object.values(dialed(b.id)).some(Boolean));
       const onBag = printedLevel(
         editing && { bean: editing.bean, guessed: start.draft.guessing },
         { level: level.roast_class_resolved, guessed: d.guessing, dialedIn, offered: printed },
@@ -141,14 +146,20 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   if (again) {
     const lastBag = data.bags.find((b) => b.bean_id === again.id);
-    const dialed = lastBag ? dialedShot(currentLog(data.log, lastBag.id)) : null;
+    const { shot, brew } = lastBag ? dialed(lastBag.id) : { shot: null, brew: null };
     return (
       <Page title="Same coffee, new bag" back={true}>
         <form onSubmit={(e) => void save(e)} noValidate>
           <section className="card">
             <h2>{[roaster?.name, again.coffee_name || again.origin_country].filter(Boolean).join(', ')}</h2>
             <p>{ROAST[again.roast_class_resolved]}, {PROCESS_SHORT[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
-            {dialed && <Banner>Your last bag was dialed in at grind {dialed.grind_setting}, {dialed.dose_g} g in, {dialed.yield_g} g out.</Banner>}
+            {(shot || brew) && (
+              <Banner>
+                <strong>Your last bag was dialed in.</strong>
+                {shot && <span>{sentence(`Espresso: grind ${dial(shot.grind_setting)}, ${shot.dose_g} g in, ${shot.yield_g} g out.`)}</span>}
+                {brew && <span>{sentence(`Filter: grind ${dial(brew.grind_setting)}, ${brew.dose_g} g of coffee, ${brew.water_g} g of water.`)}</span>}
+              </Banner>
+            )}
             {roastDate}
             {weight}
             <button type="button" className="link" onClick={() => setAgain(null)}>Not this one, enter a new coffee</button>
@@ -187,7 +198,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
                       <span className="row-main">
                         <strong>{bean.coffee_name || bean.origin_country || 'Unnamed coffee'}</strong>
                         <span>{[bean.origin_country, PROCESS_SHORT[bean.process_normalised], ROAST[bean.roast_class_resolved]].filter(Boolean).join(', ')}</span>
-                        {last && <span className="row-note">Last bought {shortDate(localDate(new Date(last.created_at)))}</span>}
+                        {last && <span className="row-note">Last bought {dayOf(last.created_at)}</span>}
                       </span>
                       <Icon name="next" />
                     </button>
@@ -295,7 +306,7 @@ function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: 
       )}
       {parsed.dateProblem && <Banner tone="warn">{parsed.dateProblem} Please enter it yourself.</Banner>}
       {parsed.warnings.map((w) => <Banner key={w} tone="warn">{w}</Banner>)}
-      {parsed.ignored.length > 0 && <><h3>Ignored</h3><ul className="ignored">{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul></>}
+      {parsed.ignored.length > 0 && <><p><strong>Ignored</strong></p><ul className="ignored">{parsed.ignored.map((i) => <li key={i}>{i}</li>)}</ul></>}
     </div>
   );
 }

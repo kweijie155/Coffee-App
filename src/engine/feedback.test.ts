@@ -25,15 +25,16 @@ const follow = (sug: Suggestion, changes: Changes) =>
 describe('each rule', () => {
   it('choked: under half the yield after 45 s, coarser by the most allowed', () => {
     const s = after([shot({ yield_g: 12, time_s: 50, e: 1 })]);
-    expect(s).toMatchObject({ rule_id: 'choked', title: 'Grind 4 steps coarser', variable: 'grind' });
-    expect(s.next.grind_setting).toBe(2.2);
+    expect(s).toMatchObject({ rule_id: 'choked', title: 'Grind 6 steps coarser', variable: 'grind' });
+    expect(s.next.grind_setting).toBe(2.4);
     expect(s.checks).toHaveLength(3);
   });
   it('choked: also when K says there was nothing to taste', () => {
-    expect(after([shot({ yield_g: 4, time_s: 30, taste: null })]).rule_id).toBe('choked');
+    expect(after([shot({ yield_g: 4, time_s: 30, taste: null })])).toMatchObject({ rule_id: 'choked', reason: 'Only 4 g came out in 30 s.' });
+    expect(after([shot({ time_s: 60, taste: null })])).toMatchObject({ rule_id: 'choked', reason: '36 g came out in 60 s.' });
   });
   it('a slow shot that reached its yield is not choked', () => {
-    expect(after([shot({ time_s: 50, e: 1 })]).rule_id).toBe('slow_bitter');
+    expect(after([shot({ time_s: 50, e: 1 })]).rule_id).not.toBe('choked');
   });
   it.each([
     ['sour and bitter', { flags: ['sour_and_bitter'] }],
@@ -41,15 +42,28 @@ describe('each rule', () => {
     ['channeling seen', { channeling_seen: true }],
     ['spurts', { spurts: true }],
     ['one side running faster', { uneven_side: true }],
-    ['first drip under 5 s', { first_drip_s: 4.9 }],
   ])('channeling: %s shows the prep checklist and changes nothing', (_, changes) => {
     const s = after([shot({ e: -1, time_s: 20, ...changes })]);
     expect(s).toMatchObject({ rule_id: 'channeling', kind: 'checklist', variable: null, next: plan });
     expect(s.checklist).toEqual(defaultRules.esp.puck_prep_checklist);
   });
-  it('first drip at exactly 5 s, or not timed, is not channeling', () => {
-    expect(after([shot({ first_drip_s: 5 })]).rule_id).toBe('dialed');
-    expect(after([shot({ first_drip_s: null })]).rule_id).toBe('dialed');
+  it('an early first drip is a sign too, but only when the shot was in time or slow, and not simply balanced', () => {
+    const early = (c: Changes) => after([shot({ first_drip_s: 4.9, ...c })]).rule_id;
+    expect(early({ e: 1 })).toBe('channeling');
+    expect(early({ e: 1, time_s: 33 })).toBe('channeling');
+    expect(early({ e: 1, first_drip_s: 5 })).toBe('in_window_bitter'); // not early
+    expect(early({ e: 1, first_drip_s: null })).toBe('in_window_bitter'); // not timed
+    expect(early({ e: -1, time_s: 22 })).toBe('fast_sour'); // fast as well: the grind is too coarse
+    expect(early({})).toBe('dialed'); // the cup was right
+    expect(early({ s: -1 })).toBe('channeling');
+  });
+  it('still uneven after the checklist: a little coarser, unless it ran fast', () => {
+    const uneven = shot({ spurts: true, e: 1 });
+    const s = after([uneven, uneven]);
+    expect(s).toMatchObject({ rule_id: 'channeling', kind: 'change', title: 'Grind 2 steps coarser', checklist: [], prep_fault: true });
+    expect(s.explain).toMatch(/still runs unevenly/);
+    const fast = shot({ spurts: true, e: 1, time_s: 21 });
+    expect(after([fast, fast])).toMatchObject({ rule_id: 'channeling', kind: 'checklist' });
   });
   it('roast defect: vegetal twice after raising extraction', () => {
     const first = shot({ flags: ['vegetal'], e: -1, time_s: 20 });
@@ -67,7 +81,7 @@ describe('each rule', () => {
       out.push(after(shots));
     }
     expect(out.map((s) => s.title)).toEqual([
-      'Grind 4 steps finer', 'Pull a shorter shot: stop at 32 g', 'Brew one step cooler: flush level cool',
+      'Grind 4 steps finer', 'Pull a shorter shot: 32 g in the cup', 'Brew one step cooler: flush level cool',
       "Stop adjusting: it's probably the roast", "Stop adjusting: it's probably the roast",
     ]);
     expect(out.at(-1)!.next).toEqual(shots.at(-1)!.plan);
@@ -80,7 +94,7 @@ describe('each rule', () => {
     expect(after([a, b, follow(after([a, b]), { ...veg, time_s: 27 })]).rule_id).toBe('roast_defect');
   });
   it('vegetal twice without raising extraction is not a roast defect', () => {
-    const first = shot({ flags: ['vegetal'], e: 1, time_s: 35 });
+    const first = shot({ flags: ['vegetal'], e: 1, time_s: 34 });
     expect(after([first, follow(after([first]), { flags: ['vegetal'], e: 1, time_s: 33 })]).rule_id).toBe('slow_bitter');
   });
   it('fast and sour: finer, sized by how fast it ran', () => {
@@ -88,16 +102,16 @@ describe('each rule', () => {
     const s = after([shot({ time_s: 22, e: -1 })]);
     expect(s).toMatchObject({ rule_id: 'fast_sour', title: 'Grind 2 steps finer', reason: 'Ran 3 s fast and sour.' });
     expect(s.next).toEqual({ ...plan, grind_setting: 1.6 });
-    expect(after([shot({ time_s: 12, e: -2 })]).title).toBe('Grind 4 steps finer'); // never more than 4
+    expect(after([shot({ time_s: 20, e: -2 })]).title).toBe('Grind 4 steps finer');
     expect(after([shot({ time_s: 24.9, e: -1 })]).title).toBe('Grind 1 step finer'); // never less than 1
   });
   it('slow and bitter: coarser', () => {
-    const s = after([shot({ time_s: 36, e: 1 })]);
-    expect(s).toMatchObject({ rule_id: 'slow_bitter', title: 'Grind 3 steps coarser', reason: 'Ran 6 s slow and bitter.' });
-    expect(s.next.grind_setting).toBe(2.1);
+    const s = after([shot({ time_s: 35, e: 1 })]);
+    expect(s).toMatchObject({ rule_id: 'slow_bitter', title: 'Grind 2 steps coarser', reason: 'Ran 5 s slow and bitter.' });
+    expect(s.next.grind_setting).toBe(2);
   });
   it('slow and sour: check the dose and go coarser', () => {
-    const s = after([shot({ time_s: 36, e: -1 })]);
+    const s = after([shot({ time_s: 35, e: -1 })]);
     expect(s).toMatchObject({ rule_id: 'slow_sour', title: 'Grind 2 steps coarser' });
     expect(s.checks).toHaveLength(2);
   });
@@ -106,10 +120,10 @@ describe('each rule', () => {
   });
   it.each([
     ['fast', 20, 0, 'fast_bitter', 'checklist'],
-    ['slow', 36, 0, 'slow_bitter', 'grind'],
+    ['slow', 35, 0, 'slow_bitter', 'grind'],
     ['in time', 27, 0, 'drying', 'checklist'],
     ['fast and sour', 20, -1, 'fast_sour', 'grind'],
-    ['slow and sour', 36, -1, 'slow_sour', 'grind'],
+    ['slow and sour', 35, -1, 'slow_sour', 'grind'],
     ['in time and sour', 27, -1, 'drying', 'checklist'],
   ])('drying, %s', (_, time_s, e, rule_id, does) => {
     const s = after([shot({ time_s, e, flags: ['drying'] })]);
@@ -126,21 +140,20 @@ describe('each rule', () => {
       }
       return out.map((s) => s.title);
     };
-    expect(run(0)).toEqual(['Check your puck prep, then pull the same recipe again', 'Pull a shorter shot: stop at 32 g', 'Brew one step cooler: flush level cool', 'Grind 1 step coarser']);
-    expect(run(-1).slice(1)).toEqual(['Pull a longer shot: stop at 40 g', 'Brew one step hotter: flush level hot', 'Grind 1 step finer']);
+    expect(run(0)).toEqual(['Check your puck prep, then pull the same recipe again', 'Pull a shorter shot: 32 g in the cup', 'Brew one step cooler: flush level cool', 'Grind 1 step coarser']);
+    expect(run(-1).slice(1)).toEqual(['Pull a longer shot: 40 g in the cup', 'Brew one step hotter: flush level hot', 'Grind 1 step finer']);
   });
   it('drying again after a shot without it: the checklist again', () => {
     const dry = { flags: ['drying'] };
     expect(replayFeedback([shot(dry), shot(dry), shot(), shot(dry)], bag).map((s) => s.rule_id)).toEqual(['drying', 'in_window_bitter', 'dialed', 'drying']);
   });
   it('salty counts as sour', () => {
-    const ids = [20, 27, 36].map((time_s) => after([shot({ time_s, flags: ['salty'] })]).rule_id);
+    const ids = [20, 27, 35].map((time_s) => after([shot({ time_s, flags: ['salty'] })]).rule_id);
     expect(ids).toEqual(['fast_sour', 'in_window_sour', 'slow_sour']);
   });
-  it('an early first drip gets the checklist once, then the grind rules', () => {
-    const gush = { e: -1, time_s: 12, first_drip_s: 4 };
-    expect(replayFeedback([shot(gush), shot(gush)], bag).map((s) => s.title)).toEqual(['Check your puck prep, then pull the same recipe again', 'Grind 4 steps finer']);
-    expect(replayFeedback([shot({ spurts: true }), shot({ spurts: true })], bag)[1].rule_id).toBe('channeling'); // the other signs always count
+  it('an early first drip gets the checklist once, then the taste decides', () => {
+    const early = { e: -1, first_drip_s: 4 };
+    expect(replayFeedback([shot(early), shot(early)], bag).map((s) => s.title)).toEqual(['Check your puck prep, then pull the same recipe again', 'Pull a longer shot: 40 g in the cup']);
   });
   it('in time but sour: longer ratio', () => {
     expect(after([shot({ e: -1 })])).toMatchObject({ rule_id: 'in_window_sour', variable: 'yield', next: { ...plan, yield_g: 40 } });
@@ -152,9 +165,53 @@ describe('each rule', () => {
     expect(after([shot({ s: -1 })])).toMatchObject({ rule_id: 'weak', next: { ...plan, yield_g: 32 } });
     expect(after([shot({ s: 2 })])).toMatchObject({ rule_id: 'intense', next: { ...plan, yield_g: 40 } });
   });
-  it('dialed: balanced, whatever the time, keeping what was really pulled', () => {
+  it('dialed: balanced, whatever the time, with the grind that was really used', () => {
     const s = after([shot({ time_s: 40, yield_g: 38, dose_g: 18.2, grind_setting: 1.7 })]);
-    expect(s).toMatchObject({ rule_id: 'dialed', kind: 'dialed', next: { ...plan, dose_g: 18.2, yield_g: 38, grind_setting: 1.7 } });
+    expect(s).toMatchObject({ rule_id: 'dialed', kind: 'dialed', next: { ...plan, grind_setting: 1.7 } });
+  });
+  it('dialed: small misses on the scale do not add up', () => {
+    const shots = [shot({ yield_g: 37.5 })];
+    for (let i = 0; i < 7; i++) {
+      const { next } = after(shots);
+      shots.push(shot({ ...next, yield_g: next.yield_g + 1.5, plan: next }));
+    }
+    expect(after(shots).next).toEqual(plan);
+  });
+  it('dialed: another dose or yield than planned is the new recipe', () => {
+    expect(after([shot({ yield_g: 41, time_s: 30 })]).next).toEqual({ ...plan, yield_g: 41 });
+    expect(after([shot({ dose_g: 18.5, yield_g: 37 })]).next).toEqual({ ...plan, dose_g: 18.5, yield_g: 37 });
+  });
+});
+
+describe('far from the usual time', () => {
+  it.each([
+    ['sour', { e: -1 }],
+    ['bitter', { e: 1 }],
+    ['balanced but weak', { s: -1 }],
+    ['balanced but drying', { flags: ['drying'] }],
+  ])('36 g in 18 s and %s: finer, sized by the time', (_, c) => {
+    // ln(20.5 / 11) / 0.13 = 4.8, so 5 steps.
+    const s = after([shot({ time_s: 18, ...c })]);
+    expect(s).toMatchObject({ rule_id: 'far_too_fast', title: 'Grind 5 steps finer', next: { ...plan, grind_setting: 1.3 } });
+    expect(s.explain).toMatch(/fix the grind first/);
+    // With the first drip logged as well, which a gusher reaches early.
+    expect(after([shot({ time_s: 12, first_drip_s: 3, ...c })])).toMatchObject({ rule_id: 'far_too_fast', title: 'Grind 6 steps finer' });
+  });
+  it.each([
+    ['sour', { e: -1 }],
+    ['bitter', { e: 1 }],
+    ['balanced but strong', { s: 1 }],
+  ])('36 g in 40 s and %s: coarser, after a look at the dose', (_, c) => {
+    const s = after([shot({ time_s: 40, ...c })]);
+    expect(s).toMatchObject({ rule_id: 'far_too_slow', title: 'Grind 4 steps coarser' });
+    expect(s.checks).toHaveLength(2);
+  });
+  it('stays with the taste rules up to 5 s outside the window', () => {
+    expect([20, 19.9, 35, 35.1].map((time_s) => after([shot({ time_s, e: 1 })]).rule_id)).toEqual(['fast_bitter', 'far_too_fast', 'slow_bitter', 'far_too_slow']);
+  });
+  it('leaves a balanced cup alone, and looks at the puck first when it ran unevenly', () => {
+    expect(after([shot({ time_s: 14 })]).rule_id).toBe('dialed');
+    expect(after([shot({ time_s: 14, e: 1, spurts: true })]).rule_id).toBe('channeling');
   });
 });
 
@@ -187,10 +244,10 @@ describe('next_if_still sequences', () => {
     expect(sequence({ e: 1, time_s: 27 })).toEqual(['yield', 'temperature', 'grind', 'grind']);
   });
   it('slow and sour: coarser, then hotter', () => {
-    expect(sequence({ e: -1, time_s: 40 }, bag, 3)).toEqual(['grind', 'temperature', 'temperature']);
+    expect(sequence({ e: -1, time_s: 34 }, bag, 3)).toEqual(['grind', 'temperature', 'temperature']);
   });
   it('fast and bitter: checklist, then cooler, then ratio', () => {
-    expect(sequence({ e: 1, time_s: 18 }, bag, 3)).toEqual(['checklist', 'temperature', 'yield']);
+    expect(sequence({ e: 1, time_s: 21 }, bag, 3)).toEqual(['checklist', 'temperature', 'yield']);
   });
   it('repeats the step when K did not apply it', () => {
     const first = shot({ e: -1 });
@@ -209,6 +266,15 @@ describe('next_if_still sequences', () => {
     expect(s).toMatchObject({ variable: 'grind', title: 'Grind 1 step finer' });
     expect(s.note).toMatch(/can't go any hotter/);
   });
+  it('says that another preset has to wait until the machine is switched on again', () => {
+    const at = { tca_preset: 2, flush_level: 'hot' as const };
+    const a = shot({ e: -1, ...at, plan: { ...plan, ...at } });
+    const s = after([a, follow(after([a]), { e: -1, time_s: 28 })]);
+    expect(s).toMatchObject({ title: 'Brew one step hotter: preset 3, flush level hot', variable: 'temperature' });
+    expect(s.note).toMatch(/the next time you switch the machine on/);
+    const flushOnly = shot({ e: -1 });
+    expect(after([flushOnly, follow(after([flushOnly]), { e: -1, time_s: 28 })])).toMatchObject({ title: 'Brew one step hotter: flush level hot', note: null });
+  });
   it('reaches preset 4 only for a very light roast on a warm machine', () => {
     const veryLight: FeedbackBag = { ...bag, roast_class: 'very_light' };
     const hot = { ...plan, tca_preset: 3, flush_level: 'hot' as const };
@@ -222,8 +288,8 @@ describe('next_if_still sequences', () => {
 describe('ratio changes', () => {
   const next = (c: Changes) => after([shot(c)]);
   it('never go the wrong way after a shot that missed its yield', () => {
-    expect(next({ yield_g: 22, time_s: 21, e: -1 }).title).toBe('Pull a longer shot: stop at 36 g');
-    expect(next({ yield_g: 44, time_s: 32, s: -1 }).title).toBe('Pull a shorter shot: stop at 36 g');
+    expect(next({ yield_g: 22, time_s: 21, e: -1 }).title).toBe('Pull a longer shot: 36 g in the cup');
+    expect(next({ yield_g: 44, time_s: 32, s: -1 }).title).toBe('Pull a shorter shot: 36 g in the cup');
     expect(next({ yield_g: 3, time_s: 12, s: -1 })).toMatchObject({ title: 'Keep this recipe', next: plan });
   });
   it('stop at the shortest and longest ratio any roast uses', () => {
@@ -261,8 +327,8 @@ describe('a clock that started at the first drip', () => {
 });
 
 describe('guardrails', () => {
-  it('never moves more than 4 steps, even after rounding to the dial', () => {
-    expect(after([shot({ grind_setting: 1.78, taste: null })])).toMatchObject({ title: 'Grind 3.7 steps coarser', next: { grind_setting: 2.15 } });
+  it('never moves more than 6 steps, even after rounding to the dial', () => {
+    expect(after([shot({ grind_setting: 1.78, taste: null })])).toMatchObject({ title: 'Grind 5.7 steps coarser', next: { grind_setting: 2.35 } });
   });
   it('changes exactly one setting per suggestion', () => {
     const all = replayFeedback([shot({ e: -1 }), shot({ time_s: 20, e: -2 }), shot({ time_s: 36, e: 1 }), shot({ s: 1 }), shot({ time_s: 19, e: 1 })], bag);
@@ -273,7 +339,7 @@ describe('guardrails', () => {
   });
   it('never suggests a yield below any recipe, even after a tiny shot', () => {
     const tiny = { ...plan, yield_g: 8 };
-    expect(after([shot({ plan: tiny, yield_g: 6, time_s: 17, s: 1 })])).toMatchObject({ rule_id: 'intense', title: 'Pull a longer shot: stop at 27 g' });
+    expect(after([shot({ plan: tiny, yield_g: 6, time_s: 17, s: 1 })])).toMatchObject({ rule_id: 'intense', title: 'Pull a longer shot: 27 g in the cup' });
   });
   it('still says to go back from the chirp point when no other change is possible', () => {
     const p = { ...plan, yield_g: 57, grind_setting: 1.6 };
@@ -309,6 +375,12 @@ describe('rules the app cannot read', () => {
   it('reads every rule in the JSON', () => {
     for (const r of defaultRules.esp.feedback_rules) expect(ruleActions(r).length, r.id).toBeGreaterThan(0);
   });
+  it('has a reason for every later step', () => {
+    for (const r of defaultRules.esp.feedback_rules) {
+      const later = r.then.next_if_still === undefined ? 0 : [r.then.next_if_still].flat().length;
+      expect(r.explain_next?.length ?? 0, r.id).toBe(later);
+    }
+  });
   it('throws on an unknown action or condition', () => {
     expect(() => ruleActions(rule({ then: { grind_steps: 'a bit' } }))).toThrow(/can't read/);
     expect(() => ruleActions(rule({ then: { pressure: 1 } }))).toThrow(/"pressure"/);
@@ -334,7 +406,7 @@ describe('learning from the shots of a bag', () => {
     // Within 4 s, the taste decides as usual.
     expect(after([a, shot({ e: -1, time_s: 31 })]).rule_id).not.toBe('repeatability_check');
     // Asked once. After that the taste rules go on.
-    expect(after([a, b, shot({ e: -1, time_s: 39 })]).rule_id).toBe('slow_sour');
+    expect(after([a, b, shot({ e: -1, time_s: 39 })]).rule_id).toBe('far_too_slow');
   });
   it('a shot with an uneven puck is no twin, and teaches nothing about the grinder', () => {
     const uneven = shot({ time_s: 20, spurts: true, flags: ['sour_and_bitter'] });
@@ -348,17 +420,23 @@ describe('learning from the shots of a bag', () => {
     const sour = shot({ time_s: 23, grind_setting: 1.9, e: -1 });
     expect(after([start, channeled, sour]).title).toBe(after([start, sour]).title);
   });
-  it('says a shot was balanced even while it asks for a repeat', () => {
-    expect(after([shot(), shot({ time_s: 33 })])).toMatchObject({ rule_id: 'repeatability_check', kind: 'checklist', balanced: true, prep_fault: false });
+  it('calls a balanced shot dialed in, also when its time differs from the one before', () => {
+    expect(after([shot(), shot({ time_s: 33 })])).toMatchObject({ rule_id: 'dialed', kind: 'dialed', balanced: true, prep_fault: false, checklist: [] });
   });
   it('choked comes before the repeatability check', () => {
     expect(after([shot(), shot({ yield_g: 12, time_s: 50, e: 1 })]).rule_id).toBe('choked');
   });
-  it('moves the time window to the balanced shot, whatever its time', () => {
-    const [first, second] = replayFeedback([shot({ time_s: 36 }), shot({ e: 1, time_s: 37 })], bag);
-    expect(first).toMatchObject({ kind: 'dialed', time_window_s: [25, 30], window_shift_s: 8.5 });
-    expect(second.time_window_s).toEqual([33.5, 38.5]); // 36 s in the middle
+  it('moves the time window to the balanced shot', () => {
+    const [first, second] = replayFeedback([shot({ time_s: 32 }), shot({ e: 1, time_s: 33 })], bag);
+    expect(first).toMatchObject({ kind: 'dialed', time_window_s: [25, 30], window_shift_s: 4.5 });
+    expect(second.time_window_s).toEqual([29.5, 34.5]); // 32 s in the middle
     expect(second.rule_id).toBe('in_window_bitter'); // not slow any more
+  });
+  it('moves it by 5 s at most, so one lucky cup far from the usual time cannot take it along', () => {
+    const [first, second] = replayFeedback([shot({ time_s: 16 }), shot({ e: -1, time_s: 17 })], bag);
+    expect(first).toMatchObject({ kind: 'dialed', window_shift_s: -5 });
+    expect(second).toMatchObject({ rule_id: 'fast_sour', variable: 'grind', time_window_s: [20, 25] });
+    expect(after([shot({ time_s: 48 })]).window_shift_s).toBe(5);
   });
   it('allows for another yield when it moves the window', () => {
     // 40 g has a window of 27-32 s, so 33.5 s there is 4 s later than usual.
@@ -377,14 +455,14 @@ describe('learning from the shots of a bag', () => {
   });
   it('sizes a grind change with this bag\'s own sensitivity', () => {
     // Fast and sour at 16 s, or 9 s of flow. The target is 20.5 s: ln(20.5 / 9)
-    // is 0.82, which is 6 steps at the prior and is cut to 4.
+    // is 0.82, which is 6 steps at the prior.
     const fast = shot({ e: -1, time_s: 16, grind_setting: 1.8 });
-    expect(after([fast]).title).toBe('Grind 4 steps finer');
+    expect(after([fast]).title).toBe('Grind 6 steps finer');
     // Here one step had doubled the flow time, so b goes from 0.13 to 0.27.
     const sharp = [shot({ e: 1, time_s: 25, grind_setting: 1.7 }), fast];
     expect(after(sharp).title).toBe('Grind 3 steps finer');
     // The same shots teach nothing when a guardrail leaves them out.
-    expect(after(sharp.map((s) => ({ ...s, weight: { time: 0, taste: 0 } }))).title).toBe('Grind 4 steps finer');
+    expect(after(sharp.map((s) => ({ ...s, weight: { time: 0, taste: 0 } }))).title).toBe('Grind 6 steps finer');
   });
   it('doubts a taste that flips on a small grind change', () => {
     const flip = (c: Changes) => after([shot({ e: -1, time_s: 25 }), shot({ e: 1, time_s: 28, grind_setting: 1.6, ...c })]).taste_unreliable;
@@ -395,5 +473,27 @@ describe('learning from the shots of a bag', () => {
     expect(flip({ e: 0 })).toBe(false);
     expect(flip({ yield_g: 40 })).toBe(false); // something else changed too
     expect(flip({ tca_preset: 3 })).toBe(false);
+  });
+});
+
+describe('the words', () => {
+  it('name the sign that points at the puck', () => {
+    const reason = (c: Changes) => after([shot(c)]).reason;
+    expect(reason({ spurts: true, e: 1 })).toBe('You saw spurts, and it ran in time (27 s).');
+    expect(reason({ uneven_side: true, time_s: 33 })).toBe('One side ran faster, and it ran 3 s slow.');
+    expect(reason({ first_drip_s: 4.2, e: -1 })).toBe('The first drip came early, at 4.2 s, and it ran in time (27 s).');
+    expect(reason({ flags: ['sour_and_bitter'], time_s: 22 })).toBe('It was sour and bitter at once, and it ran 3 s fast.');
+    expect(reason({ flags: ['harsh'] })).toBe('It tasted harsh, and it ran in time (27 s).');
+  });
+  it('say what was off when only the strength was', () => {
+    expect(after([shot({ s: -1 })]).reason).toBe('Ran in time (27 s) and balanced, but weak.');
+    expect(after([shot({ s: 1, time_s: 33 })]).reason).toBe('Ran 3 s slow and balanced, but strong.');
+  });
+  it('explain each step, not only the first', () => {
+    const sour = shot({ e: -1 });
+    const [a, b] = replayFeedback([sour, follow(after([sour]), { e: -1, time_s: 28 })], bag);
+    expect(a.explain).toMatch(/leave the grind alone/);
+    expect(b).toMatchObject({ variable: 'temperature' });
+    expect(b.explain).toMatch(/[Hh]otter water/);
   });
 });

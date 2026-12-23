@@ -11,7 +11,7 @@ Two sliders and a few flags. Don't show a list of ten tags.
 3. Flags: sour_and_bitter, drying, vegetal, harsh, salty, stale.
 4. Optional: sweetness 0-3.
 
-The extraction score drives grind, ratio and temperature. The strength score drives ratio and dose. Flags trigger the prep checklist or the roast-defect note. Schema: `$defs.Taste` in `data/schemas.json`. `[heuristic]`
+The extraction score drives grind, ratio and temperature. The strength score drives ratio and dose. For espresso, flags trigger the prep checklist or the roast-defect note. For filter, sour_and_bitter and harsh ask for a more even pour, drying and salty change the extraction, and vegetal and stale add a note that no setting fixes them. Schema: `$defs.Taste` in `data/schemas.json`. `[heuristic]`
 
 ## Telling the tastes apart (help text in the app)
 

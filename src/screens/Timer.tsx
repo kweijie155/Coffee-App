@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useData, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
-import { dropDraft, markDrip, readDraft, resetTimer, saveDraft, secondsSince, startShot, stopShot, type ShotDraft } from '../app/shotDraft';
+import { secondsSince } from '../app/draft';
+import { dropDraft, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, type ShotDraft } from '../app/shotDraft';
 import { range } from '../app/words';
+import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
 import { UndoStrip } from '../ui/bits';
+import { FeltButton } from '../ui/Felt';
 
-const PHASE = { ready: 'Tap as you lift the lever', early: 'Before the window', inside: 'In the window', late: 'Past the window' };
+// The cup keeps filling a little after the lever goes down.
+const stopEarly = defaultRules.esp.stop_early_g.value;
 
 export function Timer() {
   const navigate = useNavigate();
@@ -38,6 +42,13 @@ export function Timer() {
   const elapsed = draft.lever_up_at === null ? 0 : secondsSince(draft.lever_up_at, now);
   const [low, high] = draft.time_window_s;
   const phase = !running ? 'ready' : elapsed < low ? 'early' : elapsed <= high ? 'inside' : 'late';
+  // In whole seconds, the way the next screen says it: "Ran 5 s fast".
+  const say = {
+    ready: 'Tap as you lift the lever',
+    early: `Window in ${Math.ceil(low - elapsed)}\u00a0s`,
+    inside: 'In the window',
+    late: `${Math.max(1, Math.floor(elapsed - high))}\u00a0s past the window`,
+  };
   // The screen fills like a cup: full as the shot enters the window, and full
   // again as it leaves.
   const level = phase === 'early' ? elapsed / low : phase === 'inside' ? (elapsed - low) / (high - low) : 0;
@@ -66,10 +77,12 @@ export function Timer() {
       </header>
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
-        <p key={phase} className="timer-phase">{PHASE[phase]}</p>
+        <p key={phase} className="timer-phase">{say[phase]}</p>
+        {/* VoiceOver says when the window starts and ends, not every second of the countdown. */}
+        <p className="visually-hidden" aria-live="polite">{phase === 'inside' ? 'In the window' : phase === 'late' ? 'Past the window' : ''}</p>
       </div>
       <dl className="stats">
-        <div className="stat stop-at"><dt>Stop at</dt><dd><span className="figure">{draft.plan.yield_g} g</span><span className="stat-note">{range(draft.yield_range_g, 'g')}</span></dd></div>
+        <div className="stat stop-at"><dt>Lever down at</dt><dd><span className="figure">{draft.plan.yield_g - stopEarly} g</span><span className="stat-note">{draft.plan.yield_g} g after the last drips</span></dd></div>
         <div className="stat"><dt>Aim for</dt><dd><span className="figure">{range(draft.time_window_s, 's')}</span></dd></div>
       </dl>
       <div className="timer-second">
@@ -77,10 +90,10 @@ export function Timer() {
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
           : <button type="button" className="link" onClick={() => toForm(resetTimer(draft))}>Type the time instead</button>)}
         {running && (draft.first_drip_s === null
-          ? <button type="button" className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</button>
+          ? <FeltButton className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</FeltButton>
           : <p>First drip at {draft.first_drip_s.toFixed(1)} s</p>)}
       </div>
-      <button type="button" className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</button>
+      <FeltButton className="timer-button" onClick={lever}>{running ? 'Lever down' : 'Lever up'}{running && <small>Stops the timer</small>}</FeltButton>
     </main>
   );
 }

@@ -1,10 +1,7 @@
-// The shot being pulled, from Pull shot until it is saved. It is kept on the
-// phone, so closing the app or leaving the screen loses neither the recipe, the
-// time nor the answers.
-import { UNDO_MS } from '../config';
-import { pyRound, type DrinkType, type FeedMethod, type FlushLevel, type Recommendation, type ShotPlan, type Taste, type TasteFlag } from '../engine';
-import type { Bag, Settings, Shot } from '../storage/types';
-import { readStored, writeStored } from './data';
+// The shot being pulled, from Pull shot until it is saved.
+import type { DrinkType, FeedMethod, FlushLevel, Recommendation, ShotPlan, Taste, TasteFlag } from '../engine';
+import type { Settings, Shot } from '../storage/types';
+import { draftStore, secondsSince } from './draft';
 
 export type Cue = 'spurts' | 'uneven_side' | 'channeling_seen';
 export type TastedIn = NonNullable<Taste['tasted_in']>;
@@ -45,30 +42,9 @@ export interface ShotDraft {
   answers?: ShotAnswers; // once the form has been opened
 }
 
-// The shot K cancelled last, for the Undo button on Today.
-let dropped: { draft: ShotDraft; at: number } | null = null;
+export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft');
 
-export function saveDraft(draft: ShotDraft | null): void {
-  if (draft) dropped = null;
-  writeStored('shot-draft', draft);
-}
-
-export function dropDraft(draft: ShotDraft): void {
-  saveDraft(null);
-  dropped = { draft, at: Date.now() };
-}
-
-export const droppedDraft = (): ShotDraft | null => (dropped && Date.now() - dropped.at < UNDO_MS ? dropped.draft : null);
-
-// Null as well when the bag is gone, which an import can cause.
-export function readDraft(bags: Bag[]): ShotDraft | null {
-  const draft = readStored<ShotDraft>('shot-draft');
-  return draft && bags.some((b) => b.id === draft.bag_id) ? draft : null;
-}
-
-// The timer. It compares two times instead of counting ticks, so it stays right
-// even if the phone pauses the page.
-export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, now - start) / 1000, 1);
+// The timer.
 export const startShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, lever_up_at: now, first_drip_s: null, time_s: null, answers: undefined });
 export const markDrip = (d: ShotDraft, now: number): ShotDraft => ({ ...d, first_drip_s: secondsSince(d.lever_up_at!, now) });
 export const stopShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, time_s: secondsSince(d.lever_up_at!, now) });

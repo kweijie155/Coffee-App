@@ -1,4 +1,4 @@
-import { range, STRENGTH_ENDS } from '../app/words';
+import { range, sentence, STRENGTH_ENDS } from '../app/words';
 import { defaultRules } from '../engine';
 import { Sheet } from './bits';
 
@@ -15,12 +15,12 @@ export function TasteTable() {
   );
 }
 
-export function TasteHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function TasteHelp({ drink, open, onClose }: { drink: 'espresso' | 'coffee'; open: boolean; onClose: () => void }) {
   return (
     <Sheet title="What do these mean?" open={open} onClose={onClose}>
-      <p>Stir the espresso and let it cool to about {range(serve.temp_c, '°C')} first. Then ask when you notice the taste, because sour comes early and bitter comes late.</p>
+      <p>Stir the {drink} and let it cool to about {sentence(range(serve.temp_c, '°C'))} first. Then ask when you notice the taste, because sour comes early and bitter comes late.</p>
       <TasteTable />
-      <p>Strength is separate: {STRENGTH_ENDS.map((e) => `${e.label.toLowerCase()} is ${e.cue}`).join(', ')}. A shot can be strong and still sour.</p>
+      <p>Strength is separate: {STRENGTH_ENDS.map((e) => `${e.label.toLowerCase()} is ${e.cue}`).join(', ')}. A cup can be strong and still sour.</p>
     </Sheet>
   );
 }
