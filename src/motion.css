@@ -145,7 +145,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   /* The Switch: water runs in for as long as its surface takes to rise. While the
      coffee steeps it moves and bubbles, and then it runs into the server. */
   .switch-water { transition: transform 500ms var(--ease); }
-  .timer.steep .switch-water { transition: transform var(--pours) cubic-bezier(0.3, 0.3, 0.5, 1); }
+  .timer.steep .switch:not(.open) .switch-water { transition: transform var(--pours) cubic-bezier(0.3, 0.3, 0.5, 1); }
   .switch-pour { stroke-dasharray: 26 3; animation: pour-in var(--pours) linear both, dashes 500ms linear infinite; --dash: -29px; }
   .timer:not(.ready) .switch-swell { animation: swell 3.2s linear infinite; }
   .timer.steep .switch-bubble { animation: rise 2.8s var(--after, 0s) ease-in infinite; }
@@ -158,6 +158,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .brew-next.soon i { animation: beat 1s ease-in-out infinite; }
   .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
   .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
+  .switch-swirl { transform-origin: 150px 176px; animation: swirl 1s ease-in-out infinite; }
   /* Dialed in: the halves of the bean come together, and small beans fly out. */
   .joins .bean-left { --x: -90px; }
   .joins .bean-right { --x: 90px; }
@@ -321,6 +322,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
+@keyframes swirl { 25% { rotate: 4deg; } 75% { rotate: -4deg; } }
 @keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
 
 /* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */

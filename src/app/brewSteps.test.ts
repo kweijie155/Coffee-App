@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRules } from '../engine';
+import { defaultRules, withRecipes } from '../engine';
+import { hybridFound, pour, v60Found } from '../engine/testRecipes';
 import { brewMoment, brewStart, brewSteps, type BrewMoment } from './brewSteps';
 
 const steps = brewSteps('hoffmann_switch');
@@ -72,12 +73,62 @@ describe('a moment in the brew', () => {
   it('fills up to the line of each step, then drains', () => {
     expect([0, 29, 30, 134.99, 135, 195, 255, 300].map((t) => Math.round(at(t).water * 100))).toEqual([18, 18, 100, 100, 100, 50, 0, 0]);
   });
+  it('collects in the server what has drained', () => {
+    expect([0, 29, 30, 134.99, 135, 195, 255, 300].map((t) => Math.round(at(t).served * 100))).toEqual([0, 0, 0, 0, 0, 50, 100, 100]);
+  });
   it('stirs before the valve opens, and for as long when the coffee goes in last', () => {
-    const stirs = (list: typeof steps) => [0, 14, 15, 119, 120, 134, 135].map((t) => brewMoment(list, [195, 255], t).stir);
+    const stirs = (list: typeof steps) => [0, 14, 15, 119, 120, 134, 135].map((t) => brewMoment(list, [195, 255], t).hand === 'stir');
     expect(stirs(steps)).toEqual([false, false, false, false, true, true, false]);
     expect(stirs(brewSteps('hoffmann_switch', { technique: 'water_first' }))).toEqual([true, true, false, false, true, true, false]);
   });
+  it('swirls after a pour that asks for it, once the water is in', () => {
+    expect([0, 5.9, 6, 20, 21, 30, 36].map((t) => brewMoment(steps, [195, 255], t, 6).hand)).toEqual([null, null, 'swirl', 'swirl', null, null, null]);
+  });
   it('shows how much of the wait is over', () => {
     expect([0, 15, 30, 75, 127.5, 135, 165, 195, 255].map((t) => Math.round(at(t).waited * 100))).toEqual([0, 50, 0, 50, 50, 0, 50, 100, 100]);
+  });
+});
+
+describe('a recipe from elsewhere on the timer', () => {
+  const rules = withRecipes([v60Found, hybridFound, { ...v60Found, id: 'five', steps: [pour(0, 50, 'Pour to {g}'), pour(30, 100, 'Pour to {g}'), pour(60, 150, 'Pour to {g}'), pour(90, 200, 'Pour to {g}'), pour(120, 250, 'Pour to {g}')] }]);
+  const v60 = brewSteps('f1', {}, rules);
+  const moments = (list: typeof steps, times: number[], pours = 0) => times.map((t) => brewMoment(list, [165, 195], t, pours));
+  const percent = (key: 'water' | 'served' | 'line', all: BrewMoment[]) => all.map((m) => Math.round(m[key] * 100));
+
+  it('has its steps in its own words, with the valve open all along', () => {
+    expect(v60).toEqual([
+      { at_s: 0, say: 'Pour to 45\u00a0g and swirl', valve: 'open', g: '45\u00a0g', water: 0.18 },
+      { at_s: 45, say: 'Pour to 150\u00a0g', valve: 'open', g: '150\u00a0g', water: 0.6 },
+      { at_s: 80, say: 'Pour to 250\u00a0g', valve: 'open', g: '250\u00a0g', water: 1 },
+      { at_s: 110, say: 'Swirl gently', valve: 'open', g: '', water: 1 },
+    ]);
+  });
+  it('runs through between the pours, into the server', () => {
+    const times = [0, 22.5, 44.99, 45, 62.5, 80, 110, 137.5, 195, 240];
+    expect(percent('water', moments(v60, times))).toEqual([18, 9, 0, 42, 21, 40, 30, 20, 0, 0]);
+    expect(percent('served', moments(v60, times))).toEqual([0, 9, 18, 18, 39, 60, 70, 80, 100, 100]);
+  });
+  it('rises while the water goes in', () => {
+    // The second pour: 105 g in 5 s, while a seventh of it already runs through.
+    const all = moments(v60, [45, 47.5, 50, 65], 5);
+    expect(percent('water', all)).toEqual([0, 18, 36, 18]);
+    expect(percent('served', all)).toEqual([18, 21, 24, 42]);
+    expect(percent('line', all)).toEqual([36, 36, 36, 36]);
+  });
+  it('drains after the last step, not after the first', () => {
+    expect(moments(v60, [0, 109, 110, 164, 165, 195, 196]).map((m) => m.phase)).toEqual(['steep', 'steep', 'drain', 'drain', 'inside', 'inside', 'late']);
+  });
+  it('holds the water back once the valve closes', () => {
+    const hybrid = brewSteps('h1', {}, rules);
+    expect(hybrid.map((s) => s.valve)).toEqual(['open', 'open', 'closed', 'open']);
+    // 60 and 120 of 280 g run through, 160 g waits behind the valve.
+    const all = moments(hybrid, [0, 74.9, 75, 104, 105, 150, 195]);
+    expect(percent('water', all)).toEqual([21, 0, 57, 57, 57, 29, 0]);
+    expect(percent('served', all)).toEqual([0, 43, 43, 43, 43, 71, 100]);
+    expect(all[2].line).toBeCloseTo(160 / 280);
+  });
+  it('marks only the first and the last pour before the start', () => {
+    expect(brewStart('five', { water_g: 250 }, rules).brewer.lines.map((l) => l.g)).toEqual(['50\u00a0g', '250\u00a0g']);
+    expect(brewStart('f1', { water_g: 250 }, rules)).toMatchObject({ check: 'Paper rinsed, valve open, coffee in, scale at zero.', button: 'Start pouring' });
   });
 });

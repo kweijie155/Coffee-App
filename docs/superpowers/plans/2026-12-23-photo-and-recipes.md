@@ -120,13 +120,13 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 
 ## Task 7: The brew timer with the valve open
 
-- [ ] **Test first** in `brewSteps.test.ts`: with the valve open the water rises with each pour and has gone down before the next; `served` is what is in the server; the Switch recipe gives exactly the numbers it gives now.
-- [ ] `brewMoment` returns `water` and `served`; `SwitchDrawing` takes both. Commit.
+- [x] **Test first** in `brewSteps.test.ts`: with the valve open the water rises with each pour and has gone down before the next; `served` is what is in the server; the Switch recipe gives exactly the numbers it gives now.
+- [x] `brewMoment` returns `water` and `served`; `SwitchDrawing` takes both. Commit.
 
 ## Task 8: Storing and backing up
 
-- [ ] **Test first**: a backup with recipes comes back the same; one whose brew points to a missing recipe is refused; a version 3 file still opens.
-- [ ] `SCHEMA_VERSION` 4, `export-schema.json`, `checkLinks`. Commit.
+- [x] **Test first**: a backup with recipes comes back the same; one whose brew points to a missing recipe is refused; a version 3 file still opens.
+- [x] `SCHEMA_VERSION` 4, `export-schema.json`, `checkLinks`. Commit.
 
 ## Task 9: Text to recipes
 

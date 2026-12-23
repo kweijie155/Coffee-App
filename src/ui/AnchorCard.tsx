@@ -60,7 +60,7 @@ export function FilterAnchorFacts({ anchor: a, data }: { anchor: FilterAnchor; d
         ['paper', 'Paper', PAPER[a.filter_paper] ?? a.filter_paper],
         rpmRow(c.rpm),
         ['book', 'Recipe', `${c.dose_g} g of coffee, ${c.water_g} g of water at ${c.water_temp_c} °C`],
-        ['anchor', 'For other coffees', `Counts as ${normalised(a).toFixed(2)}, without what this coffee and your brewer add`],
+        ['anchor', 'For other coffees', `Counts as ${normalised(a, data.rules).toFixed(2)}, without what this coffee and your brewer add`],
       ]}
     />
   );

@@ -180,11 +180,14 @@ export function filterRule(recipe: FoundRecipe, rules: Rules = defaultRules): Fi
   const scaled = (g: number, of: number) => (g >= of - waterMark ? size : size === of ? g : roundTo((g * size) / of, waterMark));
 
   const steps: FilterStep[] = theirs
-    ? recipe.steps.map(({ at_s, to_g, say, valve }, i) => ({
-        t: mmss(at_s), at_s, action: say, say,
-        ...(to_g === null ? {} : { to_g: scaled(to_g, poured) }),
-        ...(kind === 'cone' ? {} : { valve: i === 0 ? start! : (valve ?? undefined), ...(i >= opening ? { with_valve: true } : {}) }),
-      }))
+    ? recipe.steps.map(({ to_g, say, valve, ...step }, i) => {
+        const at_s = i === 0 ? 0 : step.at_s; // the clock starts with the first one
+        return {
+          t: mmss(at_s), at_s, action: say, say,
+          ...(to_g === null ? {} : { to_g: scaled(to_g, poured) }),
+          ...(kind === 'cone' ? {} : { valve: i === 0 ? start! : (valve ?? undefined), ...(i >= opening ? { with_valve: true } : {}) }),
+        };
+      })
     : own.steps!.map((s) => ({
         ...s,
         ...(s.to_g === undefined ? {} : { to_g: scaled(s.to_g, own.water_g!) }),

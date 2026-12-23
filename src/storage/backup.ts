@@ -1,7 +1,7 @@
 // Export everything to one JSON file, and read one back (SPEC section 8).
 import type { ValidateFunction } from 'ajv';
 import { APP_VERSION, BACKUP_REMINDER_DAYS, SCHEMA_VERSION } from '../config';
-import { defaultRules } from '../engine';
+import { defaultRules, type FoundRecipe } from '../engine';
 import { daysBetween, localDate, makeDate } from '../lib/dates';
 import { glossary } from '../parser/glossary';
 import { db, defaultSettings, PAPERS, STORES, type CoffeeDb, type StoreName } from './db';
@@ -66,6 +66,8 @@ const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>
   1: (row) => ({ ...defaultSettings, ...row }),
   // Before brews could be logged: no filter paper.
   2: (row) => ({ filter_paper: defaultSettings.filter_paper, ...row }),
+  // Before recipes from elsewhere. Those are extra, so nothing is missing.
+  3: (row) => row,
 };
 function migrate(backup: Backup): Backup {
   const step = MIGRATE[backup.schema_version];
@@ -91,6 +93,10 @@ function checkLinks(b: Backup): string[] {
   missing('bags point to a coffee that is not in the file', rows<Bag>('bags').filter((x) => !beans.has(x.bean_id)).length);
   missing('shots point to a bag, coffee or recipe that is not in the file', rows<Shot>('shots').filter((x) => !bags.has(x.bag_id) || !beans.has(x.bean_id) || !recommendations.has(x.recommendation_id)).length);
   missing('brews point to a bag, coffee or recipe that is not in the file', rows<Brew>('brews').filter((x) => !bags.has(x.bag_id) || !beans.has(x.bean_id) || !recommendations.has(x.recommendation_id)).length);
+  const recipesOf = (beanId: string, kind: FoundRecipe['kind']) => (rows<Bean>('beans').find((x) => x.id === beanId)?.recipes ?? []).filter((r) => r.kind === kind).map((r) => r.id);
+  const own = defaultRules.fil.recipes.map((r) => r.id);
+  missing('shots were pulled with a recipe that is not in the file', rows<Shot>('shots').filter((x) => x.recipe_id !== undefined && !recipesOf(x.bean_id, 'espresso').includes(x.recipe_id)).length);
+  missing('brews were made with a recipe that is not in the file', rows<Brew>('brews').filter((x) => ![...own, ...recipesOf(x.bean_id, 'filter')].includes(x.recipe_id)).length);
   const [shots, brews] = [ids('shots'), ids('brews')];
   const anchors = rows<Anchor | FilterAnchor>('anchors');
   missing('grinder anchors point to a shot, brew or bag that is not in the file', anchors.filter((x) => !(x.kind === 'filter' ? brews.has(x.brew_id) : shots.has(x.shot_id)) || !bags.has(x.bag_id)).length);

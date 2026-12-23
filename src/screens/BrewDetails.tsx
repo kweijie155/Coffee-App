@@ -6,7 +6,7 @@ import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
 import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
-import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion } from '../engine';
+import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { db } from '../storage/db';
 import type { Brew } from '../storage/types';
@@ -37,7 +37,7 @@ export function BrewDetails() {
   const anchor = activeFilterAnchor(filter);
   const offer = !anchor && filterAnchorCandidate(filter)?.id === brew.id;
   const { plan } = brew;
-  const target = totalTimeRange(brew.recipe_id, plan);
+  const target = totalTimeRange(brew.recipe_id, plan, data.rules);
   const look = beanLook(bean);
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
 
@@ -49,7 +49,7 @@ export function BrewDetails() {
 
   return (
     <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back="/history">
-      <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
+      <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} rules={data.rules} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
       <section className="card">
@@ -63,7 +63,7 @@ export function BrewDetails() {
           <Fact icon="drop" name="Drained">{DRAWDOWN[brew.drawdown]}</Fact>
           <Fact icon="grinder" name="Grind">{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</Fact>
           <Fact icon="paper" name="Paper">{PAPER[brew.filter_paper] ?? brew.filter_paper}</Fact>
-          <Fact icon="book" name="Recipe">{defaultRules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</Fact>
+          <Fact icon="book" name="Recipe">{data.rules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</Fact>
           <Fact icon="spoon" name="Taste">{tasteLine(brew.taste)}</Fact>
           {brew.notes && <Fact icon="note" name="Notes">{brew.notes}</Fact>}
         </dl>
@@ -83,18 +83,18 @@ export function BrewDetails() {
 }
 
 // before: the brews it took to get here, for the first one that is dialed in.
-function SuggestionCard({ suggestion: s, brew, isLast, before }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean; before: Brew[] }) {
+function SuggestionCard({ suggestion: s, brew, isLast, rules, before }: { suggestion: BrewSuggestion; brew: Brew; isLast: boolean; rules: Rules; before: Brew[] }) {
   const { next, variable: changed } = s;
   const dialed = s.kind === 'dialed';
   const justSaved = useNavigationType() === 'REPLACE';
-  const opens = (plan: BrewPlan) => clock(valveOpensAt(brew.recipe_id, plan)!);
+  const opens = (plan: BrewPlan) => clock(valveOpensAt(brew.recipe_id, plan, rules)!);
   const settings = {
     grind: { now: dial(next.grind_setting), was: dial(brew.grind_setting), words: `grind ${dial(next.grind_setting)}` },
     dose: { now: `${next.dose_g} g`, was: `${brew.dose_g} g`, words: `${next.dose_g}\u00a0g of coffee`, more: next.dose_g > brew.dose_g },
     water: { now: `${next.water_g} g`, was: `${brew.water_g} g`, words: `${next.water_g}\u00a0g of water`, more: next.water_g > brew.water_g },
     temperature: { now: `${next.water_temp_c} °C`, was: `${brew.water_temp_c} °C`, words: `${next.water_temp_c}\u00a0°C`, more: next.water_temp_c > brew.water_temp_c },
     // Only when it isn't the recipe's own time.
-    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}`, more: valveOpensAt(brew.recipe_id, next)! > valveOpensAt(brew.recipe_id, brew.plan)! } }),
+    ...(next.steep_s !== undefined && { steep: { now: opens(next), was: opens(brew.plan), words: `valve open at ${opens(next)}`, more: valveOpensAt(brew.recipe_id, next, rules)! > valveOpensAt(brew.recipe_id, brew.plan, rules)! } }),
   };
   const stays = next.technique !== undefined && s.technique.length === 0 && defaultRules.fil.techniques[next.technique]?.title;
   return (

@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { dropBrewDraft, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, typeBrew, type BrewDraft } from '../app/brewDraft';
 import { brewMoment, brewStart, brewSteps, type BrewStep } from '../app/brewSteps';
 import { useData, useStored, useUndo } from '../app/data';
-import { holdScreenOn } from '../app/device';
+import { calm, holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
 import { chime, soundReady, wakeSound } from '../app/sound';
 import { clock, sentence } from '../app/words';
@@ -17,22 +17,23 @@ const SOON = 3; // seconds before the next step, when the band beats for K's eye
 const POURS = 6; // seconds that the water takes to rise in the picture
 
 // Chimes when it is time for the next step. Not for the first: K's tap was that.
+// Three notes when the valve has to be turned.
 function StepChime({ step }: { step: BrewStep }) {
-  const last = useRef(step.at_s);
+  const last = useRef(step);
   useEffect(() => {
-    if (last.current !== step.at_s) chime(step.valve === 'open' ? 3 : 2);
-    last.current = step.at_s;
+    if (last.current.at_s !== step.at_s) chime(step.valve === last.current.valve ? 2 : 3);
+    last.current = step;
   }, [step]);
   return null;
 }
 
-// The Switch recipe, step by step. K's hands are busy with the kettle, so there
+// The brew, step by step. K's hands are busy with the kettle, so there
 // is nothing to tap until the coffee is draining. The picture shows what the
 // brewer should look like now, and the band at the bottom fills until it is time
 // for the next step.
 export function BrewTimer() {
   const navigate = useNavigate();
-  const { bags } = useData();
+  const { bags, rules } = useData();
   const [draft, setDraft] = useState(() => readBrewDraft(bags));
   const [undo, setUndo] = useUndo();
   const [now, setNow] = useState(() => Date.now());
@@ -77,10 +78,10 @@ export function BrewTimer() {
   }
 
   const { plan } = draft;
-  const begin = brewStart(draft.recipe_id, plan);
-  const target = totalTimeRange(draft.recipe_id, plan)!;
+  const begin = brewStart(draft.recipe_id, plan, rules);
+  const target = totalTimeRange(draft.recipe_id, plan, rules)!;
   const elapsed = draft.started_at === null ? 0 : secondsSince(draft.started_at, now);
-  const { step, next, next_in_s, phase, water, waited, stir } = brewMoment(brewSteps(draft.recipe_id, plan), target, elapsed);
+  const { step, next, next_in_s, phase, water, line, served, waited, hand } = brewMoment(brewSteps(draft.recipe_id, plan, rules), target, elapsed, calm() ? 0 : POURS);
   const say = !running ? begin.ready : phase === 'inside' ? 'Should be drained about now' : phase === 'late' ? 'Slower than this recipe usually is' : step.say;
   const stop = () => toForm(stopBrew(draft, Date.now()));
   const done = target.map(clock).join('-');
@@ -102,7 +103,7 @@ export function BrewTimer() {
         {!running && <p className="brew-check">{begin.check && sentence(begin.check)}</p>}
       </div>
       <div className="brewer">
-        <SwitchDrawing {...(running ? { coffee: true, water, lines: step.g ? [step] : [] } : begin.brewer)} open={step.valve === 'open'} stir={running && stir} pour={running && step.g && elapsed - step.at_s < POURS ? step.at_s : null} />
+        <SwitchDrawing {...(running ? { coffee: true, water, served, lines: step.g ? [{ g: step.g, water: line }] : [], hand } : begin.brewer)} open={step.valve === 'open'} pour={running && step.g && elapsed - step.at_s < POURS ? step.at_s : null} />
         <p className="valve">Valve {step.valve}</p>
       </div>
       <div className="timer-second">

@@ -37,6 +37,7 @@ export const shotGear = (bag: Bag, s: Settings): ShotGear => ({ puck_prep: s.puc
 export interface ShotDraft {
   bag_id: string;
   drink: DrinkType;
+  recipe_id?: string; // a recipe from elsewhere
   plan: ShotPlan;
   grind_setting?: number; // what K set the dial to, when it isn't the recipe's
   yield_range_g: [number, number];
@@ -55,7 +56,7 @@ export interface ShotDraft {
 export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft', (d) => Boolean(d.plan && d.recommendation?.espresso && d.time_window_s));
 
 // Pull shot: the recipe as it is now, and the gear and the beans as they are now.
-type ShotRecipe = Pick<ShotDraft, 'drink' | 'plan' | 'grind_setting' | 'yield_range_g' | 'time_window_s' | 'recommendation'>;
+type ShotRecipe = Pick<ShotDraft, 'drink' | 'recipe_id' | 'plan' | 'grind_setting' | 'yield_range_g' | 'time_window_s' | 'recommendation'>;
 export const newShotDraft = (bag: Bag, s: Settings, recipe: ShotRecipe): ShotDraft => ({
   bag_id: bag.id, ...recipe, lever_up_at: null, time_s: null, first_drip_s: null, gear: shotGear(bag, s),
 });

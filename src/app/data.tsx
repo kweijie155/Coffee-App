@@ -3,6 +3,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { UNDO_MS } from '../config';
+import type { Rules } from '../engine';
 import { db, getSettings } from '../storage/db';
 import type { Anchor, BackupState, FilterAnchor } from '../storage/types';
 import { buildLog, type LearningLog } from './learning';
@@ -12,6 +13,7 @@ import { byTime, type LogData } from './log';
 export interface Data extends LogData {
   backup: BackupState | undefined;
   log: LearningLog; // everything the shots and brews taught
+  rules: Rules; // the app's, with K's own filter recipes next to the app's own
 }
 
 const DataContext = createContext<Data | null>(null);
@@ -32,7 +34,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       anchors: anchors.filter((a): a is Anchor => a.kind !== 'filter'),
       filterAnchors: anchors.filter((a): a is FilterAnchor => a.kind === 'filter'),
     };
-    return { ...rows, backup: backup as BackupState | undefined, log: buildLog(rows) };
+    const log = buildLog(rows);
+    return { ...rows, backup: backup as BackupState | undefined, log, rules: log.rules };
   }, []);
   if (!data) return null;
   return <DataContext.Provider value={data}>{children}</DataContext.Provider>;

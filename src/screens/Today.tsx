@@ -12,6 +12,7 @@ import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grin
 import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
 import { newestFirst } from '../app/log';
 import { nextBrew, nextShot } from '../app/plan';
+import { recipeInUse } from '../app/recipes';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
@@ -198,7 +199,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
   function pull(replace = false) {
     const old = readDraft(data.bags);
     if (!replace && isUnsaved(old)) return setUnsaved(old);
-    saveDraft(newShotDraft(bag, data.settings, { drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s, recommendation: rec }));
+    saveDraft(newShotDraft(bag, data.settings, { drink, recipe_id: recipeInUse(bean, 'espresso')?.id, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s, recommendation: rec }));
     navigate('/timer');
   }
 
@@ -374,9 +375,9 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
   const first = headline ? null : comparedWithLast(data.log, 'filter', rec, {}, bag, bean, now);
   const last = log.brews.at(-1);
   const { grind, setGrind } = useGrind(`${bag.id} filter`, plan.grind_setting, last?.id ?? null);
-  const recipe = defaultRules.fil.recipes.find((r) => r.id === f.recipe_id);
-  const total = totalTimeRange(f.recipe_id, plan);
-  const { prepare } = brewStart(f.recipe_id, plan);
+  const recipe = data.rules.fil.recipes.find((r) => r.id === f.recipe_id);
+  const total = totalTimeRange(f.recipe_id, plan, data.rules);
+  const { prepare } = brewStart(f.recipe_id, plan, data.rules);
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
   const anchorRpm = anchor?.context.rpm ?? null;
 
@@ -406,7 +407,7 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
           {prepare && <p className="hint">{sentence(prepare)}</p>}
         </section>
         <ol className="steps">
-          {brewSteps(f.recipe_id, plan).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{sentence(s.say)}</span></li>)}
+          {brewSteps(f.recipe_id, plan, data.rules).map((s) => <li key={s.at_s}><span className="step-time">{clock(s.at_s)}</span><span>{sentence(s.say)}</span></li>)}
         </ol>
         <dl className="facts">
           <Fact icon="paper" name="Paper">{PAPER[data.settings.filter_paper]}. <Link to="/settings">Change</Link></Fact>
