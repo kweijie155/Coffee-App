@@ -578,6 +578,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .stats.four .stat:nth-child(even) { min-width: 0; }
   .stats.four .figure { font-size: max(9.2vw, min(1.25rem, 15vw)); } /* larger than its label at any text size */
   .nowrap { display: inline-block; max-width: 100%; white-space: normal; } /* on one line only if it fits on one */
+  .button.small { max-width: 100%; white-space: normal; }
   .facts > div { gap: 0; }
   .trail, .trail-ends { display: none; }
   .action-bar:has(.button + .button, .banner) { position: static; } /* two of them, or a message, would cover half the screen */
