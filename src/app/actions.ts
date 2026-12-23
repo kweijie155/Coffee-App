@@ -23,7 +23,7 @@ export type MadeBrew = Pick<Brew, 'dose_g' | 'water_g' | 'water_temp_c' | 'grind
 // as it is when this is saved. Gives back its id.
 export async function saveNewShot(d: ShotDraft, pulled: PulledShot, data: LogData): Promise<string> {
   const bag = data.bags.find((b) => b.id === d.bag_id)!;
-  const pulledAt = new Date(d.lever_up_at ?? d.opened_at ?? Date.now());
+  const pulledAt = new Date(d.lever_up_at ?? d.opened_at ?? d.recommendation.created_at);
   const session = sessionState(data.shots, data.events, pulledAt);
   const shot: Shot = {
     id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, timestamp: pulledAt.toISOString(), plan: d.plan, ...pulled, ...(d.gear ?? shotGear(bag, data.settings)),
@@ -43,7 +43,7 @@ export async function saveNewShot(d: ShotDraft, pulled: PulledShot, data: LogDat
 export async function saveNewBrew(d: BrewDraft, made: MadeBrew, data: LogData): Promise<string> {
   const bag = data.bags.find((b) => b.id === d.bag_id)!;
   const brew: Brew = {
-    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, recipe_id: d.recipe_id, timestamp: new Date(d.started_at ?? d.opened_at ?? Date.now()).toISOString(), plan: d.plan,
+    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, recipe_id: d.recipe_id, timestamp: new Date(d.started_at ?? d.opened_at ?? d.recommendation.created_at).toISOString(), plan: d.plan,
     ...made, ...(d.gear ?? brewGear(bag, data.settings, buildLog(data).filter.gear.brewer)), days_off_roast: d.recommendation.days_off_roast ?? 0,
   };
   await db.transaction('rw', db.brews, db.recommendations, async () => {

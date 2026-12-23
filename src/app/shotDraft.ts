@@ -46,13 +46,18 @@ export interface ShotDraft {
   time_s: number | null;
   first_drip_s: number | null;
   answers?: ShotAnswers; // once the form has been opened
-  // As they were at Pull shot, because K may change the settings or move the bag
-  // before saving. Missing on a draft from before these were kept.
-  opened_at?: number;
-  gear?: ShotGear;
+  // Missing on a draft from before these were kept.
+  opened_at?: number; // the date of a shot without a timer, in milliseconds
+  gear?: ShotGear; // as it was at Pull shot, because K may change the settings or move the bag before saving
 }
 
 export const { save: saveDraft, drop: dropDraft, dropped: droppedDraft, read: readDraft } = draftStore<ShotDraft>('shot-draft', (d) => Boolean(d.plan && d.recommendation?.espresso && d.time_window_s));
+
+// Pull shot: the recipe as it is now, and the gear and the beans as they are now.
+type ShotRecipe = Pick<ShotDraft, 'drink' | 'plan' | 'grind_setting' | 'yield_range_g' | 'time_window_s' | 'recommendation'>;
+export const newShotDraft = (bag: Bag, s: Settings, recipe: ShotRecipe, now: number): ShotDraft => ({
+  bag_id: bag.id, ...recipe, lever_up_at: null, time_s: null, first_drip_s: null, opened_at: now, gear: shotGear(bag, s),
+});
 
 const text = (n: number | null | undefined) => (n == null ? '' : String(n));
 
@@ -69,6 +74,9 @@ export function stopShot(d: ShotDraft, now: number): ShotDraft {
   return { ...d, time_s, answers: measured(d, { time_s: text(time_s) }) };
 }
 export const resetTimer = (d: ShotDraft): ShotDraft => ({ ...d, lever_up_at: null, first_drip_s: null, time_s: null, answers: undefined });
+// No timer: K types the time of a shot just pulled. The timer screen may have been
+// open since yesterday, so the shot is dated from now.
+export const typeShot = (d: ShotDraft, now: number): ShotDraft => ({ ...resetTimer(d), opened_at: now });
 export const isTiming = (d: ShotDraft) => d.lever_up_at !== null && d.time_s === null;
 
 // Stopped by mistake: the clock runs on from the same start. What K typed stays,

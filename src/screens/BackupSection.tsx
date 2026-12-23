@@ -58,7 +58,7 @@ export function BackupSection({ restoreOnly = false }: { restoreOnly?: boolean }
       {incoming && (
         <div className="import-check">
           <p><strong>This backup has {describeBackup(incoming)}</strong>, saved on {longDate(localDate(new Date(incoming.exported_at)))}. Importing replaces everything on this phone.</p>
-          {unfinished && <p><strong>Your unsaved {unfinished} would be lost.</strong> A backup only holds what you've saved, so finish logging it on Today first.</p>}
+          {unfinished && <p><strong>Your unsaved {unfinished} would be lost.</strong> A copy only holds what you've saved. To have it in the copy, tap Cancel and finish logging on Today first.</p>}
           {hasData && !copySaved && <p>Save a copy of what's here first, in case you want it back.</p>}
           <div className="buttons">
             {hasData && !copySaved

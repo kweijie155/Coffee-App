@@ -219,13 +219,12 @@ export function parseLabel(
 
   // Process. An experimental step (anaerobic, co-ferment...) decides the recipe
   // even when "washed" or "natural" is printed next to it.
-  const pick = (hits: Hit[]) => hits.find((h) => processWords.get(h.word) === 'experimental') ?? hits[0];
+  // Two that disagree are left for K to pick, whichever is printed first.
+  const processOf = (h: Hit) => processWords.get(h.word)!;
+  const isExperimental = (h: Hit) => processOf(h) === 'experimental';
   const processHits = findWords(text, [...processWords.keys()]);
   const processContexts = findWords(text, labels.process);
   const honeyContexts = findWords(text, rules.honey_process_requires);
-  // Every process line counts, whichever comes first.
-  const processFields = labelledValues(text, labels.process, allLabels).flatMap((v) => pick(inside(v, processHits)) ?? []);
-  const processField = pick(processFields);
   const isPlainHoney = (h: Hit) => /^(honey|miel|mật ong)$/.test(h.word);
   const sameLine = (a: Hit, b: Hit) => !text.slice(Math.min(a.start, b.start), Math.max(a.end, b.end)).includes('\n');
   const inContext = processHits.filter((h) =>
@@ -233,32 +232,38 @@ export function parseLabel(
       ? honeyContexts.some((c) => gap(h, c) <= 1 && sameLine(h, c))
       : closest([h], processContexts) !== undefined,
   );
-  const clearProcess = processHits.filter((h) => rules.no_context_needed.process.includes(h.word));
-  const processHit = processField ?? pick(inContext) ?? pick(clearProcess);
-  const processOf = (h: Hit) => processWords.get(h.word)!;
+  const clearProcess = processHits.filter((h) => rules.no_context_needed.process.includes(h.word) && !inContext.includes(h));
+  const labelled = labelledValues(text, labels.process, allLabels).flatMap((v) =>
+    findWords(v.value, [...processWords.keys()]).map((h) => ({ ...h, start: v.start + h.start, end: v.start + h.end })),
+  );
+  // Washed coffees are sun dried too, so that only counts when it stands alone.
+  const isDrying = (h: Hit) => rules.drying_not_process.words.includes(h.word);
+  const onlyDrying = [...labelled, ...inContext, ...clearProcess].every(isDrying);
+  const counts = (h: Hit) => onlyDrying || !isDrying(h);
+  const fromLine = labelled.filter(counts);
+  const named = fromLine.length > 0 ? fromLine : [...inContext, ...clearProcess].filter(counts);
+  const processHit = named.find(isExperimental) ?? named[0];
+  let other: Hit | undefined;
   if (processHit) {
-    // Two process lines that disagree, or an experimental step printed away from
-    // the process line. That one could be about another coffee, so K decides.
-    const isExperimental = processOf(processHit) === 'experimental';
-    const disagrees = isExperimental ? undefined : processFields.find((h) => processOf(h) !== processOf(processHit));
-    const other = disagrees ?? (isExperimental ? undefined : clearProcess.find((h) => processOf(h) === 'experimental'));
+    const disagrees = isExperimental(processHit) ? undefined : named.find((h) => processOf(h) !== processOf(processHit));
+    // An experimental step printed away from the process could be about another
+    // coffee. The process is filled in then, but K should look.
+    other = disagrees ?? (isExperimental(processHit) ? undefined : processHits.find(isExperimental));
     if (!disagrees) {
       fields.process = {
         value: processOf(processHit),
-        confidence:
-          processHit === processField ? conf.labelled_field : inContext.includes(processHit) ? conf.near_context_word : conf.found_in_text,
+        confidence: fromLine.length > 0 ? conf.labelled_field : inContext.includes(processHit) ? conf.near_context_word : conf.found_in_text,
         evidence: quote(processHit.start, processHit.end),
       };
     }
     if (other) {
       const [a, b] = [processHit, other].map((h) => quote(h.start, h.end));
-      warnings.push(`The label names more than one process: "${a}" and "${b}". ${disagrees ? 'Pick the right one below.' : 'Check the process below.'}`);
+      warnings.push(`The label names more than one process: "${a}" and "${b}". Make sure the right one is chosen below.`);
     }
   }
+  const used = [...labelled, ...inContext, ...clearProcess, ...(other ? [other] : [])];
   for (const h of processHits) {
-    if (h !== processHit && !inContext.includes(h) && !clearProcess.includes(h)) {
-      ignore(`"${quote(h.start, h.end)}": no process word next to it`);
-    }
+    if (!used.some((u) => h.start < u.end && u.start < h.end)) ignore(`"${quote(h.start, h.end)}": no process word next to it`);
   }
 
   // Roast date: only next to a roast-date label, never from best before.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { dropBrewDraft, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, type BrewDraft } from '../app/brewDraft';
+import { dropBrewDraft, readBrewDraft, resetBrew, saveBrewDraft, startBrew, stopBrew, typeBrew, type BrewDraft } from '../app/brewDraft';
 import { brewMoment, brewStart, brewSteps, type BrewStep } from '../app/brewSteps';
 import { useData, useStored, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
@@ -91,7 +91,7 @@ export function BrewTimer() {
         <button type="button" className="icon-button" aria-label="Chime at each step" aria-pressed={audible} onClick={switchSound}><Icon name={audible ? 'sound' : 'mute'} /></button>
         {running
           ? <button type="button" className="link" onClick={restart}>Start again</button>
-          : <button type="button" className="link" onClick={() => toForm(resetBrew(draft))}>Type the time</button>}
+          : <button type="button" className="link" onClick={() => toForm(typeBrew(draft, Date.now()))}>Type the time</button>}
       </header>
       <div className="timer-face">
         <p className="timer-time figure" role="timer">{clock(elapsed)}</p>

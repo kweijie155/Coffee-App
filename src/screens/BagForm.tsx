@@ -300,7 +300,7 @@ function LabelResult({ parsed, onPickDate }: { parsed: ParsedLabel; onPickDate: 
   const found = Object.keys(parsed.fields).length;
   return (
     <div className="label-result" aria-live="polite">
-      <p><strong>{found === 0 ? 'Nothing recognised.' : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {found > 0 && 'Check the fields marked "From label" below.'}</p>
+      <p><strong>{found === 0 ? (parsed.warnings.length > 0 ? 'Nothing filled in.' : 'Nothing recognised.') : `Read ${found} ${found === 1 ? 'detail' : 'details'}.`}</strong> {found > 0 && 'Check the fields marked "From label" below.'}</p>
       {parsed.dateChoice && (
         <div className="date-choice">
           <p>The label says {parsed.dateChoice.evidence}. When was it roasted?</p>

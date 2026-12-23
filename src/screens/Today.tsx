@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { brewGear, droppedBrewDraft, isBrewing, isUnsavedBrew, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
+import { droppedBrewDraft, isBrewing, isUnsavedBrew, newBrewDraft, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
 import { comparedWithLast, lastGround } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
@@ -12,7 +12,7 @@ import { newestFirst } from '../app/log';
 import { nextBrew, nextShot } from '../app/plan';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
-import { droppedDraft, isTiming, isUnsaved, readDraft, saveDraft, shotGear, type ShotDraft } from '../app/shotDraft';
+import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
 import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS_SHORT, range, ROAST, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
@@ -55,6 +55,7 @@ export function Today() {
     return (
       <main className="page">
         <header className="page-head"><h1>Today</h1></header>
+        <Unsaved data={data} />
         <section className="empty">
           <h2>No open bags</h2>
           <p>Add the coffee you're using and you'll get an espresso recipe and a filter recipe for it.</p>
@@ -163,10 +164,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
   function pull(replace = false) {
     const old = readDraft(data.bags);
     if (!replace && isUnsaved(old)) return setUnsaved(old);
-    saveDraft({
-      bag_id: bag.id, drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s,
-      recommendation: rec, lever_up_at: null, time_s: null, first_drip_s: null, opened_at: Date.now(), gear: shotGear(bag, data.settings),
-    });
+    saveDraft(newShotDraft(bag, data.settings, { drink, plan, grind_setting: grind, yield_range_g: next.yield_range_g, time_window_s: next.time_window_s, recommendation: rec }, Date.now()));
     navigate('/timer');
   }
 
@@ -362,10 +360,7 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
   function start(replace = false) {
     const old = readBrewDraft(data.bags);
     if (!replace && isUnsavedBrew(old)) return setUnsaved(old);
-    saveBrewDraft({
-      bag_id: bag.id, recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec, started_at: null, total_time_s: null,
-      opened_at: Date.now(), gear: brewGear(bag, data.settings, data.log.filter.gear.brewer),
-    });
+    saveBrewDraft(newBrewDraft(bag, data.settings, data.log.filter.gear.brewer, { recipe_id: f.recipe_id, plan, grind_setting: grind, recommendation: rec }, Date.now()));
     navigate('/brew');
   }
 

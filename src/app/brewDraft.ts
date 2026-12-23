@@ -41,6 +41,12 @@ export interface BrewDraft {
 
 export const { save: saveBrewDraft, drop: dropBrewDraft, dropped: droppedBrewDraft, read: readBrewDraft } = draftStore<BrewDraft>('brew-draft', (d) => Boolean(d.plan && d.recommendation?.filter));
 
+// Start brew, like Pull shot.
+type BrewRecipe = Pick<BrewDraft, 'recipe_id' | 'plan' | 'grind_setting' | 'recommendation'>;
+export const newBrewDraft = (bag: Bag, s: Settings, brewer: string, recipe: BrewRecipe, now: number): BrewDraft => ({
+  bag_id: bag.id, ...recipe, started_at: null, total_time_s: null, opened_at: now, gear: brewGear(bag, s, brewer),
+});
+
 const text = (n: number | null | undefined) => (n == null ? '' : String(n));
 const timeFields = (s: number | null) => (s === null ? { minutes: '', seconds: '' } : { minutes: text(Math.floor(s / 60)), seconds: text(s % 60) });
 
@@ -53,6 +59,7 @@ export function stopBrew(d: BrewDraft, now: number): BrewDraft {
   return { ...d, total_time_s, answers: d.answers && { ...d.answers, ...timeFields(total_time_s) } };
 }
 export const resetBrew = (d: BrewDraft): BrewDraft => ({ ...d, started_at: null, total_time_s: null, answers: undefined });
+export const typeBrew = (d: BrewDraft, now: number): BrewDraft => ({ ...resetBrew(d), opened_at: now });
 export const isBrewing = (d: BrewDraft) => d.started_at !== null && d.total_time_s === null;
 export const keepBrewing = (d: BrewDraft): BrewDraft => ({ ...d, total_time_s: null });
 

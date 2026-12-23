@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useData, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
-import { dropDraft, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, type ShotDraft } from '../app/shotDraft';
+import { dropDraft, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, typeShot, type ShotDraft } from '../app/shotDraft';
 import { range } from '../app/words';
 import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
@@ -88,7 +88,7 @@ export function Timer() {
       <div className="timer-second">
         {!running && (undo
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
-          : <button type="button" className="link" onClick={() => toForm(resetTimer(draft))}>Type the time instead</button>)}
+          : <button type="button" className="link" onClick={() => toForm(typeShot(draft, Date.now()))}>Type the time instead</button>)}
         {running && (draft.first_drip_s === null
           ? <FeltButton className="button drip" onClick={() => change(markDrip(draft, Date.now()))}>First drip</FeltButton>
           : <p>First drip at {draft.first_drip_s.toFixed(1)} s</p>)}

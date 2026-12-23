@@ -130,6 +130,36 @@ describe('process', () => {
     expect(fields.process?.value).toBe(text.includes('Natural') ? 'natural' : 'washed');
     expect(warnings).toEqual([]);
   });
+  it.each([
+    'Process: Washed\nInfused with strawberry', 'Process: Natural\nYeast inoculated', 'Lactic fermentation\nProcess: Washed', 'Washed process\nfrom a farm in the hills above the lake\nYeast inoculated',
+  ])('asks K about an infusion, yeast or lactic step too: %j', (text) => {
+    const { fields, warnings, ignored } = parse(text);
+    expect(fields.process?.value).toBe(text.includes('Natural') ? 'natural' : 'washed');
+    expect(warnings).toEqual([expect.stringMatching(/more than one process/)]);
+    expect(ignored).toEqual([]);
+  });
+  it.each([
+    ['Washed process', 'Natural process'], ['Washed', 'Pulped natural'], ['Process: Washed, Natural'], ['Process: Honey', 'Process: Washed'],
+  ])('leaves the process to K when the label names two, in any order: %j %j', (...lines) => {
+    for (const text of [lines.join('\n'), lines.toReversed().join('\n')]) {
+      const { fields, warnings, ignored } = parse(text);
+      expect(fields.process).toBeUndefined();
+      expect(warnings).toHaveLength(1);
+      expect(ignored).toEqual([]); // not also "no process word next to it"
+    }
+  });
+  it.each([
+    ['Natural process', 'Anaerobic 72 h'], ['Natural process', 'Anaerobic 72 h', 'from a farm in the hills above the lake'], ['Process: Washed', 'Process: Anaerobic', 'Natural Bourbon'],
+  ])('takes the experimental step wherever the other lines are: %j %j', (...lines) => {
+    for (const text of [lines, lines.toReversed(), [...lines.slice(1), lines[0]]].map((l) => l.join('\n'))) expect(parse(text).fields.process?.value).toBe('experimental');
+  });
+  it.each(['Process: Washed\nDrying process: Sun dried on raised beds', 'Drying process: Sun dried on raised beds\nProcess: Washed', 'Sun dried on patios\nFully washed', 'Drying process: Sun-dried\nFully washed'])('takes sun dried as how a washed coffee was dried: %j', (text) => {
+    const { fields, warnings } = parse(text);
+    expect([fields.process?.value, warnings]).toEqual(['washed', []]);
+  });
+  it('takes sun dried as natural when nothing else is named', () => {
+    expect(parse('Sun dried on raised beds').fields.process?.value).toBe('natural');
+  });
   it('is not fooled by honey in the notes above the process line', () => {
     expect(parse('Peach, honey\nProcess: Washed').fields.process?.value).toBe('washed');
     expect(parse('Peach, honey\nProcess').fields.process).toBeUndefined();

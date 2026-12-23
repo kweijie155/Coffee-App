@@ -65,6 +65,8 @@ Rules (in `data/bean_glossary.json`, `matching_rules`):
 - Storage advice (`not_roast_after`: "away from", "store in"...) never names a roast level, up to the end of the sentence.
 - "Roasted on" and "roast date" are about the date, so they are not context for a roast level nearby.
 - When a scale or a range names two or more roast levels, leave the field empty and ask.
+- A labelled process beats one printed elsewhere, and an experimental step beats washed, natural or honey. When two others disagree, leave the field empty and ask. When a labelled process is not experimental but an experimental word is printed elsewhere, fill it in and warn.
+- "Sun dried" (`drying_not_process`) means natural only when the label names no other process. `[heuristic]`
 
 ## Dates
 

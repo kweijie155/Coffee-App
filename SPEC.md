@@ -93,7 +93,7 @@ If K leaves or the phone closes the app during steps 5 and 6, **Today** offers t
 - A shot is unsaved once the timer has run or any answer differs from what the form opened with. Opening the form alone doesn't count.
 - There is room for one unsaved shot and one unsaved brew. **Pull shot** and **Start brew** ask before they throw one away.
 - What K cleared stays empty. The timer only fills in a time when it measures one.
-- The basket, puck screen, paper, room temperature, freezer state and open date are kept from the moment K tapped **Pull shot** or **Start brew**, and so is the date. Changing the settings before saving doesn't change them.
+- The basket, puck screen, paper, room temperature, freezer state and open date are kept from the moment K tapped **Pull shot** or **Start brew**. Changing the settings before saving doesn't change them. The date is when the timer started, or when K chose to type the time.
 - If saving fails, the form keeps every answer, says so above the button, and can be tried again.
 
 ### 4.3 Filter flow
@@ -209,7 +209,8 @@ A collapsed **Paste label text** box at the top of the form.
   - roast and process words count only inside a labelled field or within `context_window_chars` of a context word
   - `ea`, `co2` and `sugarcane` mean decaf only near "decaf"
   - honey counts as a process only next to a process word
-  - the order of the lines doesn't matter. An experimental step on a process line wins ("Washed" and "Anaerobic": anaerobic). Two process lines that disagree leave the process empty for K to pick, and an experimental word anywhere else only gives a warning
+  - which line comes first doesn't decide the process. A process line beats a process printed elsewhere, and an experimental step beats the others ("Washed" and "Anaerobic": anaerobic). Two others that disagree leave the process empty for K to pick. An experimental word away from the process line only gives a warning
+  - "sun dried" means natural only when the label names no other process
   - "cinnamon" counts as a roast word only before "roast"
 - Fields it reads:
 

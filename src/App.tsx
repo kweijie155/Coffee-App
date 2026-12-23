@@ -128,7 +128,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     return (
       <main className="page">
         <h1>Something went wrong</h1>
-        <p>This screen could not be shown. Opening the app again usually helps, and doesn't delete anything. If it happens again, save a backup first.</p>
+        <p>This screen could not be shown. Opening the app again may fix it, and deletes nothing. If it keeps happening, save a backup.</p>
         <div className="buttons">
           <button type="button" className="button primary" onClick={() => { location.hash = '#/'; location.reload(); }}>Open the app again</button>
           <button type="button" className="button" onClick={() => void exportNow().then((r) => this.setState({ exported: { saved: 'Backup saved.', cancelled: 'Backup cancelled.', failed: EXPORT_FAILED }[r] }))}>Save a backup</button>

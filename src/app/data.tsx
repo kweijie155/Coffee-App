@@ -83,6 +83,10 @@ export function readStored<T>(key: string): T | null {
   }
 }
 export function writeStored(key: string, value: unknown): void {
-  if (value === null) localStorage.removeItem(`coffee-${key}`);
-  else localStorage.setItem(`coffee-${key}`, JSON.stringify(value));
+  try {
+    if (value === null) localStorage.removeItem(`coffee-${key}`);
+    else localStorage.setItem(`coffee-${key}`, JSON.stringify(value));
+  } catch (e) {
+    console.error(e); // The phone is full. The screen K is on works without it.
+  }
 }
