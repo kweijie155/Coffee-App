@@ -60,6 +60,10 @@ export interface Labelled {
 // Labels that only count with a colon after them end in one ("r:", "coffee:").
 export const withColon = (labels: string[]) => labels.map((l) => l.replace(/:?$/, ':'));
 
+// "Process: Washed" under an empty "Variety:" is no variety.
+export const startsWithLabel = (value: string, labels: string[]) =>
+  findWords(value, labels.map((l) => l.replace(/:$/, ''))).some((h) => h.start === 0 && /^\s*[:\uff1a]/.test(value.slice(h.end)));
+
 // "Label: value", "Label value" at the start of a line, or a label alone with
 // its value on the next line. stopAt lists other labels that end the value,
 // except inside a notLabels phrase: "roasted almond" isn't a roast date.

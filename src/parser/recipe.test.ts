@@ -71,6 +71,9 @@ describe("a recipe in the app's own form", () => {
   it.each([['this roaster', 'this_roaster'], ['This coffee.', 'this_coffee'], ['a similar coffee', 'similar_coffee'], ['the method, any coffee', 'method'], ['my aunt', null]])('is for "%s": %s', (words, fit) => {
     expect(one(FILTER.replace('this coffee', words)).fit).toBe(fit);
   });
+  it.each(['not given', 'Not stated on the page.', 'n/a', '-', '(unknown)', 'not visible', '<theirs>'])('says nothing with "Grinder: %s"', (words) => {
+    expect(one(FILTER.replace('Comandante C40', words).replace('24 clicks', words))).toMatchObject({ grinder: '', grind: '', dose_g: 15 });
+  });
   it('that stops half way is no recipe, or one without its last pour', () => {
     expect(parseRecipes(FILTER.split('\n').slice(0, 7).join('\n'))).toEqual([]);
     expect(pours(FILTER.replace(' 250 g', '').replace(/250 g$/, ''))).toEqual([[0, 45, 'Pour to {g} and swirl'], [45, 150, 'Pour to {g}'], [80, null, 'Pour']]);

@@ -2,15 +2,18 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { addRecipes } from '../app/recipes';
 import { useSaving } from '../app/saving';
 import { unbroken } from '../app/words';
+import { isQuestion } from '../claude/question';
 import type { FoundRecipe } from '../engine';
 import { parseRecipes } from '../parser/recipe';
 import { db } from '../storage/db';
 import type { Bean } from '../storage/types';
+import { AskClaude } from './AskClaude';
 import { Field, NotSaved } from './bits';
+import { PasteBox } from './PasteBox';
 import { ReadRecipes } from './ReadRecipes';
 
 // Reads the recipes in a text while K types or pastes it, and adds them to a coffee.
-export function AddRecipe({ bean, example, onAdded }: { bean: Bean; example: string; onAdded: (recipes: FoundRecipe[]) => void }) {
+export function AddRecipe({ bean, question, example, onAdded }: { bean: Bean; question: string; example: string; onAdded: (recipes: FoundRecipe[]) => void }) {
   const [text, setText] = useState('');
   const [by, setBy] = useState('');
   const [had, setHad] = useState(''); // a text whose recipes this coffee has already
@@ -28,13 +31,14 @@ export function AddRecipe({ bean, example, onAdded }: { bean: Bean; example: str
   }
   return (
     <form onSubmit={(e) => { e.preventDefault(); void add(); }}>
-      <Field
-        label="Recipe"
-        hint={text.trim() && read.length === 0 ? 'No recipe in this yet. The app looks for grams, a time, a temperature or a grinder setting.' : unbroken(`Paste or type one, in any words. For example: ${example}.`)}
-        error={had && had === text ? `This coffee has ${many ? 'these recipes' : 'this recipe'} already.` : undefined}
-      >
-        {(p) => <textarea {...p} rows={5} autoCapitalize="off" value={text} onChange={(e) => setText(e.target.value)} />}
-      </Field>
+      <AskClaude question={question} there="Send it there. When the whole answer is in, copy it and come back.">
+        <PasteBox
+          label="Answer, or any recipe" value={text} onChange={setText}
+          hint={text.trim() && read.length === 0 ? 'No recipe in this yet. The app looks for grams, a time, a temperature or a grinder setting.' : unbroken(`From a website, a video or your own notes, in any words. For example: ${example}.`)}
+          error={had && had === text ? `This coffee has ${many ? 'these recipes' : 'this recipe'} already.` : undefined}
+          refuse={(pasted) => (isQuestion(pasted, question) ? "This is still the question. Copy Claude's answer first." : null)}
+        />
+      </AskClaude>
       {read.length > 0 && (
         <div className="read-recipes" role="status">
           <p className="hint">{many ? `The app reads ${read.length} recipes:` : 'The app reads:'}</p>

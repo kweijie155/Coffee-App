@@ -57,8 +57,9 @@ const SAMPLE: BeanLook = { process: 'natural', roast: 'medium_light', round: fal
 
 // A photo of the bag, read on the phone itself. The card shows what is happening to
 // it. onRead gets the text and its places; adding: it is another side of the same bag.
-// children: what came out of it, once something did.
-export function PhotoCard({ look, onRead, children }: { look: BeanLook; onRead: (pieces: Piece[], adding: boolean) => void; children?: ReactNode }) {
+// onAsk: let Claude
+// do it. children: what came out of it, once something did.
+export function PhotoCard({ look, onRead, onAsk, children }: { look: BeanLook; onRead: (pieces: Piece[], adding: boolean) => void; onAsk: () => void; children?: ReactNode }) {
   const [shown, setShown] = useState(START);
   const [first, setFirst] = useState(false); // the reader isn't on this phone yet
   const run = useRef(0); // a reading that was stopped must not write here any more
@@ -136,7 +137,12 @@ export function PhotoCard({ look, onRead, children }: { look: BeanLook; onRead: 
         <Banner tone="warn">
           <strong>{{ download: "The text reader couldn't be downloaded.", photo: "This file couldn't be opened as a photo." }[problem.error.why as string] ?? "This phone couldn't start the text reader."}</strong>
           <span>{problem.error.why === 'download' ? 'It needs the internet the first time.' : problem.error.why === 'photo' ? 'Please pick another one.' : 'You can copy the text yourself: open the photo in Photos, hold your finger on the text, tap Copy All, and paste it below.'}</span>
-          {problem.error.why !== 'photo' && <button type="button" className="button small" onClick={problem.again}>Try again</button>}
+          {problem.error.why !== 'photo' && (
+            <div className="buttons">
+              <button type="button" className="button small" onClick={problem.again}>Try again</button>
+              <button type="button" className="button small" onClick={onAsk}>Ask Claude</button>
+            </div>
+          )}
           <Technical error={problem.error.cause instanceof Error ? problem.error.cause : new Error(String(problem.error.cause ?? problem.error.why))} />
         </Banner>
       )}
@@ -147,6 +153,7 @@ export function PhotoCard({ look, onRead, children }: { look: BeanLook; onRead: 
           <PickPhoto className="button small" onPick={(files) => void start(files, false)}><Icon name="camera" />New photo</PickPhoto>
         </div>
       )}
+      {photo && !busy && (!problem || problem === 'no text') && <button type="button" className="link ask-instead" onClick={onAsk}>Something wrong? Ask Claude to read it</button>}
     </div>
   );
 }

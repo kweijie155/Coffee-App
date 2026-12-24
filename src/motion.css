@@ -75,6 +75,11 @@
 .scales .is-own { --when: 740ms; }
 .scales .start { --when: 960ms; }
 
+/* Asking Claude: the number of a finished step gives way to a tick that is written,
+   and the line runs on to the next number. */
+.ask > li::before { transition: background-color 240ms ease-out, color 240ms ease-out; }
+.ask-tick path { animation: write 300ms 120ms ease-out backwards; }
+
 /* A panel comes up from below, follows a swipe, and goes down again (Sheet.tsx).
    --shade: how dark it is around it. */
 @property --shade { syntax: '<number>'; inherits: false; initial-value: 1; }
@@ -249,6 +254,14 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .use span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
   .use:active span { scale: 0.97; transition-duration: 0ms; }
   .use input:checked + span { animation: pop 340ms var(--ease); }
+  /* The steps to ask Claude come in one by one. Back from Claude, the button that K
+     needs next hops. */
+  .ask > li { --y: 14px; animation: enter 320ms calc(90ms + var(--nth, 0) * 60ms) var(--ease) backwards; }
+  .ask > li:nth-child(2) { --nth: 1; }
+  .ask > li:nth-child(3) { --nth: 2; }
+  .ask > li::after { transition: background-size 420ms 160ms var(--ease); }
+  .ask > [data-step='now']:not(:first-child)::before { animation: pop 340ms 420ms var(--ease) backwards; }
+  .ask > [data-step='now'] .paste { animation: hop 460ms 620ms ease-in-out; }
   .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
   .found.seen[data-used] .poured { animation-name: pour-again; }
   /* The magnifier goes from page to page, and on and on while the app is looking. */

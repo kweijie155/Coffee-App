@@ -417,6 +417,44 @@ describe('what a photo or Claude leaves unsure', () => {
   });
 });
 
+describe('an answer from Claude', () => {
+  const ANSWER = `Roaster: Paper Boat Roasters
+Coffee: Kochere
+Country: Ethiopia
+Region: Yirgacheffe
+Producer: Hama washing station
+Variety: Heirloom
+Process: Washed
+Roast: Light
+Roast date: 2026-12-12
+Best before: 2027-06-12
+Weight: 250 g
+Tasting notes: peach, jasmine, black tea`;
+  const lines = ANSWER.split('\n');
+  const bold = lines.map((l) => l.replace(/^([^:]+):/, '**$1:**'));
+
+  it.each([
+    ['bold names', bold.join('  \n')],
+    ['a list', bold.map((l) => `- ${l}`).join('\n')],
+    ['a box', `\`\`\`\n${ANSWER}\n\`\`\``],
+    ['words around it', `Here is what the bag says:\n\n${ANSWER}\n\nThe bottom of the label is hard to read, so please check the date.`],
+    ['a table', `| Field | On the bag |\n|---|---|\n${lines.map((l) => `| ${l.replace(': ', ' | ')} |`).join('\n')}`],
+  ])('is read the same with %s', (_, text) => {
+    const values = (t: string) => Object.fromEntries(Object.entries(parse(t).fields).map(([name, field]) => [name, field.value]));
+    expect(values(text)).toEqual(values(ANSWER));
+    expect(Object.keys(values(ANSWER))).toHaveLength(12);
+  });
+  it('says nothing in a line that says nothing', () => {
+    expect(parse('Roaster: not printed\nCoffee: unknown\nCountry: -\nRegion: n/a\nProducer: none\nVariety: not visible\nProcess: not stated\nRoast: not given\nTasting notes: not printed\nRoast date: not visible').fields).toEqual({});
+    expect(parse('Variety: (not printed)\nProducer: Not given.\nTasting notes: not visible in the photo\nBest before: n/a').fields).toEqual({});
+    expect(parse('Roaster: <as printed>\nVariety: <its name>\nRoast: <light or dark>\nWeight: <grams> g').fields).toEqual({});
+  });
+  it('takes no other line for one that was left empty', () => {
+    const { fields } = parse('Region:\nProducer:\nVariety:\nProcess: Washed\nTasting notes:\nBest before:\nWeight: 250 g');
+    expect(Object.keys(fields).sort()).toEqual(['process', 'weight_g']);
+  });
+});
+
 describe('more ways to print it', () => {
   it.each([
     ['Yellow honey, Caturra & Catuai', 'honey'],

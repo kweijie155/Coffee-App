@@ -6,6 +6,12 @@ export const glossary = glossaryJson;
 export type Glossary = typeof glossaryJson;
 export type Market = keyof Glossary['date_rules']['default_order_by_market'];
 
+// "Variety: not printed", "Grinder: n/a"
+export function saysNothing(value: string, g: Glossary = glossary): boolean {
+  const words = value.toLowerCase().replace(/^[\s(]+|[\s).]+$/g, '');
+  return !words || g.matching_rules.no_value.some((w) => words === w || (w.startsWith('not ') && words.startsWith(`${w} `)));
+}
+
 export const ROAST_CLASSES: RoastClass[] = ['very_light', 'light', 'medium_light', 'medium', 'medium_dark', 'dark'];
 
 export const BLEND = 'Blend / several origins';

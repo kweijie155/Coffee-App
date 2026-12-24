@@ -138,7 +138,7 @@ function Gear({ settings, onDone }: { settings: Settings; onDone: (answers: Part
         <dl className="facts">
           <Fact icon="machine" name="Machine">Rocket Appartamento TCA</Fact>
           <Fact icon="grinder" name="Grinder">Timemore Sculptor 064S</Fact>
-          <Fact icon="filter" name="Filter">Hario V60 Switch 02, glass, with Hario V60 tabbed papers</Fact>
+          <Fact icon="filter" name="Filter">{defaultRules.gear.filter_brewer.name}, glass, with Hario V60 tabbed papers</Fact>
         </dl>
       </section>
       <section className="card">

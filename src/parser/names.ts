@@ -1,7 +1,7 @@
 // Who roasted it, what it is called and who grew it. Labels come first; a roaster
 // is also known by its words ("... Coffee Roasters").
-import type { Glossary } from './glossary';
-import { findWords, labelledValues, withColon } from './match';
+import { saysNothing, type Glossary } from './glossary';
+import { findWords, labelledValues, startsWithLabel, withColon } from './match';
 import { originWords, regionWords } from './places';
 
 export type How = 'labelled_field' | 'found_in_text' | 'alone'; // keys of paste_confidence
@@ -32,7 +32,7 @@ const AMOUNT = /^\d+(?:[.,]\d+)?\s*(?:kg|g|gr|grams?|ml|l|oz|%)\b/i;
 
 // A labelled value that can be a name: "Coffee: 15 g" and "Region: unknown" are not.
 export function isName(value: string, g: Glossary): boolean {
-  return letters(value) && !AMOUNT.test(value) && !g.matching_rules.no_value.includes(value.toLowerCase());
+  return letters(value) && !AMOUNT.test(value) && !saysNothing(value, g);
 }
 
 // "Label: value", where the value isn't cut at a word that only looks like a
@@ -41,7 +41,7 @@ export function labelledNames(text: string, labels: string[], g: Glossary): Name
   const all = Object.values(g.field_labels).flat();
   const others = withColon(all.filter((l) => !labels.includes(l)));
   return labelledValues(text, labels, others)
-    .filter((v) => isName(v.value, g) && !findWords(v.value, all.map((l) => l.replace(/:$/, ''))).some((h) => h.start === 0 && /^\s*:/.test(v.value.slice(h.end))))
+    .filter((v) => isName(v.value, g) && !startsWithLabel(v.value, all))
     .map((v) => ({ ...v, value: nameCase(v.value), how: 'labelled_field' as const }));
 }
 

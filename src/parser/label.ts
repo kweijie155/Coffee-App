@@ -2,9 +2,10 @@
 // the form decides what to do with the result, and nothing is saved here.
 import { defaultRules, type Process, type RoastClass } from '../engine';
 import { longDate, MONTHS } from '../lib/dates';
+import { unmarked } from './chat';
 import { readDates, roastDateProblem } from './date';
-import { BLEND, glossary, type Glossary, type Market } from './glossary';
-import { findWords, gap, labelledValues, mask, restOfLine, type Hit } from './match';
+import { BLEND, glossary, saysNothing, type Glossary, type Market } from './glossary';
+import { findWords, gap, labelledValues, mask, restOfLine, startsWithLabel, type Hit } from './match';
 import { readNames, type Name } from './names';
 import { readOrigins, readRegion } from './places';
 import { isStep } from './pours';
@@ -63,6 +64,10 @@ const STARTS_A_DATE = new RegExp(`^[\\s:.,-]*(?:\\d|(?:${MONTHS.map((m) => m.sli
 // A recipe in the app's own form. It has labels of its own: "Coffee: 15 g".
 const OWN_RECIPE = /^[^\p{L}\d\n]*recipe[^\p{L}\n]*(?:filter|espresso)[^\p{L}\d\n]*$(?:\n[^\p{L}\d\n]*(?:(?:by|link|for|why|brewer|machine|coffee|water|out|ratio|temperature|grinder|grind|time|notes)[^\p{L}\d\n]*:|\d{1,2}:\d{2}(?!\d)).*)*/gimu;
 
+// "| Process | Washed |", as long as before, so that places in the text stay right.
+const ROW = /^[^\S\n]*\|[^\S\n]*\p{L}[^|\n]*\|[^|\n]+\|[^\S\n]*$/gmu;
+const outOfRow = (row: string) => row.replace(/\|/g, (_, at: number) => (at === row.indexOf('|') || at === row.lastIndexOf('|') ? ' ' : ':'));
+
 type Options = { today: string; market?: Market };
 
 // "Process: Washed (?)": the photo reader or Claude wasn't sure of that line.
@@ -70,7 +75,7 @@ const UNSURE = /\s*\(\?\)/g;
 
 export function parseLabel(input: string, opts: Options, g: Glossary = glossary): ParsedLabel {
   // One form for full-width digits and accents typed as separate characters.
-  const text = input.normalize('NFKC').replace(/\r\n?/g, '\n');
+  const text = unmarked(input.normalize('NFKC').replace(/\r\n?/g, '\n'));
   const label = readLabel(text.replace(UNSURE, ''), opts, g);
   const { unsure } = g.paste_confidence;
   const lines = text.split('\n');
@@ -127,12 +132,14 @@ function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
     if (process !== 'decaf_methods') for (const w of words) processWords.set(w, process as Process);
   }
 
-  let text = original.replace(OWN_RECIPE, (recipe) => recipe.replace(/[^\n]/g, ' '));
+  let text = original.replace(OWN_RECIPE, (recipe) => recipe.replace(/[^\n]/g, ' ')).replace(ROW, outOfRow);
   const recipes = parseRecipes(original);
   if (recipes.length) fields.roaster_recipe = { value: recipes.map(recipeText).join('\n\n'), confidence: conf.found_in_text, evidence: recipes.map(recipeLine).join('; ') };
 
   // Tasting notes come out first: "honey" or "cinnamon" in them is a flavour.
-  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases);
+  // An empty line can get the next label as its value, and "not printed" is none.
+  const isAnswer = ({ value }: { value: string }) => !saysNothing(value, g) && !startsWithLabel(value, allLabels);
+  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases).filter(isAnswer);
   for (const n of notes) {
     fields.tasting_notes ??= {
       value: n.value.replace(/\s+/g, ' ').replace(/^of\s+/i, ''),
@@ -331,7 +338,7 @@ function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
   // A label with nothing after it can have the next label as its "value".
   const isNotLabel = (others: string[]) => (v: { value: string }) => findWords(v.value, others.map((l) => l.replace(/:$/, '')))[0]?.start !== 0;
   const bestBefore =
-    labelledValues(datesText, labels.best_before, labels.roast_date).find(isNotLabel(labels.roast_date)) ??
+    labelledValues(datesText, labels.best_before, labels.roast_date).filter((v) => isAnswer(v) && !/^\p{L}[\p{L} ]*:/u.test(v.value)).find(isNotLabel(labels.roast_date)) ??
     restOfLine(datesText, labels.best_before, labels.roast_date).find((v) => /\d/.test(v.value));
   if (bestBefore) {
     fields.best_before = { value: bestBefore.value, confidence: conf.labelled_field, evidence: quote(bestBefore.start, bestBefore.end) };
@@ -428,7 +435,7 @@ function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
   }
 
   // Variety before origin, because "Java" and others name both.
-  const varieties = labelledValues(text, labels.variety, allLabels);
+  const varieties = labelledValues(text, labels.variety, allLabels).filter(isAnswer);
   if (varieties.length) {
     const [{ value, start, end }] = varieties;
     fields.variety = { value, confidence: conf.labelled_field, evidence: quote(start, end) };

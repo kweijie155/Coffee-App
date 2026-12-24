@@ -135,13 +135,13 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 
 ## Task 10: The Recipes screen
 
-- [ ] `recipes.ts` test first: add, use, stop using, remove (not when it has shots or brews), the recipe on the bag follows its text.
-- [ ] `Recipes.tsx`, `RecipeCard`, `Scales`; a line on Today and on the coffee's page; "Roaster's recipe" in the form shows what was read in it. Commit.
+- [x] `recipes.ts` test first: add, use, stop using, remove (not when it has shots or brews), the recipe on the bag follows its text.
+- [x] `Recipes.tsx`, `RecipeCard`, `Scales`; a line on Today and on the coffee's page; "Roaster's recipe" in the form shows what was read in it. Commit.
 
 ## Task 11: Claude by hand
 
-- [ ] **Test first**: the question holds the coffee, the gear and the format, and nothing else about K; the format in the question is one the parser reads (the test sends the example through `parseRecipes`).
-- [ ] `AskClaude` sheet for both questions. Commit.
+- [x] **Test first**: the question holds the coffee, the gear and the format, and nothing else about K; the format in the question is one the parser reads (the test sends the example through `parseRecipes`).
+- [x] `AskClaude` sheet for both questions. Commit.
 
 ## Task 12: The helper
 

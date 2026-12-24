@@ -9,6 +9,7 @@ import { usePicks } from '../app/picks';
 import { sideBySide } from '../app/recipeCards';
 import { isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
 import { bagNames } from '../app/words';
+import { recipeQuestion } from '../claude/question';
 import { recipeName, type FoundRecipe } from '../engine';
 import { db } from '../storage/db';
 import type { Bean } from '../storage/types';
@@ -52,6 +53,7 @@ export function Recipes() {
 
   if (!bag || !bean) return <Navigate to="/bags" replace />;
   const { coffee } = bagNames(bean, data.roasters);
+  const question = recipeQuestion({ kind: mode, bean, roaster: data.roasters.find((r) => r.id === bean.roaster_id)?.name ?? '', settings: data.settings, rules: data.rules });
   const look = beanLook(bean, bag.status);
   const { rec } = recipeFor(data.log, bag, bean, now);
   const inUse = recipeInUse(bean, mode);
@@ -105,7 +107,7 @@ export function Recipes() {
         <button type="button" className="button primary" onClick={() => setAdding(true)}><Icon name="search" />Find a recipe</button>
       </div>
       <Sheet title="Find a recipe" open={adding} onClose={() => setAdding(false)}>
-        <AddRecipe bean={bean} example={exampleOf(own.view.rows)} onAdded={show} />
+        <AddRecipe bean={bean} question={question} example={exampleOf(own.view.rows)} onAdded={show} />
       </Sheet>
     </Page>
   );

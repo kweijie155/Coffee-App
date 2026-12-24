@@ -2,8 +2,9 @@
 // a bag, or a page K copied. A pure function, like label.ts. What counts as a
 // dose, a ratio or a time is in conversion.json (plausible).
 import { defaultRules, grinderIn, pyRound, type FoundRecipe, type Rules } from '../engine';
-import { glossary } from './glossary';
-import { labelledValues, mask } from './match';
+import { unmarked } from './chat';
+import { glossary, saysNothing } from './glossary';
+import { labelledValues, mask, startsWithLabel } from './match';
 import { findSteps, isStep, stepsOf, withTimes } from './pours';
 import { labelAhead, labelsAlone, oneSpelling, quantities, sideBehind, within, withoutUnit, type Label, type Quantity } from './quantities';
 
@@ -17,9 +18,7 @@ const LINK = /https?:\/\/[^\s<>"')\]]+/i;
 
 // Without the marks of a chat or a web page.
 const clean = (input: string): string[] =>
-  oneSpelling(input)
-    .replace(/\[([^\]\n]*)\]\((https?:[^)\s]+)\)/g, '$1 $2')
-    .replace(/\*\*|__|`+/g, '')
+  oneSpelling(unmarked(input))
     .replace(/\p{Extended_Pictographic}|\ufe0f|\u200d/gu, ' ')
     .split('\n')
     .map((l) => l.replace(/^(?:[\s>#|]|[-*+\u2022\u00b7\u25aa\u25e6]\s|\d{1,2}[.)]\s)+/, '').replace(/[\s|]+$/, ''))
@@ -186,7 +185,6 @@ function strengthIn(lines: string[], rules: Rules): Strength | null {
 
 const FIELDS = { by: 'by|source|from|author', fit: 'for', why: 'why|reason', gear: 'brewer|dripper|machine|method|device|equipment', grinder: 'grinder', notes: 'notes?|tips?', url: 'link|url|website|page' };
 const ABOVE = /^(?:recipe\s+by\b\s*:?|(?:by|author)\s*:)\s*(?=\S)/i; // the same name, outside the app's own form
-const EMPTY = /^(?:-|n\/?a|none|unknown|\?|not (?:given|stated|specified|mentioned|known|said).*)\.?$/i;
 
 function fitOf(text: string): ReadRecipe['fit'] {
   if (/\bsimilar\b/i.test(text)) return 'similar_coffee';
@@ -199,7 +197,8 @@ function fitOf(text: string): ReadRecipe['fit'] {
 // about it. In "K-Ultra at 7.5", the setting says both.
 function groundIn(text: string, field: string | undefined, rules: Rules): Pick<ReadRecipe, 'grinder' | 'grind'> {
   const { grind, grinder, dose, out, ratio, temperature, time } = glossary.recipe_labels;
-  const labelled = (label: string[], other: string[]) => labelledValues(text, label, [other, dose, out, ratio, temperature, time].flat())[0]?.value;
+  const others = [dose, out, ratio, temperature, time].flat();
+  const labelled = (label: string[], other: string[]) => labelledValues(text, label, [...other, ...others]).find((v) => !startsWithLabel(v.value, [...other, ...others]))?.value;
   const named = (part: string | undefined, letters: number) => {
     const found = part === undefined ? null : grinderIn(part, rules);
     return found && found.letters >= letters ? found : null;
@@ -234,7 +233,7 @@ function readBlock(block: Block, rules: Rules): ReadRecipe | null {
     const name = above ? 'by' : (Object.keys(FIELDS) as (keyof typeof FIELDS)[]).find((k) => (block.own || k === 'gear' || k === 'grinder') && new RegExp(`^(?:${FIELDS[k]})\\s*:`, 'i').test(line));
     if (!name) return true;
     const value = line.replace(above ? ABOVE : /^[^:]*:\s*/, '').trim();
-    if (!EMPTY.test(value)) field[name] ??= value.slice(0, LONGEST);
+    if (!saysNothing(value)) field[name] ??= value.slice(0, LONGEST);
     return false;
   });
   const url = [field.url ?? '', ...block.lines].map((l) => l.match(LINK)?.[0].replace(/[.,;:!]+$/, '')).find(Boolean) ?? null;
@@ -291,7 +290,7 @@ function readBlock(block: Block, rules: Rules): ReadRecipe | null {
     from_first_drip: kind === 'espresso' && /\b(?:from|after|since)\s+(?:the\s+)?first\s+(?:drip|drop)/i.test(text),
     gear,
     grinder,
-    grind: grind.slice(0, LONGEST).replace(EMPTY, ''),
+    grind: saysNothing(grind) ? '' : grind.slice(0, LONGEST),
     steps,
     notes: field.notes ?? (kind === 'espresso' ? stamped.map((s) => s.line).join('. ').slice(0, LONGEST) : ''),
   };
@@ -307,6 +306,6 @@ export function parseRecipes(input: string, rules: Rules = defaultRules): ReadRe
   const tops = names.length > 1 && first ? names : input.split(/\n\s*\n/).flatMap((p) => clean(p).slice(0, -1).slice(0, 1).filter((l) => ABOVE.test(l)));
   return blocksOf(lines, tops, rules).flatMap((b) => {
     const recipe = readBlock(b, rules);
-    return recipe ? { ...recipe, by: recipe.by || (b.own || EMPTY.test(by) ? '' : by.slice(0, LONGEST)) } : [];
+    return recipe ? { ...recipe, by: recipe.by || (b.own || saysNothing(by) ? '' : by.slice(0, LONGEST)) } : [];
   });
 }

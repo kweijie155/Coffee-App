@@ -1,0 +1,25 @@
+/* Asking Claude (AskClaude.tsx): the steps to go through. A number turns into a tick,
+   and the line under it goes on to the next. */
+.ask { --dot: 1.75rem; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; counter-reset: ask; }
+.ask > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: var(--dot); padding-left: calc(var(--dot) + 12px); align-content: center; counter-increment: ask; }
+.ask > li::before { content: counter(ask); position: absolute; top: 0; left: 0; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--sunken); color: var(--muted); font: 600 1.0625rem/var(--dot) var(--figure); text-align: center; }
+.ask > li:first-child::before, .ask > li:first-child > .ask-tick { top: calc((52px - var(--dot)) / 2); }
+.ask > li:not(:last-child)::after { content: ''; position: absolute; top: calc(var(--dot) + 6px); bottom: -14px; left: calc(var(--dot) / 2 - 1px); width: 2px; border-radius: 1px; background: linear-gradient(var(--accent) 0 0) 0 0 / 100% var(--far, 0%) no-repeat var(--line); }
+.ask > li:first-child::after { top: calc((52px + var(--dot)) / 2 + 6px); }
+.ask > [data-step='now']::before { background: var(--accent); color: var(--on-accent); }
+.ask > [data-step='done']::before { content: ''; background: var(--accent-soft); }
+.ask > [data-step='done'] { --far: 100%; }
+.ask-tick { display: none; position: absolute; top: 0; left: 0; width: var(--dot); height: var(--dot); fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ask-tick path { stroke-dasharray: 1 2; }
+[data-step='done'] > .ask-tick { display: block; }
+.ask > li > .button { gap: 9px; }
+.asked summary { font-weight: 500; }
+.asked > p { padding: 12px 14px; border-radius: 12px; background: var(--sunken); font-size: 0.9375rem; white-space: pre-line; overflow-wrap: anywhere; }
+.paste { margin-bottom: 2px; }
+.paste .icon { width: 20px; height: 20px; margin: 0 6px 0 -4px; }
+.ask-instead { justify-self: start; }
+@container (width < 21rem) {
+  .ask > li { padding-left: 0; padding-top: calc(var(--dot) + 8px); }
+  .ask > li:first-child::before, .ask > li:first-child > .ask-tick { top: 0; }
+  .ask > li:not(:last-child)::after { display: none; }
+}

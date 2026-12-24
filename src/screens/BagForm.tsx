@@ -22,12 +22,15 @@ import { parseRecipes } from '../parser/recipe';
 import { labelText, type Piece } from '../reader/lines';
 import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
+import { AskAboutBag } from '../ui/AskAboutBag';
 import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { PasteBox } from '../ui/PasteBox';
 import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { ReadRecipes } from '../ui/ReadRecipes';
+import { Sheet } from '../ui/Sheet';
 import { Varieties } from '../ui/Varieties';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
@@ -54,6 +57,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it
+  const [asking, setAsking] = useState(false); // Claude, to read the bag
   const { saving, failed, save: store } = useSaving();
   const [bagId] = useState(() => editing?.bag.id ?? newId());
   const d = form.draft;
@@ -95,6 +99,10 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     setParsed(result);
     setForm((f) => applyLabel(editing ? f : typedOnly(f), result, data.roasters, [...data.beans.values()]));
     setProblems({});
+  }
+  function showLabel(label: string) {
+    readLabel(label);
+    requestAnimationFrame(() => showOnScreen('label-result'));
   }
   function readPhoto(pieces: Piece[], adding: boolean) {
     const before = adding ? text : '';
@@ -204,7 +212,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   const reading = (
     <>
-      <PhotoCard look={look} onRead={readPhoto}>
+      <PhotoCard look={look} onRead={readPhoto} onAsk={() => setAsking(true)}>
         {parsed && (
           <>
             <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />
@@ -221,8 +229,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       <details className="label-text">
         <summary><Icon name="note" />{text ? 'Text on the bag' : 'Or paste the text'}</summary>
         <p className="hint">{text ? 'Correct what was read wrong, then read it again.' : 'In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here.'} What you've typed below stays as it is.</p>
-        <Field label="Text on the bag">{(p) => <textarea {...p} rows={6} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
-        <button type="button" className="button" disabled={!text.trim()} onClick={() => { readLabel(text); requestAnimationFrame(() => showOnScreen('label-result')); }}>Read this text</button>
+        <PasteBox label="Text on the bag" value={text} onChange={setText} />
+        <button type="button" className="button" disabled={!text.trim()} onClick={() => showLabel(text)}>Read this text</button>
+        {!text && <button type="button" className="link ask-instead" onClick={() => setAsking(true)}>Or ask Claude to read a photo</button>}
       </details>
     </>
   );
@@ -337,6 +346,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         {Object.keys(problems).length > 0 && <Banner tone="error">Some fields need a look. They're marked in red above.</Banner>}
         {saveBar}
       </form>
+      <Sheet title="Ask Claude to read it" open={asking} onClose={() => setAsking(false)}>
+        <AskAboutBag onAnswer={(answer) => { setAsking(false); showLabel(answer); }} />
+      </Sheet>
     </Page>
   );
 }
