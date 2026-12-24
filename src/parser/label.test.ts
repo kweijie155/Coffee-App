@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { espressoFound, switchFound, v60Found } from '../engine/testRecipes';
 import { roastDateProblem } from './date';
 import { BLEND, roastFromNotes } from './glossary';
 import { parseLabel } from './label';
 import { nameCase } from './names';
+import { parseRecipes } from './recipe';
+import { recipeText } from './recipeText';
 
 const today = '2026-12-22';
 const parse = (text: string, market?: 'SG' | 'JP' | 'US' | 'TH' | 'TW') => parseLabel(text, { today, market });
@@ -357,7 +360,7 @@ describe('names and places', () => {
     ['Region: Nyeri, Kenya', 'Nyeri'],
     ['GUJI NATURAL', 'Guji'],
   ])('reads the region in "%s"', (text, region) => expect(parse(text).fields.region?.value).toBe(region));
-  it.each(['Ethiopia, 2000-2200 masl', 'Brazil + Colombia', 'Ethiopia, washed', 'Kenya, SL28', 'Ethiopia, light roast'])('finds no region in "%s"', (text) => expect(parse(text).fields.region).toBeUndefined());
+  it.each(['Ethiopia, 2000-2200 masl', 'Brazil + Colombia', 'Ethiopia, washed', 'Kenya, SL28', 'Ethiopia, light roast', '| Time | Water |', '- Sweet and juicy'])('finds no region in "%s"', (text) => expect(parse(text).fields.region).toBeUndefined());
   it('works out the country from a region everybody knows', () => {
     expect(parse('Yirgacheffe Kochere').fields.origin?.value).toBe('Ethiopia');
     expect(parse('Mandheling').fields.origin?.value).toBe('Indonesia (Sumatra)');
@@ -430,4 +433,36 @@ describe('more ways to print it', () => {
     expect(parse('Decaf: yes').fields.decaf?.value).toBe(true);
   });
   it('what it is sold for', () => expect(parse('Sold for: espresso').fields.intended_use?.value).toBe('espresso'));
+});
+
+describe('a recipe on the bag', () => {
+  const BAG = 'PAPER BOAT ROASTERS\nKochere\nEthiopia\nProcess: Washed\nRoasted on 12 Dec 2026\n250 g';
+  it('is read along with the rest', () => {
+    const { fields } = parse(`${BAG}\nEspresso: 18 g in, 42 g out, 28-32 s, 93 °C\nFilter: 15 g, 250 g, 94 °C, 2:45-3:15`);
+    expect(parseRecipes(fields.roaster_recipe!.value)).toMatchObject([{ kind: 'espresso', dose_g: 18, out_g: 42, time_s: [28, 32], temp_c: 93 }, { kind: 'filter', dose_g: 15, out_g: 250, time_s: [165, 195] }]);
+    expect(fields.roaster_recipe!.evidence).toBe('18 g to 42 g, 28-32 s, 93 °C; 15 g to 250 g, 2:45-3:15, 94 °C');
+    const { roaster_recipe: _, ...others } = fields;
+    expect(others).toEqual(parse(BAG).fields);
+    expect(others).toMatchObject({ process: { value: 'washed' }, weight_g: { value: 250 } });
+  });
+  it('in this app\'s own form leaves the other fields alone', () => {
+    const { fields } = parse(`Roaster: Paper Boat Roasters\nCoffee: Kochere\nCountry: Ethiopia\nProcess: Washed\nRoast level: light\nRoast date: 2026-12-12\nWeight: 200 g\n\n${[v60Found, espressoFound, { ...switchFound, grinder: 'Comandante C40', grind: '26 clicks', notes: 'Sweet and light, honey' }].map(recipeText).join('\n\n')}`);
+    expect(fields).toMatchObject({
+      roaster: { value: 'Paper Boat Roasters' }, coffee_name: { value: 'Kochere' }, origin: { value: 'Ethiopia' }, process: { value: 'washed' }, roast_class: { value: 'light' }, roast_date: { value: '2026-12-12' }, weight_g: { value: 200 },
+    });
+    expect(parseRecipes(fields.roaster_recipe!.value)).toHaveLength(3);
+    expect(fields.tasting_notes).toBeUndefined();
+  });
+  it('alone doesn\'t give the coffee a name or a weight', () => {
+    const only = (text: string) => expect(Object.keys(parse(text).fields), text).toEqual(['roaster_recipe']);
+    only(recipeText(v60Found));
+    only('Brew guide\nCoffee: 15 g\nWater: 250 g\nTemperature: 94 °C\nTime: 3:00');
+    only('Filter: 15 g, 250 g, 94 °C');
+    only('Hario V60\n15 g to 250 g at 94 °C\n0:00 pour to 50 g\n0:45 pour to 250 g');
+  });
+  it('is in doubt when one of its lines is', () => {
+    expect(parse(`${BAG}\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g (?)`).fields.roaster_recipe!.confidence).toBe(0.4);
+    expect(parse(`${BAG}\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g`).fields.roaster_recipe!.confidence).toBe(0.7);
+    expect(parse(`${BAG}\nVariety: Heirloom (?)\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g`).fields.roaster_recipe!.confidence).toBe(0.7);
+  });
 });

@@ -1,12 +1,16 @@
 // Reads bean fields out of pasted label text (SPEC 5.3, 08). A pure function:
 // the form decides what to do with the result, and nothing is saved here.
-import type { Process, RoastClass } from '../engine';
+import { defaultRules, type Process, type RoastClass } from '../engine';
 import { longDate, MONTHS } from '../lib/dates';
 import { readDates, roastDateProblem } from './date';
 import { BLEND, glossary, type Glossary, type Market } from './glossary';
 import { findWords, gap, labelledValues, mask, restOfLine, type Hit } from './match';
 import { readNames, type Name } from './names';
 import { readOrigins, readRegion } from './places';
+import { isStep } from './pours';
+import { labelAhead, oneSpelling, quantities } from './quantities';
+import { parseRecipes } from './recipe';
+import { recipeLine, recipeText } from './recipeText';
 import { findVarieties } from './variety';
 
 export interface Parsed<T> {
@@ -33,6 +37,7 @@ export interface ParsedFields {
   tasting_notes?: Parsed<string>;
   weight_g?: Parsed<number>;
   best_before?: Parsed<string>;
+  roaster_recipe?: Parsed<string>; // in the app's own form (recipeText.ts)
 }
 
 export interface DateChoice {
@@ -54,6 +59,9 @@ export interface ParsedLabel {
 const SCALE_GAP = /^(?:[\s\p{P}\p{S}\p{N}]|\b(?:roast|to|or|and|o|x)\b)*$/iu;
 const WEIGHT = /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(kg|grams?|gr?|\u516c?\u514b)(?![\p{L}\d])(?!\s*(?:of\s+)?water)/giu;
 const STARTS_A_DATE = new RegExp(`^[\\s:.,-]*(?:\\d|(?:${MONTHS.map((m) => m.slice(0, 3)).join('|')}))`, 'i');
+
+// A recipe in the app's own form. It has labels of its own: "Coffee: 15 g".
+const OWN_RECIPE = /^[^\p{L}\d\n]*recipe[^\p{L}\n]*(?:filter|espresso)[^\p{L}\d\n]*$(?:\n[^\p{L}\d\n]*(?:(?:by|link|for|why|brewer|machine|coffee|water|out|ratio|temperature|grinder|grind|time|notes)[^\p{L}\d\n]*:|\d{1,2}:\d{2}(?!\d)).*)*/gimu;
 
 type Options = { today: string; market?: Market };
 
@@ -81,6 +89,9 @@ export function parseLabel(input: string, opts: Options, g: Glossary = glossary)
     }
     if (dateChoice && dateChoice.evidence === label.dateChoice?.evidence) label.dateChoice.confidence = unsure;
   }
+  // A recipe takes more than one line.
+  const { roaster_recipe: recipe } = label.fields;
+  if (recipe && !same(recipe, rest.fields.roaster_recipe)) recipe.confidence = unsure;
   return label;
 }
 
@@ -116,7 +127,9 @@ function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
     if (process !== 'decaf_methods') for (const w of words) processWords.set(w, process as Process);
   }
 
-  let text = original;
+  let text = original.replace(OWN_RECIPE, (recipe) => recipe.replace(/[^\n]/g, ' '));
+  const recipes = parseRecipes(original);
+  if (recipes.length) fields.roaster_recipe = { value: recipes.map(recipeText).join('\n\n'), confidence: conf.found_in_text, evidence: recipes.map(recipeLine).join('; ') };
 
   // Tasting notes come out first: "honey" or "cinnamon" in them is a flavour.
   const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases);
@@ -464,9 +477,13 @@ function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
   }
 
   // Bag weight: the first weight big enough to be a bag, but not brewing water.
+  const toBrew = (at: number, weight: string) => {
+    const line = oneSpelling(text.slice(text.lastIndexOf('\n', at) + 1).split('\n')[0]);
+    return isStep(line) || quantities(line, defaultRules).length > 1 || labelAhead(line, line.indexOf(weight), 'out');
+  };
   for (const m of text.matchAll(WEIGHT)) {
     const grams = Number(m[1].replace(',', '.')) * (m[2].toLowerCase() === 'kg' ? 1000 : 1);
-    if (grams < rules.bag_weight_min_g) continue;
+    if (grams < rules.bag_weight_min_g || (recipes.length > 0 && toBrew(m.index, m[0]))) continue;
     fields.weight_g = { value: grams, confidence: conf.found_in_text, evidence: m[0] };
     break;
   }

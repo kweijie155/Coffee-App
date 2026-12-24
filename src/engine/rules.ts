@@ -187,6 +187,8 @@ export interface FilterRecipeRule {
     offset_as: string; // how coarse its way of brewing is, as a name in brewer_offsets_steps_from_filter_anchor
     on_dial: number | null; // their grinder setting on this dial, for the default anchor
     method: string; // 'theirs', or the recipe of this file whose steps stand in
+    kind: 'cone' | 'switch' | 'other'; // valve open all the time, valve closed, or a brewer whose way the Switch can't follow
+    asked_g: number; // their water, before it was made to fit
   };
   tag: string;
 }
@@ -295,7 +297,7 @@ export interface GearRules {
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
   filter_brewer: { id: string; size: string; material: string; paper: string };
-  machine: { baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
+  machine: { brew_pressure_bar: { value: number }; baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
   storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
 }
 

@@ -61,4 +61,4 @@ export { pyRound, roundTo } from './round';
 export { defaultRules, type FilterStep, type Rules, type TasteWord } from './rules';
 export { allowedState, flushPlan, stateDegrees, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
 export type * from './types';
-export { shiftWindow, timeWindow } from './window';
+export { mmss, shiftWindow, timeWindow } from './window';

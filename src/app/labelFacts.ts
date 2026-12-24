@@ -3,8 +3,11 @@ import type { Piece } from '../reader/lines';
 import type { IconName } from '../ui/Icon';
 import { shortDate } from '../lib/dates';
 import { toCheck, type DraftField, type FormState } from './bagDraft';
+import { parseRecipes } from '../parser/recipe';
 import { joinVarieties } from '../parser/variety';
 import { PROCESS, ROAST } from './words';
+
+const sentenceCase = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export interface LabelFact {
   field: DraftField;
@@ -16,6 +19,7 @@ export interface LabelFact {
 
 export function labelFacts(form: FormState): LabelFact[] {
   const d = form.draft;
+  const kinds = [...new Set(parseRecipes(d.roaster_recipe).map((r) => r.kind))];
   const all: [DraftField, IconName, string, string | false][] = [
     ['roaster_name', 'person', 'Roaster', d.roaster_name],
     ['coffee_name', 'bags', 'Coffee', d.coffee_name],
@@ -33,6 +37,7 @@ export function labelFacts(form: FormState): LabelFact[] {
     ['intended_use', 'cup', 'Sold for', d.intended_use && `For ${d.intended_use === 'omni' ? 'both' : d.intended_use}`],
     ['agtron', 'gauge', 'Agtron', `Agtron ${d.agtron}`],
     ['best_before', 'clock', 'Best before', d.best_before && `Best before ${d.best_before}`],
+    ['roaster_recipe', 'book', 'Roaster\'s recipe', kinds.length > 0 && `${sentenceCase(kinds.join(' and '))} recipe`],
   ];
   return all.flatMap(([field, icon, name, text]) => (form.fromLabel[field] && text ? [{ field, icon, name, text, check: toCheck(form, field) }] : []));
 }

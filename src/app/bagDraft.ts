@@ -140,6 +140,7 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: 
   if (fields.agtron) fill('agtron', String(fields.agtron.value), fields.agtron);
   if (fields.intended_use) fill('intended_use', fields.intended_use.value, fields.intended_use);
   if (fields.best_before) fill('best_before', fields.best_before.value, fields.best_before);
+  if (fields.roaster_recipe) fill('roaster_recipe', fields.roaster_recipe.value, fields.roaster_recipe);
   return next;
 }
 

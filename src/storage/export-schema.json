@@ -242,7 +242,8 @@
             "required": ["at_s", "to_g", "say", "valve"]
           }
         },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "on_bag": { "const": true }
       },
       "required": ["id", "kind", "added_at", "by", "url", "fit", "why", "dose_g", "out_g", "ratio", "temp_c", "time_s", "from_first_drip", "gear", "grinder", "grind", "steps", "notes"]
     },

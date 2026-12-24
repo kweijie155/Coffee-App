@@ -8,6 +8,7 @@ const BY_HAND = new RegExp(`\\b${HANDS}`, 'i');
 const DONE = /\b(?:done|finish|finished|finishes|ends?|completed?|drained|dry|enjoy|serve|remove|total)\b/i;
 const OPEN = /\b(?:open|releas)|\b(?:press|push|flip)\w*\b.*\b(?:switch|lever|button|valve)\b|\b(?:place|put|set|sit)\b.*\bon\b.*\b(?:server|cup|mug|carafe|decanter|jug)\b/i;
 const CLOSED = /\bclos/i;
+const ASIDE = /\s*\(valve (open|closed)\)/i; // the app's own form, when the words don't say it
 const DRAINS = /\b(?:drain|draw ?down)/i;
 
 const SHORT = `(?:${CLOCK}|\\d{1,3}\\s*s(?:ec\\w*)?\\b)`;
@@ -145,7 +146,7 @@ export function stepsOf(found: Stamped[], water: number | null, fits: (g: number
   if (!stamped.length || stamped[0].at > conv.plausible.first_step_by_s) return [];
   const steps = stamped.map(({ at, words }) => {
     const [open, closed] = [words.search(OPEN), words.search(CLOSED)];
-    return { at_s: at, ...read(words, at === stamped[0].at), valve: open < 0 && closed < 0 ? null : open > closed ? ('open' as const) : ('closed' as const), drains: DRAINS.test(words) };
+    return { at_s: at, ...read(words.replace(ASIDE, ''), at === stamped[0].at), valve: open < 0 && closed < 0 ? null : open > closed ? ('open' as const) : ('closed' as const), drains: DRAINS.test(words) };
   });
   const amounts = steps.flatMap((s) => s.amount ?? []);
   const scale = amounts.length ? onScale(amounts, water, fits, conv.rounding.water_g) : [];

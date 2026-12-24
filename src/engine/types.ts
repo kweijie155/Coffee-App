@@ -172,6 +172,7 @@ export interface FoundRecipe {
   grind: string; // "24 clicks", "medium-fine"
   steps: FoundStep[];
   notes: string;
+  on_bag?: true; // read from the text on the bag, and changed along with it
 }
 
 export interface FoundStep {

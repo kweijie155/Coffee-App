@@ -97,7 +97,7 @@ export function grindWords(text: string, { conv }: Rules = defaultRules): string
 
 // --- Espresso --------------------------------------------------------------------
 
-const nameOf = (recipe: FoundRecipe) => recipe.by || 'a recipe you added';
+const nameOf = (recipe: FoundRecipe) => recipe.by || (recipe.on_bag ? 'the recipe on the bag' : 'a recipe you added');
 const ratioOf = ({ ratio, dose_g, out_g }: FoundRecipe) => ratio ?? (dose_g && out_g ? out_g / dose_g : null);
 
 // Their ratio, dose and temperature. Their time moves the time window, and the
@@ -206,7 +206,7 @@ export function filterRule(recipe: FoundRecipe, rules: Rules = defaultRules): Fi
   const by = nameOf(recipe);
   return {
     id: recipe.id,
-    name: recipe.by || 'A recipe you added',
+    name: by[0].toUpperCase() + by.slice(1),
     brewer: rules.gear.filter_brewer.id,
     dose_g: dose,
     water_g: size,
@@ -218,6 +218,8 @@ export function filterRule(recipe: FoundRecipe, rules: Rules = defaultRules): Fi
       offset_as: (kind === 'other' ? null : grindWords(recipe.grind, rules)) ?? usual,
       on_dial: kind === 'other' ? null : (onDial(recipe.grinder, recipe.grind, rules)?.setting ?? null),
       method: theirs ? 'theirs' : own.id,
+      kind,
+      asked_g: water,
     },
     tag: `sourced: ${by}`,
   };

@@ -104,7 +104,7 @@ describe('filterRule', () => {
   it('brews a V60 recipe with the valve open', () => {
     const rule = filterRule(v60);
     expect(rule).toMatchObject({ id: 'f1', brewer: 'hario_switch', dose_g: 15, water_g: 250, target_total: '2:45-3:15', tag: 'sourced: Paper Boat Roasters' });
-    expect(rule.found).toEqual({ temp_c: 94, offset_as: 'v60_1cup', on_dial: 8.7, method: 'theirs' });
+    expect(rule.found).toEqual({ temp_c: 94, offset_as: 'v60_1cup', on_dial: 8.7, method: 'theirs', kind: 'cone', asked_g: 250 });
     expect(steps(v60)).toEqual([[0, 45, null], [45, 150, null], [80, 250, null], [110, null, null]]);
     expect(rule.steps![0].say).toBe('Pour to {g} and swirl');
     expect(rule.prepare!.text).toContain('Leave the valve open');

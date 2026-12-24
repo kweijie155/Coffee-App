@@ -17,6 +17,10 @@ describe('what the label said, in short', () => {
   it('says which ones to check', () => {
     expect(read('Coffee: Kochere (?)\nProcess: Washed').map((f) => [f.field, f.check])).toEqual([['coffee_name', true], ['process', false]]);
   });
+  it('gives a recipe on the bag in one line', () => {
+    expect(read('Washed\nEspresso: 18 g in, 42 g out, 93 °C\nFilter: 15 g, 250 g').map((f) => [f.field, f.text])).toEqual([['process', 'Washed'], ['roaster_recipe', 'Espresso and filter recipe']]);
+    expect(read('Filter: 15 g, 250 g').map((f) => f.text)).toEqual(['Filter recipe']);
+  });
   it('is empty for a form without a label', () => expect(labelFacts(emptyForm)).toEqual([]));
 });
 

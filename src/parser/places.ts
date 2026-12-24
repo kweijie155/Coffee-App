@@ -79,7 +79,7 @@ function besideCountry(line: string, labelled: boolean, g: Glossary): string | u
     parts.push({ text: text.trim(), start, end: start + text.length });
     at = start + text.length;
   }
-  const isCountry = (text: string) => findWords(text, words).reduceRight((t, h) => t.slice(0, h.start) + t.slice(h.end), text).trim() === '';
+  const isCountry = (text: string) => text !== '' && findWords(text, words).reduceRight((t, h) => t.slice(0, h.start) + t.slice(h.end), text).trim() === '';
   if (!labelled && !parts.some((p) => isCountry(p.text))) return undefined;
   const isPlace = (text: string) => /^[\p{L}\p{M}'\u2019. -]+$/u.test(text) && text.split(/\s+/).length <= 4 && findWords(text, [...notPlaces, ...words]).length === 0 && findVarieties(text, g).names.length === 0;
   const kept = parts.filter((p) => p.text && !isCountry(p.text) && (labelled || isPlace(p.text)));

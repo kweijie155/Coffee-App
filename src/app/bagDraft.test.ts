@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { espressoFound, v60Found } from '../engine/testRecipes';
 import { parseLabel } from '../parser/label';
 import { bag, bean, roaster } from '../storage/testData';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
@@ -116,6 +117,14 @@ describe('a roaster K already has', () => {
   });
 });
 
+describe('a recipe on the bag', () => {
+  it('fills in the roaster\'s recipe, unless K typed one', () => {
+    const text = 'Kochere\nFilter: 15 g, 250 g, 94 °C';
+    expect(paste(text).draft.roaster_recipe).toBe('Recipe: Filter\nCoffee: 15 g\nWater: 250 g\nTemperature: 94 C');
+    expect(paste(text, typeField(emptyForm, 'roaster_recipe', 'mine')).draft.roaster_recipe).toBe('mine');
+  });
+});
+
 describe('what K should look at after reading', () => {
   it('asks to check only what the app is not sure of', () => {
     const s = paste('Coffee: Kochere (?)\nProcess: Washed\nLIGHT\nEthiopia');
@@ -151,6 +160,10 @@ describe('saving', () => {
   it('gives the same coffee back when a saved bag is opened and saved again', () => {
     const saved = bean({ agtron: 65, roast_class_confidence: 0.5, origin_country: null });
     expect(draftToBean(draftFrom(saved, bag(), roaster), { id: saved.id, created_at: saved.created_at, roaster_id: 'r1' })).toEqual(saved);
+  });
+  it('keeps what the form doesn\'t show, such as the recipes K added', () => {
+    const saved = bean({ recipes: [espressoFound, v60Found], recipe_in_use: { filter: 'f1' }, roast_class_printed: 'medium' });
+    expect(draftToBean(typeField(draftFrom(saved, bag(), roaster), 'notes', 'nice'), saved)).toEqual({ ...saved, notes: 'nice' });
   });
   it('opens a new bag today, with an empty weight as null', () => {
     expect(newBag('g1', 'b1', { roast_date: '2026-12-09', weight_g: '', best_before: '' }, new Date('2026-12-22T09:00:00'))).toMatchObject({ net_weight_g: null, open_date: today, status: 'active' });
