@@ -6,7 +6,7 @@
 // Nothing here is stored. The app replays a bag's shots from the first one, so
 // editing or deleting a shot in History corrects every later suggestion.
 import { finestSetting } from './espresso';
-import { fitSensitivity, logFlow, onlyGrindChanged, pauseUnrepeatable, repeatGap, stepsToTarget, tasteWeight, timeFromLeverUp } from './learn';
+import { fitSensitivity, logFlow, onlyGrindChanged, repeatGap, stepsToTarget, tasteWeight, timeFromLeverUp } from './learn';
 import { pyRound, roundTo } from './round';
 import { defaultRules, type FeedbackRule, type Rules } from './rules';
 import { allowedState, stateDegrees, stepTemperature, type TcaState } from './tca';
@@ -228,8 +228,9 @@ function matches(rule: FeedbackRule, facts: Facts): boolean {
 function windowShift(shots: FeedbackShot[], suggestions: Suggestion[], { window_shift_s: start = 0 }: FeedbackBag, rules: Rules): number {
   let sum = 0;
   let total = 0;
-  pauseUnrepeatable(shots, rules).forEach((s, i) => {
-    const weight = suggestions[i].balanced ? tasteWeight(s) : 0;
+  shots.forEach((s, i) => {
+    if (!suggestions[i].balanced || repeatGap(shots, i, rules) !== null) return;
+    const weight = tasteWeight(s);
     const [low, high] = timeWindow(s.dose_g, s.yield_g, rules);
     sum += weight * (s.time_s - (low + high) / 2);
     total += weight;

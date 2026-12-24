@@ -51,7 +51,7 @@ export function onlyGrindChanged(a: TimedShot, b: TimedShot, rules: Rules = defa
   const same = rules.esp.same_inputs;
   // Rounded, so 18.3 - 18 = 0.30000000000000071 still counts as 0.3.
   const within = (x: number, y: number, limit: number) => pyRound(Math.abs(x - y), 6) <= limit;
-  const days = a.timestamp && b.timestamp ? Math.abs(Date.parse(a.timestamp) - Date.parse(b.timestamp)) / 86_400_000 : 0;
+  const days = () => (a.timestamp && b.timestamp ? Math.abs(Date.parse(a.timestamp) - Date.parse(b.timestamp)) / 86_400_000 : 0);
   return (
     a.taste !== null &&
     b.taste !== null &&
@@ -61,7 +61,7 @@ export function onlyGrindChanged(a: TimedShot, b: TimedShot, rules: Rules = defa
     Boolean(a.frozen) === Boolean(b.frozen) &&
     within(a.dose_g, b.dose_g, same.dose_g) &&
     within(a.yield_g, b.yield_g, same.yield_g) &&
-    days <= same.max_days_apart
+    days() <= same.max_days_apart
   );
 }
 
