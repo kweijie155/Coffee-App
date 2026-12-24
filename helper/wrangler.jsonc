@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coffee-helper",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Which Claude answers. The prices are in README.md.
+    "MODEL": "claude-opus-5-6",
+    // Only the coffee app at this address may use the helper.
+    "APP_ADDRESS": "https://kweijie155.github.io"
+  },
+  // What you change in Cloudflare itself stays when this is deployed again.
+  "keep_vars": true
+  // The key and the passcode are secrets: Cloudflare keeps them, and they're never in
+  // this file. The helper says so when one is missing.
+}

@@ -32,7 +32,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const [draft] = useState(opened); // as it was when the form opened
   const recipeId = saved?.recipe_id ?? draft!.recipe_id;
   const { plan } = saved ?? draft!;
-  const target = totalTimeRange(recipeId, plan);
+  const target = totalTimeRange(recipeId, plan, data.rules);
   const [a, setA] = useState<BrewAnswers>(() => (saved ? answersFromBrew(saved) : answersFromBrewDraft(draft!)));
   const [problems, setProblems] = useState<Partial<Record<NumberKey | 'minutes' | 'drawdown' | 'extraction' | 'strength', string>>>({});
   const { saving, failed, save: store } = useSaving();
@@ -47,7 +47,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
   const set = (key: NumberKey | 'minutes' | 'seconds') => (v: string) => answer({ [key]: v });
 
   const total = totalSeconds(a);
-  const guess = isAbove(total, 0) ? drawdownFromTime(total, recipeId, plan) : null;
+  const guess = isAbove(total, 0) ? drawdownFromTime(total, recipeId, plan, data.rules) : null;
   const drawdown = a.drawdown ?? guess;
   const endedAt = draft?.started_at != null && draft.total_time_s !== null ? draft.started_at + draft.total_time_s * 1000 : null;
   const early = endedAt !== null && target !== null && total === draft!.total_time_s && draft!.total_time_s! < target[0] && Date.now() - endedAt < KEEP_TIMING_MS;

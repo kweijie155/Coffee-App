@@ -47,7 +47,8 @@ export function basketRating(s: Pick<Settings, 'basket_rated_g' | 'max_dose_pass
 
 // What the engine needs to know about K. Without an anchor, the recipe starts
 // from the default one and says it is uncalibrated.
-export function userProfile(settings: Settings, anchor: Anchor | null = null, learned?: Learned, filter: Pick<UserProfile, 'filter_anchor' | 'filter_prior' | 'filter_again'> = {}): UserProfile {
+type Recipes = Pick<UserProfile, 'espresso_source' | 'filter_anchor' | 'filter_prior' | 'filter_again'> & { filter_recipe_id?: string };
+export function userProfile(settings: Settings, anchor: Anchor | null = null, learned?: Learned, recipes: Recipes = {}): UserProfile {
   return {
     filter_recipe_id: settings.filter_recipe_id,
     basket_rated_g: basketRating(settings),
@@ -57,7 +58,7 @@ export function userProfile(settings: Settings, anchor: Anchor | null = null, le
     espresso_anchor: anchor?.setting ?? null,
     anchor_context: anchor?.context ?? null,
     learned,
-    ...filter,
+    ...recipes,
   };
 }
 

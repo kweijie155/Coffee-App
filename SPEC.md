@@ -8,12 +8,12 @@ Where this spec and the knowledge bank disagree on a coffee rule, the knowledge 
 
 An installable iPhone web app for K's home espresso and filter coffee.
 
-1. K adds a bag by typing its details (dropdowns for roast level, process and origin), or by pasting the label text, which the app reads with `data/bean_glossary.json`.
-2. The app shows a starting espresso recipe for the Rocket Appartamento TCA and Sculptor 064S, and a filter recipe for the Hario Switch 02.
+1. K adds a bag with a photo of it, by pasting the label text, or by typing its details (dropdowns for roast level, process and origin). The app reads photos and text with `data/bean_glossary.json`.
+2. The app shows a starting espresso recipe for the Rocket Appartamento TCA and Sculptor 064S, and a filter recipe for the Hario Switch 02. K can use a recipe from elsewhere instead: from the bag, a website, or a search by Claude. The app works out what it becomes on K's gear.
 3. K pulls a shot with the app's timer, logs the taste on two axes, and gets one suggested change for the next shot, with the reason.
 4. Over time the app learns K's grinder: an anchor setting, how many seconds each grind step moves a shot, and how bags drift as they age.
 
-v1 makes no network calls and has no photo reading and no Claude API. All data stays on the phone.
+All data stays on the phone, and the app works without the internet. Two things use it, and only when K asks: the text reader for photos is downloaded once (section 5.3), and Claude can search for recipes or read a photo (section 4.8).
 
 ## 2. Decisions from the interview
 
@@ -21,11 +21,11 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 |---|---|
 | Phone | iPhone only (Safari, installed to the Home Screen) |
 | UI framework | React, TypeScript, Vite |
-| Hosting | GitHub Pages from the public repo `kweijie155/coffee-app`. No secrets exist in v1, and shot data never goes in the repo |
+| Hosting | GitHub Pages from the public repo `kweijie155/coffee-app`. Shot data never goes in the repo. The app holds no secrets: the key for Claude is in a helper on K's own Cloudflare account (section 4.8) |
 | Home screen | Active bag plus the next shot to pull |
 | Open bags | Usually two or three at once; switching between them must be quick |
 | Shot timing | The app's own timer: tap at lever up, at first drip, at lever down |
-| Filter | Hario Switch 02 with Hario V60 tabbed papers. Recipe and brew log with feedback. One recipe: Hoffmann Switch |
+| Filter | Hario Switch 02 with Hario V60 tabbed papers. Recipe and brew log with feedback. The app's own recipe is the Hoffmann Switch; others can be added for each coffee (section 6.6) |
 | Required bean fields | Roast level, process, roast date. Strict: no "not on bag" option |
 | Roast certainty | An "I'm guessing" tick box next to roast level |
 | Repeat bags | Typing a known roaster lists that roaster's past coffees; picking one copies everything except the roast date |
@@ -50,6 +50,8 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 | Navigation | React Router with `HashRouter` | GitHub Pages can't route clean URLs, so `/#/bags` style links avoid 404s on refresh |
 | Local storage | IndexedDB through Dexie | Raw IndexedDB is awkward to use; Dexie is the best-known wrapper and handles schema upgrades |
 | Offline and install | `vite-plugin-pwa` | Generates the manifest and service worker from config |
+| Photo reading | PaddleOCR v6 tiny on ONNX Runtime Web, in a worker | Free, needs no account, works offline, and the photo never leaves the phone. Of the readers tried it got the most right for its size (`docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`) |
+| Claude (optional) | A Cloudflare Worker in `helper/` with the official SDK | A web page can't hold a key, because anyone can read its code. Cloudflare's free plan should be enough: a question takes little computing (2 to 24 ms here, in Cloudflare's local tool) |
 | Validation | Ajv against `docs/knowledge-bank/data/schemas.json` | Checks imports and engine outputs against the existing schemas |
 | Tests | Vitest, `fake-indexeddb` for storage tests, Playwright for screenshots | Vitest shares Vite's config; Playwright is already installed in Claude Code sessions |
 | Deploy | GitHub Actions: test, build, publish to Pages on every merge to `main` | Free, and a failing test blocks the deploy |
@@ -69,6 +71,9 @@ v1 makes no network calls and has no photo reading and no Claude API. All data s
 - The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
 - Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Safari draws a scroll bar beside any page that scrolls, and a page can't turn it off. It leaves the bar out for a scrolling area inside a page. So the page itself stays still and the app scrolls inside `#root` (`src/app/scroll.ts`), which also starts each screen at its top and finds a list where it was after going back.
+- iPhone photos are HEIC, which only the phone itself can open. The app draws every photo on a canvas before it is read or sent, at most 2,000 px on its long side.
+- The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other ways: copy the text from the photo, or ask Claude.
+- An iPhone drops a connection when the screen goes off or the app is left. A search by Claude holds the screen on, and a lost one says so and can be started again.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
 
 ## 4. Screens and user flow
@@ -123,10 +128,12 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 | Brew form | Time, drawdown, two-axis taste, flags, notes, and what was used (coffee, water, temperature, grind) | M4 |
 | Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
 | Bags | Active bags, frozen bags, finished bags, each with its picture (section 4.7). Add bag | M2 |
-| Add or edit bag | Paste box, roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
-| Bag details | This bag's shots and brews first, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**. Then bean fields, days off roast, effective age, rest status and dialed settings. Finish bag, move to freezer, take out of freezer | M2, history M3 |
+| Add or edit bag | Photo card with the text on the bag under it (section 5.3), roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
+| Bag details | This bag's shots and brews first, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**. Then bean fields, days off roast, effective age, rest status and dialed settings. Finish bag, move to freezer, take out of freezer. A row leads to its recipes | M2, history M3 |
+| Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Find a recipe** searches with Claude or takes any pasted recipe (section 6.6) | Photos and recipes |
 | History | All shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
-| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version | M2 to M5 |
+| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. A card **Claude** leads to its set-up | M2 to M5 |
+| Claude | What one tap does and how the key stays safe, then three steps: the key, the helper on Cloudflare, its address. Once connected: a check that it works, its address and passcode, and **Forget this helper** (section 4.8) | Photos and recipes |
 | Onboarding | Section 7 | M5 |
 
 ### 4.5 The shot form in detail
@@ -155,6 +162,10 @@ The app moves the way coffee and the equipment do. Each movement answers a tap o
 | Brew timer | Water runs in from the kettle and fills the brewer to the line of each pour, bubbles rise while it steeps, the spoon stirs, the lever tips and the ball drops when the valve opens, and the coffee runs into the server. A band fills up until the next step |
 | After a shot or brew | The number that changes is shown with a small drawing, going from the old level to the new one. Dialed in: the two halves of a bean join, and small beans fly out. The dial shows a hollow circle for each setting tried on the way |
 | Forms | A picked bean rolls, a picked bag hops, the picked taste springs, a tick draws itself |
+| Photo of the bag | A band of light goes over the photo, each line of text gets a frame that lights up when it has been read, and then the form fills in from top to bottom |
+| Recipes | On the two scales the marker drops from their grinder's setting to the place on K's dial. **Use** turns the card to "In use" with a tick |
+| Claude at work | The pages it opens go by under a glass, with their real names, and each recipe is put down when it is found. For a photo, its lines are written one by one |
+| Brew timer, valve open | The water rises with each pour and falls in between, and the server fills |
 | Panels, folds, Undo | A panel follows the finger and closes with a swipe down. Folds open and close. All of them leave the way they came |
 | First run and taste check | A bean rolls along the bar from step to step. The three cups change places, and lift at the end |
 
@@ -183,6 +194,22 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - Tasting notes are chips with a small drawing for the kind of flavour (`src/app/flavours.ts`). A note the app doesn't know is a chip without one.
 - All drawings are the app's own SVG. They are built into the app, so they work offline.
 
+### 4.8 Claude
+
+A web page can't search the web or read other sites by itself, and picking the best recipe for a coffee takes judgement. So Claude does the searching, and it is the second opinion on a photo. K chooses the way:
+
+| Way | What K does | What it costs |
+|---|---|---|
+| By hand, works from day one | The app writes the question. One tap copies it and opens Claude. K copies the answer back into the app | Nothing extra, it is part of K's own Claude plan |
+| One tap | K sets up the helper once: **Settings > Claude**, with every step in `helper/README.md` | The Claude API, billed to K. The guide has a table of what a photo and a search cost with each model |
+
+- **What is sent.** What is on the bag, the names of K's machine, grinder and brewer, the size of the basket, and the photos K asks about. Not the log, not the settings, nothing else about K. **See the question** shows all of it. Both ways send the same question (`src/claude/question.ts`), and both answers are read by the same code.
+- **The helper** (`helper/`) is a small program on K's own Cloudflare account. It holds the key, so the app never sees it. It only answers the app's own address with K's passcode, and it limits what one question can cost: 4 photos, 5 searches, 6 pages. It passes the answer on as it comes in and keeps nothing.
+- Its address and the passcode stay on this phone. They are not in the backup and not in the repo.
+- **While Claude works**, the app shows the pages it opens or the lines it writes. **Stop** really ends it. During a search K can go to another screen and come back, as long as the app stays open. Leaving the form ends the reading of a photo.
+- **When it fails**, the app says in plain words what happened and what to do: offline, wrong address or passcode, a key that doesn't work, credit used up, too busy, a lost connection, an answer that broke off (`src/claude/problem.ts`). The way by hand is always there as well.
+- **Links.** The app compares the link of each recipe with the pages Claude really saw. When it isn't among them, the recipe says so: check the numbers there.
+
 ## 5. Bean entry
 
 A coffee (**Bean**) is separate from a purchase (**Bag**). Buying the same coffee again creates a new Bag of the existing Bean.
@@ -209,7 +236,7 @@ Shown by default (optional):
 - **Tasting notes**: free text.
 - **Bag weight**: grams.
 
-Under **More details**: region, producer or farm, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text), best before, notes.
+Under **More details**: region, producer or farm, Agtron, intended use (filter, espresso, omni), roaster's recipe (free text; the app shows the recipes it can read in it, section 6.6), best before, notes.
 
 ### 5.2 How sure is the roast level?
 
@@ -219,11 +246,20 @@ Under **More details**: region, producer or farm, Agtron, intended use (filter, 
 - While roast level is empty, or the box is ticked, the form shows a hint from `tasting_note_priors`, for example "Your tasting notes suggest Light". The hint never fills the field by itself.
 - Intended use is stored but doesn't change the roast level, because K picks it directly.
 
-### 5.3 Paste label text
+### 5.3 Photo of the bag and label text
 
-A collapsed **Paste label text** box at the top of the form.
+The card at the top of the form. `08` has the details of how a photo is read.
 
-- Tip shown in the box: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste here. This gets text off the bag without the Claude API.
+1. **Take or pick a photo** opens the iPhone's own menu. Several photos can be picked at once, and **Other side** adds one later.
+2. The phone reads the text itself (`src/reader/`). The first time, it downloads about 10 MB for that; after that it works offline. The photo isn't sent anywhere and isn't kept.
+3. The form fills in, and the card says what was read and what a recipe still needs. Fields the app isn't sure of are marked **Check this**.
+4. **Text on the bag**, folded under the photo, holds what was read. K can correct it and read it again. Without a photo, the same box takes pasted text: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste it here.
+5. **Something wrong? Ask Claude to read it** sends the same photos to Claude, or goes by way of the Claude app (section 4.8). Its answer takes the place of what the phone read.
+
+When the roaster and the coffee turn out to be one K has bought before, the card offers a new bag of it (section 5.4).
+
+How the text is read:
+
 - The parser is a pure module (`src/parser/`) driven by `bean_glossary.json` and its `matching_rules`:
   - whole-word matches only
   - stoplist phrases removed first ("cool, dark place", "light body", "French press", "Ho Chi Minh City"...)
@@ -249,10 +285,12 @@ A collapsed **Paste label text** box at the top of the form.
   | Tasting notes | A new `field_labels.tasting_notes` (section 9) |
   | Bag weight | "250 g", "1 kg" |
   | Best before | Stored as printed |
+  | Roaster, coffee name, region, producer | `field_labels`, and without a label the words in `names` and `origin_regions`. From a photo, the biggest letters are taken as the coffee's name, to be checked |
+  | Roaster's recipe | `src/parser/recipe.ts`, with the words in `recipe_labels` |
 
-- Each parsed field carries `value`, `confidence` and `evidence`, as in `$defs.Field`.
+- Each parsed field carries `value`, `confidence` and `evidence`, as in `$defs.Field`. At or below `paste_confidence.check_at_or_below` the form asks K to check it.
 - It fills only fields K hasn't typed. Each filled field gets a "from label" mark; tapping the mark shows the matched words.
-- Below the box, an **Ignored** list shows stoplist hits and words outside context, for example "'dark' in 'cool, dark place': not a roast level".
+- In the card, **3 words not used** opens a list that shows stoplist hits and words outside context, for example "'dark' in 'cool, dark place': not a roast level".
 - Japanese katakana roast words (confidence 0.4) fill roast level with **I'm guessing** ticked.
 - Dates:
   - Day-month order comes from the roaster's market, Singapore (DMY) by default.
@@ -313,6 +351,8 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - Dialed in: repeat this. When the grind follows the beans, it says so: "Dialed in: 1.5 steps finer. The beans are 14 days older now."
 
 ### 6.2 Filter recipe card (Hario Switch 02, Hoffmann Switch)
+
+This is the app's own recipe. Section 6.6 says what another one changes.
 
 - Dose and water from the `hoffmann_switch` recipe.
 - Water temperature from `water_temp_by_roast_c` and its modifiers, not the recipe's fixed 95 °C, as in `07` step 3.
@@ -404,6 +444,29 @@ A basket, puck screen, burr or flow-control change resets the learned layer for 
 
 Switching feed method uses that method's anchor, or shows Uncalibrated if there isn't one yet. Old anchors stay in history.
 
+### 6.6 Recipes from elsewhere
+
+Each coffee can have more recipes than the app's own: the one printed on the bag, one from a website, a video or K's own notes, or up to three that Claude found (section 4.8). They all come in as text, and `src/parser/recipe.ts` reads them.
+
+**What it becomes on K's gear.** `07` ("Recipes from elsewhere") has the rules and `conversion.json` the numbers. In short:
+
+- Espresso: their ratio, temperature and dose are kept as far as the TCA and the basket allow. Their time moves the time window by up to 5 s, and the grind with it. Their grinder setting is never converted, because one click decides a shot.
+- Filter: a V60 recipe is brewed on the Switch with its valve open, and a Switch recipe keeps its valve steps. One that is too big for the cone is scaled down. Their grinder setting is looked up on a size chart of 30 grinders. The chart is rough, so the app starts halfway between that and its own setting, and says so.
+
+**The Recipes screen** (from Today and from a coffee's page):
+
+- Each recipe is a card: whose it is and what it was made for, their numbers beside K's, and the two grinder scales. Folded below are why K's numbers differ, the steps, and their notes. The link leads to the page.
+- **Use this recipe** puts it to use for that coffee, for every bag of it. The app's own recipe is always in the list, so K can go back.
+- A recipe can be removed until something was made with it.
+
+**The recipe on the bag.** The form shows what the app reads in **Roaster's recipe**, with a tick **Start from this recipe**. It is on for a new coffee. On a coffee that was saved earlier it is off, so an old note never changes a recipe unasked.
+
+**In use:**
+
+- Today, the shot and the brew say whose recipe it was made with. **How this was worked out** lists every number with its source and tag.
+- Each recipe has its own log per bag. A new one starts fresh, and going back continues where K was. What a recipe asks of the grind is left out of what the app learns about the bag and the grinder.
+- The brew timer shows their steps in their words, with the valve open or closed as the recipe has it.
+
 ## 7. Onboarding (M5)
 
 Runs on first launch. Existing data from M2 to M4 is kept; anything already entered is skipped.
@@ -438,6 +501,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 - **Shapes:**
   - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`. Both keep what the app asked for (`plan`) next to what K used.
   - Bean fields follow `BeanProfile`. Typed fields are stored as plain values; pasted fields also keep their confidence and evidence.
+  - Recipes from elsewhere are part of the coffee (`recipes`, and `recipe_in_use` for espresso and filter). A shot or brew made with one names it in `recipe_id`.
 - **Export:** one JSON file, `coffee-backup-YYYY-MM-DD.json`, containing `app_version`, `schema_version`, `knowledge_bank_version`, `exported_at` and every store.
   - The app saves it through the iPhone share sheet (Save to Files, iCloud Drive or AirDrop), falling back to a download.
 - **Backup reminder:** a banner on Today when the last export is more than 7 days old (in `src/config.ts`), or when nothing has ever been exported and at least one shot exists. One tap exports.
@@ -447,7 +511,8 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   3. The app shows counts ("212 shots, 9 bags...") and asks to confirm.
   4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
-- **Privacy:** no analytics, no accounts, no network requests beyond loading the app itself.
+- **Not in the backup:** photos, because the app doesn't keep them, and the helper's address and passcode.
+- **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address) or asks Claude (section 4.8).
 
 ## 9. Changes to the knowledge bank JSON
 
@@ -495,6 +560,11 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | M5 | `espresso_rules.json` | `anchor_context.fields`: `frozen` and `roast_confidence`, the names both engines read | heuristic |
 | M5 | `gear.json` | `coin_test`: doses [16, 17, 18] g and a coin of about 2 mm (from `02` and `06`). `storage.valid_range_c` catches typing mistakes | sourced (coin), heuristic (doses, range) |
 | M5 | `tests/golden_cases.json` | New `espresso_calibrated` output for every case: the same bean with a calibrated anchor. Existing outputs don't change. The learning fits are covered by unit tests | none (generated) |
+| Photos and recipes | new `data/conversion.json` | How a recipe for other gear is carried over: 30 grinders on one size chart, grind words, kinds of brewers, limits, and what counts as a number of a recipe | sourced (Honest Coffee Guide) for the grinders, heuristic for the rest |
+| Photos and recipes | `bean_glossary.json` | For photos: labels for roaster, coffee, origin, region, producer and intended use; `names`, `origin_also_written`, `origin_regions`, `no_value`, `roast_alone`, and `paste_confidence` for what stands alone, isn't sure or has to be checked. More Japanese and Chinese words for process and roast. `recipe_labels` for a printed recipe | heuristic |
+| Photos and recipes | `filter_rules.json` | `hoffmann_1cup_v60`: times and words for each step, for the timer. The technique "water first" needs a closed valve | as the recipe |
+| Photos and recipes | `gear.json` | The brewer's name, for the question to Claude | none (K's gear) |
+| Photos and recipes | `reference/reference_engine.py`, `tests/golden_cases.json` | New `conversions`: 8 grinder settings, and for two beans two espresso recipes and a filter recipe from elsewhere. Existing outputs don't change | none (generated) |
 | M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
 
 Every combination of drawdown and taste now has a filter rule. The two gaps noted earlier (bitter without a slow drawdown, balanced but too strong) were closed in M4.
@@ -523,6 +593,8 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **M5 is done.** It was built before the rest of M4; `docs/PROMPTS.md` calls it milestone 3. Its filter anchor came with M4.
 - **M4 is done**: brew timer, brew form, filter feedback, brews in History, and an anchor for each paper. With it, every milestone of v1 is built.
 - **Then three reviews** went over the whole app: an espresso expert, a filter expert and a UI/UX expert. Their reports are `docs/review/2026-12-filter.md`, `docs/review/2026-12-espresso.md` and `docs/review/2026-12-uiux.md`. What was changed, what was left out and why is in `docs/superpowers/plans/2026-12-23-expert-review-fixes.md`.
+- **Then a picture for every coffee and motion in the whole app** (sections 4.6 and 4.7).
+- **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
 
 ### M2. Bean entry, paste box, roasters, storage
 
@@ -599,15 +671,16 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 
 ## 11. Out of scope for v1
 
-- **Label photos.** Photo reading of bag labels, the Claude API, the serverless key proxy, bean-photo roast estimates (`08`; knowledge bank build steps 4 and 5).
+- **Photos.** Bean-photo roast estimates (`08`), and keeping the photo of a bag.
 - **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. v1 only has buttons to record burr work, a machine clean and new water, because the learning guardrails need them.
 - **Recipe modes.** Fast-flow mode and allongé.
 - **Instruments.** Refractometer TDS and extraction yield, and logging a group thermometer reading.
 - **Taste exercises.** Scoring exercises A (three-shot ladder) and C (strength ladder). They are written guides in Settings.
 - **Learning.** Modifier re-weighting (ridge regression after 8+ bags), and burr seasoning tracking (`kg_through_burrs` prompts).
-- **Other filter recipes.** Kasuya Switch hybrid, V60 recipes in the app UI, iced flash brew, AeroPress, cold brew, batch brewer. The engine still computes V60 1-cup and iced V60 so the golden cases pass.
+- **Other filter recipes of the app's own.** Kasuya Switch hybrid, V60 recipes in the app UI, iced flash brew, AeroPress, cold brew, batch brewer. The engine still computes V60 1-cup and iced V60 so the golden cases pass. A recipe from elsewhere can be for a V60 or a Switch; from another brewer only its ratio and temperature are used (section 6.6).
 - **Other gear.** A flow-control paddle (fixed at none), water profiles other than Singapore tap, carbon-filtered.
 - **Bean details.** Blend component percentages, and pre-ground, capsule or instant coffee.
+- **Recipes from elsewhere for milk drinks and iced filter,** and sharing recipes.
 - **Sync and devices.** Accounts, cloud sync, merge-on-import, use on more than one device.
 - **Notifications and other formats.** Push notifications (the backup reminder is an in-app banner), CSV export, shot photos, languages other than English, Android testing.
 
@@ -639,4 +712,7 @@ For every milestone (from `CLAUDE.md`):
 - The TCA flush magnitudes are unverified on this machine (`06`). Learning by taste corrects for them.
 - There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
 - The Switch's total time (3:15-4:15) is the recipe's 2:15 plus the 1-2 minutes that brew guides give for the drawdown. Some people see 30-60 s, so a quick brew that tastes balanced counts as dialed in.
+- Photo reading was measured on 16 photos of 8 made-up bags, in Chromium. Real bags, and an iPhone's memory, are K's first tries. When it doesn't work, pasted text and Claude are there.
+- A filter grind from another grinder is an estimate, about 2 numbers either way, so it counts for half until K has brewed it.
+- Claude can misread a page. The app shows where each recipe comes from, and K sees the numbers before using them.
 - The drawdown answer is filled in from the total time, so tapping **Drained** late makes a normal brew look slow. K can change the answer.

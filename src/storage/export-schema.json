@@ -91,6 +91,8 @@
               "tasting_notes": { "type": "string" },
               "decaf": { "type": "boolean" },
               "roaster_recipe": { "type": "string" },
+              "recipes": { "type": "array", "items": { "$ref": "#/$defs/FoundRecipe" } },
+              "recipe_in_use": { "type": "object", "properties": { "espresso": { "$ref": "#/$defs/Id" }, "filter": { "$ref": "#/$defs/Id" } }, "additionalProperties": false },
               "notes": { "type": "string" },
               "from_label": {
                 "type": "object",
@@ -139,6 +141,7 @@
                 "type": "object",
                 "properties": {
                   "id": { "$ref": "#/$defs/Id" },
+                  "recipe_id": { "$ref": "#/$defs/Id" },
                   "dose_g": { "exclusiveMinimum": 0 },
                   "yield_g": { "minimum": 0 },
                   "time_s": { "exclusiveMinimum": 0 }
@@ -207,6 +210,44 @@
     "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
     "Process": { "enum": ["washed", "natural", "honey", "experimental", "wet_hulled", null] },
     "Band": { "enum": ["low", "medium", "high", null] },
+    "FoundRecipe": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/Id" },
+        "kind": { "enum": ["espresso", "filter"] },
+        "added_at": { "type": "string" },
+        "by": { "type": "string" },
+        "url": { "type": ["string", "null"], "pattern": "^https?://" },
+        "fit": { "enum": ["this_coffee", "this_roaster", "similar_coffee", "method", null] },
+        "why": { "type": "string" },
+        "dose_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "out_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "ratio": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "temp_c": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100 },
+        "time_s": { "type": ["array", "null"], "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 },
+        "from_first_drip": { "type": "boolean" },
+        "gear": { "type": "string" },
+        "grinder": { "type": "string" },
+        "grind": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at_s": { "type": "number", "minimum": 0 },
+              "to_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "say": { "type": "string" },
+              "valve": { "enum": ["open", "closed", null] }
+            },
+            "required": ["at_s", "to_g", "say", "valve"]
+          }
+        },
+        "notes": { "type": "string" },
+        "on_bag": { "const": true },
+        "page_seen": { "const": false }
+      },
+      "required": ["id", "kind", "added_at", "by", "url", "fit", "why", "dose_g", "out_g", "ratio", "temp_c", "time_s", "from_first_drip", "gear", "grinder", "grind", "steps", "notes"]
+    },
     "EspressoAnchor": {
       "type": "object",
       "properties": {
@@ -228,6 +269,7 @@
             "species": { "type": "array", "items": { "enum": ["arabica", "robusta", "liberica", "excelsa"] }, "minItems": 1 },
             "frozen": { "type": "boolean" },
             "effective_age_days": { "type": "number", "minimum": 0 },
+            "recipe_grind_steps": { "type": "number" },
             "feed_method": { "enum": ["slow", "dump"] },
             "rpm": { "type": ["number", "null"] },
             "basket_id": { "type": ["string", "null"] },

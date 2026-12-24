@@ -6,7 +6,7 @@
 // Nothing here is stored. The app replays a bag's shots from the first one, so
 // editing or deleting a shot in History corrects every later suggestion.
 import { finestSetting } from './espresso';
-import { fitSensitivity, logFlow, onlyGrindChanged, pauseUnrepeatable, repeatGap, stepsToTarget, tasteWeight, timeFromLeverUp } from './learn';
+import { fitSensitivity, logFlow, onlyGrindChanged, repeatGap, stepsToTarget, tasteWeight, timeFromLeverUp } from './learn';
 import { pyRound, roundTo } from './round';
 import { defaultRules, type FeedbackRule, type Rules } from './rules';
 import { allowedState, stateDegrees, stepTemperature, type TcaState } from './tca';
@@ -60,6 +60,7 @@ export interface FeedbackBag {
   decaf?: boolean;
   basket_rated_g?: number | null;
   chirp_point?: number | null;
+  window_shift_s?: number; // the time of a recipe from elsewhere, until a shot tasted right
 }
 
 export type ChangeVariable = 'grind' | 'yield' | 'temperature' | 'dose';
@@ -222,18 +223,20 @@ function matches(rule: FeedbackRule, facts: Facts): boolean {
 }
 
 // How far the bag's balanced shots have moved the time window: the middle goes
-// to the time of the shot K liked, within a limit (learning.window_centre).
-function windowShift(shots: FeedbackShot[], suggestions: Suggestion[], rules: Rules): number {
+// to the time of the shot K liked, within a limit (learning.window_centre). Before
+// the first of those, a recipe from elsewhere says where it is.
+function windowShift(shots: FeedbackShot[], suggestions: Suggestion[], { window_shift_s: start = 0 }: FeedbackBag, rules: Rules): number {
   let sum = 0;
   let total = 0;
-  pauseUnrepeatable(shots, rules).forEach((s, i) => {
-    const weight = suggestions[i].balanced ? tasteWeight(s) : 0;
+  shots.forEach((s, i) => {
+    if (!suggestions[i].balanced || repeatGap(shots, i, rules) !== null) return;
+    const weight = tasteWeight(s);
     const [low, high] = timeWindow(s.dose_g, s.yield_g, rules);
     sum += weight * (s.time_s - (low + high) / 2);
     total += weight;
   });
   const max = rules.esp.learning.window_centre.max_shift_s;
-  return total > 0 ? Math.max(-max, Math.min(max, pyRound(sum / total, 1))) : 0;
+  return total > 0 ? Math.max(-max, Math.min(max, pyRound(sum / total, 1))) : start;
 }
 
 // Sour turned to bitter, or bitter to sour, after a small grind change and
@@ -461,7 +464,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
   const timed = shots.map((s) => ({ ...s, time_s: timeFromLeverUp(s, rules), timer_source: 'lever_up' as const }));
   timed.forEach((shot, i) => {
     const soFar = timed.slice(0, i + 1); // a suggestion only knows the shots before it
-    const window = shiftWindow(timeWindow(shot.dose_g, shot.yield_g, rules), out[i - 1]?.window_shift_s ?? 0);
+    const window = shiftWindow(timeWindow(shot.dose_g, shot.yield_g, rules), out[i - 1]?.window_shift_s ?? bag.window_shift_s ?? 0);
     const timing: Timing =
       shot.time_s < window[0] ? 'below_window' : shot.time_s > window[1] ? 'above_window' : 'in_window';
     const offBy = pyRound(Math.max(0, window[0] - shot.time_s, shot.time_s - window[1]), 1);
@@ -609,7 +612,7 @@ export function replayFeedback(shots: FeedbackShot[], bag: FeedbackBag, rules: R
     // Its time says something about the puck, not about the grind.
     if (suggestion.prep_fault) timed[i] = { ...shot, weight: { time: 0, taste: tasteWeight(shot) } };
     out.push(suggestion);
-    suggestion.window_shift_s = windowShift(soFar, out, rules);
+    suggestion.window_shift_s = windowShift(soFar, out, bag, rules);
   });
   return out;
 }

@@ -26,7 +26,7 @@ export async function saveNewShot(d: ShotDraft, pulled: PulledShot, data: LogDat
   const pulledAt = new Date(d.lever_up_at ?? d.typed_at ?? d.recommendation.created_at);
   const session = sessionState(data.shots, data.events, pulledAt);
   const shot: Shot = {
-    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, timestamp: pulledAt.toISOString(), plan: d.plan, ...pulled, ...(d.gear ?? shotGear(bag, data.settings)),
+    id: newId(), recommendation_id: newId(), bean_id: bag.bean_id, bag_id: bag.id, timestamp: pulledAt.toISOString(), ...(d.recipe_id === undefined ? {} : { recipe_id: d.recipe_id }), plan: d.plan, ...pulled, ...(d.gear ?? shotGear(bag, data.settings)),
     days_off_roast: d.recommendation.days_off_roast ?? 0, warmup_minutes: session.warmupMinutes,
     idle_minutes_before_shot: session.minutesSinceShot === null ? null : Math.floor(session.minutesSinceShot),
     milk_drinks_before_shot: session.milkDrinksBefore, session_shot_index: session.nextShotIndex, flow_control: 'none', preinfusion_mode: 'stock',

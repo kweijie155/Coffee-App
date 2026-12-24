@@ -21,9 +21,16 @@ export const UNDO_MS = 10_000;
 // form, in case Lever down was tapped by mistake. After this long it is no help.
 export const KEEP_TIMING_MS = 60_000;
 
+// Where K gets a key to Claude, limits what it can cost, and puts the helper (the
+// folder helper) on a Cloudflare account.
+export const CLAUDE_KEYS = 'https://platform.claude.com/keys/api-keys';
+export const CLAUDE_LIMIT = 'https://platform.claude.com/spending/spend-limits';
+export const HELPER_GUIDE = 'https://github.com/kweijie155/Coffee-App/tree/main/helper#readme';
+export const HELPER_DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/kweijie155/Coffee-App/tree/main/helper';
+
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
 export const APP_VERSION = __APP_VERSION__;

@@ -50,6 +50,13 @@ describe('a shot saved after the settings changed', () => {
     expect(saved).toMatchObject({ dose_g: 18.3, grind_setting: 1.6, grind_rpm: 1050, first_drip_s: null }); // as K typed them
     expect(anchorFrom(saved, log(after, Y), 'a', new Date(START)).context).toMatchObject({ basket_id: 'basket-x', puck_screen: false, frozen: false });
   });
+  it('remembers the recipe from elsewhere it was pulled with, and says nothing about the app\'s own', async () => {
+    await saveNewShot(newShotDraft(before, X, { ...shotDraft(before, X), recipe_id: 'r1' }), pulled, log(before, X));
+    await saveNewShot(shotDraft(before, X), pulled, log(before, X));
+    const saved = await db.shots.toArray();
+    expect(saved.map((s) => s.recipe_id).sort()).toEqual(['r1', undefined]);
+    expect(saved.filter((s) => 'recipe_id' in s)).toHaveLength(1);
+  });
   it('uses the new ones when it was started after the change', async () => {
     await saveNewShot(shotDraft(after, Y), pulled, log(after, Y));
     expect((await db.shots.toArray())[0]).toMatchObject({ basket_id: 'basket-y', basket_rated_g: 20, puck_prep: ['puck_screen'], storage_temp_c: 30, bean_state: 'frozen', frozen: true });

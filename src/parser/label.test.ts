@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { espressoFound, switchFound, v60Found } from '../engine/testRecipes';
 import { roastDateProblem } from './date';
 import { BLEND, roastFromNotes } from './glossary';
 import { parseLabel } from './label';
+import { nameCase } from './names';
+import { parseRecipes } from './recipe';
+import { recipeText } from './recipeText';
 
 const today = '2026-12-22';
 const parse = (text: string, market?: 'SG' | 'JP' | 'US' | 'TH' | 'TW') => parseLabel(text, { today, market });
@@ -48,6 +52,8 @@ describe('roast level', () => {
     ['エチオピア 浅煎り', 'light', 0.7],
     ['烘焙度：中深烘焙', 'medium_dark', 0.9],
     ['Tingkat sangrai: sangrai gelap', 'dark', 0.9],
+    ['焙煎度：深煎', 'dark', 0.9],
+    ['中深煎コーヒー', 'medium_dark', 0.7],
   ])('"%s" -> %s', (text, value, confidence) => {
     expect(parse(text).fields.roast_class).toMatchObject({ value, confidence, guessing: false });
   });
@@ -309,7 +315,7 @@ Best before: 9 Jun 2027
 Store in a cool, dark place. Heat-sealed bag with one-way valve.`;
   const r = parse(text);
   expect(Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [k, v.value]))).toEqual({
-    tasting_notes: 'Jasmine, bergamot, honey', roast_class: 'light', process: 'washed', best_before: '9 Jun 2027', roast_date: '2026-12-09',
+    roaster: 'Nylon-Style Coffee', region: 'Yirgacheffe', tasting_notes: 'Jasmine, bergamot, honey', roast_class: 'light', process: 'washed', best_before: '9 Jun 2027', roast_date: '2026-12-09',
     altitude: { min: 1950, max: 2200 }, origin: 'Ethiopia', variety: 'Heirloom', weight_g: 250,
   });
   expect(r.ignored).toEqual(['"dark" in "cool, dark place": not a roast level']);
@@ -324,5 +330,177 @@ describe('the tasting-note hint', () => {
     expect(roastFromNotes('jasmine, caramel')).toBeNull();
     expect(roastFromNotes('delicious')).toBeNull();
     expect(roastFromNotes('rosehip')).toBeNull(); // not "rose"
+  });
+});
+
+describe('names and places', () => {
+  const answer = 'Roaster: Paper Boat Roasters\nCoffee: Kochere\nCountry: Ethiopia\nRegion: Yirgacheffe\nProducer: Dumerso station\nProcess: Washed';
+  it('reads labelled ones', () => {
+    const { fields } = parse(answer);
+    expect(fields.roaster).toMatchObject({ value: 'Paper Boat Roasters', confidence: 0.9 });
+    expect(fields.coffee_name).toMatchObject({ value: 'Kochere', confidence: 0.9 });
+    expect(fields.region?.value).toBe('Yirgacheffe');
+    expect(fields.producer?.value).toBe('Dumerso station');
+    expect(fields.origin?.value).toBe('Ethiopia');
+    expect(fields.process?.value).toBe('washed');
+  });
+  it.each([
+    ['PAPER BOAT ROASTERS\nKochere\nWashed', 'Paper Boat Roasters', 0.7],
+    ['Kochere\nSaltwind Coffee Co.\nWashed', 'Saltwind Coffee Co.', 0.7],
+    ['LOW TIDE COFFEE\nFinca El Mirador', 'Low Tide Coffee', 0.5],
+    ['Roasted by Harbour Lane\nWashed', 'Harbour Lane', 0.9],
+    ['山谷咖啡\n云南保山', '山谷咖啡', 0.5],
+  ])('knows a roaster by its words: %j', (text, value, confidence) => expect(parse(text).fields.roaster).toMatchObject({ value, confidence }));
+  it.each(['Specialty Coffee', 'SINGLE ORIGIN COFFEE', 'Filter coffee', 'Whole bean coffee', 'We roast coffee', 'Freshly roasted coffee', 'Our roasters pick every lot with care and love'])('"%s" is no roaster', (text) =>
+    expect(parse(`${text}\nWashed`).fields.roaster).toBeUndefined());
+  it.each([
+    ['Yirgacheffe, Ethiopia', 'Yirgacheffe'],
+    ['Guatemala, Huehuetenango', 'Huehuetenango'],
+    ['Colombia - Huila - Pitalito', 'Huila - Pitalito'],
+    ['Region: Nyeri, Kenya', 'Nyeri'],
+    ['GUJI NATURAL', 'Guji'],
+  ])('reads the region in "%s"', (text, region) => expect(parse(text).fields.region?.value).toBe(region));
+  it.each(['Ethiopia, 2000-2200 masl', 'Brazil + Colombia', 'Ethiopia, washed', 'Kenya, SL28', 'Ethiopia, light roast', '| Time | Water |', '- Sweet and juicy'])('finds no region in "%s"', (text) => expect(parse(text).fields.region).toBeUndefined());
+  it('works out the country from a region everybody knows', () => {
+    expect(parse('Yirgacheffe Kochere').fields.origin?.value).toBe('Ethiopia');
+    expect(parse('Mandheling').fields.origin?.value).toBe('Indonesia (Sumatra)');
+    expect(parse('云南保山').fields.origin?.value).toBe('China (Yunnan)');
+    expect(parse('インドネシア スマトラ').fields.origin?.value).toBe('Indonesia (Sumatra)');
+  });
+  it.each([
+    ['SALTWIND\nCOFFEE ROASTERS\nKochere', 'Saltwind Coffee Roasters'],
+    ['ETHIOPIA KOCHERE\nSPECIALTY COFFEE ROASTERS', undefined], // the coffee, not the roaster
+    ['Roasted by hand in small batches', undefined],
+    ['Roasted by Harbour Lane in Singapore', 'Harbour Lane'],
+    ['Life begins after coffee', undefined],
+    ['Medium Dark Coffee', undefined],
+    ['Kenya Nyeri Coffee', undefined],
+  ])('names the roaster in %j as %j', (text, roaster) => expect(parse(text).fields.roaster?.value).toBe(roaster));
+  it.each(['Coffee: 15 g\nWater: 250 g', 'Coffee: unknown', 'Region:\nProducer: Dumerso', 'Region: not printed', 'Farm fresh coffee'])('finds no coffee name or region in %j', (text) => {
+    const { fields } = parse(text);
+    expect([fields.coffee_name, fields.region]).toEqual([undefined, undefined]);
+  });
+  it('does not take a word in the roaster\'s name for the roast level', () => {
+    expect(parse('DARK SIDE COFFEE ROASTERS\nRoast: Medium').fields).toMatchObject({ roaster: { value: 'Dark Side Coffee Roasters' }, roast_class: { value: 'medium' } });
+    expect(parse('Light House Coffee Roasters').fields.roast_class).toBeUndefined();
+  });
+  it('writes capitals as names, but keeps grades and numbers', () => {
+    expect(['PAPER BOAT ROASTERS', 'NYERI AA', 'SL28', 'O\u2019BRIEN CO.', 'Finca El Mirador', '山谷咖啡'].map(nameCase)).toEqual(['Paper Boat Roasters', 'Nyeri AA', 'SL28', 'O\u2019brien Co.', 'Finca El Mirador', '山谷咖啡']);
+  });
+  it('leaves flavours whole when they hold a word that is also a label', () => {
+    expect(parse('Tasting notes: jasmine, coffee blossom, honey').fields.tasting_notes?.value).toBe('jasmine, coffee blossom, honey');
+  });
+});
+
+describe('what a photo or Claude leaves unsure', () => {
+  it('takes (?) for a value the writer was not sure of', () => {
+    expect(parse('Process: Washed (?)\nVariety: SL28').fields).toMatchObject({ process: { value: 'washed', confidence: 0.4 }, variety: { value: 'SL28', confidence: 0.9 } });
+    expect(parse('Coffee: Kochere (?)').fields.coffee_name).toMatchObject({ value: 'Kochere', confidence: 0.4 });
+  });
+  it('stays sure of what another line says too', () => {
+    const { fields } = parse('Coffee: Guji Natural (?)\nGUJI NATURAL\nEthiopia, 2000-2200 masl\nRoast: light (?)\nLight roast');
+    expect(fields).toMatchObject({ coffee_name: { confidence: 0.4 }, region: { value: 'Guji', confidence: 0.7 }, origin: { value: 'Ethiopia', confidence: 0.7 } });
+    expect(fields.roast_class).toMatchObject({ value: 'light', guessing: false });
+    expect(parse('Coffee: Guji Natural (?)').fields).toMatchObject({ region: { value: 'Guji', confidence: 0.4 } });
+  });
+  it.each(['250g - light', '250g-light', 'LIGHT', 'Kochere\nLight\n250 g'])('reads a roast level that stands alone: %j', (text) => expect(parse(text).fields.roast_class).toMatchObject({ value: 'light', confidence: 0.5 }));
+  it.each(['Body\nMedium', 'GRIND SIZE\nMedium', 'Acidity: Light'])('takes no roast level from %j', (text) => expect(parse(text).fields.roast_class).toBeUndefined());
+  it('leaves a printed scale alone', () => expect(parse('LIGHT\nMEDIUM\nDARK').fields.roast_class).toBeUndefined());
+  it('takes a date without a label for the roast date, and says it is not sure', () => {
+    expect(parse('Washed\n12.12.2026').fields.roast_date).toMatchObject({ value: '2026-12-12', confidence: 0.5, evidence: '12.12.2026' });
+    expect(parse('熔煎日:2026年12月10日\n賞味期限:2027年6月10日', 'JP').fields.roast_date).toMatchObject({ value: '2026-12-10', confidence: 0.5 });
+    expect(parse('Washed\n05.12.2026').dateChoice?.options.map((o) => o.iso)).toEqual(['2026-12-05', '2026-05-12']);
+  });
+  it.each(['Best before 12.12.2026', 'Best before\n12.12.2026', 'Roast date:\nBest before 01/12/2026', 'Washed\n12.12.2027', 'Washed\n12.12.2026\n10.12.2026'])('finds no roast date in %j', (text) => {
+    expect(parse(text).fields.roast_date).toBeUndefined();
+    expect(parse(text).dateChoice).toBeNull();
+  });
+});
+
+describe('an answer from Claude', () => {
+  const ANSWER = `Roaster: Paper Boat Roasters
+Coffee: Kochere
+Country: Ethiopia
+Region: Yirgacheffe
+Producer: Hama washing station
+Variety: Heirloom
+Process: Washed
+Roast: Light
+Roast date: 2026-12-12
+Best before: 2027-06-12
+Weight: 250 g
+Tasting notes: peach, jasmine, black tea`;
+  const lines = ANSWER.split('\n');
+  const bold = lines.map((l) => l.replace(/^([^:]+):/, '**$1:**'));
+
+  it.each([
+    ['bold names', bold.join('  \n')],
+    ['a list', bold.map((l) => `- ${l}`).join('\n')],
+    ['a box', `\`\`\`\n${ANSWER}\n\`\`\``],
+    ['words around it', `Here is what the bag says:\n\n${ANSWER}\n\nThe bottom of the label is hard to read, so please check the date.`],
+    ['a table', `| Field | On the bag |\n|---|---|\n${lines.map((l) => `| ${l.replace(': ', ' | ')} |`).join('\n')}`],
+  ])('is read the same with %s', (_, text) => {
+    const values = (t: string) => Object.fromEntries(Object.entries(parse(t).fields).map(([name, field]) => [name, field.value]));
+    expect(values(text)).toEqual(values(ANSWER));
+    expect(Object.keys(values(ANSWER))).toHaveLength(12);
+  });
+  it('says nothing in a line that says nothing', () => {
+    expect(parse('Roaster: not printed\nCoffee: unknown\nCountry: -\nRegion: n/a\nProducer: none\nVariety: not visible\nProcess: not stated\nRoast: not given\nTasting notes: not printed\nRoast date: not visible').fields).toEqual({});
+    expect(parse('Variety: (not printed)\nProducer: Not given.\nTasting notes: not visible in the photo\nBest before: n/a').fields).toEqual({});
+    expect(parse('Roaster: <as printed>\nVariety: <its name>\nRoast: <light or dark>\nWeight: <grams> g').fields).toEqual({});
+  });
+  it('takes no other line for one that was left empty', () => {
+    const { fields } = parse('Region:\nProducer:\nVariety:\nProcess: Washed\nTasting notes:\nBest before:\nWeight: 250 g');
+    expect(Object.keys(fields).sort()).toEqual(['process', 'weight_g']);
+  });
+});
+
+describe('more ways to print it', () => {
+  it.each([
+    ['Yellow honey, Caturra & Catuai', 'honey'],
+    ['精製方法：スマトラ式', 'wet_hulled'],
+    ['ウォッシュト', 'washed'],
+    ['Process: Anaerobic natural', 'experimental'],
+  ])('process in "%s"', (text, process) => expect(parse(text).fields.process?.value).toBe(process));
+  it('Chinese weights and flavours', () => {
+    expect(parse('净含量：227克').fields.weight_g?.value).toBe(227);
+    expect(parse('风味：橙子、红茶、焦糖').fields.tasting_notes?.value).toBe('橙子、红茶、焦糖');
+  });
+  it('"Decaf: no" is no decaf', () => {
+    expect(parse('Decaf: no').fields.decaf).toBeUndefined();
+    expect(parse('Decaf: yes').fields.decaf?.value).toBe(true);
+  });
+  it('what it is sold for', () => expect(parse('Sold for: espresso').fields.intended_use?.value).toBe('espresso'));
+});
+
+describe('a recipe on the bag', () => {
+  const BAG = 'PAPER BOAT ROASTERS\nKochere\nEthiopia\nProcess: Washed\nRoasted on 12 Dec 2026\n250 g';
+  it('is read along with the rest', () => {
+    const { fields } = parse(`${BAG}\nEspresso: 18 g in, 42 g out, 28-32 s, 93 °C\nFilter: 15 g, 250 g, 94 °C, 2:45-3:15`);
+    expect(parseRecipes(fields.roaster_recipe!.value)).toMatchObject([{ kind: 'espresso', dose_g: 18, out_g: 42, time_s: [28, 32], temp_c: 93 }, { kind: 'filter', dose_g: 15, out_g: 250, time_s: [165, 195] }]);
+    expect(fields.roaster_recipe!.evidence).toBe('18 g to 42 g, 28-32 s, 93 °C; 15 g to 250 g, 2:45-3:15, 94 °C');
+    const { roaster_recipe: _, ...others } = fields;
+    expect(others).toEqual(parse(BAG).fields);
+    expect(others).toMatchObject({ process: { value: 'washed' }, weight_g: { value: 250 } });
+  });
+  it('in this app\'s own form leaves the other fields alone', () => {
+    const { fields } = parse(`Roaster: Paper Boat Roasters\nCoffee: Kochere\nCountry: Ethiopia\nProcess: Washed\nRoast level: light\nRoast date: 2026-12-12\nWeight: 200 g\n\n${[v60Found, espressoFound, { ...switchFound, grinder: 'Comandante C40', grind: '26 clicks', notes: 'Sweet and light, honey' }].map(recipeText).join('\n\n')}`);
+    expect(fields).toMatchObject({
+      roaster: { value: 'Paper Boat Roasters' }, coffee_name: { value: 'Kochere' }, origin: { value: 'Ethiopia' }, process: { value: 'washed' }, roast_class: { value: 'light' }, roast_date: { value: '2026-12-12' }, weight_g: { value: 200 },
+    });
+    expect(parseRecipes(fields.roaster_recipe!.value)).toHaveLength(3);
+    expect(fields.tasting_notes).toBeUndefined();
+  });
+  it('alone doesn\'t give the coffee a name or a weight', () => {
+    const only = (text: string) => expect(Object.keys(parse(text).fields), text).toEqual(['roaster_recipe']);
+    only(recipeText(v60Found));
+    only('Brew guide\nCoffee: 15 g\nWater: 250 g\nTemperature: 94 °C\nTime: 3:00');
+    only('Filter: 15 g, 250 g, 94 °C');
+    only('Hario V60\n15 g to 250 g at 94 °C\n0:00 pour to 50 g\n0:45 pour to 250 g');
+  });
+  it('is in doubt when one of its lines is', () => {
+    expect(parse(`${BAG}\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g (?)`).fields.roaster_recipe!.confidence).toBe(0.4);
+    expect(parse(`${BAG}\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g`).fields.roaster_recipe!.confidence).toBe(0.7);
+    expect(parse(`${BAG}\nVariety: Heirloom (?)\nRecipe: Filter\nCoffee: 15 g\nWater: 250 g`).fields.roaster_recipe!.confidence).toBe(0.7);
   });
 });

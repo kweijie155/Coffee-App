@@ -25,6 +25,8 @@ export function leave(el: HTMLElement, kind: string, ...parts: Node[]): HTMLElem
   if (calm()) return null;
   const { top, left, width, height } = el.getBoundingClientRect();
   const twin = el.cloneNode(true) as HTMLElement;
+  // A picked answer in the copy would take the pick away from the real ones.
+  for (const answer of twin.querySelectorAll('input[type=radio]')) answer.removeAttribute('name');
   Object.assign(twin.style, { position: 'absolute', inset: 'auto', top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, margin: '0', translate: 'none' });
   return ghost(kind, ...parts, twin);
 }

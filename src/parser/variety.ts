@@ -19,7 +19,7 @@ export function varietiesFor(origin: string, g: Glossary = glossary): string[] {
 
 // "Catuaí" and "Catuai" are the same. Every letter keeps its place, so a match
 // can still be quoted from the label.
-const plain = (text: string) => text.replace(/\p{Script=Latin}/gu, (c) => c.normalize('NFD')[0]);
+export const plain = (text: string) => text.replace(/\p{Script=Latin}/gu, (c) => c.normalize('NFD')[0]);
 const key = (text: string) => plain(text.trim().toLowerCase());
 
 // Every way to write a variety, and its name in the list.

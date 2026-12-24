@@ -7,6 +7,7 @@ import { finestSetting } from './espresso';
 import type { Taste, TasteFlag } from './feedback';
 import { ceilTo, pyRound, roundTo } from './round';
 import { defaultRules, type FeedbackRule, type Rules } from './rules';
+import { mmss } from './window';
 
 export const DRAWDOWNS = ['fast', 'normal', 'slow', 'stalled'] as const;
 export type Drawdown = (typeof DRAWDOWNS)[number];
@@ -58,12 +59,15 @@ export interface BrewSuggestion {
 // --- Time --------------------------------------------------------------------
 
 type Steep = Pick<BrewPlan, 'steep_s'>;
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-// When the valve opens: at the recipe's own time, unless the plan says otherwise.
+const stepsOf = (recipeId: string, rules: Rules) => rules.fil.recipes.find((r) => r.id === recipeId)?.steps ?? [];
+
+// When the closed valve opens: at the recipe's own time, unless the plan says
+// otherwise. Null for a recipe whose valve is never closed.
 export function valveOpensAt(recipeId: string, plan: Steep = {}, rules: Rules = defaultRules): number | null {
-  const steps = rules.fil.recipes.find((r) => r.id === recipeId)?.steps;
-  return plan.steep_s ?? steps?.find((s) => s.valve === 'open')?.at_s ?? null;
+  const steps = stepsOf(recipeId, rules);
+  const closed = steps.findIndex((s) => s.valve === 'closed');
+  return plan.steep_s ?? steps.find((s, i) => closed >= 0 && i > closed && s.valve === 'open')?.at_s ?? null;
 }
 
 // "3:15-4:15" as [195, 255], or null for a recipe without a total time. A longer
@@ -283,7 +287,8 @@ function changeGrind(steps: number, c: Context): Applied | string {
 function changeTemperature(delta: number, c: Context): Applied | string {
   const { floor, ceiling } = c.rules.fil.water_temp_modifiers_c;
   const from = c.keep.water_temp_c;
-  const wanted = Math.min(ceiling, Math.max(floor, from + delta));
+  // A recipe from elsewhere can be below the floor. One step from there, then.
+  const wanted = Math.min(ceiling, Math.max(Math.min(floor, from), from + delta));
   const hotter = delta > 0;
   if (hotter ? wanted <= from : wanted >= from) return `The water can't go any ${hotter ? 'hotter' : 'cooler'} for this coffee.`;
   const result = halfway('temperature', from, wanted, c);
@@ -494,6 +499,7 @@ export function replayBrews(brews: FeedbackBrew[], bag: BrewBag, rules: Rules = 
       }
       if (action.kind === 'technique') {
         const t = fil.techniques[action.name];
+        if (t.needs_closed_valve && stepsOf(bag.recipe_id, rules)[0]?.valve !== 'closed') continue;
         // Not when K already brews that way, or was told so for this recipe.
         if (keep.technique === action.name || out.slice(0, i).some((x, j) => x.title === t.title && sameRecipe(brews[j], brew, rules))) continue;
         Object.assign(suggestion, { kind: 'technique', title: t.title, technique: t.steps, tag: t.tag, explain, next: t.stays ? { ...keep, technique: action.name } : keep });

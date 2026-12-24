@@ -44,7 +44,7 @@ Read these before writing or changing any recipe logic. They are referenced in b
 
 - Installable phone web app (PWA), TypeScript, Vite, a mainstream UI framework.
 - Hosting on GitHub Pages.
-- Label reading with the Claude API (vision plus structured outputs) behind a serverless function.
+- Label reading on the phone itself (PaddleOCR, `src/reader/`). Claude is the second opinion and searches for recipes, through a small Cloudflare Worker that holds the key (`helper/`). See SPEC.md 4.8 and 5.3.
 
 ## Commands
 
@@ -56,5 +56,6 @@ Read these before writing or changing any recipe logic. They are referenced in b
 - Tests in watch mode: `npm run test:watch` (in your own terminal; in a Claude session it runs once and exits)
 - Type check and build: `npm run build` (output in `dist/`)
 - After changing a JSON rule file: `npm run golden`, then `git diff docs/knowledge-bank/tests/golden_cases.json`, then `npm test`. Some tests hold expected numbers; update the ones you meant to change, and explain any change in the PR
+- The helper for Claude: its tests are part of `npm test`, or `npx vitest run helper`. `helper/README.md` has K's set-up steps and how to run it here
 - Try the built app, including offline: `npm run build`, then `npm run preview`
 - Deploy: automatic. Every push to `main` runs the tests, then publishes to https://kweijie155.github.io/Coffee-App/ (`.github/workflows/ci.yml`). Needs Settings > Pages > Source set to "GitHub Actions" once

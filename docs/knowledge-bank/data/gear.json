@@ -318,6 +318,7 @@
   },
   "filter_brewer": {
     "id": "hario_switch",
+    "name": "Hario V60 Switch 02",
     "size": "02",
     "material": "glass",
     "paper": "hario_tabbed",

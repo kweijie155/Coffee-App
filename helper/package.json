@@ -1,0 +1,23 @@
+{
+  "name": "coffee-helper",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Keeps the key to Claude for the coffee app, on your own Cloudflare account.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ANTHROPIC_API_KEY": { "description": "Your key from the Claude Console. It starts with sk-ant." },
+      "PASSCODE": { "description": "The passcode from the coffee app: Settings, Claude." }
+    }
+  }
+}

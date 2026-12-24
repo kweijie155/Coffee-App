@@ -34,7 +34,7 @@ export function RecipeDetails({ recipe, rec, bean, data, anchor = null, again, o
       <ol className="trace">
         {rec.rule_trace.filter((t) => t.recipe === recipe).map((t) => (
           <li key={t.rule_id}>
-            <div><strong>{ruleName(t.rule_id)}</strong><span>{sentence(t.effect)}</span></div>
+            <div><strong>{ruleName(t.rule_id, data.rules)}</strong><span>{sentence(t.effect)}</span></div>
             <span className={`tag ${t.tag}`}>{TAG[t.tag]}</span>
             {t.tag_detail !== t.tag && <small>{t.tag === 'learned' ? t.tag_detail.replace(/^learned: f/, 'F') : t.tag_detail.replaceAll('_', ' ')}</small>}
           </li>

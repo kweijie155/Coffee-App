@@ -2001,5 +2001,779 @@
         }
       }
     }
-  ]
+  ],
+  "conversions": {
+    "grind": [
+      {
+        "grinder": "Comandante C40",
+        "grind": "24 clicks",
+        "theirs": 24,
+        "setting": 8.7
+      },
+      {
+        "grinder": "1Zpresso J-Ultra",
+        "grind": "2.2.0",
+        "theirs": 22,
+        "setting": 6.1
+      },
+      {
+        "grinder": "1Zpresso K-Ultra",
+        "grind": "7.5",
+        "theirs": 7.5,
+        "setting": 6.7
+      },
+      {
+        "grinder": "KINGrinder K6",
+        "grind": "90 clicks",
+        "theirs": 90,
+        "setting": 10.7
+      },
+      {
+        "grinder": "Fellow Ode Gen 2",
+        "grind": "4",
+        "theirs": 4,
+        "setting": 6.0
+      },
+      {
+        "grinder": "Baratza Encore",
+        "grind": "15",
+        "theirs": 15,
+        "setting": 7.7
+      },
+      {
+        "grinder": "Mahlkönig EK43",
+        "grind": "8",
+        "theirs": 8,
+        "setting": 6.1
+      },
+      {
+        "grinder": "microns",
+        "grind": "600 microns",
+        "theirs": 600,
+        "setting": 7.3
+      }
+    ],
+    "espresso": [
+      {
+        "bean": "eth_washed_light",
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "",
+          "grinder": "",
+          "grind": "",
+          "steps": [],
+          "notes": "",
+          "kind": "espresso",
+          "dose_g": 18,
+          "out_g": 45,
+          "temp_c": 94,
+          "time_s": [
+            35,
+            40
+          ]
+        },
+        "source": {
+          "by": "Paper Boat Roasters",
+          "dose_g": 18,
+          "ratio": 2.5,
+          "temp_c": 94,
+          "window_shift_s": 5,
+          "grind_steps": -1.4
+        },
+        "expected": {
+          "mode": "classic",
+          "dose_g": 18,
+          "dose_note": null,
+          "ratio": 2.5,
+          "yield_g": 45,
+          "yield_range_g": [
+            43,
+            47
+          ],
+          "time_window_s": [
+            34.5,
+            39.5
+          ],
+          "target_temp_c": 94,
+          "tca_preset": 3,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 1.4,
+          "grind_offset_steps": -3.9,
+          "effective_age_days": 18.7,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction",
+              "effect": {
+                "grind_steps": -2,
+                "set_temp_c": 95,
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction",
+              "effect": {}
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic",
+              "effect": {
+                "temp_c": 0.25
+              }
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": -0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {}
+            },
+            {
+              "rule_id": "recipe_ratio",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "recipe_temp",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_temp_c": 94
+              }
+            },
+            {
+              "rule_id": "recipe_dose",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_dose_g": 18
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  43,
+                  47
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  29.5,
+                  34.5
+                ]
+              }
+            },
+            {
+              "rule_id": "recipe_time",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  34.5,
+                  39.5
+                ],
+                "grind_steps": -1.4
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 3,
+                "flush_level": "standard"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "bean": "eth_washed_light",
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "",
+          "grinder": "",
+          "grind": "",
+          "steps": [],
+          "notes": "",
+          "kind": "espresso",
+          "dose_g": 20,
+          "out_g": 34,
+          "temp_c": 91,
+          "time_s": [
+            20,
+            22
+          ]
+        },
+        "source": {
+          "by": "Paper Boat Roasters",
+          "dose_g": 20,
+          "ratio": 1.7,
+          "temp_c": 91,
+          "window_shift_s": -4,
+          "grind_steps": 2.0
+        },
+        "expected": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 1.7,
+          "yield_g": 31,
+          "yield_range_g": [
+            29,
+            33
+          ],
+          "time_window_s": [
+            18.5,
+            23.5
+          ],
+          "target_temp_c": 91,
+          "tca_preset": 1,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 1.75,
+          "grind_offset_steps": -0.5,
+          "effective_age_days": 18.7,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_light",
+              "tag": "consensus_direction",
+              "effect": {
+                "grind_steps": -2,
+                "set_temp_c": 95,
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "washed",
+              "tag": "sourced_direction",
+              "effect": {}
+            },
+            {
+              "rule_id": "washed_high_altitude",
+              "tag": "heuristic",
+              "effect": {
+                "temp_c": 0.25
+              }
+            },
+            {
+              "rule_id": "altitude_high",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": -0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {}
+            },
+            {
+              "rule_id": "recipe_ratio",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_ratio": 1.7
+              }
+            },
+            {
+              "rule_id": "recipe_temp",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_temp_c": 91
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 18.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  29,
+                  33
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  22.5,
+                  27.5
+                ]
+              }
+            },
+            {
+              "rule_id": "recipe_time",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  18.5,
+                  23.5
+                ],
+                "grind_steps": 2.0
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 1,
+                "flush_level": "standard"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "bean": "brazil_natural_medium",
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "",
+          "grinder": "",
+          "grind": "",
+          "steps": [],
+          "notes": "",
+          "kind": "espresso",
+          "dose_g": 18,
+          "out_g": 45,
+          "temp_c": 94,
+          "time_s": [
+            35,
+            40
+          ]
+        },
+        "source": {
+          "by": "Paper Boat Roasters",
+          "dose_g": 18,
+          "ratio": 2.5,
+          "temp_c": 94,
+          "window_shift_s": 5,
+          "grind_steps": -1.4
+        },
+        "expected": {
+          "mode": "classic",
+          "dose_g": 18,
+          "dose_note": null,
+          "ratio": 2.5,
+          "yield_g": 45,
+          "yield_range_g": [
+            43,
+            47
+          ],
+          "time_window_s": [
+            34.5,
+            39.5
+          ],
+          "target_temp_c": 94,
+          "tca_preset": 3,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 1.8,
+          "grind_offset_steps": 0.1,
+          "effective_age_days": 13.0,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus",
+              "effect": {
+                "set_temp_c": 93,
+                "set_ratio": 2.0
+              }
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -0.5
+              }
+            },
+            {
+              "rule_id": "altitude_low",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {}
+            },
+            {
+              "rule_id": "recipe_ratio",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_ratio": 2.5
+              }
+            },
+            {
+              "rule_id": "recipe_temp",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_temp_c": 94
+              }
+            },
+            {
+              "rule_id": "recipe_dose",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_dose_g": 18
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  43,
+                  47
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  29.5,
+                  34.5
+                ]
+              }
+            },
+            {
+              "rule_id": "recipe_time",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  34.5,
+                  39.5
+                ],
+                "grind_steps": -1.4
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 3,
+                "flush_level": "standard"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "bean": "brazil_natural_medium",
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "",
+          "grinder": "",
+          "grind": "",
+          "steps": [],
+          "notes": "",
+          "kind": "espresso",
+          "dose_g": 20,
+          "out_g": 34,
+          "temp_c": 91,
+          "time_s": [
+            20,
+            22
+          ]
+        },
+        "source": {
+          "by": "Paper Boat Roasters",
+          "dose_g": 20,
+          "ratio": 1.7,
+          "temp_c": 91,
+          "window_shift_s": -4,
+          "grind_steps": 2.0
+        },
+        "expected": {
+          "mode": "classic",
+          "dose_g": 18.0,
+          "dose_note": null,
+          "ratio": 1.7,
+          "yield_g": 31,
+          "yield_range_g": [
+            29,
+            33
+          ],
+          "time_window_s": [
+            18.5,
+            23.5
+          ],
+          "target_temp_c": 91,
+          "tca_preset": 1,
+          "flush_level": "standard",
+          "flush_instruction": "flush until the stream runs steady, then 3 s more, then wait 30 s",
+          "grind_setting": 2.15,
+          "grind_offset_steps": 3.5,
+          "effective_age_days": 13.0,
+          "rest_warning": null,
+          "rule_trace": [
+            {
+              "rule_id": "baseline_medium",
+              "tag": "consensus",
+              "effect": {
+                "set_temp_c": 93,
+                "set_ratio": 2.0
+              }
+            },
+            {
+              "rule_id": "natural",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 1,
+                "temp_c": -0.5
+              }
+            },
+            {
+              "rule_id": "altitude_low",
+              "tag": "sourced_direction",
+              "effect": {
+                "grind_steps": 0.5
+              }
+            },
+            {
+              "rule_id": "overlap_damping",
+              "tag": "heuristic, direction from Rao 2024",
+              "effect": {}
+            },
+            {
+              "rule_id": "minus_anchor_context",
+              "tag": "heuristic",
+              "effect": {}
+            },
+            {
+              "rule_id": "recipe_ratio",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_ratio": 1.7
+              }
+            },
+            {
+              "rule_id": "recipe_temp",
+              "tag": "sourced: Paper Boat Roasters",
+              "effect": {
+                "set_temp_c": 91
+              }
+            },
+            {
+              "rule_id": "dose_rules",
+              "tag": "sourced: Clive, Rao",
+              "effect": {
+                "set_dose_g": 18.0
+              }
+            },
+            {
+              "rule_id": "yield_tolerance",
+              "tag": "heuristic",
+              "effect": {
+                "yield_range_g": [
+                  29,
+                  33
+                ]
+              }
+            },
+            {
+              "rule_id": "time_window_model",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  22.5,
+                  27.5
+                ]
+              }
+            },
+            {
+              "rule_id": "recipe_time",
+              "tag": "heuristic",
+              "effect": {
+                "time_window_s": [
+                  18.5,
+                  23.5
+                ],
+                "grind_steps": 2.0
+              }
+            },
+            {
+              "rule_id": "tca_mapping",
+              "tag": "sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic",
+              "effect": {
+                "tca_preset": 1,
+                "flush_level": "standard"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "filter": [
+      {
+        "bean": "eth_washed_light",
+        "anchor": 9.0,
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "Hario V60",
+          "grinder": "Comandante C40",
+          "grind": "24 clicks",
+          "steps": [
+            {
+              "at_s": 0,
+              "to_g": 60,
+              "say": "Pour to {g}",
+              "valve": null
+            },
+            {
+              "at_s": 40,
+              "to_g": 260,
+              "say": "Pour to {g}",
+              "valve": null
+            }
+          ],
+          "notes": "",
+          "kind": "filter",
+          "dose_g": 16,
+          "out_g": 260,
+          "temp_c": 96,
+          "time_s": [
+            160,
+            185
+          ]
+        },
+        "expected": {
+          "recipe_id": "golden",
+          "dose_g": 16,
+          "water_g": 260,
+          "ice_g": null,
+          "water_temp_c": 96,
+          "grind_setting": 8.5,
+          "grind_rpm": 850,
+          "target_total": "2:40-3:05"
+        }
+      },
+      {
+        "bean": "brazil_natural_medium",
+        "anchor": 8.4,
+        "recipe": {
+          "id": "golden",
+          "added_at": "2026-12-23T00:00:00.000Z",
+          "by": "Paper Boat Roasters",
+          "url": null,
+          "fit": "this_coffee",
+          "why": "",
+          "ratio": null,
+          "from_first_drip": false,
+          "gear": "Hario V60",
+          "grinder": "Comandante C40",
+          "grind": "24 clicks",
+          "steps": [
+            {
+              "at_s": 0,
+              "to_g": 60,
+              "say": "Pour to {g}",
+              "valve": null
+            },
+            {
+              "at_s": 40,
+              "to_g": 260,
+              "say": "Pour to {g}",
+              "valve": null
+            }
+          ],
+          "notes": "",
+          "kind": "filter",
+          "dose_g": 16,
+          "out_g": 260,
+          "temp_c": 96,
+          "time_s": [
+            160,
+            185
+          ]
+        },
+        "expected": {
+          "recipe_id": "golden",
+          "dose_g": 16,
+          "water_g": 260,
+          "ice_g": null,
+          "water_temp_c": 96,
+          "grind_setting": 8.45,
+          "grind_rpm": 850,
+          "target_total": "2:40-3:05"
+        }
+      }
+    ]
+  }
 }

@@ -1,10 +1,11 @@
 // Finer, coarser or the same: how a card's grind compares with what came before.
-import { defaultRules, features, filterGrindSteps, type Learned, type PreparedBean, type Process, type Recommendation, type Rules } from '../engine';
+import { features, filterGrindSteps, type Learned, type PreparedBean, type Process, type Recommendation, type Rules } from '../engine';
 import { isFrozen } from '../storage/bags';
 import type { Bag, Bean, Brew, Shot } from '../storage/types';
 import { grindChange } from './grind';
-import { beanAt, type LearningLog } from './learning';
+import { beanAt, sourceOf, type LearningLog } from './learning';
 import { byTime, ms, newestFirst, type LogEntry } from './log';
+import { recipeInUse } from './recipes';
 import { PROCESS, ROAST } from './words';
 
 // The last thing K ground, for any bag. There is one grinder for espresso and
@@ -52,7 +53,7 @@ export interface Compared {
 
 // For the first shot or brew of a bag: finer or coarser than the last coffee K
 // made the same way, and the largest reason for it.
-export function comparedWithLast(log: LearningLog, kind: 'espresso' | 'filter', rec: Recommendation, learned: Learned, bag: Bag, bean: Bean, now: Date, rules: Rules = defaultRules): Compared | null {
+export function comparedWithLast(log: LearningLog, kind: 'espresso' | 'filter', rec: Recommendation, learned: Learned, bag: Bag, bean: Bean, now: Date, rules: Rules = log.rules): Compared | null {
   const { data } = log;
   const since = kind === 'espresso' ? log.startedAt : (log.filter.starts.at(-1) ?? -Infinity);
   const entries: (Shot | Brew)[] = kind === 'espresso' ? data.shots : data.brews;
@@ -73,8 +74,13 @@ export function comparedWithLast(log: LearningLog, kind: 'espresso' | 'filter', 
   const today = beanAt({ timestamp: now.toISOString(), frozen: isFrozen(bag) }, bean, bag, data.settings, data.settings.storage_temp_c, rules);
   // How far the grind would move if only this one thing were different.
   const parts = REASONS.map(({ parts, say }) => ({ moved: steps({ ...then, ...Object.fromEntries(parts.map((p) => [p, today[p]])) }) - steps(then), why: say(today, then, what) }));
-  if (kind === 'espresso') parts.push({ moved: learned.grind_offset?.steps ?? 0, why: 'Starts from a similar coffee you dialed in.' });
-  // And what neither explains.
+  const added = (b: Bean, recipeId: string | undefined) => sourceOf(b, recipeId, rules)?.grind_steps ?? 0;
+  parts.push({
+    moved: kind === 'espresso' ? added(bean, recipeInUse(bean, kind)?.id) - added(lastBean, last.recipe_id) : steps(then) - filterGrindSteps(then, last.recipe_id!, rules),
+    why: `Another recipe than your ${what}'s.`,
+  });
+  if (kind === 'espresso') parts.push({ moved: learned.grind_offset?.steps ?? 0, why: learned.grind_offset?.source === 'dialed_offset' ? 'Starts from your other shots of this bag.' : 'Starts from a similar coffee you dialed in.' });
+  // And what none of these explains.
   const rest = wanted - parts.reduce((sum, p) => sum + p.moved, 0);
   parts.push({
     moved: rest,

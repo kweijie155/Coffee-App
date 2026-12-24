@@ -94,7 +94,19 @@ The independent review's full report, with every correction and its source, is `
 - Japanese roast levels: https://master--emgoto.netlify.app/japanese-coffee-roast-levels/; Singapore roasters (2020): https://sprudge.com/the-sprudge-coffee-guide-to-singapore-142538.html
 - Claude API vision (image limits): https://platform.claude.com/docs/en/build-with-claude/vision
 
+## Added for photos and recipes from elsewhere (December 2026)
+
+- Honest Coffee Guide, one size chart for all grinders and what a V60 needs on it: https://honestcoffeeguide.com/coffee-grind-size-chart/, https://honestcoffeeguide.com/pour-over-grind-size/. The page of each grinder is under `source` in `data/conversion.json`, for example https://honestcoffeeguide.com/comandante-c40-mk4-grind-settings/
+- Honest Coffee Guide on why sizes for conical burrs are estimates: https://honestcoffeeguide.com/why-conical-burr-microns-per-step-are-always-wrong/
+- Two other converters, which give other numbers: https://www.parthjadhav.com/products/bloom/grinder-converter, https://dabov.us/tools/grind-size-calculator
+- Roasters that publish a recipe for each coffee, which is why the search starts with the roaster: https://dropcoffee.com/blogs/news/currant-espresso-recipes, https://onacoffee.com.au/blogs/brewguides/ethiopia-gersay-washed, https://somospuchero.com/en/espresso-and-v60-recipe-ethiopia-adado
+- Claude's web search and web fetch: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool, https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
+- The text reader on the phone: PaddleOCR, https://github.com/PaddlePaddle/PaddleOCR. Where its files come from and their licences: `public/reader/README.md`
+
 ## Gaps and caveats
+
+- Honest Coffee Guide's pages couldn't be opened from the research environment, so its settings were read from search results on 23 December 2026. The guide's pages disagree with each other by up to about 2 numbers on the 064S, which is why a converted filter grind counts for half (`07`).
+- How the dials of the 1Zpresso, KINGrinder and Fellow grinders are divided (`dotted` and `units` in `data/conversion.json`) comes from general knowledge, not from a page. A setting that makes no sense for a V60 isn't converted.
 
 - Reddit and X couldn't be read from the research environment (Reddit is blocked; X searches returned no X pages). Most home-barista.com forum threads also failed to load during the review, though its static guides did. Community input comes from those guides, mirrors of the r/espresso wiki and an r/Coffee thread, Barista Hustle, Clive, WLL, SCG, Rao, Decent, Coffee Chronicler and published papers. YouTube content comes from creators' own descriptions and recipe pages, or written summaries.
 - No source gives verified microns per mark for the 064S. The 5 µm per subdivision model is derived from a published range and a secondhand manufacturer quote.

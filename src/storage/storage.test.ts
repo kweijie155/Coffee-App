@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recommend } from '../engine';
+import { espressoFound, v60Found } from '../engine/testRecipes';
 import { backupFileName, backupReminder, describeBackup, makeBackup, readBackup, restoreBackup, type Backup } from './backup';
 import { basketRating, beanInput, frozenDays, moveBag, userProfile } from './bags';
 import { changeSettings, CoffeeDb, defaultSettings, getSettings, STORES } from './db';
@@ -102,7 +103,7 @@ describe('a backup from before calibration (version 1)', () => {
     });
     expect(read).toMatchObject({ ok: true });
     if (!read.ok) return;
-    expect(read.backup.schema_version).toBe(3);
+    expect(read.backup.schema_version).toBe(4);
     expect(read.backup.stores.shots).toHaveLength(2);
     expect(read.backup.stores.settings[0]).toEqual({ ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 });
   });
@@ -120,10 +121,37 @@ describe('a backup from before brews could be logged (version 2)', () => {
   };
   it('still imports, with the paper K uses', async () => {
     const read = await edit(old);
-    expect(read).toMatchObject({ ok: true, backup: { schema_version: 3, stores: { settings: [{ filter_paper: 'hario_tabbed', basket_rated_g: 18 }], anchors: [{ id: 'a1' }] } } });
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 4, stores: { settings: [{ filter_paper: 'hario_tabbed', basket_rated_g: 18 }], anchors: [{ id: 'a1' }] } } });
   });
   it('does not fill any other gap', async () => {
     expect((await edit((b) => { old(b); delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
+  });
+});
+
+describe('recipes from elsewhere', () => {
+  const withRecipes = (b: Backup & { stores: Record<string, any[]> }) => {
+    Object.assign(b.stores.beans[0], { recipes: [espressoFound, { ...v60Found, url: 'https://example.com/kochere', page_seen: false }], recipe_in_use: { espresso: 'r1', filter: 'f1' } });
+    (b.stores.shots[0] as any).recipe_id = 'r1';
+    (b.stores.brews[0] as any).recipe_id = 'f1';
+    (b.stores.anchors[0] as any).context.recipe_grind_steps = -1.5;
+  };
+  it('are in the file, with what was made with them', async () => {
+    expect(await edit(withRecipes)).toMatchObject({ ok: true, backup: { stores: { beans: [{ recipes: [{ id: 'r1' }, { id: 'f1' }] }], shots: [{ recipe_id: 'r1' }, {}], brews: [{ recipe_id: 'f1' }] } } });
+  });
+  it('are not needed: a file from before them (version 3) still imports as it is', async () => {
+    const before = JSON.parse(await exported()).stores;
+    expect(await edit((b) => { b.schema_version = 3; })).toMatchObject({ ok: true, backup: { schema_version: 4, stores: before } });
+  });
+  it.each<[string, (b: any) => void, RegExp]>([
+    ['a shot of a recipe its coffee does not have', (b) => { b.stores.shots[1].recipe_id = 'gone'; }, /1 shots were pulled with a recipe that is not in the file/],
+    ['a brew of a recipe its coffee does not have', (b) => { b.stores.brews[0].recipe_id = 'gone'; }, /1 brews were made with a recipe that is not in the file/],
+    ['a shot pulled with a filter recipe', (b) => { b.stores.shots[1].recipe_id = 'f1'; }, /1 shots were pulled/],
+    ['a recipe whose step has no time', (b) => { delete b.stores.beans[0].recipes[1].steps[0].at_s; }, /at_s/],
+    ['a link that is not one', (b) => { b.stores.beans[0].recipes[0].url = 'javascript:alert(1)'; }, /url/],
+  ])('refuses %s', async (_, change, problem) => {
+    const r = await edit((b) => { withRecipes(b); change(b); });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.problems.join(' ')).toMatch(problem);
   });
 });
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
-import { filterRecipe, normaliseFilterAnchor } from './filter';
+import { withRecipes } from './convert';
+import { filterRecipe, foundGrind, normaliseFilterAnchor } from './filter';
 import { defaultRules } from './rules';
+import { v60Found } from './testRecipes';
 
 const medium = prepareBean({ roast_class: 'medium', roast_confidence: 0.9, process: 'washed', days_room: 10 });
 const sw = { recipeId: 'hoffmann_switch' };
@@ -111,5 +113,37 @@ describe('normaliseFilterAnchor', () => {
         }
       }
     }
+  });
+});
+
+describe('filterRecipe() with a recipe from elsewhere', () => {
+  const rules = withRecipes([v60Found, { ...v60Found, id: 'words', grinder: '', grind: 'medium-coarse' }, { ...v60Found, id: 'cool', temp_c: null }]);
+  const natural = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'natural', altitude_min: 1950, days_room: 10 });
+
+  it('keeps its temperature, dose, water and time, and starts halfway between two grind settings', () => {
+    const r = filterRecipe(medium, { recipeId: 'f1' }, rules);
+    // The app's own V60 setting for this coffee is 9.0, theirs is 8.7 on this dial.
+    expect(foundGrind(medium, 'f1', null, rules)).toEqual({ own: 9, theirs: 8.7 });
+    expect(r).toMatchObject({ recipe_id: 'f1', dose_g: 15, water_g: 250, water_temp_c: 94, target_total: '2:45-3:15', grind_setting: 8.85, uncalibrated: true });
+    expect(r.rule_trace).toContainEqual({ rule_id: 'recipe_temp', tag: 'sourced: Paper Boat Roasters', effect: { set_temp_c: 94 } });
+    expect(r.rule_trace).toContainEqual({ rule_id: 'recipe_grind', tag: rules.conv.filter_grind.tag, effect: { grind_steps: -1.5 } });
+    expect(r.rule_trace.map((t) => t.rule_id)).not.toContain('filter_temp_medium');
+  });
+  it('moves theirs with K\'s own anchor', () => {
+    expect(foundGrind(medium, 'f1', 8.6, rules)).toEqual({ own: 8.6, theirs: 8.3 });
+    expect(filterRecipe(medium, { recipeId: 'f1', anchor: 8.6 }, rules).grind_setting).toBe(8.45);
+  });
+  it('takes the same steps out of an anchor again', () => {
+    const setting = filterRecipe(natural, { recipeId: 'f1', anchor: 8.6 }, rules).grind_setting;
+    expect(normaliseFilterAnchor(setting, natural, 'f1', rules)).toBeCloseTo(8.6, 1);
+  });
+  it('goes by the word when there is no setting', () => {
+    expect(foundGrind(medium, 'words', null, rules)).toBeNull();
+    expect(filterRecipe(medium, { recipeId: 'words' }, rules).grind_setting).toBe(10); // as coarse as a batch brewer
+  });
+  it('leaves the water to the roast level when they say nothing about it', () => expect(filterRecipe(medium, { recipeId: 'cool' }, rules).water_temp_c).toBe(94));
+  it('leaves the app\'s own recipes alone', () => {
+    expect(filterRecipe(natural, sw, rules)).toEqual(filterRecipe(natural, sw));
+    expect(foundGrind(medium, 'hoffmann_switch', null, rules)).toBeNull();
   });
 });

@@ -12,7 +12,20 @@ The bag label carries most of the useful signal. A photo of the beans adds a rou
 
 Ask for two shots of the bag (front and back), since roast dates and altitude are often on the back or a sticker.
 
-Image handling for the Claude API: JPEG, PNG, GIF and WebP are accepted, up to 8000×8000 px and 10 MB each. Large images are downscaled (long edge 1,568 px on standard models, 2,576 px on high-resolution models), and heavy compression or downscaling can make small text unreadable. Resize to about 1,500-2,000 px on the long edge, crop to the label, and keep JPEG quality high. Claude may misread low-quality, rotated or very small images, so always show a confirm screen. `[sourced: Claude vision docs]`
+Image handling for the Claude API: JPEG, PNG, GIF and WebP are accepted, up to 8000×8000 px and 10 MB each. Large images are downscaled (long edge 1,568 px on standard models, 2,576 px on high-resolution models), and heavy compression or downscaling can make small text unreadable. Resize to about 1,500-2,000 px on the long edge, crop to the label, and keep JPEG quality high. An iPhone's own format (HEIC) isn't accepted, so the app draws every photo on a canvas first and sends a JPEG of at most 2,000 px. Claude may misread low-quality, rotated or very small images, so always show a confirm screen. `[sourced: Claude vision docs]`
+
+## How the app reads a photo
+
+There are two readers, one after the other. Both give plain text, which goes into the box **Text on the bag**, and one parser (`src/parser/label.ts`) makes fields of it. So a photo, pasted text and an answer from Claude all follow the matching rules below, and the user can correct what was read and read it again.
+
+| Reader | When | Costs | Measured on 8 made-up bags |
+|---|---|---|---|
+| A small model on the phone: PaddleOCR v6 tiny (`src/reader/`) | Always first | Nothing. 10 MB the first time, offline after that. The photo stays on the phone | 53 of 55 facts right and none wrong, on good photos and also on tilted, dim and blurry ones |
+| Claude: one tap with the helper (`helper/`), or by hand in the Claude app | When the user asks, for a label the phone gets wrong | A few US cents with the helper. By hand it is part of the user's own Claude plan | Not measured |
+
+- The model on the phone knows Latin letters and Chinese characters. It has no letters for Thai or for Japanese kana, and only a few of the Vietnamese ones. For those labels, ask Claude.
+- `src/reader/lines.ts` puts the pieces of text in the order a person reads them: a table row by row, two columns one after the other. The biggest letters that can be a name are taken as the coffee's name, marked `(?)`.
+- A photo that lies on its side or upside down is turned and read again. When the letters are small, the part with the text is read once more at a larger size.
 
 ## Fields to extract
 
@@ -33,7 +46,7 @@ Image handling for the Claude API: JPEG, PNG, GIF and WebP are accepted, up to 8
 | `decaf` | "Decaf", "Swiss Water", "EA / sugarcane", "Mountain Water", "CO2 process" | Only with "decaf" nearby |
 | `species` | Arabica, robusta, liberica, excelsa | Common in Southeast Asian blends |
 | `blend_components` | Percentages if printed | |
-| `roaster_recipe` | "18 g in, 40 g out, 28 s, 94 °C" | Strong prior; beats the generic table |
+| `roaster_recipe` | "18 g in, 40 g out, 28 s, 94 °C" | Strong prior; beats the generic table (`07`, "Recipes from elsewhere") |
 | `net_weight_g` | 200 g, 250 g, 1 kg | Counts remaining doses |
 
 ## Matching rules (avoid false hits)
@@ -67,6 +80,14 @@ Rules (in `data/bean_glossary.json`, `matching_rules`):
 - When a scale or a range names two or more roast levels, leave the field empty and ask.
 - A labelled process beats one printed elsewhere, and an experimental step beats washed, natural or honey. When two others disagree, leave the field empty and ask. When a labelled process is not experimental but an experimental word is printed elsewhere, fill it in and warn.
 - "Sun dried" (`drying_not_process`) means natural only when the label names no other process. `[heuristic]`
+- A roast level that is the only word on its line, or stands only beside the weight ("250 g - light"), counts at `paste_confidence.alone`. Not after a line that asks about something else, such as "Acidity" or "Body" (`roast_alone`). `[heuristic]`
+- When no roast date is labelled, a single full date that can be one counts at `alone` too. Two such dates, or one beside "best before", count for nothing (`date_alone_note`). `[heuristic]`
+- `(?)` behind a line means that the photo reader or Claude wasn't sure of it. It counts at `paste_confidence.unsure`, unless another line says the same. `[heuristic]`
+- "Not printed", "unknown", "n/a" and a place left open in a form ("Roaster: <as printed>") are no value (`no_value`). The marks a chat puts around text (bold, links, tables) are taken away first.
+- **Names.** A label comes first ("Roasted by", "Farm", "产地"). Without one, a line with "Roasters", "Coffee Co" and the like is the roaster (`names`), when its other words can be a name. A region is known from its label, or from a short list of well-known ones (`origin_regions`), which also name the country when none is printed.
+- **Recipes** in the text are read by `src/parser/recipe.ts` before anything else, because "Coffee: 15 g" is no name and 250 g of water is no bag. What counts as a dose, a ratio or a time is in `conversion.json` (`plausible`). `07` says what happens with them.
+
+A field at or below `paste_confidence.check_at_or_below` is marked **Check this** in the form.
 
 ## Dates
 
@@ -79,28 +100,56 @@ Rules (in `data/bean_glossary.json`, `matching_rules`):
 - Japanese roasters often use an 8-level katakana scale but map it to 浅煎り / 中煎り / 深煎り differently: at one roaster ミディアム (Medium) is 浅煎り (light); at another シティ (City) counts as 深煎り. Read katakana names at confidence 0.4 and prefer kanji terms when both are printed. 中浅煎り (light-medium) and 極深煎り (very dark) are included. `[sourced: emgoto Japanese roast levels]`
 - Chinese, Vietnamese, Thai and Bahasa terms are in the glossary at heuristic confidence.
 
-## Vision prompt template
+## What Claude is asked
 
-Send both bag images with this instruction and ask for JSON that validates against `BeanProfile` in `data/schemas.json` (use the API's structured outputs where available). Put the images before the text.
+`src/claude/question.ts` writes both questions: one to read the photos of a bag, one to search the web for recipes. They hold what is on the bag and the gear, and nothing else about the user. The app sends them through the helper, or copies them for the Claude app, and the user can read them first.
+
+Claude answers in plain lines, not in JSON. The user can read and correct them, an answer that was copied only half still works, and the same parser reads a bag, a website and Claude. The answer to a photo:
 
 ```
-You are reading a specialty coffee bag. Extract only what is printed or clearly visible.
-Return JSON matching the BeanProfile schema. For every field include:
-  value, confidence (0-1), evidence (the exact text or visual cue you used).
-Rules:
-- If a field is not visible, set value to null and confidence to 0. Do not guess.
-- Do not infer roast_date from best_before. Report dates exactly as printed, plus your
-  reading as YYYY-MM-DD and the date order you assumed.
-- Convert altitude in feet to metres. Keep ranges as min/max.
-- Read roast and process words only from a labelled field or next to a roast/process word.
-  Ignore storage advice ("cool, dark place"), brew-method names and tasting notes.
-- Normalise process and roast words using the provided glossary; keep the original text in evidence.
-- Translate non-English labels (Bahasa Indonesia, Vietnamese, Thai, Japanese, Chinese are common).
-- If the roaster prints a brew recipe, capture it in roaster_recipe.
-- If beans are visible, describe colour, surface oil and evenness, with confidence no higher than 0.5.
+Roaster: Paper Boat Roasters
+Coffee: Kochere
+Country: Ethiopia
+Region: Yirgacheffe
+Process: Washed
+Roast: Light (?)
+Altitude: 1950-2200 m
+Roast date: 2026-12-12
+Weight: 250 g
+Tasting notes: Jasmine, bergamot, peach
 ```
 
-Pass the glossary and stoplist from `data/bean_glossary.json` in the prompt.
+A recipe, printed on the bag or found:
+
+```
+Recipe: Filter
+By: Paper Boat Roasters
+Link: https://example.com/brew-guide
+For: this coffee
+Why: Their own recipe for this coffee.
+Brewer: V60
+Coffee: 15 g
+Water: 250 g
+Temperature: 94 C
+Grinder: Comandante C40
+Grind: 24 clicks
+Time: 2:45-3:15
+0:00 Pour to 45 g and swirl
+0:45 Pour to 150 g
+1:20 Pour to 250 g
+```
+
+Rules in the question about a photo:
+
+- Only what the bag says. A line without a value is left out, never guessed, and `(?)` marks a value that is hard to read.
+- A date whose day and month could be either way round is written as printed, so the app can ask.
+- Country, process, roast level and tasting notes in English, whatever the label's language.
+
+Rules in the question about recipes:
+
+- The roaster's own recipe for this coffee first, then the roaster's usual one, then one for a similar coffee, then a well-known one for this way of brewing. At most 3.
+- Their own numbers and their own grinder setting. The app does the converting.
+- Only pages that were really opened, and nothing from memory. The helper passes on which pages Claude saw, and a link that isn't among them gets a note to check the numbers there.
 
 ## Estimating roast from a bean photo
 
@@ -133,4 +182,4 @@ Build per-roaster priors (roast-level calibration, rest advice, recipe) from the
 
 ## Confirm screen
 
-Before recommending, show the parsed fields with low-confidence ones highlighted, and let the user correct them in one tap. Save corrections as training data for the parser and for roaster-level priors.
+Before recommending, show the parsed fields with low-confidence ones highlighted, and let the user correct them in one tap. In the app this is the bag form itself: it fills in, marks what to check, never overwrites what was typed, and saves nothing until **Save bag**. Save corrections as training data for the parser and for roaster-level priors.

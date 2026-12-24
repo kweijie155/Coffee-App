@@ -1,6 +1,6 @@
 // Names shown on screen for the values the rules use.
 import { createElement, type ReactNode } from 'react';
-import { defaultRules, type Drawdown, type DrinkType, type FlushLevel, type Process, type RoastClass, type Taste, type TasteFlag, type TasteWord } from '../engine';
+import { defaultRules, type Drawdown, type DrinkType, type FlushLevel, type Process, type RoastClass, type Rules, type Taste, type TasteFlag, type TasteWord } from '../engine';
 import { basketRating } from '../storage/bags';
 import type { Bean, Roaster, Settings } from '../storage/types';
 import { MARKET_NAMES } from './markets';
@@ -85,11 +85,12 @@ const RULES: Record<string, string> = {
   dialed_offset: 'Your shots of this bag', similar_coffee: 'The closest coffee you dialed in', preferred_ratio: 'The ratio you like', window_centre: 'Time of your balanced shots',
   sensitivity_model: 'How your grinder responds', learned_aging: 'How this bag ages',
   filter_same_coffee: 'Your last recipe for this coffee', filter_other_paper: 'Your anchor for another paper',
+  recipe_ratio: 'The recipe\'s ratio', recipe_dose: 'The recipe\'s dose', recipe_temp: 'The recipe\'s temperature', recipe_time: 'The recipe\'s time', recipe_grind: 'The recipe\'s grinder setting',
   finest_setting: 'Finest safe setting', filter_temp_limits: 'Temperature limits', filter_rpm: 'Filter RPM', filter_temp_decaf: 'Decaf water temperature',
 };
 
 // A plain name for a rule in "How this was worked out".
-export function ruleName(id: string): string {
+export function ruleName(id: string, rules: Rules = defaultRules): string {
   if (RULES[id]) return RULES[id];
   const roast = (key: string) => ROAST[key as RoastClass];
   const process = (key: string) => PROCESS[key as Process];
@@ -97,7 +98,7 @@ export function ruleName(id: string): string {
   const baseline = rest('baseline_');
   if (baseline) return `${roast(baseline)} roast`;
   const recipe = rest('filter_recipe_');
-  if (recipe) return defaultRules.fil.recipes.find((r) => r.id === recipe)?.name ?? recipe;
+  if (recipe) return rules.fil.recipes.find((r) => r.id === recipe)?.name ?? recipe;
   const temp = rest('filter_temp_');
   if (temp) return `Water for ${(roast(temp) ?? process(temp) ?? temp).toLowerCase()} coffee`;
   if (id.startsWith('filter_brewer_')) return 'Your brewer';

@@ -58,7 +58,7 @@ export function fitBasket(after: Suggestion, ratedG: number | null, rules: Rules
 
 export function nextShot(
   rec: Recommendation,
-  { log, shift }: Pick<BagLearning, 'log' | 'shift'>,
+  { log, shift, source }: Pick<BagLearning, 'log' | 'shift' | 'source'>,
   drink: DrinkType,
   roast: RoastClass,
   warmupMinutes: number | null, // null when K hasn't tapped Machine on
@@ -150,7 +150,7 @@ export function nextShot(
   return {
     plan,
     yield_range_g: [plan.yield_g - tolerance, plan.yield_g + tolerance],
-    time_window_s: shiftWindow(timeWindow(plan.dose_g, plan.yield_g, rules), after?.window_shift_s ?? 0),
+    time_window_s: shiftWindow(timeWindow(plan.dose_g, plan.yield_g, rules), after?.window_shift_s ?? source?.window_shift_s ?? 0),
     drink: drinkFor,
     after,
     headline,

@@ -10,16 +10,16 @@ export function pyRound(x: number, ndigits = 0): number {
   const size = Math.abs(x);
   // toFixed works from the exact stored value, as Python does, but it sends
   // exact halves up.
-  const rounded = size.toFixed(ndigits);
-  // To spot an exact half, write out all the digits (100 is more than enough)
-  // and look at the ones being dropped: a half is a 5 with only zeros after it.
-  const digits = size.toFixed(100);
-  const cut = digits.indexOf('.') + 1 + ndigits;
-  const isHalf = /^50*$/.test(digits.slice(cut));
-  const isOdd = /[13579]$/.test(rounded);
-  // If a half went up to an odd digit, the even neighbour is the one below:
-  // the same digits, simply cut off.
-  const result = isHalf && isOdd ? digits.slice(0, cut) : rounded;
+  let result = size.toFixed(ndigits);
+  // An exact half is an odd number of halves, of quarters with one digit, of
+  // eighths with two, and so on: 2.5 = 5/2, 0.25 = 1/4, 0.125 = 1/8. Multiplying
+  // by a power of two loses nothing, so this is exact.
+  const isHalf = (size * 2 ** (ndigits + 1)) % 2 === 1;
+  if (isHalf && /[13579]$/.test(result)) {
+    // It went up to an odd digit. The even neighbour is the one below: the same
+    // digits, simply cut off.
+    result = size.toFixed(ndigits + 1).slice(0, -1);
+  }
   // "+ 0" turns -0 into 0, so a zero offset never shows as "-0".
   return Math.sign(x) * Number(result) + 0;
 }

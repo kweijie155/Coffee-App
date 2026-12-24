@@ -1,0 +1,46 @@
+/* A photo of the bag (PhotoCard.tsx): the frame to tap, the photo while it is being
+   read, and what the app made of it. */
+.photo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.button:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.buttons .button.small .icon { width: 20px; height: 20px; margin: 0 6px 0 -4px; }
+
+/* A view through the camera, with the bag in it */
+.finder { position: relative; display: grid; justify-items: center; gap: 12px; padding: 26px 16px 22px; border-radius: 12px; background: var(--sunken); cursor: pointer; }
+.finder:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.finder.busy { pointer-events: none; }
+.finder .button { gap: 9px; }
+.finder i { position: absolute; width: 30px; height: 30px; border: 0 solid var(--accent); }
+.finder i:nth-of-type(1) { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-top-left-radius: 11px; --x: -10px; --y: -10px; }
+.finder i:nth-of-type(2) { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-top-right-radius: 11px; --x: 10px; --y: -10px; }
+.finder i:nth-of-type(3) { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-bottom-left-radius: 11px; --x: -10px; --y: 10px; }
+.finder i:nth-of-type(4) { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-bottom-right-radius: 11px; --x: 10px; --y: 10px; }
+
+.shot { position: relative; justify-self: center; width: min(100%, calc(240px * var(--w) / var(--h))); aspect-ratio: var(--w) / var(--h); margin: 0; overflow: hidden; border-radius: 12px; background: var(--sunken); }
+.shot-in { position: absolute; inset: 0; transform-origin: 0 0; }
+.shot :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The edge shows on a dark bag, and the shade inside it on a white one. */
+.shot polygon { fill: rgb(0 0 0 / 0.14); stroke: #fff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.shot polygon.read { fill: rgb(98 205 177 / 0.3); stroke: #62cdb1; }
+.scan { position: absolute; inset: 0 0 auto; height: 45%; background: linear-gradient(transparent, rgb(255 255 255 / 0.32) 92%, #fff 98%, transparent); }
+
+.reading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.reading p { flex: 1 1 10rem; font-weight: 600; }
+.how-far { flex: 1 0 100%; height: 6px; overflow: hidden; border-radius: 3px; background: var(--sunken); }
+.how-far::before { content: ''; display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; transform: scaleX(var(--share)); }
+
+/* What was read. Each one goes to its field. */
+.read-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.read-facts li { max-width: 100%; }
+.read-facts button { position: relative; display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 6px 14px 6px 10px; border: 1px solid transparent; border-radius: 22px; background: var(--accent-soft); text-align: left; font-weight: 500; }
+.read-facts .icon { width: 20px; height: 20px; color: var(--accent); }
+.read-facts button > span:last-of-type { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+.read-facts .check { border: 1.5px dashed currentColor; background: var(--warn-soft); color: var(--warn-ink); }
+.read-facts .check .icon { color: inherit; }
+.from-label.check summary { color: var(--warn-ink); }
+.from-label.check summary span { padding: 2px 9px; border-radius: 12px; background: var(--warn-soft); }
+.bought { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 12px; border-radius: 12px; background: var(--accent-soft); }
+.bought .button { grid-column: 1 / -1; }
+/* The other way in: its text, under a line of its own */
+.label-text { border-top: 1px solid var(--line); margin-bottom: -8px; padding-top: 8px; }
+.label-text > :not(summary) + :not(summary) { margin-top: 14px; }
+.label-text[open] { padding-bottom: 8px; }

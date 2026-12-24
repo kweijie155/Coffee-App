@@ -1,10 +1,17 @@
 // Reads bean fields out of pasted label text (SPEC 5.3, 08). A pure function:
 // the form decides what to do with the result, and nothing is saved here.
-import type { Process, RoastClass } from '../engine';
+import { defaultRules, type Process, type RoastClass } from '../engine';
 import { longDate, MONTHS } from '../lib/dates';
+import { unmarked } from './chat';
 import { readDates, roastDateProblem } from './date';
-import { BLEND, glossary, originAltitudes, type Glossary, type Market } from './glossary';
-import { findWords, gap, labelledValues, mask, restOfLine, type Hit } from './match';
+import { BLEND, glossary, saysNothing, type Glossary, type Market } from './glossary';
+import { findWords, gap, labelledValues, mask, restOfLine, startsWithLabel, type Hit } from './match';
+import { readNames, type Name } from './names';
+import { readOrigins, readRegion } from './places';
+import { isStep } from './pours';
+import { labelAhead, oneSpelling, quantities } from './quantities';
+import { parseRecipes } from './recipe';
+import { recipeLine, recipeText } from './recipeText';
 import { findVarieties } from './variety';
 
 export interface Parsed<T> {
@@ -14,6 +21,10 @@ export interface Parsed<T> {
 }
 
 export interface ParsedFields {
+  roaster?: Parsed<string>;
+  coffee_name?: Parsed<string>;
+  region?: Parsed<string>;
+  producer?: Parsed<string>;
   roast_class?: Parsed<RoastClass> & { guessing: boolean };
   process?: Parsed<Process>;
   roast_date?: Parsed<string>;
@@ -27,6 +38,7 @@ export interface ParsedFields {
   tasting_notes?: Parsed<string>;
   weight_g?: Parsed<number>;
   best_before?: Parsed<string>;
+  roaster_recipe?: Parsed<string>; // in the app's own form (recipeText.ts)
 }
 
 export interface DateChoice {
@@ -46,20 +58,54 @@ export interface ParsedLabel {
 // Between two roast levels on a printed scale: marks, spaces, digits, and the
 // letters a scanned circle or tick can turn into.
 const SCALE_GAP = /^(?:[\s\p{P}\p{S}\p{N}]|\b(?:roast|to|or|and|o|x)\b)*$/iu;
+const WEIGHT = /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(kg|grams?|gr?|\u516c?\u514b)(?![\p{L}\d])(?!\s*(?:of\s+)?water)/giu;
 const STARTS_A_DATE = new RegExp(`^[\\s:.,-]*(?:\\d|(?:${MONTHS.map((m) => m.slice(0, 3)).join('|')}))`, 'i');
 
-export function parseLabel(
-  input: string,
-  opts: { today: string; market?: Market },
-  g: Glossary = glossary,
-): ParsedLabel {
+// A recipe in the app's own form. It has labels of its own: "Coffee: 15 g".
+const OWN_RECIPE = /^[^\p{L}\d\n]*recipe[^\p{L}\n]*(?:filter|espresso)[^\p{L}\d\n]*$(?:\n[^\p{L}\d\n]*(?:(?:by|link|for|why|brewer|machine|coffee|water|out|ratio|temperature|grinder|grind|time|notes)[^\p{L}\d\n]*:|\d{1,2}:\d{2}(?!\d)).*)*/gimu;
+
+// "| Process | Washed |", as long as before, so that places in the text stay right.
+const ROW = /^[^\S\n]*\|[^\S\n]*\p{L}[^|\n]*\|[^|\n]+\|[^\S\n]*$/gmu;
+const outOfRow = (row: string) => row.replace(/\|/g, (_, at: number) => (at === row.indexOf('|') || at === row.lastIndexOf('|') ? ' ' : ':'));
+
+type Options = { today: string; market?: Market };
+
+// "Process: Washed (?)": the photo reader or Claude wasn't sure of that line.
+const UNSURE = /\s*\(\?\)/g;
+
+export function parseLabel(input: string, opts: Options, g: Glossary = glossary): ParsedLabel {
+  // One form for full-width digits and accents typed as separate characters.
+  const text = unmarked(input.normalize('NFKC').replace(/\r\n?/g, '\n'));
+  const label = readLabel(text.replace(UNSURE, ''), opts, g);
+  const { unsure } = g.paste_confidence;
+  const lines = text.split('\n');
+  const isUnsure = (line: string) => line.search(UNSURE) >= 0;
+  if (!lines.some(isUnsure)) return label;
+  // What another line says as well isn't in doubt.
+  const rest = readLabel(lines.filter((l) => !isUnsure(l)).join('\n'), opts, g);
+  const same = (a: Parsed<unknown> | undefined, b: Parsed<unknown> | undefined) => a !== undefined && JSON.stringify(a.value) === JSON.stringify(b?.value);
+  for (const line of lines.filter(isUnsure)) {
+    const { fields, dateChoice } = readLabel(line.replace(UNSURE, ''), opts, g);
+    for (const name of Object.keys(fields) as (keyof ParsedFields)[]) {
+      const field = label.fields[name];
+      if (!field || !same(field, fields[name]) || same(field, rest.fields[name])) continue;
+      field.confidence = Math.min(field.confidence, unsure);
+      if (name === 'roast_class') label.fields.roast_class!.guessing = true;
+    }
+    if (dateChoice && dateChoice.evidence === label.dateChoice?.evidence) label.dateChoice.confidence = unsure;
+  }
+  // A recipe takes more than one line.
+  const { roaster_recipe: recipe } = label.fields;
+  if (recipe && !same(recipe, rest.fields.roaster_recipe)) recipe.confidence = unsure;
+  return label;
+}
+
+function readLabel(original: string, opts: Options, g: Glossary): ParsedLabel {
   const rules = g.matching_rules;
   const conf = g.paste_confidence;
   const near = rules.context_window_chars;
   const labels = g.field_labels;
   const allLabels = Object.values(labels).flat();
-  // One form for full-width digits and accents typed as separate characters.
-  const original = input.normalize('NFKC').replace(/\r\n?/g, '\n');
   const quote = (start: number, end: number) => original.slice(start, end).replace(/\s+/g, ' ').trim();
 
   const fields: ParsedFields = {};
@@ -86,10 +132,14 @@ export function parseLabel(
     if (process !== 'decaf_methods') for (const w of words) processWords.set(w, process as Process);
   }
 
-  let text = original;
+  let text = original.replace(OWN_RECIPE, (recipe) => recipe.replace(/[^\n]/g, ' ')).replace(ROW, outOfRow);
+  const recipes = parseRecipes(original);
+  if (recipes.length) fields.roaster_recipe = { value: recipes.map(recipeText).join('\n\n'), confidence: conf.found_in_text, evidence: recipes.map(recipeLine).join('; ') };
 
   // Tasting notes come out first: "honey" or "cinnamon" in them is a flavour.
-  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases);
+  // An empty line can get the next label as its value, and "not printed" is none.
+  const isAnswer = ({ value }: { value: string }) => !saysNothing(value, g) && !startsWithLabel(value, allLabels);
+  const notes = labelledValues(text, labels.tasting_notes, allLabels.filter((l) => !labels.tasting_notes.includes(l)), true, rules.stoplist_phrases).filter(isAnswer);
   for (const n of notes) {
     fields.tasting_notes ??= {
       value: n.value.replace(/\s+/g, ' ').replace(/^of\s+/i, ''),
@@ -120,6 +170,13 @@ export function parseLabel(
   // "Roasted in Vietnam" names the roaster's city, not the coffee's origin or
   // roast level. Dates after it still count, so they are read from datesText.
   const datesText = text;
+  const named = (n: Name): Parsed<string> => ({ value: n.value, confidence: conf[n.how], evidence: quote(n.start, n.end) });
+  const { roaster, coffee_name, producer } = readNames(text, g);
+  if (roaster) fields.roaster = named(roaster);
+  if (coffee_name) fields.coffee_name = named(coffee_name);
+  if (producer) fields.producer = named(producer);
+  // "Dark Side Coffee Roasters" says nothing about the roast level.
+  if (roaster) text = mask(text, roaster.start, roaster.end);
   for (const hit of findWords(text, rules.not_origin_after)) {
     const rest = text.slice(hit.end).match(/^[^\n\d]*/)?.[0].length ?? 0;
     text = mask(text, hit.end, hit.end + rest);
@@ -193,9 +250,17 @@ export function parseLabel(
     .map((v) => inside(v, roastHits)[0])
     .find(Boolean);
   const clearRoast = roastHits.find((h) => rules.no_context_needed.roast.includes(h.word));
+  // "250 g - light", or a line that just says "Light".
+  const lineOf = (h: Hit) => [roastText.lastIndexOf('\n', h.start - 1) + 1, `${roastText}\n`.indexOf('\n', h.end)];
+  const aloneRoast = roastHits.find((h) => {
+    const [start, end] = lineOf(h);
+    const rest = (roastText.slice(start, h.start) + roastText.slice(h.end, end)).replace(WEIGHT, '');
+    const before = roastText.slice(0, start).trimEnd().split('\n').at(-1)!;
+    return rules.roast_alone.words.includes(h.word) && !/\p{L}/u.test(rest) && findWords(before, rules.roast_alone.not_after).length === 0;
+  });
   const roastHit = roastField && roastWords.has(roastField.word)
     ? roastField
-    : (closest(kanjiFirst(roastHits), roastContexts) ?? clearRoast ?? roastField);
+    : (closest(kanjiFirst(roastHits), roastContexts) ?? clearRoast ?? roastField ?? aloneRoast);
   if (roastHit && !fields.roast_class) {
     const guess = katakana.get(roastHit.word);
     fields.roast_class = {
@@ -206,7 +271,9 @@ export function parseLabel(
           ? conf.labelled_field
           : roastHit === clearRoast
             ? conf.found_in_text
-            : conf.near_context_word,
+            : closest([roastHit], roastContexts)
+              ? conf.near_context_word
+              : conf.alone,
       evidence: quote(roastHit.start, roastHit.end),
       guessing: guess !== undefined,
     };
@@ -241,11 +308,11 @@ export function parseLabel(
   const onlyDrying = [...labelled, ...inContext, ...clearProcess].every(isDrying);
   const counts = (h: Hit) => onlyDrying || !isDrying(h);
   const fromLine = labelled.filter(counts);
-  const named = fromLine.length > 0 ? fromLine : [...inContext, ...clearProcess].filter(counts);
-  const processHit = named.find(isExperimental) ?? named[0];
+  const printed = fromLine.length > 0 ? fromLine : [...inContext, ...clearProcess].filter(counts);
+  const processHit = printed.find(isExperimental) ?? printed[0];
   let other: Hit | undefined;
   if (processHit) {
-    const disagrees = isExperimental(processHit) ? undefined : named.find((h) => processOf(h) !== processOf(processHit));
+    const disagrees = isExperimental(processHit) ? undefined : printed.find((h) => processOf(h) !== processOf(processHit));
     // An experimental step printed away from the process could be about another
     // coffee. The process is filled in then, but K should look.
     other = disagrees ?? (isExperimental(processHit) ? undefined : processHits.find(isExperimental));
@@ -271,7 +338,7 @@ export function parseLabel(
   // A label with nothing after it can have the next label as its "value".
   const isNotLabel = (others: string[]) => (v: { value: string }) => findWords(v.value, others.map((l) => l.replace(/:$/, '')))[0]?.start !== 0;
   const bestBefore =
-    labelledValues(datesText, labels.best_before, labels.roast_date).find(isNotLabel(labels.roast_date)) ??
+    labelledValues(datesText, labels.best_before, labels.roast_date).filter((v) => isAnswer(v) && !/^\p{L}[\p{L} ]*:/u.test(v.value)).find(isNotLabel(labels.roast_date)) ??
     restOfLine(datesText, labels.best_before, labels.roast_date).find((v) => /\d/.test(v.value));
   if (bestBefore) {
     fields.best_before = { value: bestBefore.value, confidence: conf.labelled_field, evidence: quote(bestBefore.start, bestBefore.end) };
@@ -304,6 +371,29 @@ export function parseLabel(
     }
     dateProblem = null;
     break;
+  }
+  // No label for it, or one that wasn't read right: the only full date that can
+  // be a roast date, away from best before.
+  if (!fields.roast_date && !dateChoice && !dateProblem) {
+    const others = [...labelledValues(datesText, labels.best_before, labels.roast_date), ...restOfLine(datesText, labels.best_before, labels.roast_date)];
+    const possible = others
+      .reduce((t, v) => mask(t, v.start, v.end), datesText)
+      .split('\n')
+      .flatMap((line) => {
+        const dates = [];
+        for (let rest = line; ; ) {
+          const readings = readDates(rest, today, opts.market, g);
+          if (readings.length === 0) return dates;
+          dates.push(readings.filter((r) => !r.yearAssumed && roastDateProblem(r.iso, today, g) === null));
+          rest = rest.replace(readings[0].text, ' ');
+        }
+      })
+      .filter((readings) => readings.length > 0);
+    if (possible.length === 1) {
+      const [readings] = possible;
+      if (readings.length > 1) dateChoice = { evidence: readings[0].text, confidence: conf.alone, options: readings.map((r) => ({ iso: r.iso, label: longDate(r.iso) })) };
+      else fields.roast_date = { value: readings[0].iso, confidence: conf.alone, evidence: readings[0].text };
+    }
   }
 
   // Altitude, in metres or feet, with or without a label.
@@ -345,7 +435,7 @@ export function parseLabel(
   }
 
   // Variety before origin, because "Java" and others name both.
-  const varieties = labelledValues(text, labels.variety, allLabels);
+  const varieties = labelledValues(text, labels.variety, allLabels).filter(isAnswer);
   if (varieties.length) {
     const [{ value, start, end }] = varieties;
     fields.variety = { value, confidence: conf.labelled_field, evidence: quote(start, end) };
@@ -355,34 +445,15 @@ export function parseLabel(
   }
   const originText = varieties.reduce((t, v) => mask(t, v.start, v.end), text);
 
-  // Origin. "Indonesia (Sumatra)" is found by "Sumatra", or by "Indonesia" when
-  // that leaves only one entry.
-  const origins = Object.keys(originAltitudes(g)).map((name) => {
-    const [, country, detail] = name.match(/^(.*?)(?: \((.*)\))?$/)!;
-    return { name, country, detail };
-  });
-  const found = new Map<string, string>(); // origin -> evidence
-  const unclear = new Map<string, string>(); // country -> evidence
-  for (const o of origins) {
-    const detail = o.detail && !g.species_flags[o.detail as 'robusta'] && o.detail !== 'arabica' ? findWords(originText, [o.detail])[0] : undefined;
-    const country = findWords(originText, [o.country])[0];
-    if (detail) found.set(o.name, quote(detail.start, detail.end));
-    else if (country) {
-      const same = origins.filter((x) => x.country === o.country);
-      const evidence = quote(country.start, country.end);
-      const bySpecies = same.filter((x) => x.detail && species.has(x.detail));
-      if (same.length === 1) found.set(o.name, evidence);
-      else if (bySpecies.length === 1) found.set(bySpecies[0].name, evidence);
-      else unclear.set(o.country, evidence);
-    }
-  }
-  for (const [country, evidence] of unclear) {
-    if (![...found.keys()].some((name) => name.startsWith(country))) ignore(`"${evidence}": pick which kind in the Origin list`);
-  }
+  // Origin and region.
+  const { found, unclear } = readOrigins(originText, species, g);
+  for (const hit of unclear.values()) ignore(`"${quote(hit.start, hit.end)}": pick which kind in the Origin list`);
   if (found.size) {
     const value = found.size === 1 ? [...found.keys()][0] : BLEND;
-    fields.origin = { value, confidence: conf.found_in_text, evidence: [...found.values()].join(', ') };
+    fields.origin = { value, confidence: conf.found_in_text, evidence: [...found.values()].map((h) => quote(h.start, h.end)).join(', ') };
   }
+  const region = found.size > 1 ? undefined : readRegion(originText, g);
+  if (region) fields.region = named(region);
 
   // Decaf: "EA", "CO2" and "sugarcane" need the word decaf nearby.
   const { tokens, needs_one_of } = rules.require_nearby_for_decaf;
@@ -402,15 +473,24 @@ export function parseLabel(
     const hit = use === 'omni' ? hits[0] : closest(hits, roastContexts);
     if (hit) uses.set(use, quote(hit.start, hit.end));
   }
+  let useHow = conf.near_context_word;
+  for (const v of labelledValues(text, labels.intended_use, allLabels)) {
+    useHow = conf.labelled_field;
+    for (const [use, { words }] of Object.entries(g.intended_use_hint)) if (findWords(v.value, words).length > 0) uses.set(use, quote(v.start, v.end));
+  }
   if (uses.size) {
     const value = uses.size === 1 ? [...uses.keys()][0] : 'omni';
-    fields.intended_use = { value, confidence: conf.near_context_word, evidence: [...uses.values()].join(', ') };
+    fields.intended_use = { value, confidence: useHow, evidence: [...new Set(uses.values())].join(', ') };
   }
 
   // Bag weight: the first weight big enough to be a bag, but not brewing water.
-  for (const m of text.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(kg|grams?|gr?)(?![\p{L}\d])(?!\s*(?:of\s+)?water)/giu)) {
+  const toBrew = (at: number, weight: string) => {
+    const line = oneSpelling(text.slice(text.lastIndexOf('\n', at) + 1).split('\n')[0]);
+    return isStep(line) || quantities(line, defaultRules).length > 1 || labelAhead(line, line.indexOf(weight), 'out');
+  };
+  for (const m of text.matchAll(WEIGHT)) {
     const grams = Number(m[1].replace(',', '.')) * (m[2].toLowerCase() === 'kg' ? 1000 : 1);
-    if (grams < rules.bag_weight_min_g) continue;
+    if (grams < rules.bag_weight_min_g || (recipes.length > 0 && toBrew(m.index, m[0]))) continue;
     fields.weight_g = { value: grams, confidence: conf.found_in_text, evidence: m[0] };
     break;
   }

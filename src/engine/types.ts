@@ -54,6 +54,7 @@ export interface AnchorContext {
   frozen: boolean;
   effective_age_days: number;
   roast_confidence: number;
+  recipe_grind_steps?: number; // dialed with a recipe from elsewhere, whose time asked for this much of the grind
 }
 
 // What K's own shots taught about a bag (07, step 5). app/learning.ts works it
@@ -148,4 +149,46 @@ export interface FilterRecipe {
   steep_s?: number;
   technique?: string;
   rule_trace: TraceEntry[];
+}
+
+// A recipe K found: on the bag, on a website, or in an answer from Claude. It
+// stays as they wrote it. convert.ts carries it over to K's gear.
+export interface FoundRecipe {
+  id: string;
+  kind: 'espresso' | 'filter';
+  added_at: string;
+  by: string; // who says so
+  url: string | null;
+  fit: 'this_coffee' | 'this_roaster' | 'similar_coffee' | 'method' | null; // what it was made for
+  why: string;
+  dose_g: number | null;
+  out_g: number | null; // in the cup for espresso, all the water for filter
+  ratio: number | null; // only when one of the two above is missing
+  temp_c: number | null;
+  time_s: [number, number] | null;
+  from_first_drip: boolean; // espresso: they start the clock at the first drip
+  gear: string; // the machine or the brewer, in their words
+  grinder: string;
+  grind: string; // "24 clicks", "medium-fine"
+  steps: FoundStep[];
+  notes: string;
+  on_bag?: true; // read from the text on the bag, and changed along with it
+  page_seen?: false; // from a search with Claude, which never came across the page it names
+}
+
+export interface FoundStep {
+  at_s: number;
+  to_g: number | null; // what the scale shows after it
+  say: string; // with {g} for its water
+  valve: 'open' | 'closed' | null; // from this step on, when it says so
+}
+
+// What a found espresso recipe changes in the app's own (espressoSource).
+export interface EspressoSource {
+  by: string;
+  dose_g: number | null;
+  ratio: number | null;
+  temp_c: number | null;
+  window_shift_s: number; // how far the time window moves towards their time
+  grind_steps: number; // the grind that goes with it
 }

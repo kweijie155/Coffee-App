@@ -63,6 +63,23 @@
 [data-turn~='bag'] :is(.bag-name, .bag-line p) { --y: 8px; animation: enter 260ms 60ms var(--ease) backwards; }
 .bag-away > .on-counter { --x: -14px; --y: -34px; animation: leave 200ms ease-out both !important; }
 
+/* Recipes. The other kind comes in from its side, a new one from below, and one that
+   is taken away goes to the left while the ones under it close up (glide.ts). */
+.found-list { --x: 28px; animation: settle 280ms var(--ease); }
+.found-list[data-kind='espresso'] { --x: -28px; }
+.found.is-new { --y: 48px; animation: enter 480ms 140ms var(--glide) backwards; }
+.card-away { --x: -56px; animation: leave 160ms ease-out both; }
+.scales:not(.seen) :is(.their-mark, .falls-to, .from-to, .own-mark, .leads, .scales-words) { opacity: 0; }
+.scales.seen :is(.from-to, .leads, .scales-words span) { animation: shade 240ms var(--when, 860ms) ease-out backwards; }
+.scales .is-theirs { --when: 620ms; }
+.scales .is-own { --when: 740ms; }
+.scales .start { --when: 960ms; }
+
+/* Asking Claude: the number of a finished step gives way to a tick that is written,
+   and the line runs on to the next number. */
+.ask > li::before { transition: background-color 240ms ease-out, color 240ms ease-out; }
+.ask-tick path { animation: write 300ms 120ms ease-out backwards; }
+
 /* A panel comes up from below, follows a swipe, and goes down again (Sheet.tsx).
    --shade: how dark it is around it. */
 @property --shade { syntax: '<number>'; inherits: false; initial-value: 1; }
@@ -117,9 +134,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .flush .icon { animation: drip 560ms 180ms ease-in backwards; }
   .next-move .icon { animation: nudge 900ms 700ms ease-in-out; }
   /* A drink is poured, from the bottom up: each part starts where the last one ends. */
-  .poured { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up calc(var(--part) * 560ms) calc(120ms + var(--from) * 560ms) linear backwards; }
+  .poured { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up calc(var(--part) * 560ms) calc(120ms + var(--later, 0ms) + var(--from) * 560ms) linear backwards; }
   .foam { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up 220ms 660ms ease-out backwards; }
-  .crema { animation: shade 200ms 640ms ease-out backwards; }
+  .crema { animation: shade 200ms calc(640ms + var(--later, 0ms)) ease-out backwards; }
   .cube { --y: -16px; animation: enter 260ms ease-in backwards; }
   .cube + .cube { animation-delay: 60ms; }
   .straw { --y: -14px; animation: enter 260ms 520ms var(--ease) backwards; }
@@ -145,7 +162,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   /* The Switch: water runs in for as long as its surface takes to rise. While the
      coffee steeps it moves and bubbles, and then it runs into the server. */
   .switch-water { transition: transform 500ms var(--ease); }
-  .timer.steep .switch-water { transition: transform var(--pours) cubic-bezier(0.3, 0.3, 0.5, 1); }
+  .timer.steep .switch:not(.open) .switch-water { transition: transform var(--pours) cubic-bezier(0.3, 0.3, 0.5, 1); }
   .switch-pour { stroke-dasharray: 26 3; animation: pour-in var(--pours) linear both, dashes 500ms linear infinite; --dash: -29px; }
   .timer:not(.ready) .switch-swell { animation: swell 3.2s linear infinite; }
   .timer.steep .switch-bubble { animation: rise 2.8s var(--after, 0s) ease-in infinite; }
@@ -158,6 +175,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .brew-next.soon i { animation: beat 1s ease-in-out infinite; }
   .switch-lever, .switch-ball { transition: rotate 260ms var(--ease), translate 260ms var(--ease); }
   .switch-spoon { animation: stir 700ms ease-in-out infinite alternate; }
+  .switch-swirl { transform-origin: 150px 176px; animation: swirl 1s ease-in-out infinite; }
   /* Dialed in: the halves of the bean come together, and small beans fly out. */
   .joins .bean-left { --x: -90px; }
   .joins .bean-right { --x: 90px; }
@@ -200,6 +218,71 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .action-bar .behind { --y: 64px; animation: slide 460ms var(--glide); }
   .action-bar [data-process='honey'] .before { --y: -64px; }
   .action-bar .before { --y: 64px; animation: slide 460ms 60ms var(--glide) backwards; }
+  /* A photo of the bag: the camera finds its focus, a light goes over the photo while
+     the app looks for text, and each line lights up once it has been read. */
+  .finder i { animation: focus 800ms 260ms var(--ease) backwards; transition: translate 260ms var(--ease); }
+  .finder .coffee { transform-origin: 50% 100%; animation: put-down 480ms 80ms ease-out backwards; }
+  .finder:active i { translate: calc(var(--x) * -0.7) calc(var(--y) * -0.7); transition-duration: 60ms; }
+  .finder:active .button { scale: 0.95; transition-duration: 0ms; }
+  .finder.busy .coffee { animation: hop 700ms ease-in-out infinite; }
+  .shot::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: fade 420ms ease-out both; }
+  .shot-in { transition: transform 800ms var(--by-hand); }
+  .scan { animation: scan 1500ms ease-in-out infinite alternate; }
+  .shot polygon { transition: fill 200ms ease-out, stroke 200ms ease-out; animation: shade 260ms calc(var(--nth) * 28ms) ease-out backwards; }
+  .how-far::before { transition: transform 260ms ease-out; }
+  .how-far.unknown::before { width: 30%; transform: none; animation: scan-along 900ms ease-in-out infinite alternate; }
+  .read-facts button { transition: scale 260ms var(--ease); animation: pop-in 420ms calc(120ms + var(--nth) * 55ms) var(--spring) backwards; }
+  .read-facts button:active { scale: 0.95; transition-duration: 0ms; }
+  .read-facts .icon { animation: roll-in 520ms calc(180ms + var(--nth) * 55ms) var(--by-hand) backwards; }
+  .from-label summary span { transition: background-color 160ms ease-out; }
+  .field:has(> .field-head .from-label summary:focus) :is(input, select, textarea), fieldset:has(.from-label summary:focus) { animation: found 1100ms ease-out; }
+  /* A recipe from elsewhere: once K sees it, both cups are poured, and the colour runs
+     in behind what the app changed. The numbers themselves stand still. */
+  .found:not(.seen) :is(.poured, .crema) { opacity: 0; }
+  .found:not(.seen) .side-yours strong::before { clip-path: inset(0 100% 0 0); }
+  .found.seen .side-yours strong::before { animation: runs-in 360ms calc(260ms + var(--nth) * 60ms) var(--ease) backwards; }
+  .found.seen .sides-head > :last-child .drink-picture { --later: 160ms; }
+  .found .runs { stroke-dasharray: 5 3; --dash: -24px; animation: dashes 1500ms 200ms linear; }
+  /* Their marker lands on their scale. The dot falls to the same place on K's ring, and
+     the pointer goes from there halfway to where the app itself would start. */
+  .seen .their-mark { --y: -34px; animation: fall-in 400ms 60ms backwards; }
+  .seen .lens { animation: opens 320ms 200ms var(--ease) backwards; }
+  .seen .falls-to { animation: fall-in 480ms 320ms backwards; }
+  .seen .start-mark { animation: shade 160ms 640ms ease-out backwards, slide 560ms 640ms var(--by-hand) backwards; }
+  .seen .own-mark { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms 720ms var(--spring) backwards; }
+  /* Taken into use: the tick is drawn, and its cup is poured once more. */
+  .use span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  .use:active span { scale: 0.97; transition-duration: 0ms; }
+  .use input:checked + span { animation: pop 340ms var(--ease); }
+  /* The steps to ask Claude come in one by one. Back from Claude, the button that K
+     needs next hops. */
+  .ask > li { --y: 14px; animation: enter 320ms calc(90ms + var(--nth, 0) * 60ms) var(--ease) backwards; }
+  .ask > li:nth-child(2) { --nth: 1; }
+  .ask > li:nth-child(3) { --nth: 2; }
+  .ask > li::after { transition: background-size 420ms 160ms var(--ease); }
+  .ask > [data-step='now']:not(:first-child)::before { animation: pop 340ms 420ms var(--ease) backwards; }
+  .ask > [data-step='now'] .paste { animation: hop 460ms 620ms ease-in-out; }
+  /* While Claude searches, the pages it finds go by under the glass, which moves over
+     the one that is there. What it has read or written comes in line by line. */
+  :is(.searching, .search-now, .claude-says, .said) { animation: shade 240ms ease-out; }
+  .reel-row { transition: transform 380ms var(--glide); }
+  .leaf-page { transition: scale 300ms var(--ease); }
+  .leaf-tick { transform-origin: 50% 50%; animation: pop-in 340ms var(--spring); }
+  .reel-glass { animation: circle 2200ms linear infinite; }
+  :is(.pages-read, .said) li, .searching .recipes-read li { --y: 10px; animation: enter 300ms var(--ease); }
+  /* The pencil goes on writing: three lines, a new page, and again. */
+  .scene[data-busy] .written { animation: line-one 2400ms linear infinite; }
+  .scene[data-busy] .written:nth-of-type(3) { animation-name: line-two; }
+  .scene[data-busy] .written:nth-of-type(4) { animation-name: line-three; }
+  .scene[data-busy] .pencil { animation: pencil-on 2400ms linear infinite; }
+  .scene[data-busy] .scene-steam { animation-iteration-count: infinite; }
+  /* A question on its way to Claude */
+  .scene[data-busy] .relay-way { --dash: -9.1; animation: dashes 420ms linear infinite; }
+  .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
+  .found.seen[data-used] .poured { animation-name: pour-again; }
+  /* The magnifier goes from page to page, and on and on while the app is looking. */
+  .looks { animation: look-over 3400ms 900ms ease-in-out; }
+  .looks.busy { animation: look-over 3000ms ease-in-out infinite; }
   /* The larger drawings: what stands on the counter is put there, one after another. */
   .piece { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 500ms calc(140ms + var(--nth, 0) * 110ms) ease-out backwards; }
   .scene > :nth-of-type(2) { --nth: 1; }
@@ -258,6 +341,10 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .tabs .icon { transition: scale 260ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+@keyframes pour-again { from { transform: scaleY(0); } }
+@keyframes runs-in { from { clip-path: inset(0 100% 0 0); } }
+@keyframes opens { from { clip-path: inset(0 0 100%); } }
+@keyframes look-over { 0%, 100% { translate: 0 0; } 22%, 34% { translate: -92px -6px; } 62%, 76% { translate: 74px -3px; } }
 @keyframes fly-out { 0% { opacity: 0; translate: 0 0; scale: 0.3; rotate: 0deg; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: 1; rotate: var(--turn); } }
 @keyframes drop-away { to { translate: 0 170px; } }
 @keyframes turn { from { rotate: var(--was); } }
@@ -270,6 +357,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes bob { 50% { translate: 0 -5px; } }
 @keyframes waft { 50% { opacity: 0.2; translate: 0 -5px; } }
 @keyframes write { from { stroke-dashoffset: 1; } }
+@keyframes circle { 0%, 100% { translate: 0 -7px; } 25% { translate: 7px 0; } 50% { translate: 0 7px; } 75% { translate: -7px 0; } }
+@keyframes line-one { 0% { stroke-dashoffset: 1; } 24%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes line-two { 0%, 28% { stroke-dashoffset: 1; } 44%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes line-three { 0%, 48% { stroke-dashoffset: 1; } 63%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pencil-on { 0% { translate: -49px -35px; } 24% { translate: 31px -35px; } 28% { translate: -49px -17px; } 44% { translate: 15px -17px; } 48% { translate: -49px 0; } 63%, 82% { translate: 0 0; } 96%, 100% { translate: -49px -35px; } }
 @keyframes pencil { 0% { translate: -49px -35px; } 38% { translate: 31px -35px; } 44% { translate: -49px -17px; } 70% { translate: 15px -17px; } 76% { translate: -49px 0; } }
 @keyframes fall-in { 0% { opacity: 0; translate: var(--x) var(--y); animation-timing-function: ease-in; } 20% { opacity: 1; } 72% { translate: 0 0; } 86% { translate: 0 -6px; } }
 /* Three cups change places: 1 and 2, then 2 and 3, then 1 and 2. 104px from one to the next */
@@ -277,6 +369,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes second-cup { 0% { translate: 0 0; } 17% { translate: -52px -20px; } 33%, 66% { translate: -104px 0; } }
 @keyframes third-cup { 0% { translate: -208px 0; } 33% { translate: -104px 0; } 66% { translate: 0 0; } }
 @keyframes grow-along { from { clip-path: inset(0 100% 0 0 round 5px); } }
+@keyframes focus { 0% { opacity: 0; translate: calc(var(--x) * 2) calc(var(--y) * 2); } 45% { opacity: 1; translate: calc(var(--x) * -0.9) calc(var(--y) * -0.9); } 70% { translate: calc(var(--x) * 0.3) calc(var(--y) * 0.3); } }
+@keyframes scan { from { translate: 0 -100%; } to { translate: 0 225%; } }
+@keyframes scan-along { from { translate: 0; } to { translate: 233%; } }
+@keyframes roll-in { from { rotate: -140deg; scale: 0.4; } }
+@keyframes found { 25% { background-color: var(--accent-soft); } }
 @keyframes steam { 0% { opacity: 1; } 35% { opacity: 0; translate: 0 -3px; } 36% { opacity: 0; translate: 0 3px; } 70% { opacity: 1; translate: 0 -0.5px; } }
 @keyframes pop { from { scale: 0.94; } 45% { scale: 1.045; } }
 @keyframes roll { from { rotate: -1turn; } }
@@ -298,11 +395,12 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
+@keyframes swirl { 25% { rotate: 4deg; } 75% { rotate: -4deg; } }
 @keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
 
 /* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
 .button, .icon-button, .timer-button, .list a, .list button { position: relative; }
-:is(.button, .icon-button, .timer-button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
+:is(.button, .icon-button, .timer-button, .read-facts button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
 .list :is(a, button)::after { content: ''; position: absolute; inset: 0 max(-2%, -15px); }
 /* A see-through control lies over each of these. Shrinking or dimming brings them
    to the front, and an iPhone drops a tap when something else has come under the

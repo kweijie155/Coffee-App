@@ -4,6 +4,7 @@ import { espresso, predictedSetting } from './espresso';
 import { describeEffect } from './recommend';
 import { defaultRules } from './rules';
 import type { EspressoRecipe, Learned } from './types';
+import { shiftWindow, timeWindow } from './window';
 
 const light = prepareBean({ roast_class: 'light', roast_confidence: 0.9, process: 'washed', altitude_min: 1950, altitude_max: 2200, days_off_roast: 13, days_room: 13, storage_temp_c: 30 });
 
@@ -144,5 +145,47 @@ describe('what the shots taught', () => {
     expect(predictedSetting(natural, { setting: 2.2, context })).toBeCloseTo(2.3, 10);
     expect(predictedSetting(natural, { setting: 2.2, context: { ...context, process: 'natural' } })).toBeCloseTo(2.2, 10);
     expect(predictedSetting(bean, null)).toBeCloseTo(1.8, 10);
+  });
+});
+
+describe('espresso() with a recipe from elsewhere', () => {
+  const source = { by: 'Paper Boat Roasters', dose_g: 18.5, ratio: 2.2, temp_c: 93, window_shift_s: 3, grind_steps: -0.9 };
+  const own = espresso(light, { basketRatedG: 18 });
+  const lines = (r: EspressoRecipe) => r.rule_trace.filter((t) => t.rule_id.startsWith('recipe_'));
+
+  it('takes its dose, ratio, temperature and time, and says where each number is from', () => {
+    const r = espresso(light, { basketRatedG: 18, source });
+    expect(r).toMatchObject({ dose_g: 18.5, ratio: 2.2, yield_g: 41, target_temp_c: 93, tca_preset: 2, time_window_s: shiftWindow(timeWindow(18.5, 41), 3) });
+    expect(r.grind_offset_steps).toBe(own.grind_offset_steps - 0.9);
+    expect(lines(r)).toEqual([
+      { rule_id: 'recipe_ratio', tag: 'sourced: Paper Boat Roasters', effect: { set_ratio: 2.2 } },
+      { rule_id: 'recipe_temp', tag: 'sourced: Paper Boat Roasters', effect: { set_temp_c: 93 } },
+      { rule_id: 'recipe_dose', tag: 'sourced: Paper Boat Roasters', effect: { set_dose_g: 18.5 } },
+      { rule_id: 'recipe_time', tag: defaultRules.conv.espresso.tag, effect: { time_window_s: r.time_window_s, grind_steps: -0.9 } },
+    ]);
+  });
+  it('keeps K\'s usual dose when the basket can\'t take theirs', () => {
+    const r = espresso(light, { basketRatedG: 18, source: { ...source, dose_g: 22 } });
+    expect(r).toMatchObject({ dose_g: 18, yield_g: 40 });
+    expect(lines(r).map((t) => t.rule_id)).not.toContain('recipe_dose');
+  });
+  it('leaves what it leaves out to the roast level', () => {
+    const r = espresso(light, { basketRatedG: 18, source: { by: 'x', dose_g: null, ratio: null, temp_c: null, window_shift_s: 0, grind_steps: 0 } });
+    expect(r).toEqual({ ...own, rule_trace: r.rule_trace });
+    expect(lines(r)).toEqual([]);
+  });
+  it('lets K\'s own balanced shots decide the time, and not the ratio of other coffees', () => {
+    const learned: Learned = { window_shift: { seconds: -2, from: 'from 1 balanced shot of this bag' }, ratio: { value: 2.8, from: 'from 4 shots' } };
+    const r = espresso(light, { basketRatedG: 18, source, learned });
+    expect(r).toMatchObject({ ratio: 2.2, time_window_s: shiftWindow(timeWindow(18.5, 41), -2) });
+    expect(r.rule_trace.map((t) => t.rule_id)).not.toContain('preferred_ratio');
+    // The grind for their time stays: K's shots were pulled with it.
+    expect(lines(r).at(-1)).toEqual({ rule_id: 'recipe_time', tag: defaultRules.conv.espresso.tag, effect: { grind_steps: -0.9 } });
+  });
+  it('takes a recipe\'s grind steps out of an anchor that was dialed with them', () => {
+    const anchorContext = { ...defaultRules.gear.grinder.default_anchors.espresso_anchor_context, recipe_grind_steps: -1 };
+    // 1.7 was 1 step finer than the app's own recipe, so the anchor counts as 1.8.
+    expect(espresso(light, { anchor: 1.7, anchorContext }).grind_setting).toBe(own.grind_setting);
+    expect(predictedSetting(light, { setting: 1.7, context: anchorContext })).toBeCloseTo(predictedSetting(light, null), 6);
   });
 });
