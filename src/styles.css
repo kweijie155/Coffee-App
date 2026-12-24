@@ -506,6 +506,9 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Panel over the screen */
 .sheet { width: 100%; max-width: 34rem; max-height: 88dvh; overscroll-behavior: contain; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--surface); color: var(--ink); box-shadow: 0 4rem 0 var(--surface); } /* the shadow is more of the panel, for when it is pulled up */
 .sheet::backdrop, .ghost > i { background: rgb(0 0 0 / 0.5); }
+/* Chrome paints the corners of a scrolled panel black when a text box in it scrolls
+   too. Drawing the panel as one group (which this does) prevents it. */
+.sheet:has(textarea) { opacity: 0.999; }
 /* The small bar on top says that it can be swiped away. */
 .sheet-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
 .sheet-body::before { content: ''; position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; border-radius: 3px; background: var(--control); opacity: 0.6; translate: -50%; }
