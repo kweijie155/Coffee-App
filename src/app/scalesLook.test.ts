@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DialView } from './recipeCards';
 import { onRing, onTheirs, scalesLook, WIDE } from './scalesLook';
 
-const view = (c: Partial<DialView> = {}): DialView => ({ grinder: 'Comandante C40', theirs: '24 clicks', ends: ['15', '25'], place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, start: 8.85, ...c });
+const view = (c: Partial<DialView> = {}): DialView => ({ grinder: 'Comandante C40', theirs: '24 clicks', ends: ['15', '25'], place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, own_name: 'The app\'s own', start: 8.85, ...c });
 
 describe('the picture of the two scales', () => {
   it('has the start in the middle, and the other two either side of it', () => {

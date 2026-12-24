@@ -34,7 +34,7 @@ export function Scales({ view }: { view: DialView }) {
   // Three words side by side, the lowest setting first
   const words = agree
     ? [{ what: 'start', name: 'Both say', setting: view.start }]
-    : [{ what: 'is-theirs', name: 'Theirs', setting: view.theirs_here }, { what: 'start', name: 'You start at', setting: view.start }, { what: 'is-own', name: 'The app\'s own', setting: view.own }].sort((a, b) => a.setting - b.setting);
+    : [{ what: 'is-theirs', name: 'Theirs', setting: view.theirs_here }, { what: 'start', name: 'You start at', setting: view.start }, { what: 'is-own', name: view.own_name, setting: view.own }].sort((a, b) => a.setting - b.setting);
   const column = (i: number) => (WIDE / words.length) * (i + 0.5);
   const x = { start: middle, 'is-theirs': theirs, 'is-own': own } as Record<string, number>;
 

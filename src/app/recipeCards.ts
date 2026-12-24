@@ -32,7 +32,8 @@ export interface DialView {
   place: number; // where theirs is in it, 0 to 1
   mine: [number, number];
   theirs_here: number; // the same place on this dial
-  own: number; // where the app's own recipe starts
+  own: number; // where the app itself would start
+  own_name: string; // with the valve open that isn't the setting of its own recipe
   start: number; // where this one starts
 }
 
@@ -128,9 +129,9 @@ function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, {
     const { default_anchors, published_settings } = rules.gear.grinder;
     // K's own anchor moves the whole range along.
     const [low, high] = published_settings.v60_chart.range.map((x) => pyRound(x + f.anchor_setting - default_anchors.filter_anchor, 2));
-    view = { grinder: at.grinder, theirs: recipe.grind.length <= SHORT ? recipe.grind : [at.theirs, at.unit].filter(Boolean).join(' '), ends: at.ends, place: at.place, mine: [low, high], theirs_here: theirs, own, start: f.grind_setting };
+    view = { grinder: at.grinder, theirs: recipe.grind.length <= SHORT ? recipe.grind : [at.theirs, at.unit].filter(Boolean).join(' '), ends: at.ends, place: at.place, mine: [low, high], theirs_here: theirs, own, own_name: kind === 'cone' ? 'The app\'s V60' : 'The app\'s own', start: f.grind_setting };
     const [there, rough] = at.grinder === rules.gear.grinder.name ? ['They use the same grinder as you', 'No two are set up quite alike'] : [`A size chart puts their setting at ${dial(theirs)} on your dial`, 'The chart is rough'];
-    why.push(`${there}, and the app itself would start at ${dial(own)}. ${rough}, so you start halfway, at ${dial(f.grind_setting)}.`);
+    why.push(`${there}, and ${kind === 'cone' ? 'for a V60 ' : ''}the app itself would start at ${dial(own)}. ${rough}, so you start halfway, at ${dial(f.grind_setting)}.`);
   } else if (!again && (recipe.grinder || recipe.grind)) {
     const word = kind !== 'other' && !/\d/.test(recipe.grind) && grindWords(recipe.grind, rules);
     why.push(word ? `"${recipe.grind}" is a word, not a setting, so the app picks the number.` : `Their grinder setting ${kind === 'other' ? 'is for another brewer' : 'can\'t be converted'}, so you start from the app's own grind.`);

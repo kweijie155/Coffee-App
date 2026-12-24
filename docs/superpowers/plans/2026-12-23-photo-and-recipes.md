@@ -152,6 +152,6 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 
 ## Task 13: Documents and checks
 
-- [ ] SPEC.md, README, CLAUDE.md commands, knowledge bank 07, 08, 09 and README, `helper/README.md` for K, step by step.
-- [ ] All tests, build, golden, the photos, both themes, 320 px, 200% text, Reduce Motion, offline, an update from the live version with data.
-- [ ] Push the branch only. Tell K what changed, and ask before it goes live.
+- [x] SPEC.md, README, CLAUDE.md commands, knowledge bank 07, 08, 09 and README, `helper/README.md` for K, step by step.
+- [x] All tests, build, golden, the photos, both themes, 320 px, 200% text, Reduce Motion, offline, an update from the live version with data.
+- [x] Push the branch only. Tell K what changed, and ask before it goes live.

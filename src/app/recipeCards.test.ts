@@ -99,8 +99,13 @@ describe('theirs next to yours', () => {
     expect(v.rows.map((r) => [r.name, r.theirs, r.yours])).toEqual([
       ['Coffee', '15 g', '15 g'], ['Water', '250 g', '250 g'], ['Temperature', '94 °C', '94 °C'], ['Time', '2:45-3:15', '2:45-3:15'], ['Brewer', 'Hario V60 02', 'Switch, valve open'], ['Grinder', 'Comandante C40, 24 clicks', '8.85'],
     ]);
-    expect(v.dial).toEqual({ grinder: 'Comandante C40', theirs: '24 clicks', ends: ['15', '25'], place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, start: 8.85 });
+    expect(v.dial).toEqual({ grinder: 'Comandante C40', theirs: '24 clicks', ends: ['15', '25'], place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, own_name: "The app's V60", start: 8.85 });
     expect(v.why.join(' ')).toMatch(/halfway/);
+  });
+  it("says so when the app's number is for a V60, because its own recipe for the Switch grinds coarser", () => {
+    const own = (c: Partial<FoundRecipe>) => { const { dial, why } = view({ ...v60Found, ...c }); return [dial!.own_name, /for a V60 the app itself would start/.test(why.join(' '))]; };
+    expect(own({})).toEqual(["The app's V60", true]);
+    expect(own({ ...switchFound, grinder: 'Comandante C40', grind: '24 clicks' })).toEqual(["The app's own", false]);
   });
   it('needs no chart for the same grinder', () => {
     const v = view({ ...v60Found, grinder: 'Timemore Sculptor 064S', grind: '8.5' });
