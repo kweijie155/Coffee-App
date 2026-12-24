@@ -243,7 +243,8 @@
           }
         },
         "notes": { "type": "string" },
-        "on_bag": { "const": true }
+        "on_bag": { "const": true },
+        "page_seen": { "const": false }
       },
       "required": ["id", "kind", "added_at", "by", "url", "fit", "why", "dose_g", "out_g", "ratio", "temp_c", "time_s", "from_first_drip", "gear", "grinder", "grind", "steps", "notes"]
     },

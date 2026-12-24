@@ -9,6 +9,7 @@ import { BagForm } from './screens/BagForm';
 import { BrewDetails } from './screens/BrewDetails';
 import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
+import { ClaudeSetup } from './screens/ClaudeSetup';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Recipes } from './screens/Recipes';
@@ -63,6 +64,7 @@ export function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />
               <Route path="/settings/taste" element={<TasteCheck />} />
+              <Route path="/settings/claude" element={<ClaudeSetup />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

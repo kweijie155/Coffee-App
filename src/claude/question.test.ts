@@ -39,6 +39,11 @@ describe('the question about a photo of a bag', () => {
     });
     expect([warnings, ignored]).toEqual([[], []]);
   });
+  it('says so when there are more photos of it', () => {
+    expect(labelQuestion()).toContain('the coffee bag in my photo.\n');
+    expect(labelQuestion(2)).toContain('the coffee bag in my 2 photos. They show different sides of it.\n');
+    expect(labelQuestion(2).split('\n').slice(1)).toEqual(labelQuestion().split('\n').slice(1));
+  });
   it('asks for a printed recipe in the form the recipe reader knows', () => {
     const recipe = formOf(labelQuestion(), 'Recipe');
     expect(names(recipe)).toEqual(['Recipe', 'Coffee', 'Water', 'Temperature', 'Grind', 'Time']);

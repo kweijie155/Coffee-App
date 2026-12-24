@@ -10,7 +10,8 @@ import { sideBySide } from '../app/recipeCards';
 import { isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
 import { bagNames } from '../app/words';
 import { recipeQuestion } from '../claude/question';
-import { recipeName, type FoundRecipe } from '../engine';
+import { useSearch } from '../claude/search';
+import type { FoundRecipe } from '../engine';
 import { db } from '../storage/db';
 import type { Bean } from '../storage/types';
 import { AddRecipe } from '../ui/AddRecipe';
@@ -44,6 +45,8 @@ export function Recipes() {
     return [null, ...found].map((recipe) => ({ recipe, view: sideBySide(recipe, data.log, bag, bean, now, mode) }));
   }, [data.log, bag, bean, now, mode]);
 
+  const searchKey = `${bean?.id} ${mode}`;
+  const search = useSearch(searchKey); // it goes on while the panel is closed
   const list = useRef<HTMLDivElement>(null);
   const glide = useGlide(list, cards);
 
@@ -104,10 +107,10 @@ export function Recipes() {
       <LowConfidence rec={rec} />
       <div className="action-bar">
         {undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />}
-        <button type="button" className="button primary" onClick={() => setAdding(true)}><Icon name="search" />Find a recipe</button>
+        <button type="button" className="button primary" data-search={search?.is} onClick={() => setAdding(true)}><Icon name="search" />{{ going: 'Claude is searching', done: 'See what Claude found', failed: 'Find a recipe' }[search?.is ?? 'failed']}</button>
       </div>
       <Sheet title="Find a recipe" open={adding} onClose={() => setAdding(false)}>
-        <AddRecipe bean={bean} question={question} example={exampleOf(own.view.rows)} onAdded={show} />
+        <AddRecipe key={searchKey} bean={bean} question={question} example={exampleOf(own.view.rows)} search={searchKey} onAdded={show} />
       </Sheet>
     </Page>
   );

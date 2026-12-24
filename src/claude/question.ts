@@ -13,7 +13,7 @@ export const isQuestion = (text: string, question: string) => text.trim().split(
 
 const NO_GUESS = 'Leave a line out when';
 
-export const labelQuestion = () => `Please read the coffee bag in my photo.
+export const labelQuestion = (photos = 1) => `Please read the coffee bag in my ${photos > 1 ? `${photos} photos. They show different sides of it.` : 'photo.'}
 
 Answer with these lines and nothing else, as plain text. ${NO_GUESS} the bag doesn't say it, and don't guess. Put (?) behind a value you can't read well. When the day and the month of a date could be either way round, write the date as it is printed.
 

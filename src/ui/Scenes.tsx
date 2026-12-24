@@ -6,7 +6,7 @@ import { ThreeCups } from './ThreeCups';
 // on an empty screen until there is something to show. Only pictures, so VoiceOver
 // skips them. src/pictures.css has the colours, src/motion.css what moves.
 
-const Scene = ({ height = 150, children }: { height?: number; children: ReactNode }) => <svg className="scene" viewBox={`0 0 340 ${height}`} aria-hidden="true">{children}</svg>;
+const Scene = ({ height = 150, busy, children }: { height?: number; busy?: boolean; children: ReactNode }) => <svg className="scene" data-busy={busy || undefined} viewBox={`0 0 340 ${height}`} aria-hidden="true">{children}</svg>;
 const Counter = ({ y }: { y: number }) => <><rect className="wood" x="4" y={y} width="332" height="9" rx="3" /><rect className="wood dim" x="4" y={y + 5} width="332" height="4" rx="2" /></>;
 
 // Each piece stands on y = 0 with its middle at x = 0.
@@ -123,9 +123,10 @@ export function Pages({ busy = false }: { busy?: boolean }) {
 }
 
 const scribble = (x: number, y: number, waves: number) => `M${x} ${y}q4-7 8 0${'t8 0'.repeat(waves)}`;
-export function Notebook() {
+// busy: the pencil goes on for as long as someone is writing.
+export function Notebook({ busy = false }: { busy?: boolean }) {
   return (
-    <Scene>
+    <Scene busy={busy}>
       <Counter y={132} />
       <g transform="rotate(-5 128 78)">
         <rect className="page-under" x="58" y="24" width="140" height="104" rx="6" />
@@ -142,6 +143,33 @@ export function Notebook() {
         <path className="china edge" d="M-28-50h50v20a20 20 0 0 1-20 20h-10a20 20 0 0 1-20-20Z" />
         <path className="wire china-wire" d="M22-42h6a9 9 0 0 1 0 18h-7" />
         <rect className="china edge" x="-38" y="-8" width="70" height="7" rx="3.5" />
+      </On>
+    </Scene>
+  );
+}
+
+// Where a question goes: from the phone to the helper, which keeps the key, and on to
+// Claude. busy: one is on its way. works: an answer came back.
+export function Relay({ busy = false, works = false }: { busy?: boolean; works?: boolean }) {
+  return (
+    <Scene height={124} busy={busy}>
+      <Counter y={108} />
+      <path className="relay-way" d="M88 58q18-14 38-6M214 52q14-12 32-10" />
+      <On x={58} y={108}>
+        <rect className="dark" x="-25" y="-94" width="50" height="94" rx="10" />
+        <rect className="relay-screen" x="-20.5" y="-88.5" width="41" height="83" rx="6" />
+        <path className="relay-mark" d="M-12-54h18v9a7.5 7.5 0 0 1-7.5 7.5h-3A7.5 7.5 0 0 1-12-45ZM6-51.500h2.500a4 4 0 0 1 0 8H6M-6-64v3.500M0-64v3.500M-11-26h22M-11-19h14" />
+      </On>
+      <On x={170} y={108}>
+        <path className="dark" d="M-32-7h12v7h-12ZM20-7h12v7H20Z" />
+        <rect className="steel dim" x="-42" y="-80" width="84" height="75" rx="9" />
+        <rect className="steel lit" x="-34" y="-72" width="68" height="59" rx="6" />
+        <g className="relay-key"><circle cx="-13" cy="-43" r="8.5" /><path d="M-4.5-43h25M12-43v7M19.5-43v9" /></g>
+      </On>
+      {works && <g transform="translate(212 30)"><g className="stamp"><circle className="relay-stamp" r="14" /><path className="relay-tick" d="M-6.5.500l4.5 4.5 8.5-9.5" pathLength="1" /></g></g>}
+      <On x={286} y={100}>
+        <path className="china edge" d="M-30-88h62a8 8 0 0 1 8 8v42a8 8 0 0 1-8 8H-4l-17 15v-15h-9a8 8 0 0 1-8-8v-42a8 8 0 0 1 8-8Z" />
+        <path className="relay-words" d="M-24-71h50M-24-59h50M-24-47h30" />
       </On>
     </Scene>
   );

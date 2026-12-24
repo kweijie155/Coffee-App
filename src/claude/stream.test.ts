@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { block, delta, done, events, recipeSearch, start, streamOf } from './testStream';
 import { readAnswer, type Progress } from './stream';
 
@@ -56,6 +56,7 @@ describe('an answer that comes in', () => {
 });
 
 describe('an answer that goes wrong', () => {
+  afterEach(() => { vi.useRealTimers(); });
   const why = (body: ReadableStream<Uint8Array>) => read(body).then(() => 'fine', (e: { why?: string }) => e.why ?? String(e));
   const half = [start(), ...block(0, { type: 'text', text: '' }, delta.text('Roaster: '))];
 
@@ -74,6 +75,18 @@ describe('an answer that goes wrong', () => {
     expect(await why(streamOf(events(start(), ...done())))).toBe('empty');
   });
 
+  it('or that nothing came for too long', async () => {
+    vi.useFakeTimers();
+    const [first] = [events(start(), ...block(0, { type: 'text', text: '' }, delta.text('Roaster: Paper')))];
+    let more!: () => void;
+    const slow = new ReadableStream<Uint8Array>({ start(c) { more = () => c.enqueue(new TextEncoder().encode(first)); } });
+    let end = 'still waiting';
+    void why(slow).then((e) => { end = e; });
+    for (let n = 0; n < 4; n++) { more(); await vi.advanceTimersByTimeAsync(100_000); }
+    expect(end).toBe('still waiting');
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect(end).toBe('lost');
+  });
   it('but not when K stopped it', async () => {
     const stopped = new DOMException('Stopped', 'AbortError');
     await expect(read(new ReadableStream({ pull(c) { c.error(stopped); } }))).rejects.toBe(stopped);

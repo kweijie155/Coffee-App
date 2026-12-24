@@ -18,7 +18,7 @@ export function smoothFolds(): void {
     const to = fold.offsetHeight;
     fold.open = true; // its words stay until it is closed
     fold.toggleAttribute('data-closing', !opens);
-    fold.style.overflow = 'hidden';
+    fold.toggleAttribute('data-moving', true);
     const style = getComputedStyle(fold);
     const moving = fold.animate({ height: [`${from}px`, `${to}px`] }, { duration: opens ? OPEN_MS : CLOSE_MS, easing: style.getPropertyValue('--glide') });
     if (opens) closing.delete(fold);
@@ -27,7 +27,7 @@ export function smoothFolds(): void {
       closing.delete(fold);
       fold.open = opens;
       fold.removeAttribute('data-closing');
-      fold.style.overflow = '';
+      fold.removeAttribute('data-moving');
     };
   });
 }

@@ -10,6 +10,7 @@ export type Doing =
   | { step: 'opening'; page: Page }
   | { step: 'writing' };
 export interface Progress { doing: Doing; pages: Page[]; text: string }
+export const START: Progress = { doing: { step: 'thinking' }, pages: [], text: '' };
 
 // One piece of an answer: some text, a search, what it found.
 export type Block = { type: string } & Record<string, any>;
@@ -30,7 +31,7 @@ export const pageAt = (pages: Page[], url: string) => pages.find((p) => plain(p.
 export async function readAnswer(body: ReadableStream<Uint8Array>, onProgress: (p: Progress) => void = () => {}, before: Before = { content: [], container: null, pages: [] }): Promise<Answer> {
   const content: Block[] = [];
   let { container, pages } = before;
-  let doing: Doing = { step: 'thinking' };
+  let { doing } = START;
   let typed = ''; // what a search or a page is asked with, as JSON
   let stop: string | null = null;
   let whole = false;
@@ -109,14 +110,21 @@ function toSendBack(content: Block[]): Block[] {
   return content.filter((b, i) => i > border || readable(b));
 }
 
+// While Claude thinks, small signs of life keep coming. When even those stay away for
+// this long, the connection is dead.
+const QUIET_MS = 120_000;
+
 // The events in the stream, one by one: lines that start with "data:", in JSON.
 async function* news(body: ReadableStream<Uint8Array>): AsyncGenerator<Block> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let rest = '';
+  let quiet: ReturnType<typeof setTimeout> | undefined;
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      const dead = new Promise<never>((_, no) => { quiet = setTimeout(() => no(new ClaudeProblem('lost')), QUIET_MS); });
+      const { value, done } = await Promise.race([reader.read(), dead]);
+      clearTimeout(quiet);
       if (done) return;
       const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
       rest = lines.pop()!;
@@ -125,6 +133,7 @@ async function* news(body: ReadableStream<Uint8Array>): AsyncGenerator<Block> {
   } catch (e) {
     throw e instanceof TypeError ? new ClaudeProblem('lost', e.message) : e;
   } finally {
+    clearTimeout(quiet);
     void reader.cancel().catch(() => {});
   }
 }

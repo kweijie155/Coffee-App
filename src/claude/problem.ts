@@ -9,13 +9,18 @@ export type Why = FromHelper
 
 export class ClaudeProblem extends Error {
   constructor(readonly why: Why, detail = '') { super(detail); }
+
+  // Anything else that went wrong, as one of these
+  static from(e: unknown): ClaudeProblem {
+    return e instanceof ClaudeProblem ? e : new ClaudeProblem('claude', e instanceof Error ? e.message : String(e));
+  }
 }
 
 export const SAYS: Record<Why, { title: string; text: string }> = {
   offline: { title: "You're offline.", text: 'Claude needs the internet.' },
-  address: { title: "Your helper doesn't answer.", text: 'Check its address in Settings, under Claude.' },
+  address: { title: "Your helper doesn't answer.", text: 'Check its address, and that it still runs in Cloudflare.' },
   lost: { title: 'The connection was lost.', text: 'Keep the app open until the answer is in.' },
-  passcode: { title: "Your helper doesn't accept the passcode.", text: 'It has to be the same in Cloudflare and in Settings, under Claude.' },
+  passcode: { title: "Your helper doesn't accept the passcode.", text: 'It has to be the same in the app and in Cloudflare.' },
   origin: { title: 'Your helper works for another address.', text: `In Cloudflare, set APP_ADDRESS to ${globalThis.location?.origin ?? 'the address of this app'}` },
   setup: { title: "Your helper isn't set up yet.", text: 'Something is missing in Cloudflare, under Variables and Secrets.' },
   key: { title: "Claude doesn't accept the key.", text: 'Make a new one in the Claude Console, and put it in Cloudflare.' },

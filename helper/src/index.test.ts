@@ -27,7 +27,7 @@ const failing = (status: number, type: string, message = 'No.', details?: object
 afterEach(() => vi.unstubAllGlobals());
 
 interface How { path?: string; method?: string; passcode?: string | null; origin?: string | null; env?: Partial<Env>; raw?: string }
-function send(body: unknown, { path = '/ask', method = 'POST', passcode = env.PASSCODE!, origin = env.APP_ADDRESS, env: other = {}, raw }: How = {}) {
+function send(body: unknown, { path = '/ask', method = 'POST', passcode = env.PASSCODE!, origin = env.APP_ADDRESS!, env: other = {}, raw }: How = {}) {
   const headers = new Headers({ 'content-type': 'application/json' });
   if (passcode !== null) headers.set('authorization', `Bearer ${passcode}`);
   if (origin !== null) headers.set('origin', origin);
@@ -64,7 +64,14 @@ describe('who may ask', () => {
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('access-control-allow-headers')).toBe('authorization, content-type');
     for (const res of [preflight, await send({ question }), await send({ question }, { passcode: 'wrong' })]) expect(res.headers.get('access-control-allow-origin')).toBe('https://app.example');
-    expect((await send({ question }, { origin: 'https://evil.example' })).headers.get('access-control-allow-origin')).toBeNull();
+    // When K moves the app, it has to be able to read that this is the reason.
+    expect((await send({ question }, { origin: 'https://moved.example' })).headers.get('access-control-allow-origin')).toBe('https://moved.example');
+  });
+
+  it('refuses everyone while its address for the app is missing or not an address', async () => {
+    claude(streaming());
+    for (const APP_ADDRESS of [undefined, '', 'app.example']) expect(await refused(send({ question }, { origin: 'https://app.example', env: { APP_ADDRESS } })), String(APP_ADDRESS)).toEqual([403, 'origin']);
+    expect(asked).toEqual([]);
   });
 
   it('can be used from more than one address', async () => {
@@ -179,6 +186,8 @@ describe('the answer', () => {
       [failing(403, 'permission_error'), [502, 'key']],
       [failing(402, 'billing_error'), [502, 'credit']],
       [failing(429, 'rate_limit_error', 'Limit.', { error_code: 'enforced_spend_limit_reached' }), [502, 'credit']],
+      [failing(400, 'invalid_request_error', 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.'), [502, 'credit']],
+      [failing(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.'), [502, 'credit']],
       [failing(429, 'rate_limit_error'), [503, 'busy']],
       [failing(529, 'overloaded_error'), [503, 'busy']],
       [failing(500, 'api_error'), [503, 'busy']],

@@ -139,11 +139,11 @@
 
 /* The larger drawings: K's bar, the shelf, the notebook, the jar, the three cups
    (Scenes.tsx, ThreeCups.tsx) */
-.scene {
+.scene, .reel {
   --steel: #cdd7d4; --steel-lit: #eaf0ee; --steel-dim: #a8b6b1; --dark: #2b3633; --copper: #c9783f; --wood: #d3a56b; --wood-dim: #b3834a;
   --china: #ffffff; --china-line: #9aa8a3; --glass-line: #7f918b; --page: #fffdf6; --page-dim: #dfe5e2; --brew: #b06f33; --bean: #7a4a2b; --bean-line: #4c2a15;
-  display: block; width: 100%; max-width: 25rem; max-height: 34vh; margin-inline: auto; overflow: visible;
 }
+.scene { display: block; width: 100%; max-width: 25rem; max-height: 34vh; margin-inline: auto; overflow: visible; }
 .scene .steel { fill: var(--steel); }
 .scene .steel.lit { fill: var(--steel-lit); stroke: var(--steel-dim); stroke-width: 1.2; }
 .scene .steel.dim { fill: var(--steel-dim); }
@@ -197,7 +197,7 @@
 .way path { fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-color-scheme: dark) {
-  .scene {
+  .scene, .reel {
     --steel: #8c9b96; --steel-lit: #b4c1bc; --steel-dim: #61706b; --dark: #37443f; --wood: #7a5a38; --wood-dim: #5a4028;
     --china: #dce5e2; --china-line: #6f7e79; --glass-line: #9fb0aa; --page: #d9ddd6; --page-dim: #a9b2ad; --bean: #8d5a37; --bean-line: #3b2010;
   }

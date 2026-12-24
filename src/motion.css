@@ -262,6 +262,22 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .ask > li::after { transition: background-size 420ms 160ms var(--ease); }
   .ask > [data-step='now']:not(:first-child)::before { animation: pop 340ms 420ms var(--ease) backwards; }
   .ask > [data-step='now'] .paste { animation: hop 460ms 620ms ease-in-out; }
+  /* While Claude searches, the pages it finds go by under the glass, which moves over
+     the one that is there. What it has read or written comes in line by line. */
+  :is(.searching, .search-now, .claude-says, .said) { animation: shade 240ms ease-out; }
+  .reel-row { transition: transform 380ms var(--glide); }
+  .leaf-page { transition: scale 300ms var(--ease); }
+  .leaf-tick { transform-origin: 50% 50%; animation: pop-in 340ms var(--spring); }
+  .reel-glass { animation: circle 2200ms linear infinite; }
+  :is(.pages-read, .said) li, .searching .recipes-read li { --y: 10px; animation: enter 300ms var(--ease); }
+  /* The pencil goes on writing: three lines, a new page, and again. */
+  .scene[data-busy] .written { animation: line-one 2400ms linear infinite; }
+  .scene[data-busy] .written:nth-of-type(3) { animation-name: line-two; }
+  .scene[data-busy] .written:nth-of-type(4) { animation-name: line-three; }
+  .scene[data-busy] .pencil { animation: pencil-on 2400ms linear infinite; }
+  .scene[data-busy] .scene-steam { animation-iteration-count: infinite; }
+  /* A question on its way to Claude */
+  .scene[data-busy] .relay-way { --dash: -9.1; animation: dashes 420ms linear infinite; }
   .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
   .found.seen[data-used] .poured { animation-name: pour-again; }
   /* The magnifier goes from page to page, and on and on while the app is looking. */
@@ -341,6 +357,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes bob { 50% { translate: 0 -5px; } }
 @keyframes waft { 50% { opacity: 0.2; translate: 0 -5px; } }
 @keyframes write { from { stroke-dashoffset: 1; } }
+@keyframes circle { 0%, 100% { translate: 0 -7px; } 25% { translate: 7px 0; } 50% { translate: 0 7px; } 75% { translate: -7px 0; } }
+@keyframes line-one { 0% { stroke-dashoffset: 1; } 24%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes line-two { 0%, 28% { stroke-dashoffset: 1; } 44%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes line-three { 0%, 48% { stroke-dashoffset: 1; } 63%, 82% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pencil-on { 0% { translate: -49px -35px; } 24% { translate: 31px -35px; } 28% { translate: -49px -17px; } 44% { translate: 15px -17px; } 48% { translate: -49px 0; } 63%, 82% { translate: 0 0; } 96%, 100% { translate: -49px -35px; } }
 @keyframes pencil { 0% { translate: -49px -35px; } 38% { translate: 31px -35px; } 44% { translate: -49px -17px; } 70% { translate: 15px -17px; } 76% { translate: -49px 0; } }
 @keyframes fall-in { 0% { opacity: 0; translate: var(--x) var(--y); animation-timing-function: ease-in; } 20% { opacity: 1; } 72% { translate: 0 0; } 86% { translate: 0 -6px; } }
 /* Three cups change places: 1 and 2, then 2 and 3, then 1 and 2. 104px from one to the next */

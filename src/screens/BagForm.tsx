@@ -212,7 +212,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   const reading = (
     <>
-      <PhotoCard look={look} onRead={readPhoto} onAsk={() => setAsking(true)}>
+      <PhotoCard look={look} onRead={readPhoto} onAnswer={showLabel} onAsk={() => setAsking(true)}>
         {parsed && (
           <>
             <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />

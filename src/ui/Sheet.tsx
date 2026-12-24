@@ -7,10 +7,13 @@ const FAR = 0.35; // let go below this part of its height, and it closes
 const FAST = 0.4; // pixels a millisecond: a flick closes it too
 const RECENT_MS = 80; // how fast is measured over the last part of the swipe
 const CLOSE_MS = [120, 240]; // the faster the flick, the sooner it is gone
+const GLIDE = { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', composite: 'add' } as const;
+const MOST_UP = 300; // pixels. There is no more panel than this below the screen (its shadow).
 
 // A panel over the screen. The browser's own dialog keeps focus inside it and
 // closes it with Escape. It comes up from below, follows a swipe down, and can be
-// caught while it moves.
+// caught while it moves. When there is more or less in it than before, it glides to
+// its new height.
 export function Sheet({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -45,6 +48,21 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
   const latest = useRef(close);
   useEffect(() => { latest.current = close; });
 
+  const gliding = useRef<Animation | null>(null);
+  useEffect(() => {
+    const sheet = ref.current!;
+    let was = 0; // closed
+    const watch = new ResizeObserver(() => {
+      const now = sheet.offsetHeight;
+      const by = was > 0 && now > 0 ? Math.max(-MOST_UP, now - was) : 0;
+      was = now;
+      // A fold that opens or closes takes the panel along by itself.
+      if (Math.abs(by) > 1 && !calm() && !sheet.querySelector('[data-moving]')) gliding.current = sheet.animate([{ translate: `0 ${by}px` }, { translate: '0 0' }], GLIDE);
+    });
+    watch.observe(sheet);
+    return () => watch.disconnect();
+  }, []);
+
   // Touch events and not pointer events: only they can keep the phone from
   // scrolling the panel when a swipe down starts at its top.
   useEffect(() => {
@@ -62,7 +80,9 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
       const { clientX: x, clientY: y } = e.touches[0];
       const at = sheet.getBoundingClientRect().top - sheet.offsetTop; // how far from where it rests
       hold = e.touches.length > 1 ? null : { x, y, at, drags: at > 1 || null, path: [] };
-      if (hold?.drags) catchIt(at); // it was still moving
+      if (!hold?.drags) return;
+      gliding.current?.cancel(); // it was still moving
+      catchIt(at);
     };
     const move = (e: TouchEvent) => {
       if (!hold || e.touches.length > 1) return;

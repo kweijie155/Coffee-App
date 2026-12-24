@@ -13,11 +13,12 @@ export interface Photo {
   url: string; // to show it. Revoke it when done.
   width: number;
   height: number;
+  turn: Turn; // to get it upright
 }
 // photo comes first, and again when it was turned.
 export type Step = Progress | { step: 'photo'; photo: Photo };
 
-interface Drawn { image: ImageData; scale: number; url: string }
+interface Drawn { image: ImageData; scale: number; jpeg: Blob | null; turn: Turn }
 
 // The photo turned upright, or a part of it, no longer than LONGEST on any side.
 async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
@@ -40,20 +41,31 @@ async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
     pen.scale(scale, scale);
     pen.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
     const image = pen.getImageData(0, 0, canvas.width, canvas.height);
-    const jpeg = area === WHOLE ? await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85)) : null;
+    const jpeg = area === WHOLE ? await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.8)) : null;
     canvas.width = canvas.height = 0; // iPhones keep the memory otherwise
-    return { image, scale, url: jpeg ? URL.createObjectURL(jpeg) : '' };
+    return { image, scale, jpeg, turn };
   } finally {
     URL.revokeObjectURL(source);
   }
 }
 
+// The photo as Claude gets it: a JPEG in base64.
+export async function photoForClaude(file: Blob, turn: Turn): Promise<string> {
+  const { jpeg } = await draw(file, turn);
+  if (!jpeg) throw new ReaderError('photo');
+  return new Promise((done, failed) => {
+    const reader = new FileReader();
+    reader.onload = () => done((reader.result as string).split(',')[1]);
+    reader.onerror = () => failed(new ReaderError('photo', reader.error));
+    reader.readAsDataURL(jpeg);
+  });
+}
+
 // The text on the bag in this photo, with its places on the photo that was last
 // given to onStep.
 export async function readBag(file: Blob, onStep: (s: Step) => void = () => {}): Promise<Piece[]> {
-  const show = ({ image, url }: Drawn) => onStep({ step: 'photo', photo: { url, width: image.width, height: image.height } });
+  const show = ({ image, jpeg, turn }: Drawn) => onStep({ step: 'photo', photo: { url: jpeg ? URL.createObjectURL(jpeg) : '', width: image.width, height: image.height, turn } });
   let photo = await draw(file, 0);
-  let turn: Turn = 0;
   show(photo);
   let pieces = await readPhoto(photo.image, onStep);
 
@@ -63,18 +75,17 @@ export async function readBag(file: Blob, onStep: (s: Step) => void = () => {}):
     const again = await readPhoto(turned.image, () => {});
     // Lines that ran downwards were read well too, only in the wrong order.
     if (betterOf(pieces, again, needed === 270 ? 0.8 : 1) === again) {
-      URL.revokeObjectURL(photo.url);
-      [photo, turn, pieces] = [turned, needed, again];
+      [photo, pieces] = [turned, again];
       show(photo);
       onStep({ step: 'read', boxes: pieces.map((p) => p.box), done: pieces.length });
-    } else URL.revokeObjectURL(turned.url);
+    }
   }
 
   // The bag is small in the photo, so read that part of the original, larger.
   const { image, scale } = photo;
   const area = zoomTo(pieces, image.width, image.height, 1 / scale);
   if (!area) return pieces;
-  const part = await draw(file, turn, area);
+  const part = await draw(file, photo.turn, area);
   const onPhoto = (box: Piece['box']) => box.map(([x, y]): Point => [(area.x + (x / part.image.width) * area.width) * image.width, (area.y + (y / part.image.height) * area.height) * image.height]) as Piece['box'];
   const closer = await readPhoto(part.image, (p) => onStep(p.step === 'read' ? { ...p, boxes: p.boxes.map(onPhoto) } : p));
   return betterOf(pieces, closer, 0.8) === closer ? closer.map((p) => ({ ...p, box: onPhoto(p.box) })) : pieces;

@@ -1,8 +1,10 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { RecipeView } from '../app/recipeCards';
 import { clock, sentence } from '../app/words';
+import { siteOf } from '../claude/stream';
 import { recipeName, type FoundRecipe } from '../engine';
 import { Icon, type IconName } from './Icon';
+import { unseen } from './ReadRecipes';
 import { RecipePicture } from './RecipePicture';
 import { Scales } from './Scales';
 import { useSeen } from './seen';
@@ -30,6 +32,7 @@ export function RecipeCard({ recipe, view, used, isNew = false, notes, onUse, on
           {view.method && <p className="hint">{view.method}</p>}
           {recipe?.fit && <p className="fits" data-fit={recipe.fit}><Icon name={recipe.fit === 'this_coffee' ? 'bags' : 'bean'} />{FIT[recipe.fit]}</p>}
           {recipe?.why && <p className="hint">{sentence(recipe.why)}</p>}
+          {recipe?.page_seen === false && <p className="hint caution">{unseen(recipe)}</p>}
         </div>
       </header>
       {recipe ? <Sides view={view} title={title} /> : (
@@ -49,7 +52,7 @@ export function RecipeCard({ recipe, view, used, isNew = false, notes, onUse, on
           {recipe?.notes && <Fold icon="note" title="Their notes"><p>{sentence(recipe.notes)}</p></Fold>}
         </div>
       )}
-      {recipe?.url && <a className="link page-link" href={recipe.url} target="_blank" rel="noreferrer noopener"><Icon name="link" /><span>{new URL(recipe.url).hostname.replace(/^www\./, '')}</span></a>}
+      {recipe?.url && <a className="link page-link" href={recipe.url} target="_blank" rel="noreferrer noopener"><Icon name="link" /><span>{siteOf(recipe.url)}</span></a>}
       <div className="found-foot">
         <label className="use">
           <input type="radio" name="recipe" checked={used} onChange={onUse} aria-labelledby={`${id}-use ${id}-name`} />

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import helperCode from '../../helper/src/index';
-import { askHelper, helperAddress, makePasscode, tryHelper, type Helper } from './helper';
+import { askHelper, helperAddress, makePasscode, MOST_PHOTOS, tryHelper, type Helper } from './helper';
 import type { Progress } from './stream';
 import { RECIPE, recipeSearch } from './testStream';
 
@@ -10,13 +10,27 @@ const helper: Helper = { address: 'https://helper.example', passcode: 'quiet-ott
 const env = { ANTHROPIC_API_KEY: 'sk-ant-not-a-real-key', PASSCODE: helper.passcode, MODEL: 'claude-opus-5-6', APP_ADDRESS: APP };
 let asked: Record<string, any>[] = [];
 let answers: (() => Response)[] = [];
+let here = APP; // where the app runs
+
+// Like a browser: it asks first whether this website may send anything, and the app
+// can't read an answer that doesn't name its address.
+async function fromTheApp(url: string | URL, init: RequestInit): Promise<Response> {
+  const reads = (res: Response) => {
+    if (res.headers.get('access-control-allow-origin') !== here) throw new TypeError('Load failed');
+    return res;
+  };
+  const first = reads(await helperCode.fetch(new Request(url, { method: 'OPTIONS', headers: { origin: here, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type' } }), env));
+  if (!first.ok) throw new TypeError('Load failed');
+  return reads(await helperCode.fetch(new Request(url, { ...init, headers: { ...init.headers, origin: here } }), env));
+}
 const sse = (text: string) => () => new Response(text, { headers: { 'content-type': 'text/event-stream' } });
 const no = (status: number, type: string, message = 'No.') => () => Response.json({ type: 'error', error: { type, message } }, { status, headers: { 'x-should-retry': 'false' } });
 
 beforeEach(() => {
   asked = [];
+  here = APP;
   vi.stubGlobal('fetch', async (url: string | URL, init: RequestInit = {}) => {
-    if (new URL(url).origin === helper.address) return helperCode.fetch(new Request(url, { ...init, headers: { ...init.headers, origin: APP } }), env);
+    if (new URL(url).origin === helper.address) return fromTheApp(url, init);
     if (new URL(url).hostname !== 'api.anthropic.com') throw new TypeError('Load failed');
     asked.push(init.body ? JSON.parse(init.body as string) : {});
     return answers.shift()!();
@@ -33,6 +47,12 @@ describe('asking through the helper', () => {
     expect(answer).toEqual({ text: RECIPE, pages: [expect.objectContaining({ opened: true }), expect.objectContaining({ opened: false })] });
     expect(seen.at(-1)!.doing.step).toBe('writing');
     expect(asked[0].tools).toHaveLength(2);
+  });
+
+  it('knows how many photos the helper takes', async () => {
+    answers = [sse(recipeSearch())];
+    const send = (many: number) => why(askHelper(helper, { question: 'Read this.', pictures: Array(many).fill('/9j/abc=') }));
+    expect([await send(MOST_PHOTOS), await send(MOST_PHOTOS + 1)]).toEqual(['fine', 'size']);
   });
 
   it('sends the photos along', async () => {
@@ -64,6 +84,9 @@ describe('when it doesn\'t work', () => {
 
   it('says why', async () => {
     expect(await ask({ passcode: 'wrong' })).toBe('passcode');
+    here = 'https://moved.example';
+    expect(await ask()).toBe('origin');
+    here = APP;
     answers = [no(401, 'authentication_error')];
     expect(await ask()).toBe('key');
     answers = [no(402, 'billing_error')];
@@ -97,6 +120,15 @@ describe('setting it up', () => {
   it('tries it, and says which Claude answers', async () => {
     answers = [() => Response.json({ id: 'claude-opus-5-6', type: 'model', display_name: 'Claude Opus 5.6' })];
     expect(await tryHelper(helper)).toBe('Claude Opus 5.6');
+  });
+
+  it('doesn\'t wait forever where nobody answers', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', (_: string, { signal }: RequestInit) => new Promise((_ok, no) => { signal?.addEventListener('abort', () => no(signal.reason)); }));
+    const end = why(tryHelper(helper));
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    expect(await end).toBe('address');
   });
 
   it('takes the address in any form', () => {

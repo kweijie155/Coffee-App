@@ -192,6 +192,7 @@ describe('recipes K adds', () => {
     const { bean: b } = addRecipes(medium(), [strip(espressoFound), strip(espressoFound)], NOW);
     expect(b.recipes).toHaveLength(1);
     expect(addRecipes(b, [strip(espressoFound), { ...strip(espressoFound), out_g: 40 }], NOW).added).toHaveLength(1);
+    expect(addRecipes(b, [{ ...strip(espressoFound), page_seen: false }], NOW).added).toEqual([]);
   });
   it('can be removed until something was made with them', () => {
     const data = logData({ shots: [shot({ recipe_id: 'r1' })], brews: [brew({ recipe_id: 'f1' })] });

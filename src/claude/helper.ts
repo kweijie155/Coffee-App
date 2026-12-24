@@ -5,8 +5,10 @@ import { readAnswer, type Block, type Page, type Progress } from './stream';
 export interface Helper { address: string; passcode: string }
 export interface Ask { question: string; pictures?: string[]; search?: boolean } // pictures: JPEG in base64
 
+export const MOST_PHOTOS = 4; // The helper takes no more at a time
 // Claude sometimes takes a break during a long search, and goes on when asked again.
 const ROUNDS = 5;
+const TRY_MS = 15_000;
 
 export async function askHelper(helper: Helper, ask: Ask, onProgress: (p: Progress) => void = () => {}, signal?: AbortSignal): Promise<{ text: string; pages: Page[] }> {
   let before: { content: Block[][]; container: string | null; pages: Page[] } = { content: [], container: null, pages: [] };
@@ -23,9 +25,15 @@ export async function askHelper(helper: Helper, ask: Ask, onProgress: (p: Progre
 // Whether the address, the passcode and the key are right. Costs nothing. Gives the
 // name of the Claude that answers.
 export async function tryHelper(helper: Helper): Promise<string> {
-  const said = (await (await send(helper, '/try', {})).json().catch(() => null)) as { model?: string } | null;
-  if (!said?.model) throw new ClaudeProblem('address');
-  return said.model;
+  const stop = new AbortController();
+  const tooLong = setTimeout(() => stop.abort(new ClaudeProblem('address')), TRY_MS);
+  try {
+    const said = (await (await send(helper, '/try', {}, stop.signal)).json().catch(() => null)) as { model?: string } | null;
+    if (!said?.model) throw new ClaudeProblem('address');
+    return said.model;
+  } finally {
+    clearTimeout(tooLong);
+  }
 }
 
 async function send({ address, passcode }: Helper, path: string, body: object, signal?: AbortSignal): Promise<Response> {
@@ -33,7 +41,7 @@ async function send({ address, passcode }: Helper, path: string, body: object, s
   try {
     res = await fetch(address + path, { method: 'POST', headers: { authorization: `Bearer ${passcode}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
   } catch (e) {
-    if (signal?.aborted) throw e;
+    if (signal?.aborted) throw signal.reason ?? e;
     throw new ClaudeProblem(navigator.onLine === false ? 'offline' : 'address', String(e));
   }
   if (res.ok) return res;

@@ -7,7 +7,7 @@ export interface Env {
   ANTHROPIC_API_KEY?: string; // secret
   PASSCODE?: string; // secret, the same as in the app
   MODEL: string;
-  APP_ADDRESS: string; // where the app runs. More than one: with commas in between.
+  APP_ADDRESS?: string; // where the app runs. More than one: with commas in between.
   CLAUDE_ADDRESS?: string; // only to try the helper without Claude itself
 }
 
@@ -43,14 +43,16 @@ export default {
     const { origin: here, pathname } = new URL(request.url);
     if (request.method === 'GET' && pathname === '/') return about(here, env);
 
+    // Another website gets to read that it is refused, and nothing else. So the app can
+    // say what to change when K has moved it.
     const from = request.headers.get('origin');
-    const ours = from !== null && env.APP_ADDRESS.split(',').some((address) => new URL(address.trim()).origin === from);
-    const headers: Record<string, string> = ours ? { 'access-control-allow-origin': from, vary: 'origin' } : {};
+    const headers: Record<string, string> = from ? { 'access-control-allow-origin': from, vary: 'origin' } : {};
     try {
-      if (!ours) throw new No('origin', 403);
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
       }
+      const ours = (env.APP_ADDRESS ?? '').split(',').map((address) => address.trim()).some((address) => URL.canParse(address) && new URL(address).origin === from);
+      if (!ours) throw new No('origin', 403);
       const missing = notSet(env);
       if (missing) throw new No('setup', 500, missing);
       if (!same(request.headers.get('authorization') ?? '', `Bearer ${secret(env.PASSCODE)}`)) throw new No('passcode', 401);
@@ -131,7 +133,9 @@ function fromClaude(e: unknown): No {
   if (!(e instanceof Anthropic.APIError)) return new No('claude', 502, e instanceof Error ? e.message : String(e));
   const said = (e.error as { error?: { message?: string } } | undefined)?.error?.message ?? e.message;
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new No('key', 502, said);
-  if (e instanceof Anthropic.PaymentRequiredError || e.errorCode?.includes('spend_limit')) return new No('credit', 502, said);
+  // A limit that K set, or credit that ran out, can come as an ordinary 400. Only the
+  // words tell.
+  if (e instanceof Anthropic.PaymentRequiredError || e.errorCode?.includes('spend_limit') || /usage limits|credit balance/i.test(said)) return new No('credit', 502, said);
   if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.InternalServerError) return new No('busy', 503, said);
   return new No('claude', 502, said);
 }

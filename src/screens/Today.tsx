@@ -24,7 +24,7 @@ import { shortDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
-import { Banner, Choice, Fact, Heading, Stat, UndoStrip } from '../ui/bits';
+import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { DrinkPicture } from '../ui/DrinkPicture';
 import { useGhost } from '../ui/ghost';

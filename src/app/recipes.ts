@@ -31,7 +31,7 @@ export function withoutRecipe(bean: Bean, id: string): Bean {
 
 // What a recipe says, to tell whether two are the same.
 const said = (r: ReadRecipe | FoundRecipe) => {
-  const { id: _id, added_at: _at, on_bag: _bag, ...rest } = r as FoundRecipe;
+  const { id: _id, added_at: _at, on_bag: _bag, page_seen: _seen, ...rest } = r as FoundRecipe;
   return JSON.stringify(Object.entries(rest).sort());
 };
 const each = <T extends ReadRecipe>(recipes: T[]) => recipes.filter((r, i) => recipes.findIndex((o) => said(o) === said(r)) === i);

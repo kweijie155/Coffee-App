@@ -130,7 +130,7 @@ describe('a backup from before brews could be logged (version 2)', () => {
 
 describe('recipes from elsewhere', () => {
   const withRecipes = (b: Backup & { stores: Record<string, any[]> }) => {
-    Object.assign(b.stores.beans[0], { recipes: [espressoFound, { ...v60Found, url: 'https://example.com/kochere' }], recipe_in_use: { espresso: 'r1', filter: 'f1' } });
+    Object.assign(b.stores.beans[0], { recipes: [espressoFound, { ...v60Found, url: 'https://example.com/kochere', page_seen: false }], recipe_in_use: { espresso: 'r1', filter: 'f1' } });
     (b.stores.shots[0] as any).recipe_id = 'r1';
     (b.stores.brews[0] as any).recipe_id = 'f1';
     (b.stores.anchors[0] as any).context.recipe_grind_steps = -1.5;

@@ -8,6 +8,7 @@
 .recipes-read li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 12px; align-items: start; font-weight: 600; overflow-wrap: anywhere; }
 .recipes-read .icon { justify-self: center; color: var(--accent); }
 .recipes-read small { grid-column: 2; color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
+:is(.recipes-read, .found) .caution { color: var(--warn-ink); }
 
 /* Before there is a recipe, all of this shows above the button. */
 .recipes-page .empty { gap: 8px; padding: 0 0 8px; }
