@@ -1,16 +1,22 @@
 // Recipes from elsewhere: which one a coffee uses, and what its shots and brews
 // teach the app (07, "Recipes from elsewhere").
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { espressoSource, shiftWindow, timeWindow, type FoundRecipe } from '../engine';
 import { espressoFound, switchFound, v60Found } from '../engine/testRecipes';
+import { parseRecipes } from '../parser/recipe';
 import { bag, bean, brew, logData, shot } from '../storage/testData';
 import type { Bag, Bean, Brew, Shot } from '../storage/types';
 import { comparedWithLast } from './compare';
+import { saveBrewDraft, type BrewDraft } from './brewDraft';
+import { forgetDrafts } from './draft';
 import { currentBrewLog, filterAnchorFrom, normalised } from './filterLearning';
 import { activeAnchor, anchorFrom, buildLog, currentLog, learnFor, logOf, recipeFor } from './learning';
 import type { LogData } from './log';
 import { nextBrew, nextShot } from './plan';
-import { recipeInUse, usingRecipe, withoutRecipe, withRecipe } from './recipes';
+import { dropDraft, saveDraft, type ShotDraft } from './shotDraft';
+import { addRecipes, isUsed, recipeInUse, startsFromBag, usingRecipe, withBagRecipes, withoutRecipe, withRecipe } from './recipes';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const NOW = new Date('2026-12-22T09:30:00Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
@@ -168,5 +174,92 @@ describe('a filter recipe from elsewhere', () => {
     const d = data({ beans: [withV60()], brews: [brewed('own', 5, 0, { recipe_id: 'hoffmann_switch', grind_setting: 9.5 })] });
     const { log, rec } = today(d);
     expect(comparedWithLast(log, 'filter', rec, {}, d.bags[0], d.beans.get('b1')!, NOW)).toEqual({ title: 'Start 6.5 steps finer', why: 'Another recipe than your last brew\'s.' });
+  });
+});
+
+const strip = ({ id: _, added_at: __, ...rest }: FoundRecipe) => rest;
+
+describe('recipes K adds', () => {
+  it('get an id and a date, and are not in use yet', () => {
+    const { bean: b, added } = addRecipes(medium(), [strip(espressoFound), strip(v60Found)], NOW);
+    expect(added).toHaveLength(2);
+    expect(b.recipes).toEqual(added);
+    expect(added[0]).toMatchObject({ by: 'Paper Boat Roasters', added_at: NOW.toISOString() });
+    expect(new Set(added.map((r) => r.id)).size).toBe(2);
+    expect(b.recipe_in_use).toBeUndefined();
+  });
+  it('are not added twice', () => {
+    const { bean: b } = addRecipes(medium(), [strip(espressoFound), strip(espressoFound)], NOW);
+    expect(b.recipes).toHaveLength(1);
+    expect(addRecipes(b, [strip(espressoFound), { ...strip(espressoFound), out_g: 40 }], NOW).added).toHaveLength(1);
+  });
+  it('can be removed until something was made with them', () => {
+    const data = logData({ shots: [shot({ recipe_id: 'r1' })], brews: [brew({ recipe_id: 'f1' })] });
+    expect(['r1', 'f1', 's1'].map((id) => isUsed(id, data))).toEqual([true, true, false]);
+  });
+  it('can\'t be removed under an unsaved shot or brew, nor one that K may bring back', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const [aShot, aBrew] = [{ bag_id: 'g1', recipe_id: 'r1' } as ShotDraft, { bag_id: 'g1', recipe_id: 'f1' } as BrewDraft];
+    const used = () => ['r1', 'f1', 's1'].filter((id) => isUsed(id, logData()));
+    saveDraft(aShot);
+    saveBrewDraft(aBrew);
+    expect(used()).toEqual(['r1', 'f1']);
+    dropDraft(aShot);
+    expect(used()).toEqual(['r1', 'f1']);
+    saveBrewDraft(null);
+    forgetDrafts();
+    expect(used()).toEqual([]);
+  });
+});
+
+describe('the recipe printed on the bag', () => {
+  const TEXT = 'Espresso: 18 g in, 42 g out, 28-32 s, 93 °C\nFilter: 15 g, 250 g, 94 °C, 2:45-3:15';
+  const read = parseRecipes(TEXT);
+  const opts = { by: 'Harbour Coffee', start: null, used: () => false, now: NOW };
+  const [esp, fil] = withBagRecipes(medium(), read, opts).recipes!;
+
+  it('is what the coffee starts from', () => {
+    const b = withBagRecipes(medium(), read, opts);
+    expect(b.recipes).toMatchObject([{ kind: 'espresso', by: 'Harbour Coffee', fit: 'this_coffee', on_bag: true, dose_g: 18, out_g: 42 }, { kind: 'filter', on_bag: true }]);
+    expect(b.recipe_in_use).toEqual({ espresso: b.recipes![0].id, filter: b.recipes![1].id });
+  });
+  it('is only kept when K says so', () => {
+    const b = withBagRecipes(medium(), read, { ...opts, start: false });
+    expect(b.recipes).toHaveLength(2);
+    expect(b.recipe_in_use ?? {}).toEqual({});
+  });
+  const saved = medium({ recipes: [esp, fil, v60Found], recipe_in_use: { espresso: esp.id, filter: 'f1' } });
+  it('stays as it is while its text says the same', () => {
+    expect(withBagRecipes(saved, read, opts)).toEqual(saved);
+    // The roaster's name is no part of the text.
+    expect(withBagRecipes(saved, read, { ...opts, by: 'Harbour Coffee Roasters' }).recipes!.map((r) => r.id)).toEqual([esp.id, fil.id, 'f1']);
+    expect(withBagRecipes(saved, read, { ...opts, start: true }).recipe_in_use).toEqual({ espresso: esp.id, filter: fil.id });
+    expect(withBagRecipes(saved, read, { ...opts, start: false }).recipe_in_use).toEqual({ filter: 'f1' });
+  });
+  it('follows its text', () => {
+    const corrected = parseRecipes(TEXT.replace('42 g', '40 g'));
+    const b = withBagRecipes(saved, corrected, opts);
+    expect(b.recipes!.map((r) => [r.kind, r.out_g, r.on_bag])).toEqual([['filter', 250, true], ['filter', 250, undefined], ['espresso', 40, true]]);
+    expect(b.recipe_in_use).toEqual({ espresso: b.recipes![2].id, filter: 'f1' });
+    const gone = withBagRecipes(saved, [], opts);
+    expect(gone).toMatchObject({ recipes: [v60Found], recipe_in_use: { filter: 'f1' } });
+  });
+  it('that something was made with stays in the list', () => {
+    const b = withBagRecipes(saved, parseRecipes(TEXT.replace('42 g', '40 g')), { ...opts, used: (id) => id === esp.id });
+    expect(b.recipes!.map((r) => [r.out_g, r.on_bag])).toEqual([[42, undefined], [250, true], [250, undefined], [40, true]]);
+  });
+  it('is what a new coffee starts from, and a saved one keeps what it had', () => {
+    expect(startsFromBag(null, read, false)).toBe(true);
+    expect(startsFromBag(saved, read, true)).toBe(true);
+    expect(startsFromBag(medium({ recipes: [esp, fil] }), read, true)).toBe(false);
+    // Another text for the one in use.
+    expect(startsFromBag(saved, parseRecipes(TEXT.replace('42 g', '40 g')), false)).toBe(true);
+  });
+  it('is never put to use unasked when its text was only a note until now', () => {
+    const old = medium({ roaster_recipe: TEXT });
+    expect(startsFromBag(old, read, true)).toBe(false);
+    // K changes the text, so it's about this recipe now.
+    expect(startsFromBag(old, read, false)).toBe(true);
   });
 });

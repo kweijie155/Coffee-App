@@ -38,6 +38,11 @@ export function draftStore<T extends { bag_id: string }>(key: string, complete: 
   };
 }
 
+// The recipes that something started but not saved needs, also when K just
+// cancelled it and may bring it back.
+export const draftRecipes = (): string[] =>
+  [...KEYS.map((key) => readStored(key)), dropped?.draft].flatMap((d) => (d as { recipe_id?: string } | null | undefined)?.recipe_id ?? []);
+
 // After an import. An unsaved shot or brew belongs to the log that was replaced.
 export function forgetDrafts(): void {
   dropped = null;

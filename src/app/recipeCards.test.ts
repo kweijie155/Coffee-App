@@ -7,70 +7,10 @@ import { bag, bean, brew, logData, shot } from '../storage/testData';
 import type { Bean } from '../storage/types';
 import { filterAnchorFrom } from './filterLearning';
 import { buildLog } from './learning';
-import { sideBySide } from './recipeCards';
-import { addRecipes, isUsed, withBagRecipes } from './recipes';
+import { sideBySide, type RecipeView } from './recipeCards';
 
 const NOW = new Date('2026-12-22T09:30:00Z');
 const medium = (c: Partial<Bean> = {}) => bean({ roast_class_resolved: 'medium', origin_country: 'Brazil', altitude_masl: { min: 1300, max: 1500, defaulted_from_origin: false }, ...c });
-const strip = ({ id: _, added_at: __, ...rest }: FoundRecipe) => rest;
-
-describe('recipes K adds', () => {
-  it('get an id and a date, and are not in use yet', () => {
-    const { bean: b, added } = addRecipes(medium(), [strip(espressoFound), strip(v60Found)], NOW);
-    expect(added).toHaveLength(2);
-    expect(b.recipes).toEqual(added);
-    expect(added[0]).toMatchObject({ by: 'Paper Boat Roasters', added_at: NOW.toISOString() });
-    expect(new Set(added.map((r) => r.id)).size).toBe(2);
-    expect(b.recipe_in_use).toBeUndefined();
-  });
-  it('are not added twice', () => {
-    const { bean: b } = addRecipes(medium(), [strip(espressoFound), strip(espressoFound)], NOW);
-    expect(b.recipes).toHaveLength(1);
-    expect(addRecipes(b, [strip(espressoFound), { ...strip(espressoFound), out_g: 40 }], NOW).added).toHaveLength(1);
-  });
-  it('can be removed until something was made with them', () => {
-    const data = logData({ shots: [shot({ recipe_id: 'r1' })], brews: [brew({ recipe_id: 'f1' })] });
-    expect(['r1', 'f1', 's1'].map((id) => isUsed(id, data))).toEqual([true, true, false]);
-  });
-});
-
-describe('the recipe printed on the bag', () => {
-  const TEXT = 'Espresso: 18 g in, 42 g out, 28-32 s, 93 °C\nFilter: 15 g, 250 g, 94 °C, 2:45-3:15';
-  const read = parseRecipes(TEXT);
-  const opts = { by: 'Harbour Coffee', start: null, used: () => false, now: NOW };
-  const [esp, fil] = withBagRecipes(medium(), read, opts).recipes!;
-
-  it('is what the coffee starts from', () => {
-    const b = withBagRecipes(medium(), read, opts);
-    expect(b.recipes).toMatchObject([{ kind: 'espresso', by: 'Harbour Coffee', fit: 'this_coffee', on_bag: true, dose_g: 18, out_g: 42 }, { kind: 'filter', on_bag: true }]);
-    expect(b.recipe_in_use).toEqual({ espresso: b.recipes![0].id, filter: b.recipes![1].id });
-  });
-  it('is only kept when K says so', () => {
-    const b = withBagRecipes(medium(), read, { ...opts, start: false });
-    expect(b.recipes).toHaveLength(2);
-    expect(b.recipe_in_use ?? {}).toEqual({});
-  });
-  const saved = medium({ recipes: [esp, fil, v60Found], recipe_in_use: { espresso: esp.id, filter: 'f1' } });
-  it('stays as it is while its text says the same', () => {
-    expect(withBagRecipes(saved, read, opts)).toEqual(saved);
-    // The roaster's name is no part of the text.
-    expect(withBagRecipes(saved, read, { ...opts, by: 'Harbour Coffee Roasters' }).recipes!.map((r) => r.id)).toEqual([esp.id, fil.id, 'f1']);
-    expect(withBagRecipes(saved, read, { ...opts, start: true }).recipe_in_use).toEqual({ espresso: esp.id, filter: fil.id });
-    expect(withBagRecipes(saved, read, { ...opts, start: false }).recipe_in_use).toEqual({ filter: 'f1' });
-  });
-  it('follows its text', () => {
-    const corrected = parseRecipes(TEXT.replace('42 g', '40 g'));
-    const b = withBagRecipes(saved, corrected, opts);
-    expect(b.recipes!.map((r) => [r.kind, r.out_g, r.on_bag])).toEqual([['filter', 250, true], ['filter', 250, undefined], ['espresso', 40, true]]);
-    expect(b.recipe_in_use).toEqual({ espresso: b.recipes![2].id, filter: 'f1' });
-    const gone = withBagRecipes(saved, [], opts);
-    expect(gone).toMatchObject({ recipes: [v60Found], recipe_in_use: { filter: 'f1' } });
-  });
-  it('that something was made with stays in the list', () => {
-    const b = withBagRecipes(saved, parseRecipes(TEXT.replace('42 g', '40 g')), { ...opts, used: (id) => id === esp.id });
-    expect(b.recipes!.map((r) => [r.out_g, r.on_bag])).toEqual([[42, undefined], [250, true], [250, undefined], [40, true]]);
-  });
-});
 
 describe('theirs next to yours', () => {
   const view = (recipe: FoundRecipe, c: Partial<Bean> = {}) => {
@@ -123,7 +63,10 @@ describe('theirs next to yours', () => {
     const own = sideBySide(null, buildLog(d), d.bags[0], b, NOW, 'espresso');
     expect(own.rows.map((r) => [r.name, r.theirs, r.yours]).slice(0, 2)).toEqual([['Dose', null, '18.0 g'], ['Yield', null, '36 g']]);
     expect(own).toMatchObject({ why: [], dial: null, uncalibrated: true });
-    expect(sideBySide(null, buildLog(d), d.bags[0], b, NOW, 'filter').rows[4]).toMatchObject({ name: 'Brewer', yours: 'Switch' });
+    const filter = sideBySide(null, buildLog(d), d.bags[0], b, NOW, 'filter');
+    expect(filter.rows[4]).toMatchObject({ name: 'Brewer', yours: 'Switch' });
+    expect([own.method, filter.method]).toEqual([null, expect.stringMatching(/Switch/)]);
+    expect(filter.steps.length).toBeGreaterThan(1);
   });
   it('mentions the pressure when they play with it', () => {
     expect(view({ ...espressoFound, notes: '0:00 Pre-infuse at 3 bar. 0:10 Ramp to 9 bar' }).why.join(' ')).toMatch(/9 bar/);
@@ -134,8 +77,28 @@ describe('theirs next to yours', () => {
     expect(v.rows.map((r) => [r.name, r.theirs, r.yours])).toEqual([
       ['Coffee', '15 g', '15 g'], ['Water', '250 g', '250 g'], ['Temperature', '94 °C', '94 °C'], ['Time', '2:45-3:15', '2:45-3:15'], ['Brewer', 'Hario V60 02', 'Switch, valve open'], ['Grinder', 'Comandante C40, 24 clicks', '8.85'],
     ]);
-    expect(v.dial).toEqual({ grinder: 'Comandante C40', theirs: '24 clicks', from: [15, 25], place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, start: 8.85 });
+    expect(v.dial).toEqual({ grinder: 'Comandante C40', theirs: '24 clicks', place: 0.9, mine: [3.3, 9.3], theirs_here: 8.7, own: 9, start: 8.85 });
     expect(v.why.join(' ')).toMatch(/halfway/);
+  });
+  it('knows which numbers stay as they are', () => {
+    const same = (v: RecipeView) => v.rows.filter((r) => r.same).map((r) => r.name);
+    expect(same(view(espressoFound))).toEqual(['Dose', 'Yield']);
+    expect(same(view(v60Found))).toEqual(['Coffee', 'Water', 'Temperature', 'Time']);
+    expect(same(view({ ...espressoFound, dose_g: 20, out_g: 40, time_s: [25, 30] }))).toEqual(['Time']);
+  });
+  it('names their setting in their own words, or shorter', () => {
+    const theirs = (c: Partial<FoundRecipe>) => view({ ...v60Found, ...c }).dial!.theirs;
+    expect(theirs({ grinder: '1Zpresso J-Ultra', grind: '2.2.0' })).toBe('2.2.0');
+    expect(theirs({ grind: '24 clicks from fully closed, medium-fine' })).toBe('24 clicks');
+    expect(theirs({ grinder: '', grind: '600 microns, like coarse salt' })).toBe('600 µm');
+  });
+  it('shows the pours as they go on this gear', () => {
+    const says = (r: FoundRecipe) => view(r).steps.map((s) => [s.at_s, s.say]);
+    expect(says(v60Found)).toEqual([[0, 'Pour to 45\u00a0g and swirl'], [45, 'Pour to 150\u00a0g'], [80, 'Pour to 250\u00a0g'], [110, 'Swirl gently']]);
+    // Another brewer's pours are the app's own.
+    expect(says({ ...v60Found, gear: 'AeroPress' })).toEqual(says({ ...v60Found, gear: 'AeroPress', steps: [] }));
+    expect(says({ ...v60Found, gear: 'AeroPress' }).length).toBeGreaterThan(1);
+    expect(view(espressoFound).steps).toEqual([]);
   });
   it('says whose pours these are', () => {
     expect(view(v60Found).pours).toBe('theirs');

@@ -1,0 +1,9 @@
+/* Recipes from elsewhere: what the form reads in a text (ReadRecipes.tsx), and the
+   screen with theirs next to yours (Recipes.tsx). */
+
+/* What the app sees in a text, one line for each recipe */
+.read-recipes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); }
+.recipes-read { list-style: none; display: grid; gap: 8px; }
+/* As wide as the tick under them */
+.recipes-read li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; font-weight: 600; overflow-wrap: anywhere; }
+.recipes-read .icon { justify-self: center; color: var(--accent); }

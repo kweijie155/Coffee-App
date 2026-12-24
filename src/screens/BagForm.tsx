@@ -11,12 +11,14 @@ import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { dialedBrew, dialedShot } from '../app/plan';
+import { isUsed, startsFromBag, withBagRecipes } from '../app/recipes';
 import { useSaving } from '../app/saving';
 import { dial, MARKET, PROCESS, ROAST, sentence } from '../app/words';
 import type { RoastClass } from '../engine';
 import { dayOf, localDate, longDate } from '../lib/dates';
 import { BLEND, OTHER, originAltitudes, roastFromNotes, type Market } from '../parser/glossary';
 import { parseLabel, type ParsedLabel } from '../parser/label';
+import { parseRecipes } from '../parser/recipe';
 import { labelText, type Piece } from '../reader/lines';
 import { db, newId } from '../storage/db';
 import type { Bean } from '../storage/types';
@@ -25,6 +27,7 @@ import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
 import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
+import { ReadRecipes } from '../ui/ReadRecipes';
 import { Varieties } from '../ui/Varieties';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
@@ -50,6 +53,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [again, setAgain] = useState<Bean | null>(null); // a coffee K has bought before
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
+  const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it
   const { saving, failed, save: store } = useSaving();
   const [bagId] = useState(() => editing?.bag.id ?? newId());
   const d = form.draft;
@@ -74,6 +78,10 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const corrected = !editing && !printed && !d.guessing && d.roast_class ? roaster?.roast_corrections?.[d.roast_class] : undefined;
   const sharedBags = editing ? data.bags.filter((b) => b.bean_id === editing.bean.id).length : 0;
 
+  // What the roaster's recipe says, and whether the coffee starts from it.
+  const recipes = useMemo(() => parseRecipes(d.roaster_recipe), [d.roaster_recipe]);
+  const starts = ticked ?? startsFromBag(editing?.bean ?? null, recipes, d.roaster_recipe === start.draft.roaster_recipe);
+
   // The last balanced shot and brew of a bag.
   const dialed = (id: string) => ({ shot: dialedShot(currentLog(data.log, id)), brew: dialedBrew(currentBrewLog(data.log.filter, id)) });
 
@@ -97,7 +105,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const mark = (field: DraftField): ReactNode => {
     const from = form.fromLabel[field];
     const check = from !== start.fromLabel[field] && toCheck(form, field);
-    return from && <details className={check ? 'from-label check' : 'from-label'}><summary id={`from-${field}`}><span>{check ? 'Check this' : 'From label'}</span></summary><span>"{from.evidence}"</span></details>;
+    // A recipe is written the app's own way, so its words aren't those of the bag.
+    const words = field === 'roaster_recipe' ? 'In the app\'s own words, so compare it with the bag.' : `"${from?.evidence}"`;
+    return from && <details className={check ? 'from-label check' : 'from-label'}><summary id={`from-${field}`}><span>{check ? 'Check this' : 'From label'}</span></summary><span>{words}</span></details>;
   };
   const bought = parsed && d.coffee_name && theirs.find(({ bean }) => bean.coffee_name.toLowerCase() === d.coffee_name.trim().toLowerCase())?.bean;
 
@@ -124,13 +134,14 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       } else if (roaster && editing && roaster.market !== d.market) {
         await db.roasters.update(roaster.id, { market: d.market });
       }
-      const level = draftToBean(form, { id: editing?.bean.id ?? newId(), created_at: editing?.bean.created_at ?? now.toISOString(), roaster_id: roasterId });
+      const { id, created_at, recipes: before, recipe_in_use } = editing?.bean ?? { id: newId(), created_at: now.toISOString() };
+      const level = draftToBean(form, { id, created_at, roaster_id: roasterId, ...(before && { recipes: before, recipe_in_use }) });
       const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && Object.values(dialed(b.id)).some(Boolean));
       const onBag = printedLevel(
         editing && { bean: editing.bean, guessed: start.draft.guessing },
         { level: level.roast_class_resolved, guessed: d.guessing, dialedIn, offered: printed },
       );
-      const bean: Bean = { ...level, ...(onBag && { roast_class_printed: onBag }) };
+      const bean = withBagRecipes({ ...level, ...(onBag && { roast_class_printed: onBag }) }, recipes, { by: name, start: ticked ?? (starts ? null : false), used: (recipe) => isUsed(recipe, data), now });
       await db.beans.put(bean);
       if (!editing) {
         await db.bags.add(newBag(bagId, bean.id, d, now));
@@ -304,7 +315,15 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
               </select>
             )}
           </Field>
-          <Field label="Roaster's recipe">{(p) => <textarea {...p} rows={2} value={d.roaster_recipe} onChange={(e) => set('roaster_recipe')(e.target.value)} />}</Field>
+          <Field label="Roaster's recipe" mark={mark('roaster_recipe')} hint={d.roaster_recipe.trim() && recipes.length === 0 ? 'The app can\'t read a recipe in this, so it stays a note.' : undefined}>
+            {(p) => <textarea {...p} rows={d.roaster_recipe.includes('\n') ? 6 : 2} value={d.roaster_recipe} onChange={(e) => set('roaster_recipe')(e.target.value)} />}
+          </Field>
+          {recipes.length > 0 && (
+            <div className="read-recipes">
+              <ReadRecipes recipes={recipes} />
+              <Tick label={recipes.length === 1 ? 'Start from this recipe' : 'Start from these recipes'} checked={starts} onChange={setTicked} />
+            </div>
+          )}
           <Field label="Best before" mark={mark('best_before')}>{(p) => <input {...p} type="text" autoComplete="off" value={d.best_before} onChange={(e) => set('best_before')(e.target.value)} />}</Field>
           <Field label="Roaster's country" hint="Decides whether 03/04 on a label means 3 April or 4 March.">
             {(p) => (

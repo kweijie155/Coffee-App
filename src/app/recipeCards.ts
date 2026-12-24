@@ -6,6 +6,7 @@ import { ratioText, timeText } from '../parser/recipeText';
 import { beanInput } from '../storage/bags';
 import type { Bag, Bean } from '../storage/types';
 import type { IconName } from '../ui/Icon';
+import { brewSteps, type BrewStep } from './brewSteps';
 import type { FilterLearning } from './filterLearning';
 import { buildLog, recipeFor, type LearningLog } from './learning';
 import { usingRecipe } from './recipes';
@@ -20,13 +21,13 @@ export interface Side {
   icon: IconName;
   theirs: string | null; // null when they don't say
   yours: string;
+  same: boolean;
 }
 
 // Their grinder's V60 range above this one's.
 export interface DialView {
   grinder: string;
   theirs: string;
-  from: [number, number];
   place: number; // where theirs is in that range, 0 to 1
   mine: [number, number];
   theirs_here: number; // the same place on this dial
@@ -38,25 +39,30 @@ export interface RecipeView {
   rows: Side[];
   why: string[];
   dial: DialView | null;
+  method: string | null; // what the app calls its own way of brewing
   pours: 'theirs' | 'own' | null; // null for espresso
+  steps: Pick<BrewStep, 'at_s' | 'say'>[];
   uncalibrated: boolean;
 }
 
+const side = (name: string, icon: IconName, theirs: string | null, yours: string): Side => ({ name, icon, theirs, yours, same: theirs === yours.replace('.0 ', ' ') });
 const grams = (g: number | null) => (g === null ? null : `${g} g`);
 const degrees = (c: number | null) => (c === null ? null : `${c} °C`);
 const steps = (n: number) => `about ${pyRound(Math.abs(n), 1)} ${pyRound(Math.abs(n), 1) === 1 ? 'step' : 'steps'} ${n < 0 ? 'finer' : 'coarser'}`;
 const PRESSURE = /pre-?\s?infus|\bprofil|flow control|\bramp|\bdeclin/i;
+const SHORT = 14; // letters of a grinder setting that fit beside its scale
+const BARE = { why: [], dial: null, method: null, pours: null, steps: [] };
 const REST = 'What they don\'t say comes from the app\'s own recipe.';
 
 function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules): Omit<RecipeView, 'uncalibrated'> {
   const rows: Side[] = [
-    { name: 'Dose', icon: 'basket', theirs: grams(recipe?.dose_g ?? null), yours: `${e.dose_g.toFixed(1)} g` },
-    { name: 'Yield', icon: 'cup', theirs: recipe && (grams(recipe.out_g) ?? ratioText(recipe)), yours: `${e.yield_g} g` },
-    { name: 'Time', icon: 'stopwatch', theirs: recipe && timeText(recipe), yours: `${e.time_window_s.join('-')} s` },
-    { name: 'Temperature', icon: 'thermometer', theirs: degrees(recipe?.temp_c ?? null), yours: `Preset ${e.tca_preset}` },
-    { name: 'Grinder', icon: 'grinder', theirs: recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), yours: dial(e.grind_setting) },
+    side('Dose', 'basket', grams(recipe?.dose_g ?? null), `${e.dose_g.toFixed(1)} g`),
+    side('Yield', 'espresso', recipe && (grams(recipe.out_g) ?? ratioText(recipe)), `${e.yield_g} g`),
+    side('Time', 'stopwatch', recipe && timeText(recipe), `${e.time_window_s.join('-')} s`),
+    side('Temperature', 'thermometer', degrees(recipe?.temp_c ?? null), `Preset ${e.tca_preset}`),
+    side('Grinder', 'grinder', recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), dial(e.grind_setting)),
   ];
-  if (!recipe) return { rows, why: [], dial: null, pours: null };
+  if (!recipe) return { ...BARE, rows };
 
   const { esp, gear } = rules;
   const { ratio, window_shift_s: shift, grind_steps } = espressoSource(recipe, rules);
@@ -79,21 +85,22 @@ function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules)
     why.push(`They change the pressure during the shot. Your machine stays at about ${bar} bar and can't copy that.`);
   }
   if (rows.slice(1, 4).some((r) => r.theirs === null)) why.push(REST);
-  return { rows, why, dial: null, pours: null };
+  return { ...BARE, rows, why };
 }
 
 function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, { again }: FilterLearning, bean: PreparedBean, rules: Rules): Omit<RecipeView, 'uncalibrated'> {
   const rule = rules.fil.recipes.find((r) => r.id === f.recipe_id)!;
   const open = !rule.steps?.some((s) => s.valve);
   const rows: Side[] = [
-    { name: 'Coffee', icon: 'bean', theirs: grams(recipe?.dose_g ?? null), yours: grams(f.dose_g) ?? '-' },
-    { name: 'Water', icon: 'kettle', theirs: recipe && (grams(recipe.out_g) ?? ratioText(recipe)), yours: grams(f.water_g) ?? '-' },
-    { name: 'Temperature', icon: 'thermometer', theirs: degrees(recipe?.temp_c ?? null), yours: `${f.water_temp_c} °C` },
-    { name: 'Time', icon: 'stopwatch', theirs: recipe && timeText(recipe), yours: f.target_total ?? '-' },
-    { name: 'Brewer', icon: 'filter', theirs: recipe?.gear || null, yours: open ? 'Switch, valve open' : 'Switch' },
-    { name: 'Grinder', icon: 'grinder', theirs: recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), yours: dial(f.grind_setting) },
+    side('Coffee', 'bean', grams(recipe?.dose_g ?? null), grams(f.dose_g) ?? '-'),
+    side('Water', 'drop', recipe && (grams(recipe.out_g) ?? ratioText(recipe)), grams(f.water_g) ?? '-'),
+    side('Temperature', 'thermometer', degrees(recipe?.temp_c ?? null), `${f.water_temp_c} °C`),
+    side('Time', 'stopwatch', recipe && timeText(recipe), f.target_total ?? '-'),
+    side('Brewer', 'filter', recipe?.gear || null, open ? 'Switch, valve open' : 'Switch'),
+    side('Grinder', 'grinder', recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), dial(f.grind_setting)),
   ];
-  if (!recipe) return { rows, why: [], dial: null, pours: null };
+  const steps = brewSteps(f.recipe_id, {}, rules);
+  if (!recipe) return { ...BARE, rows, steps, method: rule.name };
 
   const { kind, method, asked_g: asked, on_dial } = rule.found!;
   const pours = method === 'theirs' ? 'theirs' : 'own';
@@ -112,14 +119,14 @@ function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, {
     const { default_anchors, published_settings } = rules.gear.grinder;
     // K's own anchor moves the whole range along.
     const [low, high] = published_settings.v60_chart.range.map((x) => pyRound(x + f.anchor_setting - default_anchors.filter_anchor, 2));
-    view = { grinder: at.grinder, theirs: [at.theirs, at.unit].filter(Boolean).join(' '), from: at.range, place: at.place, mine: [low, high], theirs_here: theirs, own, start: f.grind_setting };
+    view = { grinder: at.grinder, theirs: recipe.grind.length <= SHORT ? recipe.grind : [at.theirs, at.unit].filter(Boolean).join(' '), place: at.place, mine: [low, high], theirs_here: theirs, own, start: f.grind_setting };
     why.push(`A size chart puts their setting at ${dial(theirs)} on your dial, and the app itself would start at ${dial(own)}. The chart is rough, so you start halfway, at ${dial(f.grind_setting)}.`);
   } else if (!again && (recipe.grinder || recipe.grind)) {
     const word = kind !== 'other' && !/\d/.test(recipe.grind) && grindWords(recipe.grind, rules);
     why.push(word ? `"${recipe.grind}" is a word, not a setting, so the app picks the number.` : `Their grinder setting ${kind === 'other' ? 'is for another brewer' : 'can\'t be converted'}, so you start from the app's own grind.`);
   }
   if (rows.some((r) => r.theirs === null && r.name !== 'Brewer')) why.push(REST);
-  return { rows, why, dial: view, pours };
+  return { ...BARE, rows, why, dial: view, pours, steps };
 }
 
 // recipe: null for the app's own. It is worked out as if the coffee used it, so K

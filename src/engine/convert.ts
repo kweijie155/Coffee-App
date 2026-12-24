@@ -98,6 +98,10 @@ export function grindWords(text: string, { conv }: Rules = defaultRules): string
 // --- Espresso --------------------------------------------------------------------
 
 const nameOf = (recipe: FoundRecipe) => recipe.by || (recipe.on_bag ? 'the recipe on the bag' : 'a recipe you added');
+export function recipeName(recipe: FoundRecipe): string {
+  const name = nameOf(recipe);
+  return name[0].toUpperCase() + name.slice(1);
+}
 const ratioOf = ({ ratio, dose_g, out_g }: FoundRecipe) => ratio ?? (dose_g && out_g ? out_g / dose_g : null);
 
 // Their ratio, dose and temperature. Their time moves the time window, and the
@@ -206,7 +210,7 @@ export function filterRule(recipe: FoundRecipe, rules: Rules = defaultRules): Fi
   const by = nameOf(recipe);
   return {
     id: recipe.id,
-    name: by[0].toUpperCase() + by.slice(1),
+    name: recipeName(recipe),
     brewer: rules.gear.filter_brewer.id,
     dose_g: dose,
     water_g: size,

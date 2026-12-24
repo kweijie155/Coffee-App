@@ -4,6 +4,7 @@ import type { FoundRecipe } from '../engine';
 import type { ReadRecipe } from '../parser/recipe';
 import { newId } from '../storage/db';
 import type { Bean } from '../storage/types';
+import { draftRecipes } from './draft';
 import type { LogData } from './log';
 
 type Kind = FoundRecipe['kind'];
@@ -42,8 +43,10 @@ export function addRecipes(bean: Bean, read: ReadRecipe[], now: Date): { bean: B
   return { bean: added.length ? { ...bean, recipes: [...before, ...added] } : bean, added };
 }
 
-// A shot or a brew made with a recipe needs it, so that one can't be removed.
-export const isUsed = (id: string, { shots, brews }: Pick<LogData, 'shots' | 'brews'>): boolean => shots.some((s) => s.recipe_id === id) || brews.some((b) => b.recipe_id === id);
+// A shot or a brew made with a recipe needs it, an unsaved one too, so that one
+// can't be removed.
+export const isUsed = (id: string, { shots, brews }: Pick<LogData, 'shots' | 'brews'>): boolean =>
+  shots.some((s) => s.recipe_id === id) || brews.some((b) => b.recipe_id === id) || draftRecipes().includes(id);
 
 interface OnTheBag {
   by: string; // the roaster, for a recipe that doesn't say whose it is
@@ -81,4 +84,14 @@ export function withBagRecipes(bean: Bean, read: ReadRecipe[], { by, start, used
     } else if (start === false ? wasPrinted : !recipes.some((r) => r.id === inUse[kind])) delete inUse[kind];
   }
   return { ...bean, recipes, recipe_in_use: inUse };
+}
+
+// What the tick "Start from this recipe" says before K touches it. A new coffee
+// does. A saved one keeps what it had: a text that was only a note until now
+// doesn't change its recipe because K corrects something else.
+export function startsFromBag(bean: Bean | null, read: ReadRecipe[], sameText: boolean): boolean {
+  if (!bean) return true;
+  if (sameText && !bean.recipes?.some((r) => r.on_bag)) return false;
+  const after = withBagRecipes(bean, read, { by: '', start: null, used: () => false, now: new Date(0) });
+  return (after.recipes ?? []).some((r) => r.on_bag && after.recipe_in_use?.[r.kind] === r.id);
 }

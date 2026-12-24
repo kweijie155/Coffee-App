@@ -181,11 +181,11 @@ export function checkDraft(d: BagDraft, today: string, original?: BagDraft): Dra
 const LABEL_NAMES: Partial<Record<DraftField, string>> = {
   roaster_name: 'roaster', coffee_name: 'coffee_name', region: 'region', producer: 'producer_or_farm',
   roast_class: 'roast_class_resolved', process: 'process_normalised', origin: 'origin_country', altitude_min: 'altitude_masl',
-  species: 'species', decaf: 'decaf', tasting_notes: 'tasting_notes', variety: 'variety', agtron: 'agtron', intended_use: 'intended_use',
+  species: 'species', decaf: 'decaf', tasting_notes: 'tasting_notes', variety: 'variety', agtron: 'agtron', intended_use: 'intended_use', roaster_recipe: 'roaster_recipe',
 };
 
-// The coffee described by a checked draft.
-export function draftToBean({ draft: d, fromLabel }: FormState, keep: Pick<Bean, 'id' | 'created_at' | 'roaster_id'>): Bean {
+// The coffee described by a checked draft. keep: what the form doesn't show.
+export function draftToBean({ draft: d, fromLabel }: FormState, keep: Pick<Bean, 'id' | 'created_at' | 'roaster_id' | 'recipes' | 'recipe_in_use'>): Bean {
   const evidence: Bean['from_label'] = {};
   for (const [field, name] of Object.entries(LABEL_NAMES) as [DraftField, string][]) {
     const found = fromLabel[field];

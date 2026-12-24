@@ -110,6 +110,10 @@ describe('filterRule', () => {
     expect(rule.prepare!.text).toContain('Leave the valve open');
   });
 
+  it('starts the clock with the first step, whenever they do', () => {
+    const late = { ...v60, steps: [pour(10, 45, 'Pour to {g}'), pour(45, 150, 'Pour to {g}'), pour(80, 250, 'Pour to {g}')] };
+    expect(filterRule(late).steps!.map((s) => [s.t, s.at_s])).toEqual([['0:00', 0], ['0:45', 45], ['1:20', 80]]);
+  });
   it('gives one total time some room either side', () => expect(filterRule({ ...v60, time_s: [180, 180] }).target_total).toBe('2:40-3:20'));
   it('works a total time out from the last pour when they give none', () => expect(filterRule({ ...v60, time_s: null }).target_total).toBe('2:05-3:05'));
 
