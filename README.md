@@ -14,6 +14,8 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 - **Time the shot or brew, say how it tasted,** and get one change for the next one, with the reason.
 - It learns the grinder from what is logged.
 
+![A photo fills in the bag, a search for recipes, a recipe carried over to this gear, and the brew timer](docs/screenshots/photo-and-recipes.jpg)
+
 ## Work on it
 
 Needs Node 22.12 or newer, and Python 3 for `npm run golden`.
