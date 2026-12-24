@@ -107,6 +107,58 @@ describe('a recipe in a line or two', () => {
   });
 });
 
+describe('the grinder', () => {
+  const ground = (text: string) => { const { grinder, grind } = one(text); return [grinder, grind]; };
+  it('and its setting can be in two parts of a line', () => {
+    expect(ground('V60, 15 g coffee, 250 g water at 94 °C\nComandante C40, 24 clicks')).toEqual(['Comandante C40', '24 clicks']);
+    expect(ground('V60, 15 g, 250 g, 24 clicks, Comandante')).toEqual(['Comandante C40', '24 clicks']);
+    expect(ground('V60, 15 g, 250 g\n1Zpresso K-Ultra, 7.5')).toEqual(['1Zpresso K-Ultra', '7.5']);
+    expect(ground('18 g in, 40 g out, EK43, setting 2.5, 94 °C')).toEqual(['Mahlkönig EK43', 'setting 2.5']);
+  });
+  it('can hold its setting', () => {
+    expect(ground('V60, 15 g, 250 g\nGrinder: Comandante C40, 24 clicks')).toEqual(['', 'Comandante C40, 24 clicks']);
+    expect(ground('V60, 15 g, 250 g\nGrinder: Fellow Ode Gen 2 (4.1)')).toEqual(['', 'Fellow Ode Gen 2 (4.1)']);
+    expect(ground('V60, 15 g, 250 g, K-Ultra at 7.5')).toEqual(['', 'K-Ultra at 7.5']);
+    expect(ground('V60, 15 g, 250 g\nGrinder: Fellow Ode Gen 2')).toEqual(['Fellow Ode Gen 2', '']);
+    expect(ground('V60, 15 g, 250 g\nGrinder setting: 24 clicks')).toEqual(['', '24 clicks']);
+  });
+  it('can be in a table, or away from its setting', () => {
+    expect(ground('| Coffee | 15 g |\n| Water | 250 g |\n| Grinder | Comandante C40 |\n| Grind | 24 clicks |')).toEqual(['Comandante C40', '24 clicks']);
+    expect(ground('V60 on the Comandante C40\nCoffee: 15 g\nWater: 250 g\nGrind: 24 clicks')).toEqual(['Comandante C40', '24 clicks']);
+  });
+  it('is not every C2, and a dose is no setting', () => {
+    expect(ground('Lot C2, 18 g in, 40 g out')).toEqual(['', '']);
+    expect(ground('18 g in, 40 g out, EK43, 94 °C')).toEqual(['', '']);
+    expect(ground('V60, EK43, 15 g, 250 g, medium-fine')).toEqual(['', 'medium-fine']);
+  });
+});
+
+describe('whose recipe it is', () => {
+  it('can stand above it', () => {
+    expect(one('By: Paper Boat Roasters\n18 g in, 42 g out, 28-32 s at 93 °C')).toMatchObject({ by: 'Paper Boat Roasters', dose_g: 18, out_g: 42 });
+    expect(one('Recipe by Lena Morrow\nV60, 15 g coffee, 250 g water at 94 °C')).toMatchObject({ by: 'Lena Morrow', kind: 'filter' });
+  });
+  it('is the same for all below it', () => {
+    expect(parseRecipes('By: Paper Boat Roasters\n\nEspresso\n18 g in, 42 g out, 93 °C\n\nV60\n15 g coffee, 250 g water, 94 °C').map((r) => [r.kind, r.by])).toEqual([['espresso', 'Paper Boat Roasters'], ['filter', 'Paper Boat Roasters']]);
+    expect(parseRecipes(`${ESPRESSO}\n\n${FILTER.replace(/^By:.*\n/m, '')}`).map((r) => r.by)).toEqual(['Harbour Coffee', '']);
+  });
+  const [SHOT, BREW] = ['Espresso: 18 g in, 42 g out, 30 s', 'V60: 15 g coffee, 250 g water at 94 °C'];
+  const names = (text: string) => parseRecipes(text).map((r) => r.by);
+  it('is on top of the one it goes with, not under the one before', () => {
+    expect(names(`${SHOT}\n\nBy: Lena Morrow\n${BREW}`)).toEqual(['', 'Lena Morrow']);
+    expect(names(`${SHOT}\n\nRecipe by Lena Morrow\n${SHOT.replace('42', '36')}`)).toEqual(['', 'Lena Morrow']);
+  });
+  it('is above each of them when it is above the first', () => {
+    expect(names(`By: Paper Boat Roasters\n${SHOT}\nBy: Lena Morrow\n${BREW}`)).toEqual(['Paper Boat Roasters', 'Lena Morrow']);
+    expect(names(`By: Paper Boat Roasters\n${SHOT}\n\nBy: Lena Morrow\n${BREW}\n\nAeroPress: 14 g, 200 g water at 90 °C`)).toEqual(['Paper Boat Roasters', 'Lena Morrow', '']);
+  });
+  it('can stand under each of them', () => {
+    expect(names(`${SHOT}\nBy: Paper Boat Roasters\n\n${BREW}\nBy: Lena Morrow`)).toEqual(['Paper Boat Roasters', 'Lena Morrow']);
+    expect(names(`${SHOT}\nBy: Paper Boat Roasters\n${BREW}\nBy: Lena Morrow`)).toEqual(['Paper Boat Roasters', 'Lena Morrow']);
+  });
+  it('can have a full stop in it', () => expect(names(`By: St. Oak Coffee\n${SHOT}`)).toEqual(['St. Oak Coffee']));
+});
+
 describe('text without a recipe', () => {
   it('does not make one of a concentrate', () => expect(parseRecipes('AeroPress: 18 g, 110 g water at 80 °C, dilute to 220 g')).toEqual([]));
   it.each([

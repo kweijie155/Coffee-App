@@ -97,6 +97,31 @@ export function Shelf() {
   );
 }
 
+// Recipes other people wrote down, with a glass that goes over them. busy: it looks
+// for as long as the search takes.
+const Written = ({ lean, children }: { lean: number; children?: ReactNode }) => (
+  <g transform={`rotate(${lean})`}>
+    <rect className="page-paper" x="-35" y="-98" width="70" height="98" rx="5" />
+    <path className="page-lines" d="M-24-44h48M-24-30h48M-24-16h30" />
+    {children}
+  </g>
+);
+export function Pages({ busy = false }: { busy?: boolean }) {
+  return (
+    <Scene>
+      <Counter y={132} />
+      <On x={82} y={132}><Written lean={-7}><path className="page-cup" d="M-14-84h20v8a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8ZM6-81h3a4 4 0 0 1 0 8H5" /></Written></On>
+      <On x={258} y={132}><Written lean={6}><path className="page-cup" d="M-14-84h26l-9.5 13h-7ZM-9-64H7" /></Written></On>
+      <On x={170} y={132}><g transform="scale(1.16)"><Written lean={0}><path className="page-cup" d="M-14-84h20v8a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8ZM6-81h3a4 4 0 0 1 0 8H5" /></Written></g></On>
+      <g className={busy ? 'looks busy' : 'looks'}>
+        <path className="looks-hand" d="M197 107l19 19" />
+        <circle className="looks-glass" cx="181" cy="91" r="22" />
+        <path className="glass gleam" d="M167 85a15 15 0 0 1 9-8" />
+      </g>
+    </Scene>
+  );
+}
+
 const scribble = (x: number, y: number, waves: number) => `M${x} ${y}q4-7 8 0${'t8 0'.repeat(waves)}`;
 export function Notebook() {
   return (

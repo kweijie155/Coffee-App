@@ -285,6 +285,7 @@ export interface ConversionRules {
 
 export interface GearRules {
   grinder: {
+    name: string;
     published_settings: { v60_chart: { range: number[] } };
     dial: { min: number; max: number; step_unit: number; recommended_resolution: number };
     rpm: { min: number; max: number };

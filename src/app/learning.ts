@@ -178,6 +178,13 @@ export function buildLog(data: LogData, appRules: Rules = defaultRules): Learnin
   return { data, rules, startedAt: Math.max(-Infinity, ...starts), weights, logs, dialed, filter: buildFilterLog(data, rules) };
 }
 
+// The same log with another of a coffee's recipes in use. Which one that is only
+// decides what comes next, so nothing has to be worked out again.
+export function logUsing(log: LearningLog, bean: Bean): LearningLog {
+  const data = { ...log.data, beans: new Map(log.data.beans).set(bean.id, bean) };
+  return { ...log, data, filter: { ...log.filter, data } };
+}
+
 // The log a shot belongs to, also from before a re-anchor.
 export const logOf = (log: LearningLog, shot: Shot, rules: Rules = log.rules): BagLog => log.logs.get(keyOf(shot, restarts(log.data.events, rules))) ?? EMPTY;
 

@@ -8,7 +8,7 @@ import type { Bag, Bean } from '../storage/types';
 import type { IconName } from '../ui/Icon';
 import { brewSteps, type BrewStep } from './brewSteps';
 import type { FilterLearning } from './filterLearning';
-import { buildLog, recipeFor, type LearningLog } from './learning';
+import { logUsing, recipeFor, type LearningLog } from './learning';
 import { usingRecipe } from './recipes';
 import { dial, FLUSH } from './words';
 
@@ -28,21 +28,26 @@ export interface Side {
 export interface DialView {
   grinder: string;
   theirs: string;
-  place: number; // where theirs is in that range, 0 to 1
+  ends: [string, string]; // of that range
+  place: number; // where theirs is in it, 0 to 1
   mine: [number, number];
   theirs_here: number; // the same place on this dial
   own: number; // where the app's own recipe starts
   start: number; // where this one starts
 }
 
+// What is drawn above each side: the cup, as full as the ratio makes it (null when
+// they don't say), or the brewer, with its valve open or closed.
+export type Made = { what: 'espresso'; full: number | null } | { what: 'cone' | 'switch' | 'press'; open: boolean };
+
 export interface RecipeView {
+  pictures: { theirs: Made | null; yours: Made };
   rows: Side[];
   why: string[];
   dial: DialView | null;
   method: string | null; // what the app calls its own way of brewing
   pours: 'theirs' | 'own' | null; // null for espresso
   steps: Pick<BrewStep, 'at_s' | 'say'>[];
-  uncalibrated: boolean;
 }
 
 const side = (name: string, icon: IconName, theirs: string | null, yours: string): Side => ({ name, icon, theirs, yours, same: theirs === yours.replace('.0 ', ' ') });
@@ -54,7 +59,7 @@ const SHORT = 14; // letters of a grinder setting that fit beside its scale
 const BARE = { why: [], dial: null, method: null, pours: null, steps: [] };
 const REST = 'What they don\'t say comes from the app\'s own recipe.';
 
-function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules): Omit<RecipeView, 'uncalibrated'> {
+function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules): RecipeView {
   const rows: Side[] = [
     side('Dose', 'basket', grams(recipe?.dose_g ?? null), `${e.dose_g.toFixed(1)} g`),
     side('Yield', 'espresso', recipe && (grams(recipe.out_g) ?? ratioText(recipe)), `${e.yield_g} g`),
@@ -62,9 +67,12 @@ function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules)
     side('Temperature', 'thermometer', degrees(recipe?.temp_c ?? null), `Preset ${e.tca_preset}`),
     side('Grinder', 'grinder', recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), dial(e.grind_setting)),
   ];
-  if (!recipe) return { ...BARE, rows };
-
   const { esp, gear } = rules;
+  const longest = Math.max(...Object.values(esp.roast_baselines).map((b) => b.ratio_range[1]));
+  const cup = (r: number | null): Made => ({ what: 'espresso', full: r === null ? null : pyRound(Math.min(1, r / longest), 2) });
+  const yours = cup(e.yield_g / e.dose_g);
+  if (!recipe) return { ...BARE, rows, pictures: { theirs: null, yours } };
+
   const { ratio, window_shift_s: shift, grind_steps } = espressoSource(recipe, rules);
   const said = recipe.ratio ?? (recipe.dose_g && recipe.out_g ? recipe.out_g / recipe.dose_g : null);
   const kept = said !== null && ratio === pyRound(said, 2);
@@ -85,10 +93,10 @@ function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules)
     why.push(`They change the pressure during the shot. Your machine stays at about ${bar} bar and can't copy that.`);
   }
   if (rows.slice(1, 4).some((r) => r.theirs === null)) why.push(REST);
-  return { ...BARE, rows, why };
+  return { ...BARE, rows, why, pictures: { theirs: cup(said), yours } };
 }
 
-function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, { again }: FilterLearning, bean: PreparedBean, rules: Rules): Omit<RecipeView, 'uncalibrated'> {
+function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, { again }: FilterLearning, bean: PreparedBean, rules: Rules): RecipeView {
   const rule = rules.fil.recipes.find((r) => r.id === f.recipe_id)!;
   const open = !rule.steps?.some((s) => s.valve);
   const rows: Side[] = [
@@ -100,7 +108,8 @@ function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, {
     side('Grinder', 'grinder', recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), dial(f.grind_setting)),
   ];
   const steps = brewSteps(f.recipe_id, {}, rules);
-  if (!recipe) return { ...BARE, rows, steps, method: rule.name };
+  const yours: Made = { what: 'switch', open };
+  if (!recipe) return { ...BARE, rows, steps, method: rule.name, pictures: { theirs: null, yours } };
 
   const { kind, method, asked_g: asked, on_dial } = rule.found!;
   const pours = method === 'theirs' ? 'theirs' : 'own';
@@ -119,23 +128,24 @@ function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, {
     const { default_anchors, published_settings } = rules.gear.grinder;
     // K's own anchor moves the whole range along.
     const [low, high] = published_settings.v60_chart.range.map((x) => pyRound(x + f.anchor_setting - default_anchors.filter_anchor, 2));
-    view = { grinder: at.grinder, theirs: recipe.grind.length <= SHORT ? recipe.grind : [at.theirs, at.unit].filter(Boolean).join(' '), place: at.place, mine: [low, high], theirs_here: theirs, own, start: f.grind_setting };
-    why.push(`A size chart puts their setting at ${dial(theirs)} on your dial, and the app itself would start at ${dial(own)}. The chart is rough, so you start halfway, at ${dial(f.grind_setting)}.`);
+    view = { grinder: at.grinder, theirs: recipe.grind.length <= SHORT ? recipe.grind : [at.theirs, at.unit].filter(Boolean).join(' '), ends: at.ends, place: at.place, mine: [low, high], theirs_here: theirs, own, start: f.grind_setting };
+    const [there, rough] = at.grinder === rules.gear.grinder.name ? ['They use the same grinder as you', 'No two are set up quite alike'] : [`A size chart puts their setting at ${dial(theirs)} on your dial`, 'The chart is rough'];
+    why.push(`${there}, and the app itself would start at ${dial(own)}. ${rough}, so you start halfway, at ${dial(f.grind_setting)}.`);
   } else if (!again && (recipe.grinder || recipe.grind)) {
     const word = kind !== 'other' && !/\d/.test(recipe.grind) && grindWords(recipe.grind, rules);
     why.push(word ? `"${recipe.grind}" is a word, not a setting, so the app picks the number.` : `Their grinder setting ${kind === 'other' ? 'is for another brewer' : 'can\'t be converted'}, so you start from the app's own grind.`);
   }
   if (rows.some((r) => r.theirs === null && r.name !== 'Brewer')) why.push(REST);
-  return { ...BARE, rows, why, dial: view, pours, steps };
+  const theirs: Made = { what: kind === 'other' ? 'press' : kind, open: kind === 'cone' };
+  return { ...BARE, rows, why, dial: view, pours, steps, pictures: { theirs, yours } };
 }
 
 // recipe: null for the app's own. It is worked out as if the coffee used it, so K
 // can compare before choosing.
 export function sideBySide(recipe: FoundRecipe | null, log: LearningLog, bag: Bag, bean: Bean, now: Date, kind: Kind = recipe?.kind ?? 'espresso'): RecipeView {
   const using = usingRecipe(bean, kind, recipe?.id ?? null);
-  const l = buildLog({ ...log.data, beans: new Map(log.data.beans).set(bean.id, using) });
+  const l = logUsing(log, using);
   const { rec, filter } = recipeFor(l, bag, using, now);
-  if (kind === 'espresso') return { ...espressoView(recipe, rec.espresso, l.rules), uncalibrated: rec.espresso.uncalibrated };
-  const prepared = prepareBean(beanInput(using, bag, l.data.settings, now), l.rules);
-  return { ...filterView(recipe, rec, filter, prepared, l.rules), uncalibrated: rec.filter.uncalibrated };
+  if (kind === 'espresso') return espressoView(recipe, rec.espresso, l.rules);
+  return filterView(recipe, rec, filter, prepareBean(beanInput(using, bag, l.data.settings, now), l.rules), l.rules);
 }

@@ -4,6 +4,7 @@ import { useData, useNow, writeStored } from '../app/data';
 import { currentLog, recipeFor } from '../app/learning';
 import { currentBrewLog } from '../app/filterLearning';
 import { newestFirst } from '../app/log';
+import { usePicks } from '../app/picks';
 import { dialedBrew, dialedShot } from '../app/plan';
 import { bagNames, clock, dayCount, daysAgo, dial, PROCESS, range, ROAST, sentence } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
@@ -15,6 +16,7 @@ import { CoffeePicture } from '../ui/CoffeePicture';
 import { Flavours } from '../ui/Flavours';
 import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
+import { RecipeRow } from '../ui/RecipeRow';
 import { Shelf } from '../ui/Scenes';
 
 export function Bags() {
@@ -62,6 +64,7 @@ export function BagDetails() {
   const data = useData();
   const navigate = useNavigate();
   const now = useNow(60_000);
+  const { pick } = usePicks(id);
   const bag = data.bags.find((b) => b.id === id);
   const bean = bag && data.beans.get(bag.bean_id);
   if (!bag || !bean) return <Navigate to="/bags" replace />;
@@ -104,6 +107,12 @@ export function BagDetails() {
           {bag.status !== 'active' && <button type="button" className="button" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
           {bag.status === 'active' && <button type="button" className="button" onClick={() => move('frozen')}>Move to the freezer</button>}
           {bag.status !== 'finished' && <button type="button" className="button" onClick={() => move('finished')}>Finish bag</button>}
+        </div>
+      </section>
+      <section className="card">
+        <Heading icon="book">Recipes</Heading>
+        <div className="recipe-rows">
+          {(['espresso', 'filter'] as const).map((kind) => <RecipeRow key={kind} to={`/bags/${bag.id}/recipes`} bean={bean} kind={kind} icon={kind} onOpen={() => pick({ mode: kind })} />)}
         </div>
       </section>
       <section className="card">

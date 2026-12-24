@@ -11,6 +11,7 @@ import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
+import { Recipes } from './screens/Recipes';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
 import { ShotDetails } from './screens/ShotDetails';
@@ -55,6 +56,7 @@ export function App() {
               <Route path="/bags/new" element={<BagForm />} />
               <Route path="/bags/:id" element={<BagDetails />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
+              <Route path="/bags/:id/recipes" element={<Recipes />} />
               <Route path="/shots/:id" element={<ShotDetails />} />
               <Route path="/brews/:id" element={<BrewDetails />} />
               <Route path="/history" element={<History />} />

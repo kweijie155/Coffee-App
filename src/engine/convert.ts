@@ -21,6 +21,22 @@ const longestIn = <T extends { name: string }>(names: T[], text: string): T | un
 
 // --- The grinder -----------------------------------------------------------------
 
+// On the chart, or known not to be on it.
+const grinderNames = ({ conv }: Rules) => [...conv.other_grinders.map((name) => ({ name, chart: null })), ...conv.grinders.flatMap((chart) => chart.names.map((name) => ({ name, chart })))];
+// Without the names, whose numbers aren't settings: C40, EK43, Ode Gen 2.
+const withoutNames = (text: string, rules: Rules) => grinderNames(rules).reduce((rest, { name }) => rest.replace(nameIn(name), ' '), text).replace(/\b(?:gen|mk|version|v)\s*\d+\b/g, ' ');
+
+// The grinder in a line of text. rest is the line without it, and without what
+// can't be its setting. letters says how sure it is: two or three can be a lot.
+export function grinderIn(text: string, rules: Rules = defaultRules): { name: string; rest: string; letters: number } | null {
+  const said = plain(text);
+  const named = longestIn(grinderNames(rules), said);
+  if (!named) return null;
+  const maker = named.chart ? plain(named.chart.name.split(' ')[0]) : '';
+  const rest = withoutNames(said, rules).replace(OTHER_MEASURES, ' ');
+  return { name: named.chart?.name ?? text.trim(), rest: rest.replace(maker, ' '), letters: maker && maker !== named.name && said.includes(maker) ? Infinity : named.name.length };
+}
+
 const UNITS = { click: 'click', tick: 'click', notch: 'click', rotation: 'rotation', turn: 'rotation', revolution: 'rotation', number: 'number' } as const;
 const UNIT = Object.keys(UNITS).join('|');
 const OTHER_MEASURES = /\d+(?:\.\d+)?\s*(?:rpm|microns|grams?|g|bar|°?c|seconds?|secs?|s|%)(?![a-z])/g;
@@ -53,10 +69,25 @@ function readings(text: string, g: GrinderChart): number[] {
   return valuesOf(from, g).map((low, i) => (low + (upper[i] ?? low)) / 2);
 }
 
+// A setting of their dial, the way they wrote theirs: "1.6.3" next to "2.2.0". The
+// marks of some dials aren't decimals, and are always written like that.
+function written(x: number, { dotted }: GrinderChart, text: string): string {
+  const said = text.replace(OTHER_MEASURES, ' ').match(/\d+(?:\.\d+)*/)?.[0].split('.').length ?? 1;
+  if (!dotted || (said === 1 && Number.isInteger(dotted.at(-1)! * 10))) return String(pyRound(x, 1));
+  let left = x;
+  const parts = dotted.map((worth, i) => {
+    const n = i === dotted.length - 1 ? Math.round(left / worth) : Math.floor(left / worth + 1e-6);
+    left -= n * worth;
+    return n;
+  });
+  while (parts.length > said && parts[0] === 0) parts.shift();
+  return parts.join('.');
+}
+
 export interface OnDial {
   grinder: string;
   theirs: number; // in the unit of their dial
-  range: [number, number]; // their finest and coarsest V60 setting
+  ends: [string, string]; // their finest and coarsest V60 setting
   unit: string;
   place: number; // where theirs is in that range, 0 to 1
   setting: number; // the same place on this grinder's dial
@@ -64,12 +95,12 @@ export interface OnDial {
 
 // A V60 setting of another grinder on this one's dial. Null for a grinder that
 // isn't on the chart, or a setting that can't be for filter coffee.
-export function onDial(grinder: string, grind: string, { conv, gear }: Rules = defaultRules): OnDial | null {
-  const names = [...conv.other_grinders.map((name) => ({ name, chart: null })), ...conv.grinders.flatMap((chart) => chart.names.map((name) => ({ name, chart })))];
+export function onDial(grinder: string, grind: string, rules: Rules = defaultRules): OnDial | null {
+  const { conv, gear } = rules;
+  const names = grinderNames(rules);
   const [theirGrinder, theirGrind] = [plain(grinder), plain(grind)];
   const named = longestIn(names, theirGrinder) ?? longestIn(names, theirGrind);
-  // Without the names, whose numbers aren't settings: C40, EK43, Ode Gen 2.
-  const setting = names.reduce((text, { name }) => text.replace(nameIn(name), ' '), theirGrind).replace(/\b(?:gen|mk|version|v)\s*\d+\b/g, ' ');
+  const setting = withoutNames(theirGrind, rules);
   const inMicrons = /\d microns/.test(setting) ? conv.grinders.find((g) => g.unit === 'µm') : undefined;
 
   for (const chart of [named?.chart, inMicrons]) {
@@ -81,7 +112,7 @@ export function onDial(grinder: string, grind: string, { conv, gear }: Rules = d
     if (theirs === undefined) continue;
     const [mine, upTo] = gear.grinder.published_settings.v60_chart.range;
     return {
-      grinder: chart.name, theirs: pyRound(theirs, 2), range: [low, high], unit: chart.unit ?? '', place: pyRound(place(theirs), 2),
+      grinder: chart.name, theirs: pyRound(theirs, 2), ends: [written(low, chart, setting), written(high, chart, setting)], unit: chart.unit ?? '', place: pyRound(place(theirs), 2),
       setting: clamp(pyRound(mine + place(theirs) * (upTo - mine), 1), [gear.grinder.dial.min, gear.grinder.dial.max]),
     };
   }

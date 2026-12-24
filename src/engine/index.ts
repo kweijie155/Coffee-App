@@ -1,6 +1,6 @@
 // The recommendation engine: pure functions, no React and no storage.
 export { altitudeBand, agingGrindDrift, climateFactor, effectiveAge, prepareBean } from './bean';
-export { espressoSource, filterRule, grindWords, onDial, recipeName, withRecipes, type OnDial } from './convert';
+export { espressoSource, filterRule, grinderIn, grindWords, onDial, recipeName, withRecipes, type OnDial } from './convert';
 export { DRINK_TYPES, drinkTarget, isSteamedMilk, type DrinkTarget, type DrinkType } from './drinks';
 export { doseLimits, espresso, finestSetting, predictedSetting, type EspressoOptions } from './espresso';
 export { features, modifierApplies } from './features';

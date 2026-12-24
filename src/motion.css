@@ -63,6 +63,18 @@
 [data-turn~='bag'] :is(.bag-name, .bag-line p) { --y: 8px; animation: enter 260ms 60ms var(--ease) backwards; }
 .bag-away > .on-counter { --x: -14px; --y: -34px; animation: leave 200ms ease-out both !important; }
 
+/* Recipes. The other kind comes in from its side, a new one from below, and one that
+   is taken away goes to the left while the ones under it close up (glide.ts). */
+.found-list { --x: 28px; animation: settle 280ms var(--ease); }
+.found-list[data-kind='espresso'] { --x: -28px; }
+.found.is-new { --y: 48px; animation: enter 480ms 140ms var(--glide) backwards; }
+.card-away { --x: -56px; animation: leave 160ms ease-out both; }
+.scales:not(.seen) :is(.their-mark, .falls-to, .from-to, .own-mark, .leads, .scales-words) { opacity: 0; }
+.scales.seen :is(.from-to, .leads, .scales-words span) { animation: shade 240ms var(--when, 860ms) ease-out backwards; }
+.scales .is-theirs { --when: 620ms; }
+.scales .is-own { --when: 740ms; }
+.scales .start { --when: 960ms; }
+
 /* A panel comes up from below, follows a swipe, and goes down again (Sheet.tsx).
    --shade: how dark it is around it. */
 @property --shade { syntax: '<number>'; inherits: false; initial-value: 1; }
@@ -117,9 +129,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .flush .icon { animation: drip 560ms 180ms ease-in backwards; }
   .next-move .icon { animation: nudge 900ms 700ms ease-in-out; }
   /* A drink is poured, from the bottom up: each part starts where the last one ends. */
-  .poured { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up calc(var(--part) * 560ms) calc(120ms + var(--from) * 560ms) linear backwards; }
+  .poured { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up calc(var(--part) * 560ms) calc(120ms + var(--later, 0ms) + var(--from) * 560ms) linear backwards; }
   .foam { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up 220ms 660ms ease-out backwards; }
-  .crema { animation: shade 200ms 640ms ease-out backwards; }
+  .crema { animation: shade 200ms calc(640ms + var(--later, 0ms)) ease-out backwards; }
   .cube { --y: -16px; animation: enter 260ms ease-in backwards; }
   .cube + .cube { animation-delay: 60ms; }
   .straw { --y: -14px; animation: enter 260ms 520ms var(--ease) backwards; }
@@ -219,6 +231,29 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .read-facts .icon { animation: roll-in 520ms calc(180ms + var(--nth) * 55ms) var(--by-hand) backwards; }
   .from-label summary span { transition: background-color 160ms ease-out; }
   .field:has(> .field-head .from-label summary:focus) :is(input, select, textarea), fieldset:has(.from-label summary:focus) { animation: found 1100ms ease-out; }
+  /* A recipe from elsewhere: once K sees it, both cups are poured, and the colour runs
+     in behind what the app changed. The numbers themselves stand still. */
+  .found:not(.seen) :is(.poured, .crema) { opacity: 0; }
+  .found:not(.seen) .side-yours strong::before { clip-path: inset(0 100% 0 0); }
+  .found.seen .side-yours strong::before { animation: runs-in 360ms calc(260ms + var(--nth) * 60ms) var(--ease) backwards; }
+  .found.seen .sides-head > :last-child .drink-picture { --later: 160ms; }
+  .found .runs { stroke-dasharray: 5 3; --dash: -24px; animation: dashes 1500ms 200ms linear; }
+  /* Their marker lands on their scale. The dot falls to the same place on K's ring, and
+     the pointer goes from there halfway to where the app itself would start. */
+  .seen .their-mark { --y: -34px; animation: fall-in 400ms 60ms backwards; }
+  .seen .lens { animation: opens 320ms 200ms var(--ease) backwards; }
+  .seen .falls-to { animation: fall-in 480ms 320ms backwards; }
+  .seen .start-mark { animation: shade 160ms 640ms ease-out backwards, slide 560ms 640ms var(--by-hand) backwards; }
+  .seen .own-mark { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms 720ms var(--spring) backwards; }
+  /* Taken into use: the tick is drawn, and its cup is poured once more. */
+  .use span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  .use:active span { scale: 0.97; transition-duration: 0ms; }
+  .use input:checked + span { animation: pop 340ms var(--ease); }
+  .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
+  .found.seen[data-used] .poured { animation-name: pour-again; }
+  /* The magnifier goes from page to page, and on and on while the app is looking. */
+  .looks { animation: look-over 3400ms 900ms ease-in-out; }
+  .looks.busy { animation: look-over 3000ms ease-in-out infinite; }
   /* The larger drawings: what stands on the counter is put there, one after another. */
   .piece { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 500ms calc(140ms + var(--nth, 0) * 110ms) ease-out backwards; }
   .scene > :nth-of-type(2) { --nth: 1; }
@@ -277,6 +312,10 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .tabs .icon { transition: scale 260ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+@keyframes pour-again { from { transform: scaleY(0); } }
+@keyframes runs-in { from { clip-path: inset(0 100% 0 0); } }
+@keyframes opens { from { clip-path: inset(0 0 100%); } }
+@keyframes look-over { 0%, 100% { translate: 0 0; } 22%, 34% { translate: -92px -6px; } 62%, 76% { translate: 74px -3px; } }
 @keyframes fly-out { 0% { opacity: 0; translate: 0 0; scale: 0.3; rotate: 0deg; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: 1; rotate: var(--turn); } }
 @keyframes drop-away { to { translate: 0 170px; } }
 @keyframes turn { from { rotate: var(--was); } }

@@ -15,16 +15,17 @@ export function DrinkPicture({ look: { glass, layers, foam, ice } }: { look: Dri
   const { inside, top, bottom, more } = GLASSES[glass];
   const surface = top + FOAM[foam];
   const height = bottom - surface;
+  const full = layers.reduce((sum, l) => sum + l.part, 0); // less than 1 in a cup that isn't filled up
   const clip = `glass-${glass}`;
   return (
-    <svg className="drink-picture" viewBox="0 0 48 48" aria-hidden="true">
+    <svg className="drink-picture" data-glass={glass} viewBox="0 0 48 48" aria-hidden="true">
       <clipPath id={clip}><path d={inside} /></clipPath>
       <g clipPath={`url(#${clip})`}>
         {layers.map(({ what, from, part }) => (
           <rect key={what} className={`poured ${what}`} width="48" y={bottom - (from + part) * height} height={part * height + 0.3} style={{ '--from': from, '--part': part } as CSSProperties} />
         ))}
         {foam !== 'none' && <rect className="foam" width="48" y={top} height={FOAM[foam] + 0.3} />}
-        {foam === 'none' && !ice && <rect className="crema" width="48" y={top - 0.6} height="1.8" />}
+        {foam === 'none' && !ice && full > 0 && <rect className="crema" width="48" y={bottom - full * height - 0.6} height="1.8" />}
         {ice && CUBES.map(([x, y, size, turn]) => <rect key={x} className="cube" x={x} y={y} width={size} height={size} rx="1.8" transform={`rotate(${turn} ${x + size / 2} ${y + size / 2})`} />)}
       </g>
       <path className="glass-line" d={`${inside}${more}`} />

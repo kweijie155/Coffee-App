@@ -8,7 +8,21 @@ describe('onDial', () => {
   const at = (grinder: string, grind: string) => onDial(grinder, grind)?.setting;
 
   it('puts a Comandante setting on the 064S dial', () =>
-    expect(onDial('Comandante C40', '24 clicks')).toEqual({ grinder: 'Comandante C40', theirs: 24, range: [15, 25], unit: 'clicks', place: 0.9, setting: 8.7 }));
+    expect(onDial('Comandante C40', '24 clicks')).toEqual({ grinder: 'Comandante C40', theirs: 24, ends: ['15', '25'], unit: 'clicks', place: 0.9, setting: 8.7 }));
+  it('writes the ends of their range the way they write their setting', () => {
+    const ends = (grinder: string, grind: string) => onDial(grinder, grind)?.ends;
+    expect(ends('1Zpresso J-Ultra', '2.2.0')).toEqual(['1.6.3', '2.8.4']);
+    expect(ends('1Zpresso K-Ultra', '7.5')).toEqual(['5.3', '9.2']);
+    expect(ends('1Zpresso K-Ultra', '0.7.5')).toEqual(['0.5.3', '0.9.2']);
+    expect(ends('1Zpresso JX-Pro', '2.4.2')).toEqual(['2.2.0', '3.8.1']);
+    expect(ends('1Zpresso JX-Pro', '98 clicks')).toEqual(['88', '153']);
+    expect(ends('KINGrinder K6', '1.30')).toEqual(['0.48', '1.22']);
+    // The Ode has two marks between its numbers
+    expect(ends('Fellow Ode Gen 2', '4.1')).toEqual(['2.2', '5.2']);
+    expect(ends('Fellow Ode Gen 2', '4')).toEqual(['2.2', '5.2']);
+    expect(ends('Timemore 064S', '8.5')).toEqual(['3.3', '9.3']);
+    expect(ends('', '600 microns')).toEqual(['400', '700']);
+  });
   it('leaves a setting of the same grinder as it is', () => expect(at('Timemore Sculptor 064S', '8.5')).toBe(8.5));
   it('takes the middle of a range', () => expect(at('Comandante', '22-26 clicks')).toBe(8.7));
 

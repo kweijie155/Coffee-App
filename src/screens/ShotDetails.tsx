@@ -10,7 +10,7 @@ import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLi
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
-import { stateDegrees, type Suggestion } from '../engine';
+import { recipeName, stateDegrees, type Suggestion } from '../engine';
 import type { Shot } from '../storage/types';
 import { AnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
@@ -44,6 +44,7 @@ export function ShotDetails() {
   const tooFar = !anchor && isLast ? anchorTooFar(data.log, shot) : null;
   const teaches = data.log.weights.get(shot.id);
   const look = beanLook(bean);
+  const recipe = bean.recipes?.find((r) => r.id === shot.recipe_id);
 
   async function remove() {
     if (!window.confirm(`Delete this shot? This can't be undone.${anchor?.shot_id === shot!.id ? ' It\'s your grinder anchor, so the anchor goes too.' : ''}`)) return;
@@ -71,8 +72,9 @@ export function ShotDetails() {
           <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
           <Fact icon="machine" name="Machine">Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</Fact>
           <Fact icon="cup" name="Drink">{DRINK[shot.drink_type]}</Fact>
+          {recipe && <Fact icon="book" name="Recipe">{recipeName(recipe)}</Fact>}
           <Fact icon="spoon" name="Taste">{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</Fact>
-          {teaches?.why && <Fact icon="book" name="Learning">{teaches.why}</Fact>}
+          {teaches?.why && <Fact icon="learn" name="Learning">{teaches.why}</Fact>}
           {shot.notes && <Fact icon="note" name="Notes">{shot.notes}</Fact>}
         </dl>
         <div className="buttons">

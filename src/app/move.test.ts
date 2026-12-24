@@ -7,6 +7,12 @@ it('moves forward into a screen, and back out of it', () => {
   expect(moveBetween('/bags/b1', '/bags', false)).toBe('back');
   expect(moveBetween('/settings/basket', '/settings', false)).toBe('back');
 });
+it('goes to the recipes of a coffee from its own page and from Today', () => {
+  expect(moveBetween('/bags/b1', '/bags/b1/recipes', false)).toBe('forward');
+  expect(moveBetween('/bags/b1/recipes', '/bags/b1', false)).toBe('back');
+  expect(moveBetween('/', '/bags/b1/recipes', false)).toBe('forward');
+  expect(moveBetween('/bags/b1/recipes', '/', false)).toBe('back');
+});
 it('follows the shot loop', () => {
   expect(moveBetween('/', '/timer', false)).toBe('up');
   expect(moveBetween('/shots/new', '/shots/s1', false)).toBe('forward');
