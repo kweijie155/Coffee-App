@@ -130,8 +130,8 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 
 ## Task 9: Text to recipes
 
-- [ ] **Test first**, `src/parser/recipe.test.ts`: the answer format from the design; two recipes in one text; `18 g in, 42 g out, 28-32 s, 93 °C`; `15g : 250g, 94C, 3:00`; `1:16, 15 g`; pours that add up ("Pour 60 g" three times) and pours that count on ("to 150 g"); Fahrenheit; a bag label with both recipes; no recipe in `250 g, 1900 masl, 2:1`; half an answer.
-- [ ] Write `recipe.ts`. Commit.
+- [x] **Test first**, `src/parser/recipe.test.ts`: the answer format from the design; two recipes in one text; `18 g in, 42 g out, 28-32 s, 93 °C`; `15g : 250g, 94C, 3:00`; `1:16, 15 g`; pours that add up ("Pour 60 g" three times) and pours that count on ("to 150 g"); Fahrenheit; a bag label with both recipes; no recipe in `250 g, 1900 masl, 2:1`; half an answer.
+- [x] Write `recipe.ts`. Commit.
 
 ## Task 10: The Recipes screen
 

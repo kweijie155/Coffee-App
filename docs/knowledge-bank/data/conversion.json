@@ -308,6 +308,23 @@
     "note": "Either side of a total time that is a single number.",
     "tag": "heuristic"
   },
+  "plausible": {
+    "note": "What the text reader (src/parser/recipe.ts) takes for a number of a recipe. Anything outside was something else, such as the weight of the bag or a concentrate. The ratio decides between espresso and filter.",
+    "espresso": {
+      "dose_g": [6, 30],
+      "ratio": [1, 5],
+      "time_s": [10, 90]
+    },
+    "filter": {
+      "dose_g": [8, 80],
+      "ratio": [9, 22],
+      "time_s": [45, 900]
+    },
+    "temp_c": [75, 100],
+    "first_step_by_s": 15,
+    "first_step_note": "Pours whose first time is later than this have lost their start, so the times can't be used.",
+    "tag": "heuristic"
+  },
   "espresso": {
     "note": "Ratio, temperature and time carry over. The dose does when the basket takes it. Their grinder setting does not: one click decides a shot, and zero differs between two grinders of the same model. The time moves the window by learning.window_centre at most, and the grind along with it by the sensitivity model.",
     "tag": "heuristic"

@@ -1824,11 +1824,18 @@
       "coffee out",
       "beverage",
       "output",
+      "in the cup",
+      "in cup",
+      "final weight",
       "water",
       "brew water",
       "注水量",
       "水量",
-      "粉液比"
+      "粉液比",
+      "extraction",
+      "beverage weight",
+      "coffee weight out",
+      "brew weight"
     ],
     "ratio": [
       "ratio",
@@ -1844,7 +1851,8 @@
       "brew temp",
       "水温",
       "水溫",
-      "湯温"
+      "湯温",
+      "kettle"
     ],
     "time": [
       "time",
@@ -1855,7 +1863,11 @@
       "contact time",
       "時間",
       "时间",
-      "抽出時間"
+      "抽出時間",
+      "total brew time",
+      "extraction",
+      "duration",
+      "total"
     ],
     "grind": [
       "grind",

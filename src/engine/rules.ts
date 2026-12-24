@@ -277,6 +277,7 @@ export interface ConversionRules {
   valve_closed: { max_water_g: number; offset_as: string; tag: string };
   rounding: { dose_g: number; water_g: number };
   total_time: { tolerance_s: number; tag: string };
+  plausible: Record<'espresso' | 'filter', { dose_g: number[]; ratio: number[]; time_s: number[] }> & { temp_c: number[]; first_step_by_s: number };
   espresso: { tag: string };
 }
 
