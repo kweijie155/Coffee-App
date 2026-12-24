@@ -145,10 +145,10 @@ it('makes a Switch recipe small enough for the closed cone', () => expect(filter
 
 ## Task 12: The helper
 
-- [ ] **Test first** in `helper/`: wrong passcode, wrong origin, too many pictures, too long; the request that goes to Claude; the answer passed on as it comes.
-- [ ] Run it in Cloudflare's local tool against a stand-in for Claude, with the app in a browser. Commit.
-- [ ] `src/claude/stream.ts` test first: text, search words, pages found, refusal, stopped halfway, error.
-- [ ] Settings: address, passcode, Try it, Forget it. Commit.
+- [x] **Test first** in `helper/`: wrong passcode, wrong origin, too many pictures, too long; the request that goes to Claude; the answer passed on as it comes.
+- [x] Run it in Cloudflare's local tool against a stand-in for Claude, with the app in a browser. Commit.
+- [x] `src/claude/stream.ts` test first: text, search words, pages found, refusal, stopped halfway, error.
+- [x] Settings: address, passcode, Try it, Forget it. Commit.
 
 ## Task 13: Documents and checks
 

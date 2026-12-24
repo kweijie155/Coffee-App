@@ -1,6 +1,6 @@
 # 07. Recommendation engine (v1.1)
 
-How the app turns a bean profile into a first recipe and improves from feedback. Numbers live in `data/espresso_rules.json` and `data/filter_rules.json`. `reference/reference_engine.py` implements this file and generates `tests/golden_cases.json`; the app must reproduce those cases. Most weights are `[heuristic]` starting values for the learning loop to overwrite.
+How the app turns a bean profile into a first recipe and improves from feedback. Numbers live in `data/espresso_rules.json`, `data/filter_rules.json` and `data/conversion.json`. `reference/reference_engine.py` implements this file and generates `tests/golden_cases.json`; the app must reproduce those cases. Most weights are `[heuristic]` starting values for the learning loop to overwrite.
 
 ## Flow
 
@@ -13,6 +13,7 @@ user profile (gear, basket, anchors + anchor_context, water, storage temp) ─�
                                                                    ▼
             espresso recipe (dose, yield, time window, TCA preset + flush level, grind)
             filter recipe (brewer, dose, water, temp, grind, pour schedule)
+            a recipe from elsewhere, carried over to this gear, in place of either
                                                                    ▼
                        user brews ──> ShotLog / BrewLog (time, yield, two-axis taste, cues)
                                                                    ▼
@@ -140,6 +141,61 @@ Always a range and the next move, never one bare number:
 7. A new bag of a coffee that was dialed in before starts from its last balanced brew with the same brewer, paper and recipe: coffee, water, temperature, grind, steep time and way of brewing. That is the user's own number, so it comes before the formula. `[heuristic]`
 8. A paper without its own anchor starts from the newest anchor of another paper for the same brewer, and stays marked uncalibrated. `[heuristic]`
 
+## Recipes from elsewhere
+
+A recipe printed on the bag, typed in, pasted from a website or found by Claude (`08`) was made for other gear. `data/conversion.json` holds every number that carries it over, `src/engine/convert.ts` does the work, and `reference_engine.py` does the same for the `conversions` in the golden cases.
+
+The converted recipe goes through the engine above like the app's own, with the same dose limits, presets, anchor and trace. What it says replaces what the roast level would ask for. Everything it doesn't say comes from the rules, as always. In the `rule_trace`, `recipe_ratio`, `recipe_dose`, `recipe_temp`, `recipe_time` and `recipe_grind` say what came from it.
+
+### Espresso
+
+| Theirs | On this gear | Tag |
+|---|---|---|
+| Ratio | Kept, within the lowest and highest `ratio_range` of any roast level (1:1.5 to 1:3.2) | `[sourced]` their recipe |
+| Dose | Kept when the basket takes it (rating ±1 g). Otherwise the usual dose, with their ratio | `[sourced]` their recipe |
+| Temperature | Their degrees, mapped to the nearest preset and flush level | as in step 2 |
+| Time | Moves the middle of the time window towards theirs, by at most `learning.window_centre.max_shift_s` (5 s). A time that starts at the first drip gets `first_drip_default_s` (7 s) first | `[heuristic]` |
+| Grind | Never converted. One click decides a shot, and zero differs between two grinders of the same model. The grind stays the user's own anchor plus the bean's offsets, moved by what the new time asks for in the sensitivity model | `[heuristic]` |
+| Pressure profile | Can't be copied. The TCA stays at about 9 bar, and the app says so | |
+
+Example: 18 g in, 45 g out, 35-40 s, 94 °C. The usual window for 45 g is 29.5-34.5 s, so it moves by 5 s to 34.5-39.5 s, the grind goes 1.4 steps finer, and 94 °C is preset 3 with the standard flush.
+
+### Filter
+
+| Theirs | On this gear | Tag |
+|---|---|---|
+| Pours for a V60 or another cone | The same pours on the Switch with its valve open: it is a V60 02 then. More than 500 g is scaled down | `[heuristic]` |
+| A Switch recipe with its valve steps | Kept. Scaled down when more than 250 g would stand behind the closed valve | `[sourced: Coffee Chronicler]` |
+| A V60 recipe without its pours | Their coffee, water and temperature with the pours of the 1-cup V60 recipe, valve open | `[heuristic]` |
+| Another method, or a Switch recipe that doesn't say when the valve opens | Their ratio and temperature in the app's own Switch recipe | `[heuristic]` |
+| Temperature | Kept, also below the 88 °C floor of step 3 | `[sourced]` their recipe |
+| Total time | Kept, with 20 s either way when it is a single number. Without one: 45-105 s after the start of the last pour | `[heuristic]` |
+| Grind as a setting | See below | `[heuristic]` |
+| Grind in words ("medium-fine") | The offset of the recipe that is described with that word | `[heuristic]` |
+
+### A filter grind from another grinder
+
+Honest Coffee Guide puts most grinders on one size chart and says which of their settings suit a V60. The place of their setting in their range gives the place in the range of this grinder:
+
+```
+place   = (theirs - their_finest) / (their_coarsest - their_finest)
+on_dial = 3.3 + place * (9.3 - 3.3)                  // the 064S range in gear.json
+grind   = own + chart_share * (on_dial - own)        // chart_share = 0.5
+```
+
+24 clicks on a Comandante C40 (15-25) is 0.9 of the way, which is 8.7 on the 064S. The user's own anchor moves the result, as it does for every recipe.
+
+The chart is rough. The V60 settings people commonly use on seven grinders land anywhere from 6.3 to 10.7 on the 064S, and the guide's own pages disagree with each other by up to about 2 numbers. The user's anchor is better evidence for this grinder, and their setting is better evidence for how coarse the method is, so the app starts halfway between the two, shows both, and lets the first brew decide. `[heuristic]`
+
+A setting outside `place_limits` was for another drink or written another way, so it is not converted. Neither is one for a grinder that isn't in the list.
+
+### Feedback and learning
+
+- Each recipe has its own log per bag. A new recipe starts fresh, and going back to an earlier one continues where it was.
+- The feedback measures the time against the recipe's own window. Otherwise it would "correct" the recipe at once. After the first balanced shot, the window learned from the bag takes over.
+- The grind steps that a recipe's time asked for are left out of what the bag teaches, and out of what other coffees start from. An anchor taken with such a recipe keeps them in its context (`recipe_grind_steps`), so the next coffee starts right.
+- The ratio of such a recipe says nothing about the ratio the user likes, so it doesn't count for `learning.preferred_ratio`.
+
 ## Step 4. Feedback loop
 
 After each shot the user gives a two-axis taste (`10-tasting-and-feedback.md`): extraction -2 (very sour) to +2 (very bitter), strength -2 (weak) to +2 (intense), plus flags (`sour_and_bitter`, `drying`, `vegetal`, `harsh`, `salty`, `stale`) and optional cues (`first_drip_s`, `spurts`, `uneven_side`, `channeling_seen`).
@@ -237,7 +293,7 @@ Filter (Hoffmann 1-cup V60): 15 g, 250 g, 99 °C, grind 9.0 - 0.5 - 0.2 = 8.3 at
 ## Data model (minimum)
 
 - `UserProfile`: gear, baskets (rating, coin-test result), `espresso_anchor` + `anchor_context`, `filter_anchor` + brewer + paper, `chirp_point`, sensitivity fits, water profile, `storage_temp_c`, taste calibration score, `timer_source`
-- `Bean`: roaster, name, origin, region, producer, variety, species, process, altitude range, roast class + confidence, tasting notes, decaf, blend components
+- `Bean`: roaster, name, origin, region, producer, variety, species, process, altitude range, roast class + confidence, tasting notes, decaf, blend components, recipes from elsewhere and which of them is in use
 - `Bag`: bean id, roast date, open date, freeze date, frozen flag, weight
 - `Recommendation`: inputs snapshot, outputs, rule trace with tags
 - `ShotLog` / `BrewLog`: settings actually used, time, yield, first drip, two-axis taste, flags, cues, drink type, notes

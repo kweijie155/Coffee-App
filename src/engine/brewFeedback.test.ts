@@ -476,6 +476,11 @@ describe('a recipe from elsewhere', () => {
     expect(next('s1', stalled, 2).title).toBe('Pour the water first, then the coffee');
     for (const id of ['f1', 'h1']) expect(next(id, stalled, 2)).toMatchObject({ title: 'Grind 5 steps coarser', note: null });
   });
+  it('goes on from water that is cooler than the app would take', () => {
+    const cool: Changes = { water_temp_c: 82, plan: { ...plan, water_temp_c: 82 } };
+    expect(next('f1', { ...cool, drawdown: 'slow', e: -1 }, 1).title).toBe('Use hotter water: 84 °C');
+    expect(next('f1', { ...cool, flags: ['drying'] }, 2).note).toBe('The water can\'t go any cooler for this coffee.');
+  });
 });
 
 it('says before the first brew which way to go, with the sizes from the rules', () => {

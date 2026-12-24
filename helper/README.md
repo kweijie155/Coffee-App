@@ -9,7 +9,7 @@ You don't need it. Without it the app reads bags on your phone, and you can ask 
 ## What you need
 
 - **A Claude Console account with some credit.** It is separate from the Claude app. If you have a Max, Ultra or Team plan, look on claude.ai (in a browser) under Settings > Billing > API credits first: those plans come with credit for this each month. Otherwise you buy credit, from $5.
-- **A Cloudflare account.** The free plan is enough.
+- **A Cloudflare account.** The free plan should be enough.
 - **Your GitHub account.** Cloudflare puts its own copy of this folder there.
 
 It is easiest on a computer, with the coffee app open on your phone.

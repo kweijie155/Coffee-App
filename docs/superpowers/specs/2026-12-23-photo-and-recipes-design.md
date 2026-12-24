@@ -89,7 +89,7 @@ Time: 2:45-3:15
 - What was read goes in the "Text on the bag" box, which is today's paste box. K can correct it there and read it again.
 - Fields the app isn't sure of are marked **Check this** (confidence at or below `paste_confidence.check_at_or_below`). They are never saved silently: 08 asks for a confirm screen, and the form is it.
 - What K typed is never overwritten. That is how the paste box works today.
-- "Add the other side" reads another photo and adds its text.
+- "Other side" reads another photo and adds its text.
 - The photo is not kept.
 
 `src/reader/`:
@@ -101,6 +101,8 @@ Time: 2:45-3:15
 | `worker.ts` | Reads the text, away from the screen, so nothing freezes. |
 | `reader.ts` | Starts and ends the worker. |
 | `lines.ts` | Pieces of text with their places on the photo, to lines in reading order. In a table on a tilted photo a value can come before its label, so pieces in one row are joined. Also guesses the coffee's name and the roaster from the size of the letters. |
+| `tidy.ts` | Letters the reader mixes up ("R0AST DATE"), only where the result is a word from the glossary. |
+| `again.ts` | When to look twice: a photo that lies on its side, or print too small to read at this size. |
 
 **iPhone memory.** The runtime asks for up to 4 GB of address space and iPhones often refuse. The worker caps that at 256 MB, and tries 128 MB if the phone says no. Measured here with text found at half size: 92 MB used, 1.4 s a photo, same score as at full size. When it can't start, the app says so and offers the two other ways: copy the text from the photo (Live Text) or ask Claude. No real iPhone was available, so this needs K's first try.
 
@@ -179,7 +181,7 @@ Numbers in a new rule file, `docs/knowledge-bank/data/conversion.json`, each wit
 
 ### Screens
 
-- **Recipes** (`/bags/:id/recipes`), from the coffee's page and from Today. The app's own recipe, the ones added, **Find recipes**, and **Add one yourself**. Each recipe shows theirs and yours side by side, why they differ, and the link.
+- **Recipes** (`/bags/:id/recipes`), from the coffee's page and from Today. The app's own recipe, the ones added, and **Find a recipe**: search with Claude, or paste any recipe. Each recipe shows theirs and yours side by side, why they differ, and the link.
 - **The converter picture**: two scales, their grinder above and K's dial below. The marker drops from theirs to K's.
 - **Today** says whose recipe it is, and "How this was worked out" lists every number with its source.
 
@@ -187,12 +189,12 @@ Numbers in a new rule file, `docs/knowledge-bank/data/conversion.json`, each wit
 
 `src/claude/question.ts` writes both questions. They hold what is on the bag and nothing about K. `AskClaude` is one sheet for both: copy the question and open Claude, paste the answer.
 
-`helper/` holds the Cloudflare Worker, about 100 lines:
+`helper/` holds the Cloudflare Worker, one file of about 150 lines:
 
 - `POST /ask` with `{ question, pictures, search }`. It checks where the request comes from and the passcode, builds the request to Claude with the official SDK, and passes Claude's answer on as it comes in. Passing it on unread keeps it inside the free plan's 10 ms of computing time and keeps the connection alive on the phone.
 - Model `claude-opus-5-6`, which K can change in one place. Limits on length, pictures and searches are in the helper, not in the app, so a leaked passcode can't run up more than that. K's own monthly limit in the Claude Console is the last stop.
 - The address and the passcode stay on K's phone, not in the backup and not in this repository.
-- Links in an answer are compared with the pages Claude really opened. One that isn't among them is shown as "link not checked".
+- Links in an answer are compared with the pages Claude really opened. One that isn't among them gets a note to check the numbers there.
 
 **Rejected:** asking for JSON with a schema (see "One form"). Letting the app hold the key. A database of recipes in the app (nobody keeps it up to date).
 
@@ -204,8 +206,8 @@ K wants the app packed with animation, so each wait and each change of state get
 |---|---|
 | Reading a photo | A band of light over the photo, frames that draw themselves and light up line by line |
 | The form filling in | Each filled field lights up once, from top to bottom |
-| Downloading the reader | A bag that fills up |
-| Searching | A cup on a globe, and the pages Claude opens passing by, with their real names |
+| Downloading the reader | A bar that fills, under a bag that hops |
+| Searching | The pages Claude opens pass by under a glass, with their real names |
 | A converted recipe | The marker drops from their scale to K's |
 | Using a recipe | The card turns to "In use" with a tick |
 | The timer, valve open | Water rises with each pour, falls in between, and the server fills |

@@ -287,7 +287,8 @@ function changeGrind(steps: number, c: Context): Applied | string {
 function changeTemperature(delta: number, c: Context): Applied | string {
   const { floor, ceiling } = c.rules.fil.water_temp_modifiers_c;
   const from = c.keep.water_temp_c;
-  const wanted = Math.min(ceiling, Math.max(floor, from + delta));
+  // A recipe from elsewhere can be below the floor. One step from there, then.
+  const wanted = Math.min(ceiling, Math.max(Math.min(floor, from), from + delta));
   const hotter = delta > 0;
   if (hotter ? wanted <= from : wanted >= from) return `The water can't go any ${hotter ? 'hotter' : 'cooler'} for this coffee.`;
   const result = halfway('temperature', from, wanted, c);

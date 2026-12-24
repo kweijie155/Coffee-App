@@ -23,8 +23,8 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `04-beans.md` | Roast level, process, altitude, decaf, roast defects, rest days, opened bags, freezing |
 | `05-water-and-climate.md` | Singapore PUB 2025 water vs SCA/SCAE/Rao targets, warm storage, humidity |
 | `06-my-gear.md` | TCA presets, HX flush routine, lever and flow paddle, baskets; 064S dial model, feeding, break-in, calibration |
-| `07-recommendation-engine.md` | The algorithm: anchor context, aging, time window, temperature states, ordered feedback rules, learning, guardrails |
-| `08-photo-parsing.md` | Label fields, matching rules, dates, non-English roast words, vision prompt, image limits |
+| `07-recommendation-engine.md` | The algorithm: anchor context, aging, time window, temperature states, recipes from elsewhere, ordered feedback rules, learning, guardrails |
+| `08-photo-parsing.md` | How the app reads a photo, label fields, matching rules, dates, non-English roast words, what Claude is asked, image limits |
 | `10-tasting-and-feedback.md` | Two-axis taste input, help text, calibration exercises, refractometer |
 | `11-milk-and-iced.md` | Milk drinks and steaming on the TCA, iced pour-over, AeroPress, cold brew, iced espresso |
 | `12-maintenance.md` | Backflushing, cleaning, no descaling, and which events reset learning |
@@ -32,11 +32,12 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `data/gear.json` | Machine, grinder, basket, water and storage profiles |
 | `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, learning, drink presets |
 | `data/filter_rules.json` | Recipes (incl. iced, AeroPress, cold brew), papers, temperatures, feedback rules |
-| `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults |
+| `data/conversion.json` | How a recipe for another grinder, machine or brewer is carried over: 30 grinders, grind words, brewers, limits |
+| `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults, growing regions, the words of a printed recipe |
 | `data/tasting.json` | Taste labels, help table, reference cups, the two practice exercises, taste reliability check |
 | `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog |
 | `reference/reference_engine.py` | Executable reference of `07` |
-| `tests/golden_cases.json` | Expected outputs for six sample beans, each before and after calibration; the app must reproduce them |
+| `tests/golden_cases.json` | Expected outputs for six sample beans, each before and after calibration, and for recipes from elsewhere (`conversions`); the app must reproduce them |
 
 ## Confidence tags
 
@@ -66,7 +67,16 @@ Every rule carries a tag. Keep it in the data so the UI can show how sure it is.
 - New: tasting and calibration, milk and iced drinks, maintenance, shot cues, timer workflow, brewer and paper choice, roast defects, E61 lever and flow paddle, 064S break-in, label dates.
 - Reference engine and golden test cases for Claude Code.
 
+## What changed since v1.1
+
+- `data/tasting.json` (taste words and exercises) and many rules the app needed in numbers. `SPEC.md` section 9 lists every change with its tag.
+- Recipes from elsewhere: a new part of `07` and `data/conversion.json`.
+- Photos: `08` now says how the app reads one, and what Claude is asked.
+
 ## Suggested build order
+
+Steps 1 to 4 are built.
+
 
 1. Engine as a pure module that loads `data/*.json`, tested against `tests/golden_cases.json`.
 2. Manual bean entry, recipe screen, shot log with two-axis taste and next-shot suggestions.

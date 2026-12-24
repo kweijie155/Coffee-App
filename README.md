@@ -1,1 +1,41 @@
 # Coffee-App
+
+A phone app for dialing in coffee at home, for espresso and filter. It runs in the browser and can be put on the Home Screen, works offline, and keeps its data on the phone.
+
+**Open it:** https://kweijie155.github.io/Coffee-App/
+
+![A shot from recipe to next step](docs/screenshots/motion.gif)
+
+## What it does
+
+- **Add a coffee** with a photo of the bag, by pasting the label text, or by typing.
+- **Get a first recipe** for one particular set of gear: Rocket Appartamento TCA, Timemore Sculptor 064S, Hario V60 Switch 02.
+- **Use a recipe from elsewhere.** From the bag, a website or a search by Claude, carried over to that gear.
+- **Time the shot or brew, say how it tasted,** and get one change for the next one, with the reason.
+- It learns the grinder from what is logged.
+
+## Work on it
+
+Needs Node 22.12 or newer, and Python 3 for `npm run golden`.
+
+```
+npm install
+npm run dev      # opens on localhost
+npm test
+npm run build
+```
+
+Every push to `main` runs the tests and then publishes the app.
+
+| Where | What |
+|---|---|
+| `SPEC.md` | What the app does and why, screen by screen |
+| `docs/knowledge-bank/` | The coffee knowledge, and every number the app uses (`data/*.json`) |
+| `src/engine/` | From a coffee to a recipe, and from a taste to the next change |
+| `src/parser/` | Reads labels and recipes out of text |
+| `src/reader/` | Reads the text on a photo, on the phone itself |
+| `src/claude/`, `helper/` | Asking Claude. `helper/README.md` is the guide for setting up one-tap search |
+| `src/screens/`, `src/ui/`, `src/app/` | The screens and what they need |
+| `src/storage/` | What is kept on the phone, backup and import |
+
+The text reader's models are from PaddleOCR (Apache License 2.0), see `public/reader/README.md`.
