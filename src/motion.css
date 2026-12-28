@@ -258,7 +258,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .map.fresh .map-next { animation: shade 200ms calc(var(--start) + var(--draw)) ease-out backwards; }
   .map.fresh .map-aim { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms calc(var(--start) + var(--draw) + 60ms) var(--spring) backwards, beckon 800ms calc(var(--start) + var(--draw) + 520ms) ease-in-out 3; }
   /* The cups of the last two weeks come out from the first day to today. */
-  :is([data-move='left'], [data-move='right'], [data-move='start']) .days-plot > a { animation: pop-in 360ms calc(140ms + var(--at) * 440ms) var(--spring) backwards; }
+  :is([data-move='left'], [data-move='right'], [data-move='start']) .days-plot > i { animation: pop-in 360ms calc(140ms + var(--at) * 440ms) var(--spring) backwards; }
+  .days-plot > i { transition: scale 260ms var(--spring); }
+  .days-plot > [data-held] { transition-duration: 100ms; }
   /* A large bag: what is on its label moves a few times, and comes to rest. */
   :is(.coffee.l, .coffee.m) .wave { --x: 32px; animation: away 3s 500ms linear 2, away 5.2s 6500ms ease-out; }
   :is(.coffee.l, .coffee.m) .wave.near { --x: -32px; animation-duration: 2.2s, 3.8s; animation-delay: 500ms, 4900ms; }

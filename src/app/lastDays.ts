@@ -15,6 +15,14 @@ export interface DayBead {
   feel: ReturnType<typeof feel>;
 }
 
+// Which cup a tap is for: the nearest one, as they can lie closer together than a finger
+// is wide. -1: none is near.
+const REACH = 28; // px
+export function nearest(beads: { x: number; y: number }[], x: number, y: number): number {
+  const far = beads.map((b) => Math.hypot(b.x - x, b.y - y));
+  return far.indexOf(Math.min(REACH, ...far));
+}
+
 const count = (n: number, what: string) => (n ? [`${n} ${what}${n === 1 ? '' : 's'}`] : []);
 
 // null when there is nothing to show.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { brew, shot } from '../storage/testData';
-import { lastDays } from './lastDays';
+import { lastDays, nearest } from './lastDays';
 
 const now = new Date('2026-12-22T09:30:00');
 const at = (day: number, hour = 9) => new Date(2026, 11, day, hour).toISOString();
@@ -38,4 +38,12 @@ describe('the last two weeks', () => {
     expect(lastDays([shot({ timestamp: at(3) })], now)).toBeNull();
     expect(lastDays([shot({ timestamp: at(24) })], now)).toBeNull();
   });
+});
+it('finds the cup nearest to the finger, and none when that is far away', () => {
+  const beads = [{ x: 100, y: 50 }, { x: 106, y: 50 }, { x: 106, y: 70 }];
+  expect(nearest(beads, 101, 52)).toBe(0);
+  expect(nearest(beads, 104, 52)).toBe(1); // over the tap area of the first one too
+  expect(nearest(beads, 108, 88)).toBe(2);
+  expect(nearest(beads, 160, 50)).toBe(-1);
+  expect(nearest([], 100, 50)).toBe(-1);
 });

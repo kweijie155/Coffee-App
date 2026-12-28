@@ -218,10 +218,10 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .list-head p { font-size: 0.9375rem; }
 
 /* History: the last two weeks, in the look of the map on Dial in */
-.days { position: relative; padding-top: 5.25rem; border-radius: var(--radius); overflow: hidden; background: var(--ring); color: var(--ring-ink); }
+.days { position: relative; isolation: isolate; padding-top: 5.25rem; border-radius: var(--radius); overflow: hidden; background: var(--ring); color: var(--ring-ink); }
 .days-plot { position: absolute; inset: 0 0.625rem auto 4.75rem; height: 5.25rem; }
-.days-plot > a { position: absolute; top: calc(2.625rem - var(--taste, -2.35) * 0.9688rem); width: 13px; height: 13px; margin: -6.5px; border: 0; }
-.days-plot > a::after { content: ''; position: absolute; inset: -10px; }
+.days-plot > i { position: absolute; top: calc(2.625rem - var(--taste, -2.35) * 0.9688rem); width: 13px; height: 13px; margin: -6.5px; border: 0; }
+.days-plot > [data-held] { z-index: 1; scale: 1.6; }
 .days .bead { background: var(--ring-ink); box-shadow: 0 0 0 2px var(--ring); }
 .days .bead.sour { background: #f3dd5e; }
 .days .bead.bitter { background: #cf9468; }
