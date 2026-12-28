@@ -225,7 +225,7 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
         <ul className="moves"><li>{sentence(moves.if_fast)}</li><li>{sentence(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
-      {rec.rest_warning && <Banner tone="warn" id="note-fresh"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
+      {rec.rest_warning && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
       {!after && learned.grind_offset?.source === 'similar_coffee' && <Banner><strong>Starts from a coffee you know.</strong> The grind comes {learned.grind_offset.from}.</Banner>}
       {rec.espresso.uncalibrated && <Uncalibrated data={data} started={after !== null} />}
       <LowConfidence rec={rec} />

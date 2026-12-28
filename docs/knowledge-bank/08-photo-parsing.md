@@ -26,6 +26,7 @@ There are two readers, one after the other. Both give plain text, which goes int
 - The model on the phone knows Latin letters and Chinese characters. It has no letters for Thai or for Japanese kana, and only a few of the Vietnamese ones. For those labels, ask Claude.
 - `src/reader/lines.ts` puts the pieces of text in the order a person reads them: a table row by row, two columns one after the other. The biggest letters that can be a name are taken as the coffee's name, marked `(?)`.
 - A photo that lies on its side or upside down is turned and read again. When the letters are small, the part with the text is read once more at a larger size.
+- The app keeps the first photo with the coffee, at 1,000 px (`src/reader/photo.ts`), and takes the colour of the bag from it (`src/reader/colour.ts`). Both are for the eye only. No recipe uses them.
 
 ## Fields to extract
 

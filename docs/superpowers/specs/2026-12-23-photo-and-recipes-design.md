@@ -90,7 +90,7 @@ Time: 2:45-3:15
 - Fields the app isn't sure of are marked **Check this** (confidence at or below `paste_confidence.check_at_or_below`). They are never saved silently: 08 asks for a confirm screen, and the form is it.
 - What K typed is never overwritten. That is how the paste box works today.
 - "Other side" reads another photo and adds its text.
-- The photo is not kept.
+- The photo is not kept. (Changed in part 3: the first one is kept with the coffee, see [a collection of beans](2026-12-28-beans-and-dial-in-design.md).)
 
 `src/reader/`:
 
@@ -106,7 +106,7 @@ Time: 2:45-3:15
 
 **iPhone memory.** The runtime asks for up to 4 GB of address space and iPhones often refuse. The worker caps that at 256 MB, and tries 128 MB if the phone says no. Measured here with text found at half size: 92 MB used, 1.4 s a photo, same score as at full size. When it can't start, the app says so and offers the two other ways: copy the text from the photo (Live Text) or ask Claude. No real iPhone was available, so this needs K's first try.
 
-**Rejected:** the official `@paddleocr/paddleocr-js` (11 MB of code with OpenCV inside, and its memory can't be capped easily). Keeping the photo with the bag (space, backups, and no use for it).
+**Rejected:** the official `@paddleocr/paddleocr-js` (11 MB of code with OpenCV inside, and its memory can't be capped easily). Keeping the photo with the bag (space, backups, and no use for it; part 3 found the use, and 1,000 px is small enough).
 
 ## B. Recipes from elsewhere
 
@@ -221,4 +221,4 @@ K wants the app packed with animation, so each wait and each change of state get
 
 ## Not in this part
 
-Roast level from a photo of beans. Recipes for milk drinks and iced filter from elsewhere. Keeping photos. Sharing recipes.
+Roast level from a photo of beans. Recipes for milk drinks and iced filter from elsewhere. Keeping photos (done in part 3). Sharing recipes.
