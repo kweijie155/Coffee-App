@@ -5,7 +5,7 @@ import { defaultRules, type FoundRecipe } from '../engine';
 import { daysBetween, localDate, makeDate } from '../lib/dates';
 import { glossary } from '../parser/glossary';
 import { db, defaultSettings, PAPERS, STORES, type CoffeeDb, type StoreName } from './db';
-import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Roaster, SavedRecommendation, Settings, Shot } from './types';
+import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Photo, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
 export interface Backup {
   app: 'coffee-app';
@@ -68,6 +68,8 @@ const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>
   2: (row) => ({ filter_paper: defaultSettings.filter_paper, ...row }),
   // Before recipes from elsewhere. Those are extra, so nothing is missing.
   3: (row) => row,
+  // Before photos of the bags. Its store is made below.
+  4: (row) => row,
 };
 function migrate(backup: Backup): Backup {
   const step = MIGRATE[backup.schema_version];
@@ -75,7 +77,7 @@ function migrate(backup: Backup): Backup {
   return migrate({
     ...backup,
     schema_version: backup.schema_version + 1,
-    stores: { ...backup.stores, settings: backup.stores.settings.map((row) => step(row as Partial<Settings>) as { id: string }) },
+    stores: { ...backup.stores, photos: backup.stores.photos ?? [], settings: backup.stores.settings.map((row) => step(row as Partial<Settings>) as { id: string }) },
   });
 }
 
@@ -101,6 +103,7 @@ function checkLinks(b: Backup): string[] {
   const anchors = rows<Anchor | FilterAnchor>('anchors');
   missing('grinder anchors point to a shot, brew or bag that is not in the file', anchors.filter((x) => !(x.kind === 'filter' ? brews.has(x.brew_id) : shots.has(x.shot_id)) || !bags.has(x.bag_id)).length);
   missing('recipes point to a bag that is not in the file', rows<SavedRecommendation>('recommendations').filter((x) => !bags.has(x.bag_id)).length);
+  missing('photos belong to a coffee that is not in the file', rows<Photo>('photos').filter((x) => !beans.has(x.id)).length);
 
   const realDay = (day: string | null) => {
     if (day === null) return true;
@@ -172,7 +175,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function describeBackup(b: Backup): string {
   const s = b.stores;
-  return [plural(s.shots.length, 'shot'), plural(s.brews.length, 'brew'), plural(s.bags.length, 'bag'), plural(s.beans.length, 'coffee'), plural(s.roasters.length, 'roaster')].join(', ');
+  return [plural(s.shots.length, 'shot'), plural(s.brews.length, 'brew'), plural(s.bags.length, 'bag'), plural(s.beans.length, 'coffee'), plural(s.roasters.length, 'roaster'), ...(s.photos.length ? [plural(s.photos.length, 'photo')] : [])].join(', ');
 }
 
 // Why K should export now, or null if there is no need.

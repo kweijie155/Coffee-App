@@ -185,7 +185,13 @@ const LABEL_NAMES: Partial<Record<DraftField, string>> = {
 };
 
 // The coffee described by a checked draft. keep: what the form doesn't show.
-export function draftToBean({ draft: d, fromLabel }: FormState, keep: Pick<Bean, 'id' | 'created_at' | 'roaster_id' | 'recipes' | 'recipe_in_use'>): Bean {
+// What the form doesn't ask: editing a coffee must not lose it.
+type NotOnForm = Pick<Bean, 'id' | 'created_at' | 'recipes' | 'recipe_in_use' | 'photo' | 'buy_again'>;
+export const notOnForm = ({ id, created_at, recipes, recipe_in_use, photo, buy_again }: Bean): NotOnForm => ({
+  id, created_at, ...(recipes && { recipes }), ...(recipe_in_use && { recipe_in_use }), ...(photo && { photo }), ...(buy_again !== undefined && { buy_again }),
+});
+
+export function draftToBean({ draft: d, fromLabel }: FormState, keep: NotOnForm & Pick<Bean, 'roaster_id'>): Bean {
   const evidence: Bean['from_label'] = {};
   for (const [field, name] of Object.entries(LABEL_NAMES) as [DraftField, string][]) {
     const found = fromLabel[field];

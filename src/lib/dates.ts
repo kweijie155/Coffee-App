@@ -8,6 +8,11 @@ export function localDate(now: Date): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// The day a number of days before or after one.
+export function addDays(iso: string, days: number): string {
+  return new Date((dayNumber(iso) + days) * 86_400_000).toISOString().slice(0, 10);
+}
+
 // The date as text, or null if there is no such day (31 February).
 export function makeDate(year: number, month: number, day: number): string | null {
   const d = new Date(Date.UTC(year, month - 1, day));
@@ -29,6 +34,18 @@ export function daysBetween(from: string, to: string): number {
 export function longDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// What a day is called in a list: the closer it is, the fewer words it needs.
+export function dayName(iso: string, today: string): string {
+  const ago = daysBetween(iso, today);
+  if (ago === 0) return 'Today';
+  if (ago === 1) return 'Yesterday';
+  const [y, m, d] = iso.split('-').map(Number);
+  const name = `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`;
+  return iso.slice(0, 4) === today.slice(0, 4) ? name : `${name} ${y}`;
 }
 
 export function shortDate(iso: string): string {

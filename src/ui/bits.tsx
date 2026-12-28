@@ -1,8 +1,9 @@
 // Small building blocks shared by the screens.
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
+import { paintStyle } from '../app/tone';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
@@ -11,29 +12,44 @@ import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
 
-// under: a second, quieter line of the title. picture: beside the title.
+// To the screen before. Opened straight on this one, there is nothing to go back to.
+export function useBack(): () => void {
+  const navigate = useNavigate();
+  return () => {
+    tapBack();
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/');
+  };
+}
+
+// title: none when the screen shows its own. under: a second, quieter line of the
+// title. picture: beside the title. to: where both lead, the page of the coffee.
 // back: an address, true for the screen before, or what to do instead.
 // look: colours the top of the page like this coffee.
-export function Page({ title, under, picture, look, back, action, className, children }: { title: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
+export function Page({ title, under, picture, to, look, back, action, className, children }: { title?: string; under?: string; picture?: ReactNode; to?: string; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
+  const toLast = useBack();
   function goBack() {
+    if (back === true) return toLast();
     tapBack();
     if (typeof back === 'function') back();
-    else if (typeof back === 'string') navigate(back);
-    // Opened straight on this screen, there is nothing to go back to.
-    else if (window.history.state?.idx > 0) navigate(-1);
-    else navigate('/');
+    else if (back) navigate(back);
   }
+  const head = (
+    <>
+      {picture}
+      {title && <h1>{title}{under && <small>{to ? <Link to={to}>{under}<Icon name="next" /></Link> : under}</small>}</h1>}
+    </>
+  );
   return (
-    <main className={['page', look && 'washed-over', className].filter(Boolean).join(' ')} data-process={look?.process ?? undefined}>
+    <main className={['page', look && 'washed-over', look?.own && 'own', className].filter(Boolean).join(' ')} style={look?.own ? paintStyle(look.own) : undefined} data-process={look?.process ?? undefined}>
       <header className="page-head">
         {back && (
           <button type="button" className="icon-button" aria-label="Back" onClick={goBack}>
             <Icon name="back" />
           </button>
         )}
-        {picture}
-        <h1>{title}{under && <small>{under}</small>}</h1>
+        {to ? <div className="to-coffee">{head}</div> : head}
         {action}
       </header>
       {children}

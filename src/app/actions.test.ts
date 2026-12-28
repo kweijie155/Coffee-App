@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrewPlan, Recommendation, ShotPlan } from '../engine';
 import { makeBackup, restoreBackup } from '../storage/backup';
 import { db, STORES } from '../storage/db';
+import { savePhoto } from '../storage/photos';
 import { bag, bean, brew, logData, roaster, shot } from '../storage/testData';
 import type { Bag, Settings } from '../storage/types';
-import { replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
+import { deleteBag, replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
 import { answersFromBrewDraft, droppedBrewDraft, newBrewDraft, readBrewDraft, saveBrewDraft, startBrew, stopBrew, typeBrew } from './brewDraft';
 import { buildFilterLog, filterAnchorFrom } from './filterLearning';
 import { anchorFrom } from './learning';
@@ -18,7 +19,7 @@ const before = bag({ status: 'active', open_date: '2026-12-10', freezer: [] });
 const after = bag({ status: 'frozen', open_date: '2026-12-20', freezer: [{ in: '2026-12-22', out: null }] });
 const recommendation = { created_at: new Date(START).toISOString(), days_off_roast: 21, espresso: { feed_method: 'slow', grind_rpm: 1000 }, filter: { grind_rpm: 1100 } } as Recommendation;
 
-// The drafts as Today makes them.
+// The drafts as Dial in makes them.
 const shotDraft = (b: Bag, s: Settings) => newShotDraft(b, s, { drink: 'straight', plan: shot().plan as ShotPlan, yield_range_g: [43, 47], time_window_s: [29, 34], recommendation });
 const brewDraft = (b: Bag, s: Settings) => newBrewDraft(b, s, 'hario_switch', { recipe_id: 'hoffmann_switch', plan: brew().plan as BrewPlan, recommendation });
 const HOURS = 3_600_000;
@@ -160,5 +161,38 @@ describe('importing a backup over an unsaved shot and brew', () => {
     await expect(replaceEverything(backup)).rejects.toThrow();
     expect(readDraft([before])).not.toBeNull();
     expect(await db.beans.count()).toBe(2);
+  });
+});
+
+describe('deleting a bag that was added by mistake', () => {
+  const counts = async () => Promise.all([db.bags, db.beans, db.photos, db.roasters].map((t) => t.count()));
+  beforeEach(async () => {
+    await db.roasters.put(roaster);
+    await db.beans.put(bean());
+    await db.bags.put(bag());
+    await savePhoto('b1', { image: 'data:image/jpeg;base64,AAAA', colour: null }, new Date(START));
+  });
+  it('takes the coffee with it, its photo, and a roaster nothing else is from', async () => {
+    await deleteBag(bag());
+    expect(await counts()).toEqual([0, 0, 0, 0]);
+  });
+  it('leaves a roaster that another coffee is from', async () => {
+    await db.beans.put(bean({ id: 'other' }));
+    await deleteBag(bag());
+    expect(await counts()).toEqual([0, 1, 0, 1]);
+  });
+  it('leaves the coffee and its photo when there is another bag of it', async () => {
+    await db.bags.put(bag({ id: 'second' }));
+    await deleteBag(bag());
+    expect(await counts()).toEqual([1, 1, 1, 1]);
+    expect((await db.bags.toArray())[0].id).toBe('second');
+  });
+  it('is not done when a shot or a brew was made with it', async () => {
+    await db.shots.put(shot());
+    await expect(deleteBag(bag())).rejects.toThrow();
+    await db.shots.clear();
+    await db.brews.put(brew());
+    await expect(deleteBag(bag())).rejects.toThrow();
+    expect(await counts()).toEqual([1, 1, 1, 1]);
   });
 });

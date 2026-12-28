@@ -8,10 +8,11 @@ Where this spec and the knowledge bank disagree on a coffee rule, the knowledge 
 
 An installable iPhone web app for K's home espresso and filter coffee.
 
-1. K adds a bag with a photo of it, by pasting the label text, or by typing its details (dropdowns for roast level, process and origin). The app reads photos and text with `data/bean_glossary.json`.
+1. K adds a bag with a photo of it, by pasting the label text, or by typing its details (dropdowns for roast level, process and origin). The app reads photos and text with `data/bean_glossary.json`, and keeps the photo with the coffee.
 2. The app shows a starting espresso recipe for the Rocket Appartamento TCA and Sculptor 064S, and a filter recipe for the Hario Switch 02. K can use a recipe from elsewhere instead: from the bag, a website, or a search by Claude. The app works out what it becomes on K's gear.
 3. K pulls a shot with the app's timer, logs the taste on two axes, and gets one suggested change for the next shot, with the reason.
 4. Over time the app learns K's grinder: an anchor setting, how many seconds each grind step moves a shot, and how bags drift as they age.
+5. Every coffee K has had is in a collection, with its photo, how fresh it is, all its shots and brews, and the settings that worked.
 
 All data stays on the phone, and the app works without the internet. Two things use it, and only when K asks: the text reader for photos is downloaded once (section 5.3), and Claude can search for recipes or read a photo (section 4.8).
 
@@ -71,7 +72,8 @@ All data stays on the phone, and the app works without the internet. Two things 
 - The shot and brew timers hold a screen wake lock so the phone doesn't sleep mid-shot.
 - Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Safari draws a scroll bar beside any page that scrolls, and a page can't turn it off. It leaves the bar out for a scrolling area inside a page. So the page itself stays still and the app scrolls inside `#root` (`src/app/scroll.ts`), which also starts each screen at its top and finds a list where it was after going back.
-- iPhone photos are HEIC, which only the phone itself can open. The app draws every photo on a canvas before it is read or sent, at most 2,000 px on its long side.
+- iPhone photos are HEIC, which only the phone itself can open. The app draws every photo on a canvas before it is read or sent, at most 2,000 px on its long side. The copy it keeps is 1,000 px, about 100 kB, and without the place and time hidden in the original.
+- A phone unpacks a photo of that size to about 3 MB. So photos are on the cards, on a coffee's page and on Dial in, and never in a long list.
 - The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other ways: copy the text from the photo, or ask Claude.
 - An iPhone drops a connection when the screen goes off or the app is left. A search by Claude holds the screen on, and a lost one says so and can be started again.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
@@ -80,20 +82,22 @@ All data stays on the phone, and the app works without the internet. Two things 
 
 ### 4.1 Navigation
 
-A bottom tab bar with four tabs: **Today**, **Bags**, **History**, **Settings**. Onboarding runs before the tabs on first launch.
+A bottom tab bar with four tabs: **Dial in**, **Beans**, **History**, **Settings**. The app opens on Dial in. Onboarding runs before the tabs on first launch.
+
+Back leads to the screen K came from, whichever that was, and the list is where it was left. While a shot or a brew is open, the tab K came from stays lit.
 
 ### 4.2 Daily espresso flow
 
-1. Open the app. **Today** shows the active bag, coffee name first. Tap the name to switch to another active bag. The app remembers for each bag whether K last made espresso or filter, and which drink.
+1. Open the app. **Dial in** shows the coffee in use, on the colour of its bag: name, how fresh it is, photo. Tap the name for **Which coffee?**, a sheet with a picture and the state of each open bag. Tap the photo for the coffee's page. The app remembers for each bag whether K last made espresso or filter, and which drink.
 2. Optional: tap **Machine on**. The button then counts down, "warm in 18 min", until `warmup_warning_below_min` is reached, and after that says how long the machine has been on. **Machine off** offers Undo for 10 s, and tapping **Machine on** in that time does the same, so a mis-tap doesn't restart the count.
 3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**. To use another grind, slide the dial (section 6.1).
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
 5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). It counts down to the time window ("Window in 9 s"). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
 6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), and rates the taste. What was used stands in one line, "Grind 1.60, 18 g in, preset 3, standard flush", and opens when something was done differently. Answers are saved as they are given.
 7. The suggestion screen shows the one change, the new number in large type and why, the puck prep checklist, or "Dialed in".
-8. **See the next recipe** goes to **Today**, where the recipe card now shows the next shot.
+8. **See the next recipe** goes to **Dial in**, where the recipe card now shows the next shot, and the map has a new bead (section 6.1).
 
-If K leaves or the phone closes the app during steps 5 and 6, **Today** offers to go back to the unsaved shot, with its answers, or discard it.
+If K leaves or the phone closes the app during steps 5 and 6, **Dial in** offers to go back to the unsaved shot, with its answers, or discard it.
 
 - A shot is unsaved once the timer has run or any answer differs from what the form opened with. Opening the form alone doesn't count.
 - There is room for one unsaved shot and one unsaved brew. **Pull shot** and **Start brew** ask before they throw one away.
@@ -103,15 +107,15 @@ If K leaves or the phone closes the app during steps 5 and 6, **Today** offers t
 
 ### 4.3 Filter flow
 
-The same loop as espresso, from an Espresso / Filter toggle on **Today**.
+The same loop as espresso, from an Espresso / Filter toggle on **Dial in**.
 
 1. The card shows the grind, coffee, water, temperature and time, then how to get ready and the four steps of the recipe.
 2. **Start brew** opens the brew timer. Tap **Start pouring** with the first pour. The timer says what to do now (pour, stir, open the valve), and what comes next and when. A drawing of the Switch shows how far to pour, when to stir and whether the valve is open. K's eyes are on the kettle then, so the speaker button turns on a chime for each step: two notes, or three to open the valve. It is off at first.
 3. **Drained** stops it. The button shows once the valve is open; until then there is a small **Already done? Stop the timer** link, so a stray tap can't end a brew that is still steeping.
 4. The brew form asks how it drained (fast, normal, slow or stalled) and the same two taste questions as espresso. The drain answer is filled in from the time, and K can change it.
-5. The next screen shows one change and why, a different way to pour, or "Dialed in". **Today** then shows the next brew.
+5. The next screen shows one change and why, a different way to pour, or "Dialed in". **Dial in** then shows the next brew.
 
-As with a shot, an unsaved brew waits on **Today** if K leaves or the phone closes the app, and **Cancel** and **Start again** offer Undo.
+As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone closes the app, and **Cancel** and **Start again** offer Undo.
 
 ![A brew on the timer, sped up](docs/screenshots/brew-timer.gif)
 
@@ -119,19 +123,20 @@ As with a shot, an unsaved brew waits on **Today** if K leaves or the phone clos
 
 | Screen | Contents | Milestone |
 |---|---|---|
-| Today | Active bag, with its picture and its days off roast; Espresso/Filter and Machine on in one row; recipe card; banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4 |
+| Dial in | The coffee in use on its own colour; Espresso/Filter and Machine on in one row; recipe card with the map of the shots over the grinder's ring (section 6.1); banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4, new in Beans and Dial in |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
 | Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, how long until the window, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
+| Shot or brew | One that was saved: the coffee and its bag on top, which lead to the coffee's page, then what was used, how it tasted and what came next. Edit, use again, delete | M3, M4 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
 | Suggestion | One change with its reason, the new number in large type with the old one beside it, and for the grind the dial, turning from the old setting to the new one. Or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
 | Brew timer | Full screen. The time in minutes and seconds, the step to do now, a drawing of the brewer, what comes next, water, kettle and when it should be done. A button for the chime. "Type the time instead" link | M4 |
 | Brew form | Time, drawdown, two-axis taste, flags, notes, and what was used (coffee, water, temperature, grind) | M4 |
 | Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
-| Bags | Active bags, frozen bags, finished bags, each with its picture (section 4.7). Add bag | M2 |
+| Beans | The collection (section 4.9): a card for each coffee with an open bag, the ones in the freezer, and a shelf for the finished ones. A panel to search, sort and pick a collection. Add a bag | M2, new in Beans and Dial in |
 | Add or edit bag | Photo card with the text on the bag under it (section 5.3), roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
-| Bag details | This bag's shots and brews first, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**. Then bean fields, days off roast, effective age, rest status and dialed settings. Finish bag, move to freezer, take out of freezer. A row leads to its recipes | M2, history M3 |
+| A coffee | The opened bag with photo, facts and how fresh it is; a ticket for espresso and one for filter; its shots and brews, bag by bag; its bags; its recipes; what the label says (section 4.9) | M2, new in Beans and Dial in |
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Find a recipe** searches with Claude or takes any pasted recipe (section 6.6) | Photos and recipes |
-| History | All shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
+| History | The last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. A card **Claude** leads to its set-up | M2 to M5 |
 | Claude | What one tap does and how the key stays safe, then three steps: the key, the helper on Cloudflare, its address. Once connected: a check that it works, its address and passcode, and **Forget this helper** (section 4.8) | Photos and recipes |
 | Onboarding | Section 7 | M5 |
@@ -154,10 +159,13 @@ The app moves the way coffee and the equipment do. Each movement answers a tap o
 
 | Where | What moves |
 |---|---|
-| From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both flies from its row to its page. A green pill slides under the tab, and the tab's icon moves once |
-| Today | Another coffee: its bag is put down where the last one was lifted away, and the recipe comes in from the side. **Machine on** steams, and its bar fills while the machine warms up. The glass beside the drink fills with its layers |
-| Grinder dial, on Today and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. On Today it also stays under K's thumb, a flick carries on, it can be caught while it turns, it always rests on a mark, and it gives way a little at the end |
-| Bags, History | The first bags are put down one after the other. On a bag's page its label moves for a while (water waves, honey drips, bubbles rise) and the trail draws itself from the oldest shot to the newest |
+| From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both goes along: its small picture flies, and its card comes up and unfolds into the page. A green pill slides under the tab, and the tab's icon moves once |
+| Dial in | Another coffee: its bag is put down where the last one was lifted away, and the recipe comes in from the side. **Machine on** steams, and its bar fills while the machine warms up. The glass beside the drink fills with its layers |
+| Grinder dial, on Dial in and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. On Dial in it also stays under K's thumb, a flick carries on, it can be caught while it turns, it always rests on a mark, and it gives way a little at the end |
+| Map of the shots | After a new shot its line goes on, the bead pops, and the open ring says three times where to go next |
+| Beans | The first cards are put down one after the other, and on each a bean rolls along to today. A card gives way where the finger presses it. When K searches, sorts or picks a collection, what stays glides to its new place |
+| A coffee | The bean climbs the hill to today. A label without a photo moves for a while (water waves, honey drips, bubbles rise), and the trail draws itself from the oldest shot to the newest. A new photo develops like a print while the bag takes on its colour. The heart fills |
+| History | The beads of the last two weeks come out from the first day to today, and the small bags are put down one after the other |
 | Shot timer | **Pull shot** grows into the lever button. Coffee with a wave on it rises up the screen and is full as the shot enters the time window. After the first drip it runs in at both sides. At **Lever down** it drains away, and the form is under it |
 | Brew timer | Water runs in from the kettle and fills the brewer to the line of each pour, bubbles rise while it steeps, the spoon stirs, the lever tips and the ball drops when the valve opens, and the coffee runs into the server. A band fills up until the next step |
 | After a shot or brew | The number that changes is shown with a small drawing, going from the old level to the new one. Dialed in: the two halves of a bean join, and small beans fly out. The dial shows a hollow circle for each setting tried on the way |
@@ -176,11 +184,11 @@ The app moves the way coffee and the equipment do. Each movement answers a tap o
 - **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
 - **Sound:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
-![Animations: another coffee, a shot, dialed in, and from Bags to a bag](docs/screenshots/motion.gif)
+![Animations: the collection, a coffee, another coffee on Dial in, a shot, and the map after it](docs/screenshots/motion.gif)
 
 ### 4.7 A picture for every coffee
 
-Each coffee has its own bag, so K can find it without reading. The picture is worked out from what K entered (`src/app/beanLook.ts`), so bags from before have one too, and nothing extra is saved.
+Each coffee has its own bag, so K can find it without reading. The picture is worked out from what K entered (`src/app/beanLook.ts`), so every coffee has one, also without a photo.
 
 | What K entered | What the picture shows |
 |---|---|
@@ -193,6 +201,10 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - Nothing is said by the picture alone: roast level, process and state are always written beside it, and VoiceOver skips it.
 - Tasting notes are chips with a small drawing for the kind of flavour (`src/app/flavours.ts`). A note the app doesn't know is a chip without one.
 - All drawings are the app's own SVG. They are built into the app, so they work offline.
+
+**K's own photo.** Each coffee can have one. The first photo K takes to fill in the form is kept without another question. On the coffee's page K can add one, change it or remove it, with Undo. When a photo can't be kept, the bag is saved anyway, and the coffee's page says so.
+
+**Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for light and dark mode. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
 
 ### 4.8 Claude
 
@@ -209,6 +221,26 @@ A web page can't search the web or read other sites by itself, and picking the b
 - **While Claude works**, the app shows the pages it opens or the lines it writes. **Stop** really ends it. During a search K can go to another screen and come back, as long as the app stays open. Leaving the form ends the reading of a photo.
 - **When it fails**, the app says in plain words what happened and what to do: offline, wrong address or passcode, a key that doesn't work, credit used up, too busy, a lost connection, an answer that broke off (`src/claude/problem.ts`). The way by hand is always there as well.
 - **Links.** The app compares the link of each recipe with the pages Claude really saw. When it isn't among them, the recipe says so: check the numbers there.
+
+### 4.9 The collection of beans
+
+**Beans** has one card for each coffee, not for each bag. Buy the same coffee again, and its card has the new bag, with all the shots of both behind it.
+
+![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
+
+- **The card is the bag:** the coffee's colour, a sealed top, a window with K's photo (or the label of section 4.7), the name, the roaster, roast and process, how fresh it is, then a line for espresso and one for filter with what worked, or what was tried last. A round sticker says it is dialed in. A tap on the card opens the coffee. A tap on a line goes to **Dial in** with that coffee and that way of brewing.
+- **Order of the page:** coffees with an open bag, last used first. Then the ones in the freezer, with frost on the window. Then a shelf with small bags for the finished ones, and a heart on those K would buy again.
+- **Collections fill themselves.** The search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: buy again, dialed in, espresso, filter, a process, a country, a flavour. A chip is there only when it leaves some coffees in and some out. The one K picks stays under the title, with a cross to take it off.
+
+**The page of a coffee** starts with the same bag, opened. Then, in this order:
+
+1. How fresh it is, as a hill: the days of rest, the best days (`peak_days` in `espresso_rules.json`), what comes after, and a bean on the day it is now. Days in the freezer don't count. No recipe number depends on it.
+2. A ticket for espresso and one for filter. When dialed in, the settings that were balanced, and **Use again**. Before that, the last ones, and **Dial in**.
+3. Its shots and brews, bag by bag, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**.
+4. Its bags: freezer, **Finish bag**, and **Delete** for one that was added by mistake. That works only while nothing was made with it (section 5.5).
+5. Its recipes, and the facts from the label.
+
+**Use again** puts the settings of an earlier shot or brew back on Dial in (`src/app/repeat.ts`): from a ticket, or from the page of any shot. It holds until the next shot of that bag, and **Back to the app's next step** undoes it. The beans have aged since then and flow faster, so the grind moves by the same rule as for any other next shot. The app says so, and says what else is different now, such as another way of feeding the grinder.
 
 ## 5. Bean entry
 
@@ -251,7 +283,7 @@ Under **More details**: region, producer or farm, Agtron, intended use (filter, 
 The card at the top of the form. `08` has the details of how a photo is read.
 
 1. **Take or pick a photo** opens the iPhone's own menu. Several photos can be picked at once, and **Other side** adds one later.
-2. The phone reads the text itself (`src/reader/`). The first time, it downloads about 10 MB for that; after that it works offline. The photo isn't sent anywhere and isn't kept.
+2. The phone reads the text itself (`src/reader/`). The first time, it downloads about 10 MB for that; after that it works offline. The photo isn't sent anywhere. The first one, of the front of the bag, is kept with the coffee (section 4.7).
 3. The form fills in, and the card says what was read and what a recipe still needs. Fields the app isn't sure of are marked **Check this**.
 4. **Text on the bag**, folded under the photo, holds what was read. K can correct it and read it again. Without a photo, the same box takes pasted text: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste it here.
 5. **Something wrong? Ask Claude to read it** sends the same photos to Claude, or goes by way of the Claude app (section 4.8). Its answer takes the place of what the phone read.
@@ -313,9 +345,11 @@ How the text is read:
 
 ### 5.5 Bags
 
-- Status is Active, Frozen or Finished. Any number can be active; Today switches between active bags.
+- Status is Active, Frozen or Finished. Any number can be active; Dial in switches between them.
 - Open date defaults to the day the bag first becomes active.
 - Freezer: moving a bag in and out records dates, so frozen days count zero toward effective age. Shots pulled while the bag is in the freezer are logged with `bean_state: frozen`, which applies the frozen modifier.
+- Finishing a bag: the coffee's page then asks whether K would buy it again (yes, no, not sure). Yes gives it a heart, which can be tapped at any time. When K adds a bag of a coffee that had a No, the form says so.
+- Deleting a bag, after a question, works only while nothing was made with it. A coffee goes with its only bag, with its photo and its recipes, and so does a roaster that nothing else is from. A bag with shots or brews stays: they belong to it, and the app has learned from them.
 
 ## 6. Recipes, feedback and learning
 
@@ -324,7 +358,7 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 ### 6.1 Espresso recipe card
 
 - Grind setting (to 0.05), dose, yield with range, and time window. Example: "18 g in, 45 g out (43-47 g), 29.5-34.5 s, grind 1.55".
-- TCA preset and flush instruction.
+- TCA preset and flush instruction, in one line. A tap opens why.
   - The flush depends on idle time: the full flush after `idle_threshold_min`, about a quarter after a shot within `recent_shot_window_min`. After a milk drink, the next shot is treated as idle (`after_steaming`).
   - No decimal degrees are shown for espresso. The app names the preset but doesn't show preset programming steps, because `06` says to confirm them against the manual first.
 - RPM and feed method.
@@ -341,6 +375,13 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 - The filter card slides too, and keeps its own setting for each bag until a brew of that bag is logged.
 
 ![Sliding the dial. The grey dot is the thumb](docs/screenshots/slide-grind.gif)
+
+**The map of the shots.** Over the ring, with the first shot of a bag (`src/app/shotMap.ts`, `src/ui/ShotMap.tsx`):
+
+- Each shot of this bag, made with the recipe in use, is a bead. Across is its grind, on the same scale as the ring under it. Up is bitter, down is sour, and the band in the middle is balanced. A line joins them in order, and an open ring marks what the recipe says next.
+- The map turns with the ring, under the needle. So K sees at once that finer went bitter and coarser went sour, and that the next one goes in between.
+- A choked shot has no taste to place it by, so its mark sits down by the ring.
+- Filter has the same map with its brews. VoiceOver reads it as a list, one line per shot.
 
 **Finer, coarser or keep it.** The card says something about the grind at every stage, for espresso and filter:
 
@@ -364,7 +405,7 @@ This is the app's own recipe. Section 6.6 says what another one changes.
 
 ### 6.3 Banners and transparency
 
-Banners shown under the card. Three of them also have a short tag at the top, where K sees it before the shot: Still fresh and Low confidence under the coffee's name, Uncalibrated beside the grind. Tapping a tag goes to its banner:
+Banners shown under the card. Two of them also have a short tag at the top, where K sees it before the shot: Low confidence under the coffee's name, Uncalibrated beside the grind. Tapping a tag goes to its banner. A coffee that still has to rest says so under its name, with its day: "Day 5. Let it rest 3 more days":
 
 | Banner | When |
 |---|---|
@@ -453,7 +494,7 @@ Each coffee can have more recipes than the app's own: the one printed on the bag
 - Espresso: their ratio, temperature and dose are kept as far as the TCA and the basket allow. Their time moves the time window by up to 5 s, and the grind with it. Their grinder setting is never converted, because one click decides a shot.
 - Filter: a V60 recipe is brewed on the Switch with its valve open, and a Switch recipe keeps its valve steps. One that is too big for the cone is scaled down. Their grinder setting is looked up on a size chart of 30 grinders. The chart is rough, so the app starts halfway between that and its own setting, and says so.
 
-**The Recipes screen** (from Today and from a coffee's page):
+**The Recipes screen** (from Dial in and from a coffee's page):
 
 - Each recipe is a card: whose it is and what it was made for, their numbers beside K's, and the two grinder scales. Folded below are why K's numbers differ, the steps, and their notes. The link leads to the page.
 - **Use this recipe** puts it to use for that coffee, for every bag of it. The app's own recipe is always in the list, so K can go back.
@@ -463,7 +504,7 @@ Each coffee can have more recipes than the app's own: the one printed on the bag
 
 **In use:**
 
-- Today, the shot and the brew say whose recipe it was made with. **How this was worked out** lists every number with its source and tag.
+- Dial in, the shot and the brew say whose recipe it was made with. **How this was worked out** lists every number with its source and tag.
 - Each recipe has its own log per bag. A new one starts fresh, and going back continues where K was. What a recipe asks of the grind is left out of what the app learns about the bag and the grinder.
 - The brew timer shows their steps in their words, with the valve open or closed as the recipe has it.
 
@@ -487,31 +528,33 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
    - Instructions for the three reference cups from `10`. Number the cups underneath so they can be tasted blind.
    - K labels each one; the app scores the result.
    - Sour and bitter swapped turns on the help table for every taste prompt. Once done, `calibrated_user` is set on new tastes.
-   - Can be redone from Settings, which suggests it again after 2 months; Today reminds K after 3. Exercises A and C are there too, as guides without a score.
-6. **First bag**, then Today.
+   - Can be redone from Settings, which suggests it again after 2 months; Dial in reminds K after 3. Exercises A and C are there too, as guides without a score.
+6. **First bag**, then Dial in.
 7. **Anchor, later.**
    - The first balanced straight shot for a feed method with no anchor opens a prompt: "Save 1.75 as your grinder anchor?", listing the context it will store. The same happens for the first balanced filter brew.
    - If shots logged before M5 already include a balanced one, onboarding offers it as the anchor.
 
 ## 8. Data storage, backup and export
 
-- **IndexedDB stores (Dexie):** `settings`, `roasters`, `beans`, `bags`, `shots`, `brews`, `recommendations`, `anchors`, `events`.
+- **IndexedDB stores (Dexie):** `settings`, `roasters`, `beans`, `bags`, `shots`, `brews`, `recommendations`, `anchors`, `events`, `photos`.
   - Each shot and brew links to the recommendation it was pulled from.
   - Events record gear changes, re-anchors and Machine on.
 - **Shapes:**
   - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`. Both keep what the app asked for (`plan`) next to what K used.
   - Bean fields follow `BeanProfile`. Typed fields are stored as plain values; pasted fields also keep their confidence and evidence.
   - Recipes from elsewhere are part of the coffee (`recipes`, and `recipe_in_use` for espresso and filter). A shot or brew made with one names it in `recipe_id`.
+  - A coffee's photo is in `photos`, under the id of the coffee, as text (a data address of a JPEG), so it goes into the backup as it is. The coffee itself only holds that there is one and which colour it gave (`photo`), so opening the app doesn't load every picture.
 - **Export:** one JSON file, `coffee-backup-YYYY-MM-DD.json`, containing `app_version`, `schema_version`, `knowledge_bank_version`, `exported_at` and every store.
   - The app saves it through the iPhone share sheet (Save to Files, iCloud Drive or AirDrop), falling back to a download.
-- **Backup reminder:** a banner on Today when the last export is more than 7 days old (in `src/config.ts`), or when nothing has ever been exported and at least one shot exists. One tap exports.
+- **Backup reminder:** a banner on Dial in when the last export is more than 7 days old (in `src/config.ts`), or when nothing has ever been exported and at least one shot exists. One tap exports.
 - **Import:**
   1. Pick a file.
   2. Ajv validates it against the export schema (`src/storage/export-schema.json`), which reuses the `schemas.json` definitions.
   3. The app shows counts ("212 shots, 9 bags...") and asks to confirm.
   4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
-- **Not in the backup:** photos, because the app doesn't keep them, and the helper's address and passcode.
+- **Photos are in the backup**, about 130 kB each. Files from before there were photos (`schema_version` 4 and older) are read as ever.
+- **Not in the backup:** the helper's address and passcode.
 - **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address) or asks Claude (section 4.8).
 
 ## 9. Changes to the knowledge bank JSON
@@ -565,6 +608,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | Photos and recipes | `filter_rules.json` | `hoffmann_1cup_v60`: times and words for each step, for the timer. The technique "water first" needs a closed valve | as the recipe |
 | Photos and recipes | `gear.json` | The brewer's name, for the question to Claude | none (K's gear) |
 | Photos and recipes | `reference/reference_engine.py`, `tests/golden_cases.json` | New `conversions`: 8 grinder settings, and for two beans two espresso recipes and a filter recipe from elsewhere. Existing outputs don't change | none (generated) |
+| Beans and Dial in | `espresso_rules.json` | `peak_days`: the first and last of the best days for espresso, per roast level. Only shown, as how fresh a coffee is. No recipe uses it, so no golden output changes | consensus (`04`), heuristic for medium-light and medium-dark |
 | M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
 
 Every combination of drawdown and taste now has a filter rule. The two gaps noted earlier (bitter without a slow drawdown, balanced but too strong) were closed in M4.
@@ -595,6 +639,7 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **Then three reviews** went over the whole app: an espresso expert, a filter expert and a UI/UX expert. Their reports are `docs/review/2026-12-filter.md`, `docs/review/2026-12-espresso.md` and `docs/review/2026-12-uiux.md`. What was changed, what was left out and why is in `docs/superpowers/plans/2026-12-23-expert-review-fixes.md`.
 - **Then a picture for every coffee and motion in the whole app** (sections 4.6 and 4.7).
 - **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
+- **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
 
 ### M2. Bean entry, paste box, roasters, storage
 
@@ -671,7 +716,10 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 
 ## 11. Out of scope for v1
 
-- **Photos.** Bean-photo roast estimates (`08`), and keeping the photo of a bag.
+- **Photos.** Roast estimates from a photo of the beans (`08`), and more than one photo for a coffee.
+- **Collections.** Folders to fill by hand, and a wish list. The chips in Beans fill themselves.
+- **Other amounts.** A recipe for a smaller or larger cup. With its valve closed the Switch 02 holds 250 g, which is what the app's own recipe uses, and for less the knowledge bank has no rule yet for grind, steep and time. Espresso follows the basket.
+- **Outside the app.** Widgets, a watch app: a web app can't have them on an iPhone.
 - **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. v1 only has buttons to record burr work, a machine clean and new water, because the learning guardrails need them.
 - **Recipe modes.** Fast-flow mode and allongé.
 - **Instruments.** Refractometer TDS and extraction yield, and logging a group thermometer reading.

@@ -4,15 +4,20 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 
 **Open it:** https://kweijie155.github.io/Coffee-App/
 
-![A shot from recipe to next step](docs/screenshots/motion.gif)
+![Three phones: the collection and a coffee's page, the map of the shots on Dial in, and a shot from the timer to the next step](docs/screenshots/motion.gif)
 
 ## What it does
 
 - **Add a coffee** with a photo of the bag, by pasting the label text, or by typing.
+- **Keep a collection of beans.** A card for each coffee, in the colour of its bag and with your own photo of it, shows how fresh it is and what worked.
 - **Get a first recipe** for one particular set of gear: Rocket Appartamento TCA, Timemore Sculptor 064S, Hario V60 Switch 02.
 - **Use a recipe from elsewhere.** From the bag, a website or a search by Claude, carried over to that gear.
 - **Time the shot or brew, say how it tasted,** and get one change for the next one, with the reason.
+- **See where the shots are going.** A small map over the grinder dial shows each one by its grind and its taste.
+- **Go back to what worked.** Every shot is linked to its coffee, and "Use again" puts its recipe back on Dial in.
 - It learns the grinder from what is logged.
+
+![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
 
 ![A photo fills in the bag, a search for recipes, a recipe carried over to this gear, and the brew timer](docs/screenshots/photo-and-recipes.jpg)
 

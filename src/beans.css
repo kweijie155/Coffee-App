@@ -1,0 +1,210 @@
+/* The collection of beans: the card of a coffee, the window with K's photo, and the
+   shelf. The shades of a coffee come from src/app/tone.ts, for both modes at once. */
+
+/* A place in the colour of one coffee. Text, lines and beads in it take its ink. */
+.toned {
+  --bag: var(--card-light); --bag-lit: var(--lit-light); --bag-fold: var(--fold-light);
+  --ink: var(--ink-light); --muted: var(--soft-light); --line: color-mix(in srgb, var(--ink) 20%, transparent);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  .toned { --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
+}
+.toned :focus-visible { outline-color: var(--ink); }
+
+.beans > .page-head { flex-wrap: wrap; gap: 4px; }
+.beans h1 { min-width: min-content; overflow-wrap: normal; }
+.beans .icon-button { margin: 0; }
+.beans .icon-button[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent); }
+.beans h2 { margin: 14px 0 0; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+
+/* The card. The bag is drawn behind the words, so its teeth cut nothing off, and its
+   shadow lies behind both: a filter on something this large would cost a moment. */
+.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; }
+.bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -1; border-radius: 3px 3px 22px 22px; pointer-events: none; }
+.bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(20 26 24 / 0.22), 0 12px 22px -8px rgb(20 26 24 / 0.3); }
+.bag-card::after {
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 4px) 0 9px / 100% 13px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 27px / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--bag-fold), transparent 10px calc(100% - 10px), var(--bag-fold)),
+    linear-gradient(var(--bag-lit), transparent 38%) var(--bag);
+  mask: linear-gradient(#000 0 0) 0 6px / 100% 100% no-repeat, conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 12px 6.5px repeat-x;
+}
+.bag-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
+.bag-says { display: grid; align-content: start; }
+.bag-says > p { color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+/* The name, as large as its widest word allows (src/app/fit.ts) */
+.bag-card :is(h1, h3) { font: 600 clamp(1.25rem, (100cqi - 2 * var(--side) - var(--beside)) / var(--widest), var(--large))/1.04 var(--figure); }
+.bag-card h1 { overflow-wrap: anywhere; }
+.bag-card h3 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 0.17em; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
+.bag-card h3 .icon { width: 0.72em; height: 0.72em; margin-left: 0.28em; }
+/* The whole top of the bag opens the coffee. */
+.bag-card h3 a::after { content: ''; position: absolute; inset: -42px calc(-1 * var(--side)) 0; }
+
+/* The window */
+.window { position: relative; display: block; flex: none; align-self: start; width: 116px; }
+.window.s { width: 60px; }
+:is(.bag-top, .photo-window) > .window { width: var(--pane); }
+.pane { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--bag-lit); }
+.window.s .pane { border-radius: 9px; }
+/* The edge the paper is cut to: a shadow falls from it onto what is behind. */
+.pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 12 6 / 0.22), inset 0 2px 5px rgb(20 12 6 / 0.35); }
+.pane > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pane > .label, .pane > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.pane > .label { aspect-ratio: auto; }
+/* It stays in the space between the words and the window, however long they are. */
+.sticker { position: absolute; left: -14px; bottom: -7px; display: grid; place-items: center; width: 52px; height: 52px; rotate: -9deg; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 14px/0.95 var(--figure); text-align: center; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+
+/* The coffee in use on Dial in: the top of its bag, so its numbers stay in view. The
+   name can take two lines, and the roaster is there when it takes one. */
+.bag-card.in-use { --side: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 12px; padding-block: 32px 10px; }
+.in-use-pick { display: block; max-height: 3.45rem; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: inherit; text-align: left; }
+.in-use-pick::after { content: ''; position: absolute; inset: 0; }
+.in-use-name { display: flex; align-items: center; gap: 6px; }
+.in-use-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: 0.1em; overflow: hidden; font: 600 min(1.5rem, 14vw)/1.1 var(--figure); overflow-wrap: anywhere; }
+.in-use-name .icon { flex: none; width: 1.125rem; height: 1.125rem; }
+.in-use-roaster { display: block; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+.in-use-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
+.in-use-photo { position: relative; z-index: 1; grid-area: 1 / 2 / 3 / 3; margin-top: -10px; }
+
+/* Which coffee? Each as a strip of its bag. */
+.which { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.which button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 10px 16px 10px 10px; border: 0; border-radius: 16px; background: linear-gradient(var(--bag-lit), transparent 60%) var(--bag); text-align: left; }
+.which button > span:nth-child(2) { display: grid; gap: 1px; }
+.which strong { font: 600 1.375rem/1.1 var(--figure); overflow-wrap: anywhere; }
+.which strong ~ span { color: var(--muted); font-size: 0.9375rem; line-height: 1.35; }
+.which .icon { padding: 5px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--bag); stroke-width: 2.6; }
+
+/* How fresh it is */
+.fresh { display: grid; gap: 2px; align-self: end; }
+.bag-says > .fresh { margin-top: 12px; }
+.fresh strong { font-weight: 600; line-height: 1.3; }
+.fresh-track { position: relative; display: block; height: 20px; margin-inline: 9px; }
+.fresh-track::before { content: ''; position: absolute; inset: 9px -9px auto; height: 2px; border-radius: 1px; background: var(--ink); opacity: 0.35; }
+.fresh-best { position: absolute; top: 7px; left: calc(var(--first) * 100%); right: calc((1 - var(--last)) * 100%); height: 6px; border-radius: 3px; background: var(--ink); }
+.fresh-now { position: absolute; top: -1px; left: calc(var(--now) * 100%); width: 22px; height: 22px; margin-left: -11px; }
+.fresh-now ellipse { fill: var(--bag-lit); stroke: var(--ink); stroke-width: 2; }
+.fresh-now path { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+
+/* The bag, opened: the same card with everything on it. The words run around the
+   photo. */
+.coffee-page > .page-head { justify-content: space-between; }
+.heart .icon { width: 20px; height: 20px; margin-left: -4px; }
+.heart[aria-pressed='true'] { background: none; border-color: var(--accent); color: var(--accent); }
+.heart[aria-pressed='false'] .icon-body { fill-opacity: 0; }
+.coffee-page > section > h2 { margin-top: 12px; }
+.bag-card.open { --pane: 168px; --large: 2.125rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 16px; }
+.around { display: flow-root; }
+.around > p { color: var(--muted); line-height: 1.4; }
+.around > h1 + p { margin-top: 5px; }
+.photo-window { position: relative; float: right; margin: 0 0 14px 14px; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: pointer; }
+.take { position: absolute; right: -6px; bottom: -8px; display: flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 22px; background: var(--surface); color: var(--accent); font-size: 0.9375rem; font-weight: 600; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+.photo-large { display: block; max-width: 100%; max-height: 62dvh; margin-inline: auto; border-radius: 10px; }
+.around .flavours { display: block; margin-top: 8px; }
+.around .flavours li { display: inline-flex; margin: 6px 6px 0 0; border-color: transparent; background: var(--bag-lit); }
+
+/* How fresh it is, as a hill across the whole bag */
+.hill { display: grid; grid-template-columns: minmax(0, 1fr); }
+.hill > strong { font: 600 1.375rem/1.15 var(--figure); }
+.hill > p { margin-top: 10px; color: var(--muted); }
+.hill-view { --top: 2.375rem; position: relative; height: 8rem; margin-inline: calc(-1 * var(--side)); }
+.hill-view > svg { position: absolute; inset: var(--top) 0 0; width: 100%; height: calc(100% - var(--top)); overflow: visible; }
+.hill-ground { fill: var(--ink); opacity: 0.1; }
+.hill-line { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hill-best { position: absolute; top: var(--top); bottom: 0; left: calc(var(--first) * 100%); right: calc((1 - var(--last)) * 100%); display: flex; align-items: end; justify-content: space-between; padding: 4px 7px; background: color-mix(in srgb, var(--ink) 14%, transparent); font-style: normal; font-size: 0.875rem; }
+/* The day, on a stem that stands on the bean */
+.hill-day { position: absolute; top: 0.5rem; bottom: calc((100% - var(--top)) * var(--high)); left: clamp(28px, calc(var(--now) * 100%), 100% - 28px); display: flex; flex-direction: column; align-items: center; width: 0; font-style: normal; font-weight: 600; font-size: 0.9375rem; line-height: 1.2; white-space: nowrap; }
+.hill-day > span { padding: 0 4px; }
+.hill-day::after { content: ''; flex: 1; width: 1.5px; margin-bottom: 11px; background: var(--ink); opacity: 0.5; }
+.hill-day .fresh-now { position: absolute; top: auto; bottom: -13px; left: 0; width: 26px; height: 26px; margin-left: -13px; }
+
+/* What worked: a ticket, with the grind on the part to tear off */
+.tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ticket { --bite: 8px; position: relative; display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); filter: drop-shadow(0 1px 1.5px rgb(20 26 24 / 0.28)); }
+.ticket > * { padding: 12px; mask: radial-gradient(circle var(--bite) at var(--hole) 0, #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at var(--hole) 100%, #0000 97%, #000); }
+.stub { --hole: 100%; display: grid; align-content: space-between; gap: 6px; border-radius: 12px 0 0 12px; background: var(--bag); }
+.stub h2 { display: flex; align-items: center; gap: 6px; margin: 0; font: 600 0.9375rem/1.4 system-ui, -apple-system, sans-serif; }
+.stub h2 .icon { width: 20px; height: 20px; }
+.stub p { color: var(--muted); font-size: 0.875rem; line-height: 1; }
+.stub b { display: block; margin-bottom: 3px; color: var(--ink); font-size: 2.125rem; line-height: 0.95; }
+.ticket-rest { --hole: 0%; display: grid; align-content: space-between; gap: 10px; padding-left: 16px; border-radius: 0 12px 12px 0; background: linear-gradient(var(--control) 50%, transparent 0) 0 6px / 1.5px 8px repeat-y, var(--surface); }
+.ticket dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+.ticket dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.ticket dt { color: var(--muted); font-size: 0.875rem; line-height: 1.2; }
+.ticket dd { font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
+.ticket-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.ticket-foot p { display: flex; align-items: center; gap: 7px; line-height: 1.3; }
+.ticket-foot .bead { position: static; flex: none; width: 13px; height: 13px; margin: 0; border-width: 2px; }
+.ticket-foot button { display: flex; align-items: center; gap: 2px; min-height: 28px; margin: 0 -4px 0 auto; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+.ticket-foot button::after { content: ''; position: absolute; inset: 0; }
+.ticket-foot button .icon { width: 18px; height: 18px; }
+.ticket.blank { min-height: 56px; }
+.ticket.blank > * { align-content: center; }
+
+.one-bag { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.one-bag + .one-bag { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* A line for espresso, and one for filter */
+.bag-lines { list-style: none; margin-top: 14px; }
+.bag-lines li { border-top: 1px solid var(--line); }
+.bag-lines a { display: flex; align-items: center; gap: 10px; min-height: 50px; color: inherit; text-decoration: none; }
+.bag-lines a::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--side)); background: var(--ink); opacity: 0; }
+.bag-lines li:last-child a::before { border-radius: 0 0 16px 16px; }
+.bag-lines a:active::before { opacity: 0.1; }
+.bag-lines b { font-size: 1.5rem; line-height: 1; }
+.bag-lines a > .icon:last-child { width: 18px; height: 18px; margin: 0 -4px 0 -4px; color: var(--muted); }
+.line-amounts { color: var(--muted); }
+.line-new { flex: 1; font-weight: 600; }
+.line-taste { display: flex; align-items: center; gap: 7px; margin-left: auto; font-weight: 600; }
+.line-taste .bead { position: static; flex: none; width: 13px; height: 13px; margin: 0; border-width: 2px; }
+
+/* Finding one */
+.find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.chip-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 22px; background: none; font-weight: 500; }
+.chip-row button small { color: var(--muted); font-size: 0.875rem; }
+.chip-row button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip-row button[aria-pressed='true'] small { color: inherit; }
+.chip-row .more-chips { border-color: transparent; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.chip-row button .icon { width: 18px; height: 18px; margin-right: -4px; }
+
+/* The shelf: three bags on a board */
+.shelf { --wood: #d3a56b; --wood-edge: #a97a44; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 0; margin-top: 12px; overflow: clip; border-radius: 8px; }
+.shelf li { display: grid; }
+.shelf a { display: grid; grid-template-rows: 1fr auto; justify-items: center; color: inherit; text-decoration: none; }
+.shelf .coffee { align-self: end; }
+.shelf-name { position: relative; justify-self: stretch; min-height: 4.25rem; padding: 18px 6px 0; font: 600 1.0625rem/1.15 var(--figure); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.shelf-name::before { content: ''; position: absolute; inset: 0 -100vw auto; height: 9px; border-bottom: 3px solid var(--wood-edge); background: var(--wood); }
+.shelf-name .icon { width: 16px; height: 16px; margin: 0 0 -2px 4px; color: var(--accent); }
+[data-icon='heart'] .icon-body { fill-opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  .shelf { --wood: #7a5a38; --wood-edge: #4f3720; }
+}
+/* A drawn bag takes the colour of the real one. */
+[style*='--card-light'] > .coffee { --paper-bag: var(--fold-light); }
+
+/* A small phone has room for the grind and the taste. */
+@container (width < 20rem) {
+  .bag-card { --side: 14px; --pane: 92px; }
+  .bag-card.open { --pane: 116px; }
+  .take > span { display: none; }
+  .sticker { left: -10px; }
+  .line-amounts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Large text: the window stands above the name. */
+@container (width < 15rem) {
+  .bag-card { --pane: 116px; --beside: 0px; }
+  .bag-top { grid-template-columns: minmax(0, 1fr); }
+  .bag-top .window { order: -1; margin-bottom: 12px; }
+  .photo-window { float: none; display: block; width: var(--pane); margin: 0 0 14px; }
+  .take { right: auto; left: calc(100% - 30px); white-space: nowrap; }
+  .take > span { display: inline; }
+  .hill-word { display: none; }
+  /* The ticket has its tear line across. */
+  .ticket { grid-template-columns: minmax(0, 1fr); }
+  .ticket > * { mask: radial-gradient(circle var(--bite) at 0 var(--hole), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--hole), #0000 97%, #000); }
+  .stub { border-radius: 12px 12px 0 0; }
+  .ticket-rest { padding-left: 12px; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, var(--control) 50%, transparent 0) 6px 0 / 8px 1.5px repeat-x, var(--surface); }
+}

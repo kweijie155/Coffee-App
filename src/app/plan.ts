@@ -58,7 +58,7 @@ export function fitBasket(after: Suggestion, ratedG: number | null, rules: Rules
 
 export function nextShot(
   rec: Recommendation,
-  { log, shift, source }: Pick<BagLearning, 'log' | 'shift' | 'source'>,
+  { log, shift, source, repeats }: Pick<BagLearning, 'log' | 'shift' | 'source' | 'repeats'>,
   drink: DrinkType,
   roast: RoastClass,
   warmupMinutes: number | null, // null when K hasn't tapped Machine on
@@ -128,13 +128,14 @@ export function nextShot(
 
   // The suggestion was written for the last drink, whose yield may differ.
   let headline = after?.title ?? null;
-  if (after?.kind === 'dialed') headline = sameDrink ? 'Dialed in: repeat this' : 'Dialed in: only the yield changes for this drink';
+  const same = repeats ? `Your shot of ${dayOf(repeats.timestamp)}` : after?.kind === 'dialed' ? 'Dialed in' : null;
+  if (same) headline = !sameDrink ? `${same}: only the yield changes for this drink` : repeats ? `${same} again` : `${same}: repeat this`;
   if (after?.variable === 'yield' && !sameDrink) headline = after.title.replace(/\d+ g in the cup/, `${plan.yield_g} g in the cup`);
 
   // What the beans changed since, in the headline when that is the only change.
   let drift: string | null = null;
-  if (moved && !fitted && after?.kind === 'dialed') {
-    headline = `Dialed in: ${moved.what}`;
+  if (moved && !fitted && same) {
+    headline = `${same}: ${moved.what}`;
     drift = `${moved.why[0].toUpperCase()}${moved.why.slice(1)}.`;
   } else if (moved && !fitted && after?.variable === 'grind') {
     const change = grindChange(last!.grind_setting, plan.grind_setting, rules);
@@ -184,7 +185,7 @@ function followBeans(old: ShotPlan, shift: NonNullable<BagLearning['shift']>, di
     moreDose && `${pyRound(dose_g - old.dose_g, 1)} g more coffee`,
   ].filter(Boolean);
   const state = shift.state_steps > 0 ? 'the beans are frozen now' : 'the beans are no longer frozen';
-  const why = shift.state_steps !== 0 ? state : `the beans are ${dayCount(shift.days)} older now`;
+  const why = shift.state_steps !== 0 ? state : `the beans are ${dayCount(Math.abs(shift.days))} ${shift.days < 0 ? 'fresher' : 'older'} now`;
   return {
     plan: { ...old, grind_setting, dose_g, yield_g },
     moved: changes.length ? { what: changes.join(', '), why } : null,
@@ -206,9 +207,10 @@ export interface NextBrew {
 // The settings for the next brew: the recipe to begin with, then whatever the
 // last brew's suggestion says. A coffee K dialed in before begins with that
 // brew's own settings (learning.same_coffee).
-export function nextBrew(rec: Recommendation, { log, again }: Pick<FilterLearning, 'log' | 'again'>): NextBrew {
+export function nextBrew(rec: Recommendation, { log, again, repeats }: Pick<FilterLearning, 'log' | 'again' | 'repeats'>): NextBrew {
   const after = log.suggestions.at(-1);
-  if (after) return { plan: after.next, after, headline: after.kind === 'dialed' ? 'Dialed in: repeat this' : after.title, why: after.reason };
+  const same = repeats ? `Your brew of ${dayOf(repeats.timestamp)} again` : 'Dialed in: repeat this';
+  if (after) return { plan: after.next, after, headline: repeats || after.kind === 'dialed' ? same : after.title, why: after.reason };
   const { dose_g, water_g, water_temp_c, grind_setting } = rec.filter;
   return {
     plan: again?.plan ?? { dose_g: dose_g!, water_g: water_g!, water_temp_c, grind_setting },

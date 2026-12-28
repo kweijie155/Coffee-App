@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { turnAdvice } from '../app/compare';
 import { grindChange } from '../app/grind';
 import type { LogEntry } from '../app/log';
+import { shotMap } from '../app/shotMap';
 import { defaultRules } from '../engine';
 import { DialRing } from './DialRing';
+import { MapWords } from './ShotMap';
 
 // The grind: the number, which way to turn the grinder for it, and its ring.
 // The words are beside the number, not under the ring, where K's hand would
@@ -11,8 +13,9 @@ import { DialRing } from './DialRing';
 // ring stays where it is when they change under K's thumb.
 // stands: the last thing K ground, espresso or filter, which is where the grinder
 // stands now. before: the shot or brew that the card's headline compares with.
+// tried: what K made with this bag before, oldest first, for the map over the ring.
 // children: a note about how sure the recipe's number is.
-export function GrindDial({ value, recipe, stands, before, limits, onChange, children }: { value: number; recipe: number; stands: LogEntry | null; before: LogEntry | undefined; limits: [number, number]; onChange: (v: number) => void; children?: ReactNode }) {
+export function GrindDial({ value, recipe, stands, before, tried, limits, onChange, children }: { value: number; recipe: number; stands: LogEntry | null; before: LogEntry | undefined; tried: LogEntry[]; limits: [number, number]; onChange: (v: number) => void; children?: ReactNode }) {
   const change = grindChange(recipe, value);
   const finest = value === limits[0] && value > defaultRules.gear.grinder.dial.min;
   const advice = turnAdvice(stands, before, recipe);
@@ -29,7 +32,8 @@ export function GrindDial({ value, recipe, stands, before, limits, onChange, chi
           <p className="grind-hint"><button type="button" onClick={() => onChange(recipe)}>Back to {recipe.toFixed(2)}</button></p>
         </div>
       </div>
-      <DialRing value={value} earlier={stands ? [stands.grind_setting] : []} recipe={recipe} limits={limits} onChange={onChange} />
+      <DialRing value={value} earlier={stands ? [stands.grind_setting] : []} recipe={recipe} beads={shotMap(tried)} limits={limits} onChange={onChange} />
+      {tried.length > 0 && <MapWords entries={tried} />}
     </div>
   );
 }

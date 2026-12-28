@@ -7,8 +7,10 @@ import { ghost, haunt } from './ghost';
 
 // From one screen to the next: the old one goes out while the new one comes in,
 // and a coffee that is on both flies from its place on the one to its place on the
-// other. Here is what goes where; how it moves is in src/motion.css. Nothing here
-// ever takes a tap, so the new screen works from its first moment.
+// other. A coffee's card goes along with its picture: it unfolds into the coffee's own
+// page, and folds up again on the way back. Here is what goes where; how it moves is in
+// src/motion.css. Nothing here ever takes a tap, so the new screen works from its first
+// moment.
 export function ScreenChange() {
   const { pathname, key } = useLocation();
   return <Change pathname={pathname} visit={key} how={useNavigationType()} />;
@@ -16,10 +18,13 @@ export function ScreenChange() {
 
 interface Visit { pathname: string; visit: string; how: ReturnType<typeof useNavigationType> }
 interface Picture { names: string; box: DOMRect; twin: HTMLElement }
-interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; button?: DOMRect }
+interface Card { coffee: string; box: DOMRect; twin: HTMLElement }
+interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; cards: Card[]; button?: DOMRect }
 
-const START_MS = 700; // the app has opened by then
+const OVER_MS = 1200; // the longest movement of a change has ended. What appears after that didn't come with it
 const GROW_MS = 380;
+const SHUT_MS = 300; // the way back is shorter
+const folded = (by: number) => `inset(0 0 ${by}px round 3px 3px 22px 22px)`; // the corners of .bag-card in src/beans.css
 const TABS_MS = 300; // the tab bar comes up again after a screen without one
 const BIG = 2; // screens. A list longer than that is copied row by row
 
@@ -28,13 +33,20 @@ const BIG = 2; // screens. A list longer than that is copied row by row
 class Change extends Component<Visit> {
   private places = new Map<string, number>(); // how far each visit was scrolled, and each address the last time
   private leaving: HTMLElement | null = null;
+  private over = 0;
   private flying = new Map<HTMLElement, HTMLElement>(); // the picture on the new screen, and what flies to it
 
   componentDidMount() {
-    const { dataset } = document.documentElement;
-    dataset.move = 'start';
-    setTimeout(() => { if (dataset.move === 'start') dataset.move = 'none'; }, START_MS);
+    this.moves('start');
     scrollArea().addEventListener('scroll', () => this.keep(scrollArea().scrollTop), { passive: true });
+  }
+
+  // What src/motion.css goes by
+  private moves(how: Move | 'start' | 'open' | 'shut') {
+    const { dataset } = document.documentElement;
+    dataset.move = how;
+    clearTimeout(this.over);
+    this.over = window.setTimeout(() => { dataset.move = 'none'; }, OVER_MS);
   }
 
   private keep(top: number) {
@@ -45,9 +57,9 @@ class Change extends Component<Visit> {
     const { pathname, how } = this.props;
     if (last.pathname === pathname) return null;
     const tapped = takeBackTap();
-    const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped);
+    const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped, tapped);
     const screen = scrollArea().querySelector<HTMLElement>(':scope > main');
-    const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [] } : { move, tapped, ...this.copyOf(screen) };
+    const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [], cards: [] } : { move, tapped, ...this.copyOf(screen) };
     this.clear();
     return old;
   }
@@ -70,10 +82,19 @@ class Change extends Component<Visit> {
       const box = from && picture.getBoundingClientRect();
       return box && !outOfView(box) ? [{ from, picture, box }] : [];
     });
+    const card = old.move === 'forward' || old.move === 'back' ? [...area.querySelectorAll<HTMLElement>('[data-card]')].flatMap((bag) => {
+      const from = old.cards.find((c) => c.coffee === bag.dataset.card);
+      const box = from && bag.getBoundingClientRect();
+      return box && !outOfView(box) ? [{ from, bag, box }] : [];
+    })[0] : undefined;
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
     const easing = getComputedStyle(area).getPropertyValue('--glide');
-    document.documentElement.dataset.move = old.move; // from here on nothing is measured: each time would cost K a moment
+    if (card) {
+      card.bag.dataset.lands = '';
+      card.from.twin.dataset.gone = '';
+    }
+    this.moves(!card ? old.move : old.move === 'forward' ? 'open' : 'shut'); // from here on nothing is measured: each time would cost K a moment
     if (old.copy) {
       const copy = this.leaving = old.copy;
       const tabs = area.querySelector(':scope > .tabs');
@@ -83,6 +104,16 @@ class Change extends Component<Visit> {
       haunt(document.body, copy);
     }
     for (const { from, picture, box } of landings) this.fly(from, picture, box);
+    // The card starts where it was, as tall as it was. Folding up, only its paper is
+    // still that tall.
+    if (card) {
+      const { from: { box: was }, bag, box } = card;
+      const more = box.height - was.height;
+      const time = { duration: more > 0 ? GROW_MS : SHUT_MS, easing };
+      bag.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - box.left}px, ${was.top - box.top}px) scale(${was.width / box.width})`, 'none'] }, time);
+      if (more > 0) bag.animate({ clipPath: [folded(more), folded(0)] }, time);
+      else bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0), folded(-more)] }, { ...time, pseudoElement: '::after' });
+    }
     // The big button of a timer grows out of the one that K tapped.
     if (button && whole) {
       const { top, right, bottom, left } = old.button!;
@@ -98,6 +129,7 @@ class Change extends Component<Visit> {
   // drawings need theirs, and the real screen comes first in the document.
   private copyOf(screen: HTMLElement): Omit<Old, 'move' | 'tapped'> {
     const pictures: Picture[] = [];
+    const cards: Card[] = [];
     const twinOf = (el: HTMLElement): HTMLElement => {
       const box = el.getBoundingClientRect();
       const unseen = box.height > 0 && outOfView(box);
@@ -111,6 +143,10 @@ class Change extends Component<Visit> {
           const at = (this.flying.get(a)?.firstElementChild ?? a).getBoundingClientRect();
           b.style.visibility = '';
           if (!outOfView(at)) pictures.push({ names: a.dataset.fly!, box: at, twin: b });
+        });
+        both<HTMLElement>(el, twin, '[data-card]', (a, b) => {
+          const box = a.getBoundingClientRect();
+          if (!outOfView(box)) cards.push({ coffee: a.dataset.card!, box, twin: b });
         });
       }
       return twin;
@@ -126,7 +162,7 @@ class Change extends Component<Visit> {
     if (tabs) view.append(tabs.cloneNode(true));
     const copy = ghost('leaving', view);
     copy.style.setProperty('--fill', getComputedStyle(screen).getPropertyValue('--fill'));
-    return { copy, pictures, button: screen.querySelector('[data-grows]')?.getBoundingClientRect() };
+    return { copy, pictures, cards, button: screen.querySelector('[data-grows]')?.getBoundingClientRect() };
   }
 
   // The larger of the two is drawn, made smaller at the other end, so it is sharp all
@@ -164,6 +200,7 @@ class Change extends Component<Visit> {
 const outOfView = ({ top, bottom }: DOMRect) => bottom <= 0 || top >= innerHeight;
 // Each part of a screen with the same part of its copy
 function both<T extends HTMLElement>(el: HTMLElement, twin: HTMLElement, selector: string, each: (a: T, b: T) => void) {
-  const twins = twin.querySelectorAll<T>(selector);
-  el.querySelectorAll<T>(selector).forEach((a, i) => each(a, twins[i]));
+  const partsOf = (all: HTMLElement) => [...(all.matches(selector) ? [all as T] : []), ...all.querySelectorAll<T>(selector)];
+  const twins = partsOf(twin);
+  partsOf(el).forEach((a, i) => each(a, twins[i]));
 }

@@ -4,8 +4,10 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
-import { BagDetails, Bags } from './screens/Bags';
 import { BagForm } from './screens/BagForm';
+import { Beans } from './screens/Beans';
+import { Coffee } from './screens/Coffee';
+import { DialIn } from './screens/DialIn';
 import { BrewDetails } from './screens/BrewDetails';
 import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
@@ -19,12 +21,11 @@ import { ShotDetails } from './screens/ShotDetails';
 import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
-import { Today } from './screens/Today';
 import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 import { ScreenChange } from './ui/ScreenChange';
 
-const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', 'Bags', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
+const TABS: [string, string, IconName][] = [['/', 'Dial in', 'dial'], ['/bags', 'Beans', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
 
 // GitHub Pages can't send every address to index.html, so the page address
 // lives after a "#", as in /#/bags.
@@ -52,10 +53,10 @@ export function App() {
             <Route path="/brews/new" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route path="/brews/:id/edit" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
-              <Route index element={<Today />} />
-              <Route path="/bags" element={<Bags />} />
+              <Route index element={<DialIn />} />
+              <Route path="/bags" element={<Beans />} />
               <Route path="/bags/new" element={<BagForm />} />
-              <Route path="/bags/:id" element={<BagDetails />} />
+              <Route path="/bags/:id" element={<Coffee />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
               <Route path="/bags/:id/recipes" element={<Recipes />} />
               <Route path="/shots/:id" element={<ShotDetails />} />
@@ -85,14 +86,14 @@ function Tabs({ update }: { update: ReactNode }) {
   const { pathname } = useLocation();
   const now = TABS.findIndex(([to]) => (to === '/' ? pathname === to : pathname.startsWith(to)));
   const [at, setAt] = useState(Math.max(0, now));
-  if (now >= 0 && now !== at) setAt(now); // on a shot's page the pill fades out where it was
+  if (now >= 0 && now !== at) setAt(now); // on a shot's page, the tab K came from stays lit
   return (
     <>
       {update}
       <Outlet />
       <nav className="tabs" aria-label="Main">
-        <i className={now < 0 ? 'tab-pill gone' : 'tab-pill'} style={{ '--at': at } as CSSProperties} />
-        {TABS.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>)}
+        <i className="tab-pill" style={{ '--at': at } as CSSProperties} />
+        {TABS.map(([to, label, icon], i) => <NavLink key={to} to={to} end={to === '/'} className={i === at ? 'active' : ''}><Icon name={icon} />{label}</NavLink>)}
       </nav>
     </>
   );

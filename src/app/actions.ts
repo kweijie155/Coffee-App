@@ -4,7 +4,7 @@
 import type { RoastClass } from '../engine';
 import { restoreBackup, type Backup } from '../storage/backup';
 import { db, newId } from '../storage/db';
-import type { Anchor, Bean, Brew, FilterAnchor, Shot } from '../storage/types';
+import type { Anchor, Bag, Bean, Brew, FilterAnchor, Shot } from '../storage/types';
 import { brewGear, saveBrewDraft, type BrewDraft } from './brewDraft';
 import { forgetDrafts } from './draft';
 import { filterAnchorFrom, isBalancedBrew } from './filterLearning';
@@ -126,6 +126,22 @@ export async function deleteBrew(brew: Brew, data: LogData): Promise<void> {
     await db.brews.delete(brew.id);
     await db.recommendations.delete(brew.recommendation_id);
     await refreshAnchors(after, (a) => a.kind === 'filter' && a.brew_id === brew.id);
+  });
+}
+
+// A bag that was added by mistake. With its only bag a coffee goes too, with its photo
+// and its recipes, and so does a roaster that nothing else is from. A bag with shots or
+// brews stays: they belong to it, and the app has learned from them.
+export async function deleteBag({ id, bean_id }: Bag): Promise<void> {
+  await db.transaction('rw', [db.bags, db.beans, db.photos, db.roasters, db.shots, db.brews], async () => {
+    const logged = (await db.shots.where({ bag_id: id }).count()) + (await db.brews.filter((b) => b.bag_id === id).count());
+    if (logged > 0) throw new Error('This bag has shots or brews');
+    await db.bags.delete(id);
+    if ((await db.bags.where({ bean_id }).count()) > 0) return;
+    const roasterId = (await db.beans.get(bean_id))?.roaster_id;
+    await db.photos.delete(bean_id);
+    await db.beans.delete(bean_id);
+    if (roasterId && (await db.beans.where({ roaster_id: roasterId }).count()) === 0) await db.roasters.delete(roasterId);
   });
 }
 

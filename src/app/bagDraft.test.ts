@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { espressoFound, v60Found } from '../engine/testRecipes';
 import { parseLabel } from '../parser/label';
 import { bag, bean, roaster } from '../storage/testData';
-import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
+import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
 import { readNumber } from './numbers';
 
 const today = '2026-12-22';
@@ -189,5 +189,16 @@ describe('varieties', () => {
     expect(paste(label, typeField(emptyForm, 'variety', ['SL28'])).draft.variety).toEqual(['SL28']);
     expect(paste(label, typeField(emptyForm, 'variety_other', 'mine')).draft).toMatchObject({ variety: [], variety_other: 'mine' });
     expect(paste(label, typeField(typeField(emptyForm, 'variety', ['SL28']), 'variety', [])).draft.variety).toEqual(['Heirloom']);
+  });
+});
+
+describe('what the form does not ask', () => {
+  const photo = { at: '2026-12-20T00:00:00.000Z', colour: { hue: 33, chroma: 0.18, light: 0.63 } };
+  it('stays with the coffee when K edits it', () => {
+    const before = bean({ id: 'bean-1', roaster_id: 'r-1', photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+    expect(notOnForm(before)).toEqual({ id: 'bean-1', created_at: before.created_at, photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+  });
+  it('is not there when it never was, so the backup stays valid', () => {
+    expect(Object.keys(notOnForm(bean({ id: 'bean-1' }))).sort()).toEqual(['created_at', 'id']);
   });
 });

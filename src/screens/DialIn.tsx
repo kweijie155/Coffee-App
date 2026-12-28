@@ -1,33 +1,31 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { beanLook } from '../app/beanLook';
 import { droppedBrewDraft, isBrewing, isUnsavedBrew, newBrewDraft, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
 import { comparedWithLast, lastGround } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { drinkLook } from '../app/drinkLook';
-import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
+import { currentBrewLog, filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
 import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
-import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
-import { newestFirst } from '../app/log';
+import { activeAnchor, anchorCandidate, currentLog, logUsing, type BagLearning } from '../app/learning';
+import { byTime, newestFirst, type LogEntry } from '../app/log';
 import { usePicks, type Mode } from '../app/picks';
 import { nextBrew, nextShot } from '../app/plan';
 import { recipeInUse } from '../app/recipes';
+import { differsNow, recipeAgain, repeating, withoutRepeat, type Repeats } from '../app/repeat';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
-import { bagNames, bagTitle, clock, dayCount, dial, DRINK, FEED, flushBrief, PAPER, PROCESS, range, ROAST, sentence } from '../app/words';
+import { bagTitle, clock, daysAgo, dial, DRINK, FEED, flushBrief, PAPER, range, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
-import { shortDate } from '../lib/dates';
+import { daysBetween, localDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
-import { CoffeePicture } from '../ui/CoffeePicture';
 import { DrinkPicture } from '../ui/DrinkPicture';
-import { useGhost } from '../ui/ghost';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { MachineButton } from '../ui/MachineButton';
@@ -36,10 +34,11 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
+import { CoffeeInUse } from '../ui/WhichCoffee';
 
 const MACHINE_OFF = 'Machine off.';
 
-export function Today() {
+export function DialIn() {
   const data = useData();
   const navigate = useNavigate();
   const [bagId, setBagId] = useStored<string | null>('bag', null);
@@ -58,11 +57,12 @@ export function Today() {
   const bag = open.find((b) => b.id === bagId) ?? open[0];
   const bean = bag && data.beans.get(bag.bean_id);
   const { mode, drink, pick } = usePicks(bag?.id);
+  const [repeats, setRepeats] = useStored<Repeats>('repeat', {});
 
   if (!bag || !bean) {
     return (
       <main className="page">
-        <header className="page-head"><h1>Today</h1></header>
+        <header className="page-head"><h1>Dial in</h1></header>
         <Unsaved data={data} />
         <section className="empty">
           <Bar gap />
@@ -74,12 +74,9 @@ export function Today() {
     );
   }
 
-  const { rec, learning, filter } = recipeFor(data.log, bag, bean, now);
-  const title = (b: Bag) => bagTitle(data.beans.get(b.bean_id), data.roasters);
-  // Two bags of the same coffee are told apart by their roast dates.
-  const name = (b: Bag) =>
-    title(b) + (open.some((o) => o !== b && title(o) === title(b)) ? `, roasted ${shortDate(b.roast_date)}` : '') + (b.status === 'frozen' ? ' (in freezer)' : '');
-  const { coffee, roaster } = bagNames(bean, data.roasters);
+  // What K repeats was made with a recipe too, which then is the one in use here.
+  const { bean: using, rec, learning, filter, repeats: repeated } = recipeAgain(data.log, bag, bean, now, repeating(repeats, bag.id, data)[mode]);
+  const own: Own | undefined = repeated ? { differs: differsNow(repeated, data.settings), goOn: () => setRepeats(withoutRepeat(repeats, bag.id, mode)) } : undefined;
   const session = sessionState(data.shots, data.events, now);
   function pickBag(id: string) {
     setTurn(open.findIndex((b) => b.id === id) < open.indexOf(bag!) ? 'bag left' : 'bag right');
@@ -104,46 +101,20 @@ export function Today() {
     setUndo(on ? { text: MACHINE_OFF, run: () => void db.events.delete(id) } : null);
   }
   return (
-    <main className="page today washed-over" data-process={bean.process_normalised} data-turn={turn}>
-      <header className="bag-head">
-        <h1 className="visually-hidden">Today</h1>
-        <OnTheCounter key={bag.id}><CoffeePicture look={beanLook(bean, bag.status)} size="m" fly={`bag:${bag.id}`} /></OnTheCounter>
-        {/* The phone's own menu lies over the name, which can then use two lines.
-            The roaster stands under it when there is room for that. */}
-        <div className="bag-pick">
-          <select aria-label="Bag" value={bag.id} onChange={(e) => pickBag(e.target.value)}>
-            {open.map((b) => <option key={b.id} value={b.id}>{name(b)}</option>)}
-          </select>
-          <div key={bag.id} className="bag-name" aria-hidden="true">
-            <strong>{coffee}</strong>
-            {roaster && <span>{roaster}</span>}
-          </div>
-          <Icon name="down" />
-        </div>
-        {/* What changes comes first. The rest is cut off when there is no room. */}
-        <div key={`line ${bag.id}`} className="bag-line">
-          <p><span>{dayCount(rec.days_off_roast ?? 0)} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS[bean.process_normalised].toLowerCase()].filter(Boolean).join(', ')}</span></p>
-          <Notes tags={[mode === 'espresso' && rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess']} />
-        </div>
-      </header>
+    <main className="page dial-in" data-turn={turn}>
+      <CoffeeInUse data={data} bags={open} bag={bag} now={now} onPick={pickBag}>
+        <Notes tags={[isLowConfidence(rec) && 'guess']} />
+      </CoffeeInUse>
       <Unsaved data={data} />
-      <div className="today-bar">
+      <div className="dial-in-bar">
         <Choice label="Recipe" hideLabel value={mode} onChange={pickMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
         <MachineButton minutes={session.warmupMinutes} onTap={() => void switchMachine()} />
       </div>
       {mode === 'espresso'
-        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</EspressoToday>
-        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip}>{reminders}</FilterToday>}
+        ? <Espresso key={bag.id} data={data} bag={bag} bean={using} rec={rec} own={own} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</Espresso>
+        : <Filter key={bag.id} data={data} bag={bag} bean={using} rec={rec} own={own} learning={filter} now={now} undo={undoStrip}>{reminders}</Filter>}
     </main>
   );
-}
-
-// The bag K has out. When it is another one, this one is lifted away and the next
-// is put down.
-function OnTheCounter({ children }: { children: ReactNode }) {
-  const place = useRef<HTMLDivElement>(null);
-  useGhost(place, 'bag-away');
-  return <div ref={place} className="on-counter">{children}</div>;
 }
 
 // The dial on the card: the recipe's setting until K slides it to another.
@@ -153,9 +124,13 @@ function useGrind(key: string, recipe: number, lastId: string | null) {
   return { grind, setGrind: (v: number) => setOwn(withOwnGrind(own, key, v, recipe, lastId)) };
 }
 
+// K repeats a shot from before ("Use again"): what K does differently now, and the way
+// back to the app's own next step.
+interface Own { differs: string | null; goOn: () => void }
+
 // The top of the card: what to do now. On a new bag that is where to begin,
 // compared with the last coffee when there is one.
-function NextMove({ after, headline, why, to }: { after: { kind: string; reason: string } | null; headline: string | null; why?: string | null; to: string }) {
+function NextMove({ after, headline, why, to, own }: { after: { kind: string; reason: string } | null; headline: string | null; why?: string | null; to: string; own?: Own }) {
   if (!after) {
     return (
       <div className="next-move start">
@@ -164,16 +139,24 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
       </div>
     );
   }
-  return (
-    <Link className={`next-move ${after.kind}`} to={to}>
+  const move = (
+    <Link className={`next-move ${own ? 'own' : after.kind}`} to={to}>
       <strong>{headline && sentence(headline)}</strong>
       <span>{sentence(why ?? after.reason)}</span>
       <Icon name="next" />
     </Link>
   );
+  if (!own) return move;
+  return (
+    <div className="own-move">
+      {move}
+      {own.differs && <p>{sentence(own.differs)}</p>}
+      <button type="button" className="link" onClick={own.goOn}>Back to the app's next step</button>
+    </div>
+  );
 }
 
-function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
+function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; own?: Own; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
@@ -199,8 +182,8 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
   return (
     <>
       <article className="card recipe" aria-label="Espresso recipe">
-        <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} />
-        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+        <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} own={own && { ...own, goOn: () => { setGrind(plan.grind_setting); own.goOn(); } }} />
+        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} tried={currentLog(logUsing(data.log, bean), bag.id).shots} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
@@ -209,11 +192,11 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
           <Stat icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
           <Stat icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
         </dl>
-        <section className="flush">
-          <p><Icon name="drop" /><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
+        <details className="flush" open={data.shots.length === 0}>
+          <summary><Icon name="drop" />{flushBrief(plan.flush_level, flush.title)}</summary>
           <p className="hint">{sentence(`${flush.instruction} ${flush.why}`)}</p>
-          {next.note && <p>{next.note}</p>}
-        </section>
+        </details>
+        {next.note && <p>{next.note}</p>}
         <div className="drink">
           <DrinkPicture key={drink} look={drinkLook(drink, plan.yield_g, target)} />
           <label htmlFor="drink">Drink</label>
@@ -231,7 +214,10 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
             {target.warning && <> <strong>{target.warning}</strong></>}
           </p>
         )}
-        <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="espresso" />
+        <div className="rows">
+          <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="espresso" />
+          <SoFar bag={bag} entries={data.shots} now={now} what="shot" />
+        </div>
         <dl className="facts">
           <Fact icon="hopper" name="Feeding">{FEED[feed_method]}</Fact>
           <Fact icon="grinder" name="Grinder RPM">{grind_rpm ?? <>Not set. <Link to="/settings">Add yours</Link></>}{grind_rpm !== null && anchorRpm !== null && anchorRpm !== grind_rpm && `. Your anchor was set at ${anchorRpm}, so expect to adjust`}</Fact>
@@ -239,7 +225,7 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
         <ul className="moves"><li>{sentence(moves.if_fast)}</li><li>{sentence(moves.if_slow)}</li><li>1 step is {defaultRules.gear.grinder.dial.step_unit} on your grinder's dial.</li></ul>
         <button type="button" className="link" onClick={() => setDetails(true)}>How this was worked out</button>
       </article>
-      {rec.rest_warning && <Banner tone="warn" id="note-fresh"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
+      {rec.rest_warning && <Banner tone="warn"><strong>Still fresh.</strong> {rec.rest_warning}. Expect gassy, uneven shots.</Banner>}
       {!after && learned.grind_offset?.source === 'similar_coffee' && <Banner><strong>Starts from a coffee you know.</strong> The grind comes {learned.grind_offset.from}.</Banner>}
       {rec.espresso.uncalibrated && <Uncalibrated data={data} started={after !== null} />}
       <LowConfidence rec={rec} />
@@ -252,6 +238,20 @@ function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, o
       {unsaved && <InTheWay what="shot" timing={isTiming(unsaved)} coffee={coffeeOf(data, unsaved.bag_id)} onClose={() => setUnsaved(null)} onReplace={() => pull(true)} />}
       <RecipeDetails recipe="espresso" rec={rec} bean={bean} data={data} anchor={anchor} open={details} onClose={() => setDetails(false)} changed={after !== null} />
     </>
+  );
+}
+
+// What K pulled or brewed from this coffee so far, which its own page lists.
+function SoFar({ bag, entries, now, what }: { bag: Bag; entries: LogEntry[]; now: Date; what: 'shot' | 'brew' }) {
+  const mine = entries.filter((e) => e.bean_id === bag.bean_id).sort(byTime);
+  if (!mine.length) return null;
+  return (
+    <Link className="recipe-row" to={`/bags/${bag.id}`}>
+      <Icon name="history" />
+      <strong>{mine.length} {what}{mine.length > 1 && 's'} of this coffee</strong>
+      <span>The last one was {daysAgo(daysBetween(localDate(new Date(mine.at(-1)!.timestamp)), localDate(now)))}</span>
+      <Icon name="next" />
+    </Link>
   );
 }
 
@@ -348,7 +348,7 @@ function UnsavedBanner({ what, timing, coffee, time, discard }: Unfinished & { t
   );
 }
 
-function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
+function Filter({ data, bag, bean, rec, own, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; own?: Own; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<BrewDraft | null>(null); // in the way of the next brew
@@ -374,8 +374,8 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
   return (
     <>
       <article className="card recipe" aria-label="Filter recipe">
-        <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} />
-        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst([], data.brews)[0]} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+        <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} own={own && { ...own, goOn: () => { setGrind(plan.grind_setting); own.goOn(); } }} />
+        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst([], data.brews)[0]} tried={currentBrewLog(logUsing(data.log, bean).filter, bag.id).brews} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
           <Notes tags={[f.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
@@ -384,7 +384,10 @@ function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { 
           <Stat icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
           {total && <Stat icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
         </dl>
-        <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="filter" own={recipe?.name} />
+        <div className="rows">
+          <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="filter" own={recipe?.name} />
+          <SoFar bag={bag} entries={data.brews} now={now} what="brew" />
+        </div>
         {(method || prepare) && (
           <section>
             {method && <p><strong>{method}</strong></p>}

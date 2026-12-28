@@ -35,7 +35,7 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
     const box = sheet.getBoundingClientRect();
     const shade = document.createElement('i');
     shade.style.opacity = getComputedStyle(sheet, '::backdrop').opacity;
-    const copy = leave(sheet, 'sheet-away', shade);
+    const copy = leave(sheet, 'sheet-away', box, shade);
     if (copy) {
       const [soon, late] = CLOSE_MS;
       const ms = speed > 0 ? (innerHeight - box.top) / speed : late;

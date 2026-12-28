@@ -222,7 +222,7 @@ describe('any run of shots', () => {
           expect(r.plan.yield_g, where).toBeLessThanOrEqual(high);
         }
         if (last && r.after && last.drink_type === drink && (r.note === null || r.note === r.after.note)) {
-          expect(r.plan, where).toEqual(r.after.next); // Today agrees with the suggestion screen
+          expect(r.plan, where).toEqual(r.after.next); // Dial in agrees with the suggestion screen
           if (r.after.note === null) {
             const changed = [
               r.plan.grind_setting !== last.grind_setting && 'grind',

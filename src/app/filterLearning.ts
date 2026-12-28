@@ -119,6 +119,7 @@ export interface FilterLearning {
   otherPaper: FilterAnchor | null; // what the recipe starts from while there is no anchor
   again: { brew: Brew; plan: BrewPlan } | null; // K's last balanced brew of this coffee, from another bag
   log: BrewLog; // what the next brew follows
+  repeats?: Brew; // the one K chose to repeat (repeat.ts). It is the last one in log then
 }
 
 export function learnFilterFor(log: FilterLog, bag: Bag): FilterLearning {

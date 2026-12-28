@@ -9,12 +9,13 @@ const depth = (path: string) => (TABS.includes(path) ? 0 : path.split('/').lengt
 
 // swiped: back or forward, but not with the app's own Back button. The phone has
 // already moved the screen under K's finger, so moving it again would look broken.
-export function moveBetween(from: string | null, to: string, swiped: boolean): Move {
+// tapped: with that button. From a coffee K can come back to a shot, and the other way round.
+export function moveBetween(from: string | null, to: string, swiped: boolean, tapped = false): Move {
   if (from === null || from === to || swiped) return 'none';
   if (TIMERS.includes(to)) return 'up';
   if (TIMERS.includes(from)) return 'down';
   if (TABS.includes(from) && TABS.includes(to)) return TABS.indexOf(to) < TABS.indexOf(from) ? 'left' : 'right';
-  return depth(to) < depth(from) ? 'back' : 'forward';
+  return tapped || depth(to) < depth(from) ? 'back' : 'forward';
 }
 
 // Which of the pictures on the screen before is of the same thing as this one, or

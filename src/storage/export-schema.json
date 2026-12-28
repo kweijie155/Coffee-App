@@ -93,6 +93,12 @@
               "roaster_recipe": { "type": "string" },
               "recipes": { "type": "array", "items": { "$ref": "#/$defs/FoundRecipe" } },
               "recipe_in_use": { "type": "object", "properties": { "espresso": { "$ref": "#/$defs/Id" }, "filter": { "$ref": "#/$defs/Id" } }, "additionalProperties": false },
+              "photo": {
+                "type": "object",
+                "properties": { "at": { "type": "string" }, "colour": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/BagColour" }] } },
+                "required": ["at", "colour"]
+              },
+              "buy_again": { "type": "boolean" },
               "notes": { "type": "string" },
               "from_label": {
                 "type": "object",
@@ -198,14 +204,27 @@
             "properties": { "id": { "$ref": "#/$defs/Id" }, "type": { "enum": ["machine_on", "machine_off", "gear_changed", "re_anchor", "maintenance"] }, "at": { "type": "string" } },
             "required": ["id", "type", "at"]
           }
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "id": { "$ref": "#/$defs/Id" }, "image": { "type": "string", "pattern": "^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$" } },
+            "required": ["id", "image"]
+          }
         }
       },
-      "required": ["settings", "roasters", "beans", "bags", "shots", "brews", "recommendations", "anchors", "events"]
+      "required": ["settings", "roasters", "beans", "bags", "shots", "brews", "recommendations", "anchors", "events", "photos"]
     }
   },
   "required": ["app", "app_version", "schema_version", "knowledge_bank_version", "exported_at", "stores"],
   "$defs": {
     "Id": { "type": "string", "minLength": 1 },
+    "BagColour": {
+      "type": "object",
+      "properties": { "hue": { "type": "number", "minimum": 0, "maximum": 360 }, "chroma": { "type": "number", "minimum": 0, "maximum": 0.4 }, "light": { "type": "number", "minimum": 0, "maximum": 1 } },
+      "required": ["hue", "chroma", "light"]
+    },
     "Roast": { "enum": ["very_light", "light", "medium_light", "medium", "medium_dark", "dark"] },
     "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
     "Process": { "enum": ["washed", "natural", "honey", "experimental", "wet_hulled", null] },

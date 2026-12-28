@@ -20,6 +20,8 @@
 [data-process='honey'] { --label: #fff3d3; --label-foot: #f3bd52; --paper-bag: #d9860f; --wash: #f3bd52; }
 [data-process='experimental'] { --label: #efe6fc; --label-foot: #bfa3ea; --paper-bag: #7a52bf; --wash: #b698e6; }
 [data-process='wet_hulled'] { --label: #e4f0d3; --label-foot: #a5c787; --paper-bag: #5a8a42; --wash: #9cc47c; }
+/* With a photo, the colours of K's own bag (src/app/tone.ts) */
+.own { --label: var(--label-light); --label-foot: var(--foot-light); --paper-bag: var(--bag-light); --wash: var(--wash-light); }
 [data-roast='very_light'] { --lit: #e0b87f; --dim: #c99a62; --seam: #8f673a; --shine: 0.35; }
 [data-roast='light'] { --lit: #cd9555; --dim: #ae753a; --seam: #6d4420; --shine: 0.3; }
 [data-roast='medium_light'] { --lit: #b0733f; --dim: #8d5628; --seam: #51300f; --shine: 0.28; }
@@ -76,6 +78,7 @@
   [data-process='honey'] { --label: #f2dfae; --label-foot: #d9a03a; }
   [data-process='experimental'] { --label: #dcd0f1; --label-foot: #a388d3; }
   [data-process='wet_hulled'] { --label: #d0e1bb; --label-foot: #89ae6a; }
+  .own { --label: var(--label-dark); --label-foot: var(--foot-dark); --paper-bag: var(--bag-dark); --wash: var(--wash-dark); }
 }
 
 /* Picking the roast level from six beans, and the process from five bags */

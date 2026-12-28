@@ -5,7 +5,9 @@ import { deleteBrew, saveFilterAnchor } from '../app/actions';
 import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
-import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
+import { putBack } from '../app/picks';
+import { bagFor } from '../app/repeat';
+import { bagNames, bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
 import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { db } from '../storage/db';
@@ -15,6 +17,7 @@ import { BeanMark } from '../ui/BeanMark';
 import { Banner, Fact, Heading, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { DialRing } from '../ui/DialRing';
+import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
@@ -39,6 +42,7 @@ export function BrewDetails() {
   const { plan } = brew;
   const target = totalTimeRange(brew.recipe_id, plan, data.rules);
   const look = beanLook(bean);
+  const again = bagFor(brew, data.log); // an open bag to repeat it with
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
 
   async function remove() {
@@ -48,7 +52,7 @@ export function BrewDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back="/history">
+    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} to={`/bags/${brew.bag_id}`} look={look} back={true}>
       <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} rules={data.rules} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
@@ -74,8 +78,13 @@ export function BrewDetails() {
       </section>
       {(isLast || offer) && (
         <div className="action-bar">
-          <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Back to Today' : 'See the next recipe'}</Link>
+          <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>
           {offer && <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void saveFilterAnchor(brew, data); }}>Save as my anchor</button>}
+        </div>
+      )}
+      {!isLast && !offer && again && (
+        <div className="action-bar">
+          <button type="button" className="button primary" onClick={() => { putBack(brew, again, data); navigate('/'); }}><Icon name="dial" />Use again</button>
         </div>
       )}
     </Page>

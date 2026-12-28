@@ -4,7 +4,7 @@ import { Banner } from './bits';
 
 // Warnings to see before using a recipe: about the beans, or about the grind beside
 // its number. The full text is further down, and a tap goes there.
-const NOTES = { fresh: 'Still fresh', guess: 'Low confidence', uncalibrated: 'Uncalibrated' };
+const NOTES = { guess: 'Low confidence', uncalibrated: 'Uncalibrated' };
 type Tag = keyof typeof NOTES | false | null | undefined | '';
 
 export function Notes({ tags }: { tags: Tag[] }) {

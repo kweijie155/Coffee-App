@@ -7,7 +7,7 @@ it('moves forward into a screen, and back out of it', () => {
   expect(moveBetween('/bags/b1', '/bags', false)).toBe('back');
   expect(moveBetween('/settings/basket', '/settings', false)).toBe('back');
 });
-it('goes to the recipes of a coffee from its own page and from Today', () => {
+it('goes to the recipes of a coffee from its own page and from Dial in', () => {
   expect(moveBetween('/bags/b1', '/bags/b1/recipes', false)).toBe('forward');
   expect(moveBetween('/bags/b1/recipes', '/bags/b1', false)).toBe('back');
   expect(moveBetween('/', '/bags/b1/recipes', false)).toBe('forward');
@@ -23,7 +23,7 @@ it('follows the brew loop the same way', () => {
   expect(moveBetween('/brews/new', '/brews/w1', false)).toBe('forward');
   expect(moveBetween('/brews/w1', '/', false)).toBe('back');
 });
-it('goes down again from a timer, into the form or back to Today', () => {
+it('goes down again from a timer, into the form or back to Dial in', () => {
   expect(moveBetween('/timer', '/shots/new', false)).toBe('down');
   expect(moveBetween('/timer', '/', false)).toBe('down');
   expect(moveBetween('/brew', '/brews/new', false)).toBe('down');
@@ -31,6 +31,11 @@ it('goes down again from a timer, into the form or back to Today', () => {
 it('moves to the side of the tab', () => {
   expect(moveBetween('/', '/history', false)).toBe('right');
   expect(moveBetween('/settings', '/bags', false)).toBe('left');
+});
+it('goes back when K taps Back, also between two screens that are as deep', () => {
+  expect(moveBetween('/shots/s1', '/bags/b1', false)).toBe('forward');
+  expect(moveBetween('/bags/b1', '/shots/s1', false, true)).toBe('back');
+  expect(moveBetween('/timer', '/', false, true)).toBe('down');
 });
 it('stays still when the app opens, and after a swipe', () => {
   expect(moveBetween(null, '/', false)).toBe('none');

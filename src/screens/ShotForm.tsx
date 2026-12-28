@@ -11,7 +11,7 @@ import { bagTitle, dial, DRINK, FEED, FLUSH, range, TASTED_IN } from '../app/wor
 import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMethod, type FlushLevel } from '../engine';
 import type { Shot } from '../storage/types';
-import { Banner, Chips, Choice, Field, NotSaved, NumberField, Page, Tick, WeightField, WhatYouUsed } from '../ui/bits';
+import { Banner, Chips, Choice, Field, NotSaved, NumberField, Page, Tick, WeightField, WhatYouUsed, useBack } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
@@ -32,6 +32,7 @@ export function ShotForm() {
 function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof readDraft> }) {
   const data = useData();
   const navigate = useNavigate();
+  const toLast = useBack();
   const [draft] = useState(opened); // as it was when the form opened
   const plan = saved?.plan ?? draft!.plan;
   const [a, setA] = useState<ShotAnswers>(() => (saved ? answersFromShot(saved) : answersFromDraft(draft!)));
@@ -92,7 +93,8 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
       await saveEditedShot({ ...rest, ...pulled }, data);
       return saved.id;
     });
-    if (id) navigate(`/shots/${id}`, { replace: true });
+    if (id && saved) toLast();
+    else if (id) navigate(`/shots/${id}`, { replace: true });
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));
