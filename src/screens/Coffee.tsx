@@ -7,6 +7,7 @@ import { useData, useNow, useUndo, type Data } from '../app/data';
 import { nameStyle } from '../app/fit';
 import { setPhoto, usePhoto } from '../app/photo';
 import { putBack, putOnCounter, usePicks } from '../app/picks';
+import { shareEntry } from '../app/share';
 import { isUnsaved, readDraft } from '../app/shotDraft';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames, dayCount, daysAgo, KIND, PROCESS, range, ROAST } from '../app/words';
@@ -110,7 +111,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
       <section className="tickets" aria-label="Espresso and filter">
         {both.filter((line) => open || line.entry).map((line) => (
-          <Ticket key={line.kind} line={line} tone={tone}>
+          <Ticket key={line.kind} line={line} tone={tone} share={(e) => shareEntry(e, { bean, roasters: data.roasters })}>
             {open && <button type="button" onClick={() => { if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
           </Ticket>
         ))}

@@ -121,10 +121,10 @@ Files: `espresso_rules.json` (`supply`), new `src/app/supply.ts` + test, `BagCar
 
 ## Task 10: compare and share
 
-Files: new `src/app/sideBySide.ts` + test, `src/ui/CompareSheet.tsx`, `src/app/share.ts` + test, `ShotDetails.tsx`, `BrewDetails.tsx`, `RecipeCard.tsx`, `Ticket.tsx`.
+Files: new `src/app/compareTwo.ts` + test, `src/ui/Compare.tsx`, `src/ui/ShareButton.tsx`, `src/app/share.ts` + test, `ShotDetails.tsx`, `BrewDetails.tsx`, `RecipeCard.tsx`, `Ticket.tsx`.
 
-- [ ] Tests: rows, differences and their words; more than one change says so; the balanced one is the first choice, else the one before; a shot as text reads back with `parseRecipes`.
-- [ ] Commit.
+- [x] Tests: rows, differences and their words; more than one change says so; the balanced one is the first choice, else the one before; a shot as text reads back with `parseRecipes`.
+- [x] Commit.
 
 ## Task 11: the month and what the log says
 

@@ -7,6 +7,7 @@ import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
 import { putBack } from '../app/picks';
 import { bagFor } from '../app/repeat';
+import { shareEntry } from '../app/share';
 import { bagNames, bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
 import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { localDate, longDate } from '../lib/dates';
@@ -16,9 +17,11 @@ import { FilterAnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
 import { Banner, Fact, Heading, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { Compare } from '../ui/Compare';
 import { DialRing } from '../ui/DialRing';
 import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
+import { ShareButton } from '../ui/ShareButton';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
 // from History.
@@ -72,10 +75,12 @@ export function BrewDetails() {
           {brew.notes && <Fact icon="note" name="Notes">{brew.notes}</Fact>}
         </dl>
         <div className="buttons">
+          <ShareButton what="this brew" text={() => shareEntry(brew, { bean, roasters: data.roasters }, data.rules)} />
           <Link className="button" to={`/brews/${brew.id}/edit`}>Edit</Link>
           <button type="button" className="button danger" onClick={() => void remove()}>Delete</button>
         </div>
       </section>
+      <Compare key={brew.id} entry={brew} data={data} />
       {(isLast || offer) && (
         <div className="action-bar">
           <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>

@@ -260,6 +260,13 @@ On top of the **Beans** tab one line says the same for all open bags together, w
 
 **Use again** puts the settings of an earlier shot or brew back on Dial in (`src/app/repeat.ts`): from a ticket, or from the page of any shot. It holds until the next shot of that bag, and **Back to the app's next step** undoes it. The beans have aged since then and flow faster, so the grind moves by the same rule as for any other next shot. The app says so, and says what else is different now, such as another way of feeding the grinder.
 
+**Compare** (`src/app/compareTwo.ts`) is on the page of every shot and brew: another one of the same coffee beside it, from any of its bags. First that is the last balanced one of the bag, or the one before; K can pick another.
+
+- One sentence says what to make of it. When one thing changed, that is the likely reason for the taste. When more changed, the taste can't be put down to one of them. When nothing changed, the difference comes from the puck or the beans.
+- The table has only what is different, with by how much. What is the same is folded away. Small differences count as the same (`same_inputs` and `small_miss` in the rule files), because nobody can weigh or pour more exactly than that.
+
+**Share** (`src/app/share.ts`) hands a recipe to the phone's own share sheet as plain text: from a recipe card, from the ticket of a coffee that is dialed in, and from the page of a shot or a brew. Anybody can read it, and this app reads it back when it is pasted (section 6.6). It has the grinder and the machine in it, so the numbers can be converted. Nothing is uploaded, and there is no name on it. Where there is no share sheet, the text is copied.
+
 ## 5. Bean entry
 
 A coffee (**Bean**) is separate from a purchase (**Bag**). Buying the same coffee again creates a new Bag of the existing Bean.
@@ -763,7 +770,7 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 - **Other filter recipes of the app's own.** Kasuya Switch hybrid, V60 recipes in the app UI, iced flash brew, AeroPress, cold brew, batch brewer. The engine still computes V60 1-cup and iced V60 so the golden cases pass. A recipe from elsewhere can be for a V60 or a Switch; from another brewer only its ratio and temperature are used (section 6.6).
 - **Other gear.** A flow-control paddle (fixed at none), water profiles other than Singapore tap, carbon-filtered.
 - **Bean details.** Blend component percentages, and pre-ground, capsule or instant coffee.
-- **Recipes from elsewhere for milk drinks and iced filter,** and sharing recipes.
+- **Recipes from elsewhere for milk drinks and iced filter.**
 - **Sync and devices.** Accounts, cloud sync, merge-on-import, use on more than one device.
 - **Notifications and other formats.** Push notifications (the backup reminder is an in-app banner), CSV export, shot photos, languages other than English, Android testing.
 

@@ -4,12 +4,13 @@ import { beanLook } from '../app/beanLook';
 import { useData, useNow, useUndo } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { buzz } from '../app/feel';
-import { recipeFor } from '../app/learning';
+import { logUsing, recipeFor } from '../app/learning';
 import { aboutCoffee, asRead, isAdded, ranked, suggestions, type Fitting } from '../app/library';
 import { putOnCounter, usePicks } from '../app/picks';
 import { recipeQuestion } from '../app/questions';
 import { sideBySide } from '../app/recipeCards';
 import { addRecipes, isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
+import { shareRecipe } from '../app/share';
 import { bagNames } from '../app/words';
 import type { FoundRecipe } from '../engine';
 import { db } from '../storage/db';
@@ -62,6 +63,10 @@ export function Recipes() {
   const { rec } = recipeFor(data.log, bag, bean, now);
   const inUse = recipeInUse(bean, mode);
   const [own, ...others] = cards;
+  function share(recipe: FoundRecipe | null) {
+    const using = usingRecipe(bean!, mode, recipe?.id ?? null);
+    return shareRecipe(recipe, mode, recipeFor(logUsing(data.log, using), bag!, using, now).rec, { bean: bean!, roasters: data.roasters }, data.rules);
+  }
 
   const use = (recipe: FoundRecipe | null) => {
     buzz();
@@ -107,9 +112,9 @@ export function Recipes() {
     <Page title="Recipes" under={coffee} picture={<CoffeePicture look={look} size="m" fly={`bag:${bag.id}`} />} to={`/bags/${bag.id}`} look={look} back className="recipes-page">
       <Choice label="Recipes for" hideLabel value={mode} onChange={(m) => pick({ mode: m })} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       <div key={mode} className="found-list" data-kind={mode}>
-        <RecipeCard recipe={null} view={own.view} used={inUse === null} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{toDialIn}</RecipeCard>
+        <RecipeCard recipe={null} view={own.view} used={inUse === null} share={() => share(null)} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{toDialIn}</RecipeCard>
         {others.map(({ recipe, view }) => (
-          <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{toDialIn}</RecipeCard>
+          <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} share={() => share(recipe)} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{toDialIn}</RecipeCard>
         ))}
       </div>
       {ideas.length > 0 && (

@@ -118,7 +118,7 @@ From chapter 12, which already has the intervals. They move into `docs/knowledge
 
 ## 5. Comparing, sharing, repeating
 
-- **Compare** on a shot or a brew: beside it the last balanced one of that bag, or any other K picks. Every number of both, with a mark on what differs and by how much. When more than one thing changed, it says that the taste can't be put down to one of them.
+- **Compare** on a shot or a brew: beside it the last balanced one of that bag, or any other of the same coffee. What differs and by how much, and what is the same folded away. When more than one thing changed, it says that the taste can't be put down to one of them. It is a card on the page, not a panel, so it is there without a tap.
 - **Share** on a recipe card and on the ticket of a balanced shot: the recipe as plain text, in the form this app reads back. A friend with the app can paste it, and anybody else can just read it.
 
 ## 6. What none of them has

@@ -8,6 +8,7 @@ import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '
 import { putBack } from '../app/picks';
 import { fitBasket } from '../app/plan';
 import { bagFor } from '../app/repeat';
+import { shareEntry } from '../app/share';
 import { bagNames, bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLine, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
@@ -18,9 +19,11 @@ import { AnchorCard } from '../ui/AnchorCard';
 import { BeanMark } from '../ui/BeanMark';
 import { Banner, Fact, Heading, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { Compare } from '../ui/Compare';
 import { DialRing } from '../ui/DialRing';
 import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
+import { ShareButton } from '../ui/ShareButton';
 import { TasteTable } from '../ui/TasteHelp';
 
 // One shot, and what to change after it. Opens right after saving a shot, and
@@ -82,10 +85,12 @@ export function ShotDetails() {
           {shot.notes && <Fact icon="note" name="Notes">{shot.notes}</Fact>}
         </dl>
         <div className="buttons">
+          <ShareButton what="this shot" text={() => shareEntry(shot, { bean, roasters: data.roasters }, data.rules)} />
           <Link className="button" to={`/shots/${shot.id}/edit`}>Edit</Link>
           <button type="button" className="button danger" onClick={() => void remove()}>Delete</button>
         </div>
       </section>
+      <Compare key={shot.id} entry={shot} data={data} />
       {(isLast || offer) && (
         <div className="action-bar">
           <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>

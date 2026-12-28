@@ -65,3 +65,22 @@ export async function saveFile(name: string, text: string): Promise<SaveResult> 
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return 'saved';
 }
+
+// The share sheet with a text (Messages, WhatsApp, Notes...). Where there is none, the
+// text is copied.
+export async function shareText(text: string): Promise<'shared' | 'cancelled' | 'copied' | 'failed'> {
+  if (isPhone() && navigator.canShare?.({ text })) {
+    try {
+      await navigator.share({ text });
+      return 'shared';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

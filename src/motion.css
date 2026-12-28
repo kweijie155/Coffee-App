@@ -92,6 +92,7 @@
    is taken away goes to the left while the ones under it close up (glide.ts). */
 .found-list { --x: 28px; animation: settle 280ms var(--ease); }
 .found-list[data-kind='espresso'] { --x: -28px; }
+.compare .sides { --x: -20px; animation: settle 280ms var(--ease); }
 .found.is-new { --y: 48px; animation: enter 480ms 140ms var(--glide) backwards; }
 .card-away { --x: -56px; animation: leave 160ms ease-out both; }
 
@@ -248,8 +249,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .heart .icon-body { transform-box: fill-box; transform-origin: 50% 50%; transition: scale 300ms var(--spring), fill-opacity 120ms ease-out; }
   .heart[aria-pressed='false'] .icon-body { scale: 0.4; transition: scale 160ms ease-out, fill-opacity 120ms ease-out; }
   /* A ticket is about to be torn. */
-  .stub { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
-  .ticket:has(button):active .stub { rotate: -2deg; transition-duration: 80ms; }
+  .stub, .ticket::before { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
+  .ticket:has(button):active .stub, .ticket:has(button):active::before { rotate: -2deg; transition-duration: 80ms; }
   /* The map of shots: the line goes on from the last one K saw, each new bead comes out
      when it gets there, and the open ring says three times where to go next. */
   .map.fresh { --start: 420ms; --draw: calc(160ms + min(var(--new), 5) * 110ms); }
