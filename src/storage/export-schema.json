@@ -45,9 +45,17 @@
                   }
                 ]
               },
-              "setup_done": { "type": "array", "items": { "enum": ["gear", "basket", "storage", "taste"] } }
+              "setup_done": { "type": "array", "items": { "enum": ["gear", "basket", "storage", "taste"] } },
+              "upkeep": {
+                "type": "object",
+                "properties": {
+                  "since": { "type": ["string", "null"] },
+                  "every": { "type": "object", "additionalProperties": { "type": ["integer", "null"], "minimum": 1 } }
+                },
+                "required": ["since", "every"]
+              }
             },
-            "required": ["id", "basket_id", "basket_rated_g", "max_dose_passing_coin_test_g", "feed_method", "espresso_rpm", "puck_screen", "chirp_point", "storage_temp_c", "filter_recipe_id", "filter_paper", "taste_calibration", "setup_done"]
+            "required": ["id", "basket_id", "basket_rated_g", "max_dose_passing_coin_test_g", "feed_method", "espresso_rpm", "puck_screen", "chirp_point", "storage_temp_c", "filter_recipe_id", "filter_paper", "taste_calibration", "setup_done", "upkeep"]
           }
         },
         "roasters": {
@@ -219,7 +227,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "id": { "$ref": "#/$defs/Id" }, "type": { "enum": ["machine_on", "machine_off", "gear_changed", "re_anchor", "maintenance"] }, "at": { "type": "string" } },
+            "properties": { "id": { "$ref": "#/$defs/Id" }, "type": { "enum": ["machine_on", "machine_off", "gear_changed", "re_anchor", "maintenance", "upkeep"] }, "at": { "type": "string" } },
             "required": ["id", "type", "at"]
           }
         },

@@ -17,7 +17,12 @@ export interface Settings {
   filter_paper: string; // a name from papers in filter_rules.json, or 'other'
   taste_calibration: TasteCalibration | null;
   setup_done: SetupStep[]; // onboarding steps K has answered or skipped
+  upkeep: UpkeepSettings;
 }
+
+// since: jobs that were never recorded count from here; null counts the whole log.
+// every: K's own number for a job, or null for no reminder.
+export interface UpkeepSettings { since: string | null; every: Record<string, number | null> }
 
 export type SetupStep = 'gear' | 'basket' | 'storage' | 'taste';
 
@@ -165,10 +170,10 @@ export interface SavedRecommendation {
 export interface AppEvent {
   id: string;
   // re_anchor: K chose to start learning again. maintenance: a detergent
-  // backflush or a shower-screen soak.
-  type: 'machine_on' | 'machine_off' | 'gear_changed' | 're_anchor' | 'maintenance';
+  // backflush or a shower-screen soak. upkeep: a job that changes nothing for learning.
+  type: 'machine_on' | 'machine_off' | 'gear_changed' | 're_anchor' | 'maintenance' | 'upkeep';
   at: string;
-  detail?: Record<string, unknown>; // gear_changed: { field, from, to }
+  detail?: Record<string, unknown>; // gear_changed: { field, from, to }. maintenance and upkeep: { job }
 }
 
 // A filter brew. K always tastes it, so unlike a shot it always has a taste.

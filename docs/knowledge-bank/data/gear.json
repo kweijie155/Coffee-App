@@ -115,15 +115,7 @@
       "value": "stock",
       "note": "Mid-lever gives little on a tank-fed vibe pump machine; don't offer it as a variable."
     },
-    "maintenance": {
-      "water_backflush": "after every session, 2-3 cycles of 10 s",
-      "detergent_backflush_days_default": 28,
-      "detergent_backflush_sources": "Clive: every 1-2 months on E61; SCG: weekly",
-      "shower_screen_soak_days": 30,
-      "descale": "never (Rocket advises against descaling)",
-      "post_maintenance_shots_excluded_from_learning": 2,
-      "tag": "sourced intervals, heuristic default"
-    }
+    "maintenance_note": "The upkeep of the machine and the grinder is in maintenance.json (chapter 12)."
   },
   "grinder": {
     "id": "timemore_sculptor_064s",

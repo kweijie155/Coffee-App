@@ -58,7 +58,7 @@ export {
   type UserProfile,
 } from './recommend';
 export { pyRound, roundTo } from './round';
-export { defaultRules, type FilterStep, type Good, type LibraryRecipe, type Rules, type TasteWord, type Way } from './rules';
+export { defaultRules, type FilterStep, type Good, type LibraryRecipe, type Rules, type TasteWord, type UpkeepJob, type Way } from './rules';
 export { allowedState, flushPlan, stateDegrees, tcaSetting, type FlushPlan, type TcaSetting } from './tca';
 export type * from './types';
 export { mmss, shiftWindow, timeWindow } from './window';

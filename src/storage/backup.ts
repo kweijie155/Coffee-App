@@ -61,7 +61,7 @@ export type ReadResult = { ok: true; backup: Backup } | { ok: false; problems: s
 
 // What each older version's settings miss, to bring a file up to today's shape
 // one version at a time.
-const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>> = {
+const MIGRATE: Record<number, (settings: Partial<Settings>, backup: Backup) => Partial<Settings>> = {
   // Before calibration: no basket id, coin test, taste check or setup steps.
   // Those start empty, so K goes through setup.
   1: (row) => ({ ...defaultSettings, ...row }),
@@ -73,6 +73,8 @@ const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>
   4: (row) => row,
   // Before photos of the beans. Those are extra too.
   5: (row) => row,
+  // Before upkeep. It counts from the day the file was saved.
+  6: (row, { exported_at }) => ({ ...row, upkeep: { since: exported_at, every: {} } }),
 };
 function migrate(backup: Backup): Backup {
   const step = MIGRATE[backup.schema_version];
@@ -80,7 +82,7 @@ function migrate(backup: Backup): Backup {
   return migrate({
     ...backup,
     schema_version: backup.schema_version + 1,
-    stores: { ...backup.stores, photos: backup.stores.photos ?? [], settings: backup.stores.settings.map((row) => step(row as Partial<Settings>) as { id: string }) },
+    stores: { ...backup.stores, photos: backup.stores.photos ?? [], settings: backup.stores.settings.map((row) => step(row as Partial<Settings>, backup) as { id: string }) },
   });
 }
 
@@ -124,6 +126,7 @@ function checkLinks(b: Backup): string[] {
   missing('brews have no readable time', rows<Brew>('brews').filter((x) => unreadable(x.timestamp)).length);
   missing('bags have no readable time', rows<Bag>('bags').filter((x) => unreadable(x.created_at)).length);
   missing('events have no readable time', rows<AppEvent>('events').filter((x) => unreadable(x.at)).length);
+  missing('settings have no readable start for upkeep', rows<Settings>('settings').filter((x) => x.upkeep.since !== null && unreadable(x.upkeep.since)).length);
   missing('grinder anchors have no readable time', anchors.filter((x) => unreadable(x.created_at) || unreadable(x.kind === 'filter' ? x.brew_at : x.shot_at)).length);
 
   if (unreadable(b.exported_at)) problems.push('The backup itself has no readable time.');

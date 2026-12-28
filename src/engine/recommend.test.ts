@@ -26,7 +26,6 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'heuristic; preset change sourced: Whole Latte Love, Seattle Coffee Gear': 'heuristic',
   sourced: 'sourced',
   'sourced (Sample Coffee); fridge rule heuristic': 'heuristic',
-  'sourced intervals, heuristic default': 'heuristic',
   'sourced ranges, heuristic rule': 'heuristic',
   'sourced technique (home-barista HX guide, WLL); TCA magnitudes heuristic': 'heuristic',
   'sourced, secondary transcription': 'sourced',
@@ -73,8 +72,8 @@ function tagsIn(value: unknown): string[] {
 
 describe('normaliseTag', () => {
   it('never overstates a tag from the data files', () => {
-    const { esp, fil, gear, tasting } = defaultRules;
-    const found = new Set([esp, fil, gear, tasting, glossary].flatMap(tagsIn));
+    const { esp, fil, gear, tasting, upkeep } = defaultRules;
+    const found = new Set([esp, fil, gear, tasting, upkeep, glossary].flatMap(tagsIn));
     const shown = Object.fromEntries([...found].map((tag) => [tag, normaliseTag(tag)]));
     expect(shown).toEqual(DATA_TAGS);
   });
@@ -119,6 +118,7 @@ describe('recommend', () => {
       tasting: defaultRules.tasting,
       conv: defaultRules.conv,
       lib: defaultRules.lib,
+      upkeep: defaultRules.upkeep,
     };
 
     const rec = recommend(
