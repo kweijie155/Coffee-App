@@ -14,28 +14,28 @@
 
 ## Task 1: the library and what fits a coffee
 
-Files: new `docs/knowledge-bank/data/recipe_library.json`, `src/engine/library.ts` + test; `src/engine/rules.ts` (type `LibraryRules`, `Rules.lib`), `src/engine/index.ts`; `docs/knowledge-bank/09-sources.md`.
+Files: new `docs/knowledge-bank/data/recipe_library.json`, `src/app/library.ts` + test (not in `src/engine/`: it needs the words of the app and the shape of a read recipe); `src/engine/rules.ts` (`LibraryRecipe`, `LibraryRules`, `Rules.lib`), `src/engine/index.ts`; `LibraryRecipe` in `schemas.json` + `schema.test.ts`; `docs/knowledge-bank/09-sources.md`, knowledge bank README.
 
 ```ts
-export type Good = 'sweet' | 'bright' | 'body' | 'clean' | 'quick' | 'milk';
-export interface LibraryRecipe extends Omit<FoundRecipe, 'id' | 'added_at' | 'fit' | 'on_bag' | 'page_seen'> {
-  id: string; name: string; tag: string;
-  roasters: string[]; coffees: string[];             // whose coffee it is for, as printed on their bags
-  roasts: RoastClass[]; processes: Process[]; origins: string[]; good: Good[]; // empty: any
-}
-export type Why = 'coffee' | 'roaster' | 'origin' | 'roast' | 'process' | 'brewer' | null;
+export type Way = 'short' | 'classic' | 'longer' | 'long' | 'fast' | 'steep_first' | 'steep_later' | 'one_pour' | 'two_pours' | 'small_pours'; // tells ideas apart
+export type Good = 'sweet' | 'bright' | 'body' | 'clean' | 'quick' | 'milk' | 'two';
+export interface About { coffee: string; roaster: string; origin: string | null; roast: RoastClass; process: Process }
+export type Why = 'coffee' | 'roaster' | 'origin' | 'roast' | null;
 export interface Fitting { recipe: LibraryRecipe; why: Why }
-export function rankLibrary(kind: Kind, about: { coffee: string; roaster: string; origin: string | null; roast: RoastClass; process: Process }, rules?: Rules): Fitting[];
-export function suggest(kind: Kind, about: About, rules?: Rules, most = 3): Fitting[]; // different ideas only
-export function searchLibrary(all: Fitting[], text: string, good: Good[]): Fitting[];
-export function toAdd({ recipe, why }: Fitting): ReadRecipe; // by "Matt Winton, five pours"; fit from why
+export const aboutCoffee = (bean: Bean, roaster: string): About => ...;
+export function ranked(kind: Kind, about: About, rules?: Rules): Fitting[];
+export function suggestions(kind: Kind, about: About, rules?: Rules, most = 3): Fitting[]; // the best of each way
+export function reason(fitting: Fitting, about: About): string;                          // "For a natural from Ethiopia"
+export function matching(all: Fitting[], text: string, good?: Good | null): Fitting[];
+export function asRead(fitting: Fitting): ReadRecipe;                                    // by "Matt Winton, five pours"; fit from why
+export const isAdded = (bean: Bean, recipe: LibraryRecipe): boolean => ...;
 ```
 
-- [ ] Tests, data: every id once; every recipe has a link, a tag, plausible numbers (`conversion.json` `plausible`) and known roast levels, processes and countries; its pours go up and end at its water; written out with `recipeText` and read with `parseRecipes`, it is the same recipe; converted for K's gear, it stays within the dose, ratio and water limits.
-- [ ] Tests, ranking: the coffee's own recipe first, then the roaster's, then the same country, then the roast level; a Switch recipe before a cone one when all else is equal; three suggestions are never two of the same idea; every roast level and process gets three for espresso and three for filter.
-- [ ] Tests, search: barista, roaster, brewer, country, roast words, what it is good for; two words must both be there; accents don't matter; nothing typed gives all.
-- [ ] Write the data from the collected sources, then the functions. Sources into chapter 09.
-- [ ] Commit "A library of published recipes, and which ones fit a coffee".
+- [x] Tests, data: every id once; every recipe has a link, a tag, plausible numbers (`conversion.json` `plausible`) and known roast levels, processes and countries; its pours go up and end at its water; its `way` fits its numbers; written out with `recipeText` and read with `parseRecipes` it is the same recipe; converted for this gear nothing has to be scaled down.
+- [x] Tests, ranking: the coffee's own recipe first, then the roaster's, then the same country, then the roast level; a Switch recipe before a cone one when all else is equal; three suggestions are never two of the same idea; every roast level and process gets three for espresso and three for filter.
+- [x] Tests, search: barista, roaster, brewer, country, city, roast words, what it is good for; two words must both be there; accents don't matter; nothing typed gives all.
+- [x] Write the data from the collected sources, then the functions. Sources into chapter 09.
+- [x] Commit "A library of published recipes, and which ones fit a coffee".
 
 ## Task 2: Recipes screen and "Find a recipe"
 

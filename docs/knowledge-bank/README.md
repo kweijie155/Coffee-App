@@ -33,9 +33,10 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, learning, drink presets |
 | `data/filter_rules.json` | Recipes (incl. iced, AeroPress, cold brew), papers, temperatures, feedback rules |
 | `data/conversion.json` | How a recipe for another grinder, machine or brewer is carried over: 30 grinders, grind words, brewers, limits |
+| `data/recipe_library.json` | 48 recipes that roasters, baristas and champions published, each with its page, and what coffee it suits |
 | `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults, growing regions, the words of a printed recipe |
 | `data/tasting.json` | Taste labels, help table, reference cups, the two practice exercises, taste reliability check |
-| `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog |
+| `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog, LibraryRecipe |
 | `reference/reference_engine.py` | Executable reference of `07` |
 | `tests/golden_cases.json` | Expected outputs for six sample beans, each before and after calibration, and for recipes from elsewhere (`conversions`); the app must reproduce them |
 
