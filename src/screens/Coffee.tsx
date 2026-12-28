@@ -22,6 +22,7 @@ import { FreshCurve } from '../ui/Freshness';
 import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
+import { ChoosePhoto, TakePhoto } from '../ui/PickPhoto';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Sheet } from '../ui/Sheet';
 import { Ticket } from '../ui/Ticket';
@@ -87,7 +88,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
         <div className="around">
-          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} busy={busy} onOpen={() => setLarge(true)} onPick={(file) => void take(file)} />
+          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
           <h1>{names.coffee}</h1>
           {names.roaster && <p>{names.roaster}</p>}
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
@@ -95,7 +96,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
         </div>
         {open && <FreshCurve of={freshness(bean, bag, now)} />}
       </section>
-      <PhotoSheet bean={bean} open={large} busy={busy} onClose={() => setLarge(false)} onPick={(file) => void take(file)} onRemove={() => void remove()} />
+      <PhotoSheet bean={bean} open={large} busy={busy} onClose={() => setLarge(false)} onPick={([file]) => void take(file)} onRemove={() => void remove()} />
 
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
@@ -165,42 +166,30 @@ function OneBag({ bag, first, now, onMove, onDelete }: { bag: Bag; first: boolea
   );
 }
 
-// The window, with K's photo behind it. Tapping it shows the photo large, or takes one.
-function PhotoWindow({ bean, frozen, fly, busy, onOpen, onPick }: { bean: Bean; frozen: boolean; fly: string; busy: boolean; onOpen: () => void; onPick: (file: File) => void }) {
+// The window, with K's photo behind it.
+function PhotoWindow({ bean, frozen, fly, onOpen }: { bean: Bean; frozen: boolean; fly: string; onOpen: () => void }) {
   const { src } = usePhoto(bean);
-  const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && <span>Add photo</span>}</span></Window>;
-  if (src) return <button type="button" className="photo-window" aria-label="Your photo of the bag" onClick={onOpen}>{window}</button>;
-  return <PhotoInput className="photo-window" busy={busy} onPick={onPick}><span className="visually-hidden">Add a photo of the bag</span>{window}</PhotoInput>;
+  return (
+    <button type="button" className="photo-window" aria-label={src ? 'Your photo of the bag' : 'Add a photo of the bag'} onClick={onOpen}>
+      <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && <span>Add photo</span>}</span></Window>
+    </button>
+  );
 }
 
 // Not inside the bag, or its text would have the colour of the text on the bag.
-function PhotoSheet({ bean, open, busy, onClose, onPick, onRemove }: { bean: Bean; open: boolean; busy: boolean; onClose: () => void; onPick: (file: File) => void; onRemove: () => void }) {
+function PhotoSheet({ bean, open, busy, onClose, onPick, onRemove }: { bean: Bean; open: boolean; busy: boolean; onClose: () => void; onPick: (files: File[]) => void; onRemove: () => void }) {
   const { src } = usePhoto(bean);
   return (
-    <Sheet title="Your photo" open={open} onClose={onClose}>
+    <Sheet title="Photo of the bag" open={open} onClose={onClose}>
       {src && <img className="photo-large" src={src} alt="Your photo of the bag" />}
       <div className="buttons">
-        <PhotoInput className="button" busy={busy} onPick={onPick}><Icon name="camera" />New photo</PhotoInput>
-        <button type="button" className="button" onClick={onRemove}><Icon name="remove" />Remove</button>
+        <TakePhoto className={src ? 'button' : 'button primary'} busy={busy} onPick={onPick} />
+        <ChoosePhoto busy={busy} onPick={onPick} />
+        {src && <button type="button" className="button" onClick={onRemove}><Icon name="remove" />Remove</button>}
       </div>
     </Sheet>
   );
 }
-
-// Opens the phone's own menu: take a photo, or choose one.
-const PhotoInput = ({ className, busy, onPick, children }: { className: string; busy: boolean; onPick: (file: File) => void; children: React.ReactNode }) => (
-  <label className={busy ? `${className} busy` : className}>
-    <input
-      type="file" accept="image/*" className="visually-hidden" disabled={busy}
-      onChange={(e) => {
-        const file = e.target.files?.[0];
-        e.target.value = ''; // so the same photo can be picked again
-        if (file) onPick(file);
-      }}
-    />
-    {children}
-  </label>
-);
 
 const About = ({ bean, bagId }: { bean: Bean; bagId: string }) => {
   const alt = bean.altitude_masl;

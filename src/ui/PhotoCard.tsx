@@ -14,6 +14,7 @@ import { Banner, Technical } from './bits';
 import { ClaudeTrouble } from './ClaudeTrouble';
 import { CoffeePicture } from './CoffeePicture';
 import { Icon } from './Icon';
+import { ChoosePhoto, TakePhoto } from './PickPhoto';
 
 type Problem =
   | { is: 'no text' }
@@ -48,23 +49,6 @@ const after = (shown: Shown, step: Step): Shown => ({
   ...(step.step === 'read' && { boxes: step.boxes, read: step.done }),
 });
 
-// A button that opens the phone's own menu: take a photo, or choose one or more.
-function PickPhoto({ className, onPick, children }: { className: string; onPick: (files: File[]) => void; children: ReactNode }) {
-  return (
-    <label className={className}>
-      <input
-        type="file" accept="image/*" multiple className="visually-hidden"
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])];
-          e.target.value = ''; // so the same photo can be picked again
-          if (files.length > 0) onPick(files);
-        }}
-      />
-      {children}
-    </label>
-  );
-}
-
 // The bag in the viewfinder, until K has picked a process
 const SAMPLE: BeanLook = { process: 'natural', roast: 'medium_light', round: false, decaf: false, state: null, tilt: 0, flip: false, own: null };
 
@@ -83,6 +67,7 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
   const [helper] = useHelper();
   const [shown, setShown] = useState(START);
   const [first, setFirst] = useState(false); // the reader isn't on this phone yet
+  const [OtherSide, setOtherSide] = useState(() => ChoosePhoto); // comes the same way as the first photo
   const run = useRef(0); // a reading that was stopped must not write here any more
   const reading = useRef(false);
   const asking = useRef<AbortController | null>(null);
@@ -139,6 +124,8 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
     setShown((s) => ({ ...s, busy: null, problem }));
   }
 
+  const choose = (files: File[]) => { setOtherSide(() => ChoosePhoto); void start(files, false); };
+
   // One tap: the same photos go to Claude, by way of K's helper.
   async function askClaude() {
     if (!helper || sides.current.length === 0) return onAsk();
@@ -181,11 +168,14 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
           {(busy === 'look' || busy === 'read' || busy === 'claude') && <i className="scan" />}
         </figure>
       ) : (
-        <PickPhoto className={busy ? 'finder busy' : 'finder'} onPick={(files) => void start(files, false)}>
-          <i /><i /><i /><i />
-          <CoffeePicture look={look.process ? look : SAMPLE} size="m" />
-          <span className="button primary"><Icon name="camera" />Take or pick a photo</span>
-        </PickPhoto>
+        <>
+          <TakePhoto className="finder" busy={!!busy} onPick={(files) => { setOtherSide(() => TakePhoto); void start(files, false); }}>
+            <i /><i /><i /><i />
+            <CoffeePicture look={look.process ? look : SAMPLE} size="m" />
+            <span className="button primary"><Icon name="camera" />Take a photo</span>
+          </TakePhoto>
+          {!busy && <ChoosePhoto className="button wide" several onPick={choose} />}
+        </>
       )}
       {!photo && !busy && <p className="hint">Your phone reads the text itself, so the photo stays on it.{first && ' The first time, it downloads about 10 MB for that.'}</p>}
       {busy && (
@@ -223,8 +213,8 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
       {busy !== 'claude' && children}
       {photo && !busy && (
         <div className="buttons">
-          {children && <PickPhoto className="button small" onPick={(files) => void start(files, true)}><Icon name="more" />Other side</PickPhoto>}
-          <PickPhoto className="button small" onPick={(files) => void start(files, false)}><Icon name="camera" />New photo</PickPhoto>
+          {children && <OtherSide className="button small" several onPick={(files) => void start(files, true)}><Icon name="more" />Other side</OtherSide>}
+          <ChoosePhoto className="button small" several onPick={choose}><Icon name="camera" />New photo</ChoosePhoto>
         </div>
       )}
       {photo && !busy && (!problem || problem.is === 'no text') && <button type="button" className="link ask-instead" onClick={() => void askClaude()}>Something wrong? Ask Claude to read it</button>}
