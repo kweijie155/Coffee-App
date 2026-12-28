@@ -2,8 +2,8 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { beanLook } from '../app/beanLook';
 import type { LogEntry } from '../app/log';
-import { bagNames, clock, dial, DRINK, tasteLine } from '../app/words';
-import { defaultRules, DRAINED, type Taste } from '../engine';
+import { bagNames, clock, dial, DRINK, feel, tasteLine } from '../app/words';
+import { defaultRules, DRAINED } from '../engine';
 import type { Bean, Roaster } from '../storage/types';
 import { CoffeePicture } from './CoffeePicture';
 import { Icon } from './Icon';
@@ -67,8 +67,6 @@ export function Trail({ entries, day }: { entries: LogEntry[]; day: (e: LogEntry
     </>
   );
 }
-
-const feel = (t: Taste | null) => (!t ? '' : t.extraction < 0 ? 'sour' : t.extraction > 0 ? 'bitter' : t.strength === 0 && !t.flags?.length ? 'balanced' : '');
 
 function LogRow({ entry: e, mark, day, children }: { entry: LogEntry; mark: ReactNode; day?: string; children: ReactNode }) {
   const [to, what, note] = 'yield_g' in e

@@ -40,3 +40,11 @@ export function freshness(bean: Pick<Bean, 'roast_class_resolved'>, bag: Pick<Ba
     why: frozen ? 'The freezer stops the clock. It goes on when you take the beans out.' : why[state],
   };
 }
+
+// Where everything is on a line of all its days, from 0 to 1. A coffee past its peak
+// moves on along the rest of it, and then stays at the end.
+const AFTER = 0.2; // the share of the line after the best days
+export function track({ day, ready, best: [first, last] }: Freshness) {
+  const days = last / (1 - AFTER);
+  return { ready: ready / days, first: first / days, last: last / days, now: Math.min(1, day / days) };
+}

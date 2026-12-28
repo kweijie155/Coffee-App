@@ -4,8 +4,9 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
-import { BagDetails, Bags } from './screens/Bags';
+import { BagDetails } from './screens/Bags';
 import { BagForm } from './screens/BagForm';
+import { Beans } from './screens/Beans';
 import { BrewDetails } from './screens/BrewDetails';
 import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
@@ -24,7 +25,7 @@ import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 import { ScreenChange } from './ui/ScreenChange';
 
-const TABS: [string, string, IconName][] = [['/', 'Today', 'today'], ['/bags', 'Bags', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
+const TABS: [string, string, IconName][] = [['/', 'Dial in', 'dial'], ['/bags', 'Beans', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
 
 // GitHub Pages can't send every address to index.html, so the page address
 // lives after a "#", as in /#/bags.
@@ -53,7 +54,7 @@ export function App() {
             <Route path="/brews/:id/edit" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
               <Route index element={<Today />} />
-              <Route path="/bags" element={<Bags />} />
+              <Route path="/bags" element={<Beans />} />
               <Route path="/bags/new" element={<BagForm />} />
               <Route path="/bags/:id" element={<BagDetails />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />

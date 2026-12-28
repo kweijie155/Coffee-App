@@ -7,6 +7,7 @@ import { settleAfterKeyboard } from './app/scroll';
 import { smoothFolds } from './ui/folds';
 import './styles.css';
 import './pictures.css';
+import './beans.css';
 import './photo.css';
 import './recipes.css';
 import './claude.css';

@@ -60,15 +60,25 @@ export function flushBrief(level: FlushLevel, title: string): string {
   return `${title}${extra_s ? `, then\u00a0${extra_s}\u00a0s\u00a0more` : ''}. Wait\u00a0${t.rebound_wait_s}\u00a0s.`;
 }
 
+const word = (scale: TasteWord[], value: number) => scale.find((w) => w.value === value)?.label ?? '';
 export function tasteWords(taste: Taste | null): string {
   if (!taste) return 'Choked, not tasted';
-  const word = (scale: TasteWord[], value: number) => scale.find((w) => w.value === value)?.label ?? '';
   const extraction = word(EXTRACTION, taste.extraction);
   return taste.strength === 0 ? extraction : `${extraction}, ${word(STRENGTH, taste.strength).toLowerCase()}`;
 }
 
 // With what else K noticed: "Balanced. Drying".
 export const tasteLine = (taste: Taste | null) => [tasteWords(taste), taste?.flags?.map((f) => FLAG[f]).join(', ')].filter(Boolean).join('. ');
+
+// Which side it leaned to, for the colour of its bead. '' is neither: not tasted, or
+// something else was off.
+export const feel = (t: Taste | null) => (!t ? '' : t.extraction < 0 ? 'sour' : t.extraction > 0 ? 'bitter' : t.strength === 0 && !t.flags?.length ? 'balanced' : '');
+// One short word, for where there is no room for more: the first thing to put right.
+export function tasteBrief(t: Taste | null): string {
+  if (!t) return 'Choked';
+  if (t.extraction === 0 && t.strength !== 0) return word(STRENGTH, t.strength);
+  return t.extraction === 0 && t.flags?.length ? FLAG[t.flags[0]] : word(EXTRACTION, t.extraction);
+}
 
 export function basketWords(s: Settings): string {
   const known = [s.basket_rated_g !== null && `${s.basket_rated_g} g stamped on it`, s.max_dose_passing_coin_test_g !== null && `${s.max_dose_passing_coin_test_g} g by the coin test`].filter(Boolean);

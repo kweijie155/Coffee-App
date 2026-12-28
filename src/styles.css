@@ -373,6 +373,7 @@ a { color: var(--accent); }
 .field label, .field-label, legend { font-weight: 600; }
 legend { padding: 0; margin-bottom: 8px; }
 .field textarea { resize: vertical; }
+::placeholder { color: var(--muted); opacity: 1; }
 .field input[type='date'] { appearance: none; text-align: left; }
 .field [aria-invalid] { border-color: var(--error); border-width: 2px; }
 .with-unit { position: relative; }

@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { defaultRules, DRAWDOWNS, type FlushLevel } from '../engine';
+import { defaultRules, DRAWDOWNS, type FlushLevel, type Taste, type TasteFlag } from '../engine';
 import { PAPERS } from '../storage/db';
 import type { Bean, Roaster } from '../storage/types';
-import { bagTitle, clock, dayCount, daysAgo, DRAWDOWN, EXTRACTION_ENDS, flushBrief, PAPER, range, sentence } from './words';
+import { bagTitle, clock, dayCount, daysAgo, DRAWDOWN, EXTRACTION_ENDS, feel, flushBrief, PAPER, range, sentence, tasteBrief } from './words';
 
 const roasters = [{ id: 'r', name: 'Test Roaster' }] as Roaster[];
 const bean = (b: Partial<Bean>) => b as Bean;
@@ -58,5 +58,15 @@ describe('numbers in words', () => {
   it('counts one day as one day', () => {
     expect([0, 1, 14.4].map(dayCount)).toEqual(['0\u00a0days', '1\u00a0day', '14.4\u00a0days']);
     expect([0, 1, 12].map(daysAgo)).toEqual(['today', '1\u00a0day ago', '12\u00a0days ago']);
+  });
+});
+
+describe('a taste at a glance', () => {
+  const taste = (extraction: number, strength = 0, flags: TasteFlag[] = []) => ({ extraction, strength, flags, tasted_in: 'straight', calibrated_user: false }) as Taste;
+  it('leans to one side, is balanced, or neither', () => {
+    expect([taste(-2), taste(-1), taste(1), taste(0), taste(0, -1), taste(0, 0, ['drying']), null].map(feel)).toEqual(['sour', 'sour', 'bitter', 'balanced', '', '', '']);
+  });
+  it('is one short word, the one that matters most', () => {
+    expect([taste(-1, 2), taste(0), taste(0, -2), taste(0, 1), taste(0, 0, ['drying']), null].map(tasteBrief)).toEqual(['A bit sour', 'Balanced', 'Weak', 'A bit intense', 'Drying', 'Choked']);
   });
 });

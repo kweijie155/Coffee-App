@@ -91,12 +91,33 @@ export const LoneBean = ({ roast, round }: { roast: RoastClass; round: boolean }
   <svg className="lone-bean" viewBox="0 0 64 64" data-roast={roast} aria-hidden="true"><Bean look={{ round, tilt: 0, flip: false }} y={31} scale={0.155} shadow /></svg>
 );
 
+export const Frost = () => (
+  <g className="frost">
+    <path className="ice thin" d="M0 0h64v64H0Zm32 12C18 13 11 23 11 35s9 20 21 20 22-8 22-20-8-22-22-23Z" />
+    <path className="ice" d="M0 0h64v64H0Zm33 6C14 7 6 20 6 34s10 26 26 26 27-11 27-26S52 7 33 6Z" />
+  </g>
+);
+
+// The bean, among what tells how it was processed. cover: for a place that isn't square.
+export function Label({ look, cover, children }: { look: BeanLook; cover?: boolean; children?: ReactNode }) {
+  const scene = look.process && SCENES[look.process];
+  const inside = look.process === 'natural'; // the bean is still in its cherry
+  return (
+    <span className="label">
+      <svg viewBox="0 0 64 64" preserveAspectRatio={cover ? 'xMidYMid slice' : undefined}>
+        {scene && <g key={`${look.process} behind`} className="behind">{scene.back}</g>}
+        <Bean key={look.roast} look={look} y={inside ? 36.5 : look.process === 'honey' ? 39 : 33} scale={inside ? 0.093 : 0.126} shadow={!inside} />
+        {scene?.front && <g key={`${look.process} before`} className="before">{scene.front}</g>}
+        {children}
+      </svg>
+    </span>
+  );
+}
+
 // size: s in a list, m beside a heading, l at the top of a page. fly: what this is
 // a picture of, one or more names. When the next screen has one of them too, it
 // flies there (src/ui/ScreenChange.tsx). mark: a small sign on the corner.
 export function CoffeePicture({ look, size = 's', fly, mark }: { look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string; mark?: ReactNode }) {
-  const scene = look.process && SCENES[look.process];
-  const inside = look.process === 'natural'; // the bean is still in its cherry
   return (
     <span className={`coffee ${size}`} data-process={look.process ?? 'none'} data-roast={look.roast ?? 'none'} data-state={look.state ?? undefined} data-fly={fly} aria-hidden="true">
       <svg className="paper" viewBox="0 0 50 60">
@@ -105,19 +126,7 @@ export function CoffeePicture({ look, size = 's', fly, mark }: { look: BeanLook;
         <path className="crimp" d="M6.5 7.3H43.5M6.3 10.3H43.7" />
         <circle className="air-hole" cx="25" cy="14.2" r="1.5" />
       </svg>
-      <span className="label">
-        <svg viewBox="0 0 64 64">
-          {scene && <g key={`${look.process} behind`} className="behind">{scene.back}</g>}
-          <Bean key={look.roast} look={look} y={inside ? 36.5 : look.process === 'honey' ? 39 : 33} scale={inside ? 0.093 : 0.126} shadow={!inside} />
-          {scene?.front && <g key={`${look.process} before`} className="before">{scene.front}</g>}
-          {look.state === 'frozen' && (
-            <g className="frost">
-              <path className="ice thin" d="M0 0h64v64H0Zm32 12C18 13 11 23 11 35s9 20 21 20 22-8 22-20-8-22-22-23Z" />
-              <path className="ice" d="M0 0h64v64H0Zm33 6C14 7 6 20 6 34s10 26 26 26 27-11 27-26S52 7 33 6Z" />
-            </g>
-          )}
-        </svg>
-      </span>
+      <Label look={look}>{look.state === 'frozen' && <Frost />}</Label>
       {look.state === 'frozen' && <Badge name="cold" d="M9 4v10M4.7 6.5l8.6 5M4.7 11.5l8.6-5" />}
       {look.decaf && <Badge name="night" d="M11.6 12.9A5 5 0 0 1 8.5 4.3a5 5 0 1 0 5.6 6.8 5 5 0 0 1-2.5 1.8Z" />}
       {mark && <span className="coffee-mark">{mark}</span>}

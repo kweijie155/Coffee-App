@@ -1,5 +1,5 @@
 import type { DrinkType } from '../engine';
-import { useStored } from './data';
+import { readStored, useStored, writeStored } from './data';
 
 export type Mode = 'espresso' | 'filter';
 type Picks = Record<string, { mode?: Mode; drink?: DrinkType }>;
@@ -18,4 +18,13 @@ export function usePicks(bagId: string | undefined) {
       if (bagId !== undefined) setPicks({ ...picks, [bagId]: { ...picked, ...next } });
     },
   };
+}
+
+// The bag K takes next, chosen on another screen. The Dial in tab opens on it.
+export function putOnCounter(bagId: string, mode?: Mode): void {
+  writeStored('bag', bagId);
+  if (!mode) return;
+  const picks = readStored<Picks>('picks') ?? {};
+  writeStored('mode', mode);
+  writeStored('picks', { ...picks, [bagId]: { ...picks[bagId], mode } });
 }

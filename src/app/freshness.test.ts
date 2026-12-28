@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultRules, type RoastClass } from '../engine';
 import { bag, bean } from '../storage/testData';
 import type { Bag } from '../storage/types';
-import { freshness } from './freshness';
+import { freshness, track } from './freshness';
 
 // A light roast: at least 7 days of rest, at its best from day 10 to 21.
 const on = (day: number, changes: Partial<Bag> = {}) => freshness(bean(), bag({ roast_date: '2026-12-01', ...changes }), new Date(2026, 11, 1 + day, 9));
@@ -52,5 +52,19 @@ describe('the best days in the rules', () => {
   });
   it('have a tag', () => {
     expect(peak_days.tag).toMatch(/consensus/);
+  });
+});
+
+describe('the track of all its days', () => {
+  it('has every part in proportion, with room after the best days', () => {
+    const t = track({ ...freshness(bean({ roast_class_resolved: 'medium' }), bag({ roast_date: '2026-12-01' }), new Date('2026-12-08T08:00:00+08:00')) });
+    const [first, last] = defaultRules.esp.peak_days.medium;
+    expect(t.last).toBeCloseTo(0.8);
+    expect(t.first / t.last).toBeCloseTo(first / last);
+    expect(t.ready / t.last).toBeCloseTo(defaultRules.esp.min_rest_days.medium / last);
+    expect(t.now / t.last).toBeCloseTo(7 / last);
+  });
+  it('keeps an old coffee at its end', () => {
+    expect(track({ ...freshness(bean({}), bag({ roast_date: '2026-01-01' }), new Date('2026-12-08T08:00:00+08:00')) }).now).toBe(1);
   });
 });

@@ -7,7 +7,7 @@ import { oklchHex } from '../lib/oklab';
 import type { BagColour, Bean } from '../storage/types';
 
 const OF_PROCESS: Record<Process, BagColour> = {
-  washed: { hue: 214, chroma: 0.1, light: 0.82 },
+  washed: { hue: 217, chroma: 0.072, light: 0.82 },
   natural: { hue: 33, chroma: 0.14, light: 0.77 },
   honey: { hue: 80, chroma: 0.14, light: 0.84 },
   experimental: { hue: 300, chroma: 0.12, light: 0.78 },
