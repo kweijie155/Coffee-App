@@ -59,7 +59,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     <Page back="/bags" className="coffee-page" action={(
       <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
     )}>
-      <section className="bag-card open toned" style={{ ...tone, ...nameStyle(names.coffee) }}>
+      <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
         <div className="around">
           <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onRemove={() => void remove()} onFailed={setFailed} />
           <h1>{names.coffee}</h1>

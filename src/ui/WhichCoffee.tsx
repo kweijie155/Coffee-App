@@ -20,7 +20,7 @@ export function CoffeeInUse({ data, bags, bag, now, onPick, children }: { data: 
   return (
     <>
       <OnTheCounter key={bag.id}>
-        <header className="bag-card in-use toned" style={toneStyle(toneOf(bean))}>
+        <header className="bag-card in-use toned" data-card={bean.id} style={toneStyle(toneOf(bean))}>
           <h1 className="visually-hidden">Dial in</h1>
           <button type="button" className="in-use-pick" aria-haspopup="dialog" onClick={() => setPicking(true)}>
             <span className="in-use-name"><strong>{coffee}</strong><Icon name="down" /></span>

@@ -17,6 +17,9 @@
 @keyframes away { to { translate: var(--x) var(--y); } }
 @keyframes shade { from { opacity: 0; } }
 @keyframes fade { to { opacity: 0; } }
+/* Where on a card the finger is, from -1 to 1 */
+@property --lean-x { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --lean-y { syntax: '<number>'; inherits: false; initial-value: 0; }
 
 /* A copy of what is gone, on its way out (ghost.ts) */
 .ghost { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
@@ -47,6 +50,24 @@
 .ghost.flying > * { animation: tip 380ms ease-in-out !important; }
 @keyframes fly { from { transform: var(--from); } to { transform: var(--to); } }
 @keyframes tip { 35% { rotate: -8deg; } }
+
+/* A coffee is opened. Its bag comes up over the old screen and unfolds with its name on
+   it, the photo grows along, and the rest follows. On the way back it folds up into its
+   place in the row. */
+:is([data-move='open'], [data-move='shut']) .leaving { z-index: -1; --x: 0px; }
+:is([data-move='open'], [data-move='shut']) [data-lands] { z-index: 1; }
+[data-gone] { visibility: hidden; } /* the bag itself is the one that moves */
+[data-move='open'] #root > main > :not([data-lands]) { --y: 36px; animation: slide 420ms var(--glide), shade 220ms 90ms ease-out backwards; }
+[data-move='open'] #root > main > .page-head { --y: 0px; }
+[data-move='open'] :is([data-lands] > :not(.around), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
+[data-move='open'] [data-lands]::before { animation: shade 240ms 340ms ease-out backwards; }
+[data-move='shut'] :is(#root > main > :not(:has([data-lands])), .cards > :not([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
+:is([data-move='open'], [data-move='shut']) .ghost.flying > * { animation: none !important; }
+[data-move='shut'] .ghost.flying { animation-duration: 300ms; }
+.ghost.flying > .window { width: 100%; }
+.ghost.flying .take { animation: shade 200ms 180ms ease-out backwards !important; }
+[data-move='shut'] .ghost.flying .take { animation: fade 120ms ease-out both !important; }
+[data-move='shut'] [data-lands] .sticker { animation: shade 160ms 300ms ease-out backwards; }
 
 /* The app opens: the screen settles, one part shortly after the other. */
 [data-move='start'] #root > main > * { --y: 22px; animation: enter 440ms var(--ease) backwards; }

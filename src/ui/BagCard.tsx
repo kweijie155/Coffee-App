@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react';
 import { Link } from 'react-router';
 import type { Coffee, Line } from '../app/collection';
 import { isShot } from '../app/collection';
@@ -17,7 +18,7 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
   const names = bagNames(bean, roaster ? [roaster] : []);
   const dialed = lines.some((l) => l.dialed);
   return (
-    <article className="bag-card toned" style={{ ...toneStyle(toneOf(bean)), ...nameStyle(names.coffee) }}>
+    <article className="bag-card toned" data-card={bean.id} onPointerDown={leanTo} style={{ ...toneStyle(toneOf(bean)), ...nameStyle(names.coffee) }}>
       <div className="bag-top">
         <div className="bag-says">
           <h3><Link to={`/bags/${bag.id}`}>{names.coffee}{bean.buy_again && <BuyAgain />}</Link></h3>
@@ -34,6 +35,13 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
       </ul>
     </article>
   );
+}
+
+// The bag gives way where the finger is (.bag-card in src/motion.css).
+function leanTo({ currentTarget: card, clientX, clientY }: PointerEvent<HTMLElement>) {
+  const { left, top, width, height } = card.getBoundingClientRect();
+  card.style.setProperty('--lean-x', (((clientX - left) / width) * 2 - 1).toFixed(2));
+  card.style.setProperty('--lean-y', (((clientY - top) / height) * 2 - 1).toFixed(2));
 }
 
 // Beside a name
