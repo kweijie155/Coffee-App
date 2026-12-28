@@ -60,11 +60,12 @@
 /* The coffee in use on Dial in: the top of its bag, so its numbers stay in view. The
    name can take two lines, and the roaster is there when it takes one. */
 .bag-card.in-use { --side: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 12px; padding-block: 32px 10px; }
-.in-use-pick { display: block; max-height: 3.3rem; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: inherit; text-align: left; }
+.in-use-pick { display: block; max-height: 3.45rem; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: inherit; text-align: left; }
 .in-use-pick::after { content: ''; position: absolute; inset: 0; }
-.in-use-pick strong { font: 600 min(1.5rem, 14vw)/1.1 var(--figure); overflow-wrap: anywhere; }
-.in-use-pick .icon { width: 1.125rem; height: 1.125rem; margin: 0 0 -0.15em 6px; }
-.in-use-pick > span { display: block; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+.in-use-name { display: flex; align-items: center; gap: 6px; }
+.in-use-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-bottom: 0.1em; overflow: hidden; font: 600 min(1.5rem, 14vw)/1.1 var(--figure); overflow-wrap: anywhere; }
+.in-use-name .icon { flex: none; width: 1.125rem; height: 1.125rem; }
+.in-use-roaster { display: block; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .in-use-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
 .in-use-photo { position: relative; z-index: 1; grid-area: 1 / 2 / 3 / 3; margin-top: -10px; }
 

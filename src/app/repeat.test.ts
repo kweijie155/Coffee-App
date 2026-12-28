@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { defaultRules } from '../engine';
 import { espressoFound, v60Found } from '../engine/testRecipes';
 import { bag, bean, brew, logData, shot } from '../storage/testData';
 import type { AppEvent, Bag, Bean, Brew, Shot } from '../storage/types';
 import { buildLog } from './learning';
 import type { LogEntry } from './log';
 import { nextBrew, nextShot } from './plan';
-import { bagFor, recipeAgain, repeating, withoutRepeat, withRepeat } from './repeat';
+import { bagFor, differsNow, recipeAgain, repeating, withoutRepeat, withRepeat } from './repeat';
 
 const now = new Date('2026-12-22T09:30:00');
 const taste = (extraction: number, strength = 0) => ({ extraction, strength, flags: [], tasted_in: 'straight' as const });
@@ -48,6 +49,27 @@ describe('the bag to repeat it with', () => {
   });
   it('is none when there is no open bag, or when the dial says something else since', () => {
     expect([on([finished]), on([finished, { ...other, bean_id: 'b2' }]), on([own], [{ id: 'e', type: 're_anchor', at: at(19) }])]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('what K does differently now', () => {
+  const { settings } = logData({});
+  const now = { ...settings, feed_method: 'slow' as const, espresso_rpm: 1000, filter_paper: 'hario_tabbed' };
+  it('is how the beans go in, or the speed of the grinder', () => {
+    expect(differsNow(shot({ feed_method: 'dump', grind_rpm: 1000 }), now)).toBe('You put the beans in all at once then, so expect to adjust.');
+    expect(differsNow(shot({ feed_method: 'slow', grind_rpm: 1000 }), { ...now, feed_method: 'dump' })).toBe('You fed the beans slowly then, with the motor running, so expect to adjust.');
+    expect(differsNow(shot({ feed_method: 'slow', grind_rpm: 800 }), now)).toBe('The grinder ran at 800 RPM then, so expect to adjust.');
+  });
+  it('is the paper of a brew, or the speed of the grinder', () => {
+    expect(differsNow(brew({ filter_paper: 'cafec_t90' }), now)).toBe('You used Cafec T-90 paper then, so expect to adjust.');
+    expect(differsNow(brew({ filter_paper: 'other' }), now)).toBe('You used another paper then, so expect to adjust.');
+    expect(differsNow(brew({ filter_paper: 'hario_tabbed', grind_rpm: defaultRules.fil.rpm.default - 100 }), now)).toBe(`The grinder ran at ${defaultRules.fil.rpm.default - 100} RPM then, so expect to adjust.`);
+  });
+  it('is nothing when it is the same, or not known', () => {
+    expect(differsNow(shot({ feed_method: 'slow', grind_rpm: 1000 }), now)).toBeNull();
+    expect(differsNow(shot({ feed_method: 'slow', grind_rpm: undefined }), now)).toBeNull();
+    expect(differsNow(shot({ feed_method: 'slow', grind_rpm: 800 }), { ...now, espresso_rpm: null })).toBeNull();
+    expect(differsNow(brew({ filter_paper: 'hario_tabbed', grind_rpm: defaultRules.fil.rpm.default }), now)).toBeNull();
   });
 });
 

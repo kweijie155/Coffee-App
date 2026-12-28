@@ -55,12 +55,13 @@
 [data-move='start'] #root > main > :nth-child(n + 4) { animation-delay: 115ms; }
 [data-move='start'] .tabs { --y: 100%; animation: slide 420ms var(--glide) backwards; }
 
-/* Today. Another coffee: its bag is put down where the last one was lifted away, and
-   the card comes in from the side of what K picked. */
+/* The colour behind a coffee's page follows its process, in the form too. */
 .washed-over::before { transition: background-color 420ms ease-out; }
+
+/* Dial in. Another coffee: its bag is put down where the last one was lifted away, and
+   the card comes in from the side of what K picked. */
 [data-turn] .recipe { --x: 28px; animation: settle 280ms var(--ease); }
 [data-turn~='left'] .recipe { --x: -28px; }
-[data-turn~='bag'] :is(.bag-name, .bag-line p) { --y: 8px; animation: enter 260ms 60ms var(--ease) backwards; }
 .bag-away > .on-counter { --x: -14px; --y: -34px; animation: leave 200ms ease-out both !important; }
 
 /* Recipes. The other kind comes in from its side, a new one from below, and one that
@@ -106,17 +107,16 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 .choice-row span, .chip-row span, .scale-row span, .tabs a { transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The pill slides to the tab, and its icon moves once: the cup steams, the bag
-     hops, the clock runs back, the knobs slide. */
+  /* The pill slides to the tab, and its icon moves once: the dial turns to where it
+     points, the bag hops, the clock runs back, the knobs slide. */
   .tab-pill { transition: translate 300ms var(--glide), opacity 160ms ease-out; }
-  .tabs .active [data-icon='today'] .icon-part { animation: steam 1100ms ease-in-out; }
-  .tabs .active [data-icon='today'] .icon-part + .icon-part { animation-delay: 140ms; }
+  .tabs .active [data-icon='dial'] .icon-part { --was: -130deg; transform-origin: 12px 13.3px; animation: turn 620ms var(--by-hand); }
   .tabs .active [data-icon='bags'] { animation: hop 460ms ease-in-out; }
   .tabs .active [data-icon='history'] .icon-part { transform-origin: 12px 12px; animation: run-back 700ms var(--by-hand); }
   .tabs .active [data-icon='settings'] .icon-part { --x: -7px; animation: slide 460ms var(--by-hand); }
   .tabs .active [data-icon='settings'] .icon-part + .icon-part { --x: 7px; }
   :is([data-turn~='bag'], [data-move='start']) .on-counter { transform-origin: 50% 100%; animation: put-down 480ms ease-out; }
-  .bag-away > .on-counter .coffee { rotate: -9deg; }
+  .bag-away .bag-card { rotate: -2.5deg; }
   /* The machine: its warmth creeps along, and it steams while it gets there. */
   .machine-heat::before { transition: transform 900ms var(--by-hand); }
   .machine:not(.off) .machine-picture { animation: pop 340ms var(--ease); }
@@ -374,7 +374,6 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes scan-along { from { translate: 0; } to { translate: 233%; } }
 @keyframes roll-in { from { rotate: -140deg; scale: 0.4; } }
 @keyframes found { 25% { background-color: var(--accent-soft); } }
-@keyframes steam { 0% { opacity: 1; } 35% { opacity: 0; translate: 0 -3px; } 36% { opacity: 0; translate: 0 3px; } 70% { opacity: 1; translate: 0 -0.5px; } }
 @keyframes pop { from { scale: 0.94; } 45% { scale: 1.045; } }
 @keyframes roll { from { rotate: -1turn; } }
 @keyframes put-down { 0% { opacity: 0; translate: 12px -30px; rotate: 9deg; animation-timing-function: ease-in; } 45% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; } 65% { scale: 1.07 0.91; } 84% { scale: 0.98 1.03; } }
@@ -405,9 +404,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 /* A see-through control lies over each of these. Shrinking or dimming brings them
    to the front, and an iPhone drops a tap when something else has come under the
    finger. So a finger always passes through them. */
-.bag-pick > :not(select), :is(.choice-row, .chip-row, .scale-row, .picker) span { pointer-events: none; }
+:is(.choice-row, .chip-row, .scale-row, .picker) span { pointer-events: none; }
 /* Too small or too wide to shrink: these dim while a finger is on them. */
-.link:active, .next-move:active, .note-tag:active, .bag-pick:active > .bag-name, .grind-hint button:active, summary:active { opacity: 0.6; }
+.link:active, .next-move:active, .note-tag:active, .grind-hint button:active, summary:active { opacity: 0.6; }
 /* Less motion: things still fade and change colour, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }

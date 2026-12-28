@@ -1,14 +1,15 @@
 // "Use again": K takes the settings of a shot or a brew from before, instead of the
 // app's next step. It holds until the next one of that bag is logged, like a grind K
 // sets on the ring. Only which one it is gets stored, so a correction to it counts too.
-import type { Recommendation } from '../engine';
-import type { Bag, Bean, Brew, Shot } from '../storage/types';
+import { defaultRules, type Recommendation } from '../engine';
+import type { Bag, Bean, Brew, Settings, Shot } from '../storage/types';
 import { isShot } from './collection';
 import { brewLogOf, type FilterLearning } from './filterLearning';
 import { beansSince, isSince, logOf, logUsing, recipeFor, type BagLearning, type LearningLog } from './learning';
 import { byTime, type LogData, type LogEntry } from './log';
 import type { Mode } from './picks';
 import { recipeInUse, usingRecipe } from './recipes';
+import { PAPER } from './words';
 
 type Logged = Pick<LogData, 'shots' | 'brews'>;
 export type Repeats = Record<string, { from: string; after: string | null }>;
@@ -41,6 +42,16 @@ export function bagFor(entry: LogEntry, log: LearningLog): Bag | null {
   if (!isSince(log, entry)) return null;
   const open = log.data.bags.filter((b) => b.bean_id === entry.bean_id && b.status !== 'finished');
   return open.find((b) => b.id === entry.bag_id) ?? open.sort((a, b) => byTime({ timestamp: b.created_at }, { timestamp: a.created_at }))[0] ?? null;
+}
+
+// What K does differently now, so the same settings may give another cup.
+export function differsNow(entry: LogEntry, now: Pick<Settings, 'feed_method' | 'espresso_rpm' | 'filter_paper'>): string | null {
+  const rpm = isShot(entry) ? now.espresso_rpm : defaultRules.fil.rpm.default;
+  const then = isShot(entry)
+    ? entry.feed_method !== now.feed_method && (entry.feed_method === 'slow' ? 'You fed the beans slowly then, with the motor running' : 'You put the beans in all at once then')
+    : entry.filter_paper !== now.filter_paper && `You used ${entry.filter_paper in PAPER && entry.filter_paper !== 'other' ? PAPER[entry.filter_paper] : 'another'} paper then`;
+  const what = then || (entry.grind_rpm && rpm && entry.grind_rpm !== rpm && `The grinder ran at ${entry.grind_rpm} RPM then`);
+  return what ? `${what}, so expect to adjust.` : null;
 }
 
 export interface Again { bean: Bean; rec: Recommendation; learning: BagLearning; filter: FilterLearning; repeats: LogEntry | null }

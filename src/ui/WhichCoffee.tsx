@@ -23,8 +23,8 @@ export function CoffeeInUse({ data, bags, bag, now, onPick, children }: { data: 
         <header className="bag-card in-use toned" style={toneStyle(toneOf(bean))}>
           <h1 className="visually-hidden">Dial in</h1>
           <button type="button" className="in-use-pick" aria-haspopup="dialog" onClick={() => setPicking(true)}>
-            <strong>{coffee}</strong><Icon name="down" />
-            {roaster && <span>{roaster}</span>}
+            <span className="in-use-name"><strong>{coffee}</strong><Icon name="down" /></span>
+            {roaster && <span className="in-use-roaster">{roaster}</span>}
             <span className="visually-hidden">, use another coffee</span>
           </button>
           <div className="in-use-line"><p>{dayAndWords(bean, bag, now)}</p>{children}</div>
