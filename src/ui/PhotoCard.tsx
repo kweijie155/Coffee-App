@@ -54,6 +54,7 @@ const SAMPLE: BeanLook = { process: 'natural', roast: 'medium_light', round: fal
 
 interface Props {
   look: BeanLook;
+  brought: File[] | null; // K took the photo on another screen
   onRead: (pieces: Piece[], adding: boolean) => void; // the text and its places. adding: another side of the same bag
   onAnswer: (answer: string) => void; // what Claude read, through K's helper
   onPhoto: (photo: Blob | null) => void; // the first side of the bag, to keep with the coffee. null: K took it back
@@ -63,7 +64,7 @@ interface Props {
 
 // A photo of the bag, read on the phone itself, and by Claude when K asks for that.
 // The card shows what is happening to it.
-export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: Props) {
+export function PhotoCard({ look, brought, onRead, onAnswer, onPhoto, onAsk, children }: Props) {
   const [helper] = useHelper();
   const [shown, setShown] = useState(START);
   const [first, setFirst] = useState(false); // the reader isn't on this phone yet
@@ -80,6 +81,9 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
   useEffect(() => { void hasFiles().then((here) => setFirst(!here)); }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   useEffect(() => stop, []);
+  useEffect(() => {
+    if (brought) take(brought);
+  }, []); // only the one it was opened with
 
   function stop() {
     run.current += 1;
@@ -125,6 +129,7 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
   }
 
   const choose = (files: File[]) => { setOtherSide(() => ChoosePhoto); void start(files, false); };
+  const take = (files: File[]) => { setOtherSide(() => TakePhoto); void start(files, false); };
 
   // One tap: the same photos go to Claude, by way of K's helper.
   async function askClaude() {
@@ -169,7 +174,7 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
         </figure>
       ) : (
         <>
-          <TakePhoto className="finder" busy={!!busy} onPick={(files) => { setOtherSide(() => TakePhoto); void start(files, false); }}>
+          <TakePhoto className="finder" busy={!!busy} onPick={take}>
             <i /><i /><i /><i />
             <CoffeePicture look={look.process ? look : SAMPLE} size="m" />
             <span className="button primary"><Icon name="camera" />Take a photo</span>

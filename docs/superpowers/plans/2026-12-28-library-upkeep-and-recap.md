@@ -83,7 +83,8 @@ Files: `src/storage/types.ts`, `db.ts`, `photos.ts`, `backup.ts`, `export-schema
 - [x] Tests: stored, replaced, removed; out and in with a backup; a version 5 file reads; the row from light to dark with printed and guessed levels.
 - [x] The dish on the coffee's page, its sheet with the scale and the row; "Not on the bag? Take a photo of the beans" in the form.
 - [x] Commit.
-- [ ] Full checks for round one, pull request, merge, live check.
+- [x] Full checks for round one, pull request, merge, live check.
+- [x] K's correction: "By photo I meant the bag of beans". A camera button for a new bag on Beans, in the list of coffees and on the empty screens (`src/ui/AddBag.tsx`, `src/app/handover.ts` + test); the dish of loose beans only where K has such a photo.
 
 ## Task 7: upkeep
 

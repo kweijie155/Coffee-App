@@ -11,7 +11,6 @@ import { TakePhoto } from './PickPhoto';
 
 // How to take it, and what to do differently when the app couldn't tell.
 export const HOW = 'Put a few beans on white paper, in daylight and without the flash.';
-export const WHY = 'The app compares them with the paper, so it can tell how dark they are.';
 export const TRY: Record<Extract<BeansSeen, { problem: string }>['problem'], string> = {
   'no paper': 'It needs white paper to compare them with. Leave some of it empty around the beans.',
   'no beans': "It couldn't find roasted beans in this photo. Take it from above, with a few beans in the middle.",

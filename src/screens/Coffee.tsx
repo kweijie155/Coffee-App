@@ -93,9 +93,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
         <div className="around">
           <div className="pictures">
             <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
-            <button type="button" className="beans-window" aria-label={bean.beans_photo ? 'Your photo of the beans' : 'Add a photo of the beans'} onClick={() => setBeansOpen(true)}>
-              <BeansDish bean={bean}>{!bean.beans_photo && <span className="dish-sign"><Icon name="camera" /></span>}</BeansDish>
-            </button>
+            {bean.beans_photo && <button type="button" className="beans-window" aria-label="Your photo of the beans" onClick={() => setBeansOpen(true)}><BeansDish bean={bean} /></button>}
           </div>
           <h1>{names.coffee}</h1>
           {names.roaster && <p>{names.roaster}</p>}

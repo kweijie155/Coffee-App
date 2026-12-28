@@ -8,6 +8,7 @@ import { showOnScreen } from '../app/device';
 import { currentBrewLog } from '../app/filterLearning';
 import { labelFacts, type LabelFact } from '../app/labelFacts';
 import { currentLog } from '../app/learning';
+import { handed } from '../app/handover';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
 import { putOnCounter } from '../app/picks';
@@ -60,8 +61,8 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<ParsedLabel | null>(null);
   // A coffee K has bought before. The page of a coffee sends its id along.
-  const sent = (useLocation().state as { again?: string } | null)?.again;
-  const [again, setAgain] = useState<Bean | null>(() => (sent && data.beans.get(sent)) || null);
+  const sent = useLocation().state as { again?: string; photo?: string } | null;
+  const [again, setAgain] = useState<Bean | null>(() => (sent?.again && data.beans.get(sent.again)) || null);
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it
@@ -235,7 +236,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   const reading = (
     <>
-      <PhotoCard look={look} onRead={readPhoto} onAnswer={showLabel} onPhoto={setPhoto} onAsk={() => setAsking(true)}>
+      <PhotoCard look={look} brought={handed(sent?.photo)} onRead={readPhoto} onAnswer={showLabel} onPhoto={setPhoto} onAsk={() => setAsking(true)}>
         {parsed && (
           <>
             <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />
@@ -305,7 +306,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             </Banner>
           )}
           <Tick label="I'm guessing (it's not on the bag)" checked={d.guessing} onChange={set('guessing')} />
-          {(!d.roast_class || d.guessing || beans) && !editing?.bean.beans_photo && (
+          {((parsed && !d.roast_class) || d.guessing || beans) && !editing?.bean.beans_photo && (
             <BeansGuess roast={d.roast_class || null} onSeen={(kept, level) => {
               setBeans(kept);
               if (!level) return;

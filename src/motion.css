@@ -382,8 +382,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .tick path { transition: stroke-dashoffset 220ms 60ms ease-out; }
   summary::after { transition: rotate 220ms var(--ease); }
   /* Down at once, back up softly. */
-  .button, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
-  .button:active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
+  .button, .add-bag > *, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  .button:active, .add-bag > :active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
   .timer-button, .timer .button { transition: scale 260ms var(--ease); }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }

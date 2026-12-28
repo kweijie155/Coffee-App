@@ -203,9 +203,9 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - Tasting notes are chips with a small drawing for the kind of flavour (`src/app/flavours.ts`). A note the app doesn't know is a chip without one.
 - All drawings are the app's own SVG. They are built into the app, so they work offline.
 
-**K's own photo.** Each coffee can have one. The first photo K takes to fill in the form is kept without another question. On the coffee's page K can add one, change it or remove it, with Undo. When a photo can't be kept, the bag is saved anyway, and the coffee's page says so.
+**K's own photo of the bag.** Each coffee can have one. The camera button beside "Add a bag" opens the camera from the Beans tab and from the list of coffees; on both empty screens it is the first button. The form then reads the photo, and keeps it without another question. On the coffee's page K can add one, change it or remove it, with Undo. When a photo can't be kept, the bag is saved anyway, and the coffee's page says so.
 
-**A photo of the beans.** Each coffee can have that too. It lies in a small dish in front of the bag, on the coffee's page and on its card. K puts a few beans on white paper and takes the photo there or in the form.
+**When the bag gives no roast level,** the form offers a photo of the loose beans: a few of them on white paper. The photo then lies in a small dish in front of the bag, on the coffee's page and on its card. A coffee without one shows only its bag, because by "a photo of beans" K means the bag.
 
 - The app compares the beans with the paper beside them, so the light in the room hardly matters (`src/reader/beans.ts`). It finds the paper and the beans itself, and says what to do when it can't: no white paper, no roasted beans, too dark.
 - From that it says about how dark the roast is, in four steps: light, medium, medium-dark and dark (`roast_from_photo` in `bean_glossary.json`). A photo shows only the outside of the beans, and no phone camera is a colour meter, so the app always adds that this is rough.
@@ -656,7 +656,7 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
 - **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
 
-- **A library of recipes and a photo of the beans**: 48 published recipes in the app take the place of the search with Claude, the camera is one tap away, and a photo of the beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else is planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
+- **A library of recipes, and the camera one tap away**: 48 published recipes in the app take the place of the search with Claude. A new bag starts with its photo, and where the bag gives no roast level, a photo of the loose beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else is planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
 
 ### M2. Bean entry, paste box, roasters, storage
 
