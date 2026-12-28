@@ -87,7 +87,7 @@ export function Recipes() {
   const toDialIn = bag.status !== 'finished' && <button type="button" className="link" onClick={() => { putOnCounter(bag.id, mode); navigate('/'); }}>See it under Dial in</button>;
 
   return (
-    <Page title="Recipes" under={coffee} picture={<CoffeePicture look={look} size="m" fly={`bag:${bag.id}`} />} look={look} back className="recipes-page">
+    <Page title="Recipes" under={coffee} picture={<CoffeePicture look={look} size="m" fly={`bag:${bag.id}`} />} to={`/bags/${bag.id}`} look={look} back className="recipes-page">
       <Choice label="Recipes for" hideLabel value={mode} onChange={(m) => pick({ mode: m })} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       <div key={mode} className="found-list" data-kind={mode}>
         <RecipeCard recipe={null} view={own.view} used={inUse === null} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{toDialIn}</RecipeCard>

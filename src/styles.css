@@ -157,7 +157,12 @@ button, summary, select { cursor: pointer; }
 .page-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .page-head h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .page-head h1 small { display: block; color: var(--muted); font: 400 1rem/1.4 system-ui, -apple-system, sans-serif; }
-.page-head > .coffee { margin-right: 6px; }
+.page-head .coffee { margin-right: 6px; }
+/* The picture and the names lead to the coffee. All of it is the link. */
+.to-coffee { position: relative; flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.to-coffee a { color: inherit; text-decoration: none; }
+.to-coffee a::after { content: ''; position: absolute; inset: -4px 0; }
+.to-coffee .icon { width: 1.125rem; height: 1.125rem; margin-left: 2px; vertical-align: -0.2em; color: var(--accent); }
 /* A bag's own page: the bag stands beside its name, under the way back. */
 .tabs {
   position: fixed; inset: auto 0 0; z-index: 2;

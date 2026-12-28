@@ -52,7 +52,7 @@ export function BrewDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back={true}>
+    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} to={`/bags/${brew.bag_id}`} look={look} back={true}>
       <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} rules={data.rules} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
@@ -60,7 +60,6 @@ export function BrewDetails() {
         <Heading icon="filter">This brew</Heading>
         <p className="subtitle">{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
         <dl className="facts">
-          <Fact icon="bags" name="Coffee"><Link to={`/bags/${brew.bag_id}`}>{bagNames(bean, data.roasters).coffee}</Link></Fact>
           <Fact icon="kettle" name="Coffee and water">{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</Fact>
           <Fact icon="stopwatch" name="Time">{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</Fact>
           {method && <Fact icon="flag" name="Method">{method}</Fact>}

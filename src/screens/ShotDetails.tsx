@@ -57,7 +57,7 @@ export function ShotDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next shot' : 'Shot'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${shot.id} bag:${shot.bag_id}`} />} look={look} back={true}>
+    <Page title={isLast ? 'Next shot' : 'Shot'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${shot.id} bag:${shot.bag_id}`} />} to={`/bags/${shot.bag_id}`} look={look} back={true}>
       <SuggestionCard suggestion={suggestion} shot={shot} basket={isLast ? fitBasket(suggestion, basketRating(data.settings)) : null} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <AnchorCard shot={shot} data={data} asks={false} />}
       {tooFar && (
@@ -71,7 +71,6 @@ export function ShotDetails() {
         <Heading icon="espresso">This shot</Heading>
         <p className="subtitle">{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
         <dl className="facts">
-          <Fact icon="bags" name="Coffee"><Link to={`/bags/${shot.bag_id}`}>{bagNames(bean, data.roasters).coffee}</Link></Fact>
           <Fact icon="basket" name="In and out">{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</Fact>
           <Fact icon="stopwatch" name="Time">{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</Fact>
           <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
