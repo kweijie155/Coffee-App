@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { deleteBag } from '../app/actions';
+import { isUnsavedBrew, readBrewDraft } from '../app/brewDraft';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
 import { nameStyle } from '../app/fit';
 import { freshness } from '../app/freshness';
 import { setPhoto, usePhoto } from '../app/photo';
 import { putBack, putOnCounter, usePicks } from '../app/picks';
+import { isUnsaved, readDraft } from '../app/shotDraft';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames, dayCount, daysAgo, KIND, PROCESS, range, ROAST } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
@@ -64,6 +67,17 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     const removed = await removePhoto(bean.id);
     if (removed) setUndo({ text: 'Photo removed', run: () => void savePhoto(bean.id, removed, new Date()) });
   }
+  // Only a bag that nothing was made with can go. A shot K hasn't saved yet counts too.
+  const [pulled, brewed] = [readDraft(data.bags), readBrewDraft(data.bags)];
+  const inUse = [isUnsaved(pulled) && pulled.bag_id, isUnsavedBrew(brewed) && brewed.bag_id, ...entries.map((e) => e.bag_id)];
+  async function drop(b: Bag) {
+    const other = bags.find((o) => o !== b);
+    if (!window.confirm(`Delete ${other ? `the bag of ${shortDate(b.roast_date)}` : names.coffee}? This can't be undone.`)) return;
+    if (other) navigate(`/bags/${other.id}`, { replace: true });
+    glide();
+    await deleteBag(b);
+    if (!other) navigate('/bags', { replace: true });
+  }
   const open = state !== 'finished';
   const tone = toneStyle(toneOf(bean));
 
@@ -106,7 +120,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
       <section className="card">
         <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
-        {bags.map((b) => <OneBag key={b.id} bag={b} first={b === bag} now={now} onMove={glide} />)}
+        {bags.map((b) => <OneBag key={b.id} bag={b} first={b === bag} now={now} onMove={glide} onDelete={inUse.includes(b.id) ? undefined : () => void drop(b)} />)}
         {!open && <Choice label="Would you buy it again?" options={AGAIN} value={bean.buy_again === undefined ? 'unsure' : bean.buy_again ? 'yes' : 'no'} onChange={(answer) => buyAgain({ yes: true, no: false, unsure: undefined }[answer])} />}
       </section>
       <section className="card">
@@ -122,7 +136,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 }
 
 // One bag K bought, and what to do with it. onMove: called just before it moves on.
-function OneBag({ bag, first, now, onMove }: { bag: Bag; first: boolean; now: Date; onMove: (still: Element) => void }) {
+function OneBag({ bag, first, now, onMove, onDelete }: { bag: Bag; first: boolean; now: Date; onMove: (still: Element) => void; onDelete?: () => void }) {
   const buttons = useRef<HTMLDivElement>(null);
   const today = localDate(now);
   const frozen = frozenDays(bag, today);
@@ -145,6 +159,7 @@ function OneBag({ bag, first, now, onMove }: { bag: Bag; first: boolean; now: Da
         {bag.status !== 'active' && <button type="button" className="button small" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
         {bag.status === 'active' && <button type="button" className="button small" onClick={() => move('frozen')}>Move to the freezer</button>}
         {open && <button type="button" className="button small" onClick={() => move('finished')}>Finish bag</button>}
+        {onDelete && <button type="button" className="button small danger" onClick={onDelete}>Delete</button>}
       </div>
     </div>
   );

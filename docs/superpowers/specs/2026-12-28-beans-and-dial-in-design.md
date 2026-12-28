@@ -1,6 +1,6 @@
 # A collection of beans and a Dial in tab: design
 
-Part 3. Follows [bean pictures and motion](2026-12-23-bean-pictures-and-motion-design.md) (part 1) and [photo and recipes](2026-12-23-photo-and-recipes-design.md) (part 2).
+Part 3, as it was built. Follows [bean pictures and motion](2026-12-23-bean-pictures-and-motion-design.md) (part 1) and [photo and recipes](2026-12-23-photo-and-recipes-design.md) (part 2).
 
 ## What K asked
 
@@ -27,7 +27,7 @@ The app K means is Tazzina. Its web pages can't be opened from here, so this des
 
 Rejected: five tabs, with both Today and Dial in. Both would show the same next change and the same recipe, and K would have to guess where to pull a shot.
 
-The addresses stay (`/`, `/bags`), so nothing K saved or opened before breaks.
+The addresses stay (`/`, `/bags`), so nothing K saved or opened before breaks. Back leads to the screen before, whichever that was, and the tab K came from stays lit while a shot or a brew is open.
 
 ## The card of a coffee
 
@@ -39,7 +39,7 @@ Three versions were drawn with the app's own styles and made-up bags:
 | B | A flat card with a tilted print | Too close to Tazzina |
 | C | The photo as a cover across the card | Half of the screen per coffee, and most bag photos are half kitchen counter |
 
-On the card, from top to bottom: name, roaster, how fresh it is, the window, then one line for espresso and one for filter with the grind, the amounts and how it tasted. A coffee that is dialed in has a round sticker on its window.
+On the card, from top to bottom: name, roaster, roast and process, how fresh it is, the window, then one line for espresso and one for filter with the grind, the amounts and how it tasted. A coffee that is dialed in has a round sticker on its window. A name is as large as its longest word allows, so no word is ever cut in two.
 
 - Tap the card: the coffee's own page.
 - Tap a line: the Dial in tab, with this coffee and this way of brewing.
@@ -47,11 +47,11 @@ On the card, from top to bottom: name, roaster, how fresh it is, the window, the
 
 ### Its colour
 
-The card takes the colour of K's bag. When a photo is kept, the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (the counter), and saves hue, strength and whether the bag is dark. CSS turns that into the card, its text and its lines, at fixed lightness, so the text can always be read (4.5:1 or better) in light and dark mode.
+The card takes the colour of K's bag. When a photo is kept, the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (the counter), and saves its hue, how strong it is and how light. `src/app/tone.ts` turns that into the shades of the card, its text and its lines, for light and dark mode. A test goes through all hues: names have a contrast of 7:1 or better, the quieter text 4.5:1.
 
 A white or grey bag has no colour to take. Then, and without a photo, the card has the colour of the coffee's process, as in part 1: washed blue, natural coral, honey amber, experimental violet, wet-hulled green.
 
-Without a photo, the window shows the label scene of part 1 instead, larger.
+Without a photo, the window shows the label scene of part 1 instead, larger. The window is 3 by 4, like most bag photos.
 
 ### Its photo
 
@@ -69,24 +69,27 @@ Without a photo, the window shows the label scene of part 1 instead, larger.
 
 One card stands for a coffee. The bag behind it is the open one, else the frozen one, else the last one.
 
-**Collections that fill themselves.** Tazzina has folders you fill by hand. Here the search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: Buy again, Dialed in, Espresso, Filter, a process, a country, a flavour. A chip appears only when it would leave some coffees out and some in. The chosen chip stays in view under the title with a cross to remove it.
+**Collections that fill themselves.** Tazzina has folders you fill by hand. Here the search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: Buy again, Dialed in, Espresso, Filter, a process, a country, a flavour. A chip appears only when it would leave some coffees out and some in. Eight show, and "More" has the rest. The chosen chip stays in view under the title with a cross to remove it.
 
-**Would you buy it again?** Finishing a bag asks it, with Yes, No and Not sure. Yes gives the heart, which can also be tapped on the coffee's page at any time. Buying a coffee K said No to shows that in the form.
+**Would you buy it again?** The page of a finished coffee asks it, with Yes, No and Not sure, and the answer can be changed there later. Yes gives the heart, which can also be tapped at any time. Buying a coffee K said No to shows that in the form.
 
 ## The page of a coffee
 
-1. The top is the inside of its card: large photo, name, roaster, flavours, on the coffee's colour. Buttons for the heart and the photo.
-2. "Dial in" for espresso and filter.
-3. **How fresh it is:** a curve with resting, ready, at its best and after, and a bean on the day it is now.
-4. **What worked:** the best espresso and the best filter as tickets with their numbers and "Use this again".
-5. **Shots and brews**, linked: the map (below) and the list.
-6. Its bags, its recipes, the facts from the label.
+1. The top is the opened bag: large photo, name, roaster, roast and process, flavours, on the coffee's colour. The heart ("Buy again") is above it, the camera is on the photo. A tap on the photo shows it large, with "New photo" and "Remove".
+2. **How fresh it is**, inside the bag: a hill with the days of rest, the best days and what comes after, and a bean on the day it is now.
+3. **A ticket for espresso and one for filter.** Dialed in: the settings that were balanced, and "Use again". Not yet: the last ones, and "Dial in". One ticket does the work of the two buttons and the "What worked" of the first plan.
+4. **Its shots and brews**, linked, bag by bag. The map of the shots is only on the Dial in tab, where its ring is.
+5. Its bags, with the freezer and "Finish bag". A bag that nothing was made with can be deleted, for one that was added by mistake; its coffee goes with it when it was the only bag. A bag with shots or brews can't: they belong to it, and the app has learned from them. Then its recipes, one row for espresso and one for filter, and the facts from the label.
 
-### Use this again
+The age that counts for the grind (warm rooms age beans faster) isn't here: two ages on one page read like a mistake. It is in the recipe's details under Dial in, where it explains the grind.
+
+### Use again
 
 Tazzina lets you go back in the history to the brew that worked. Here one tap puts that shot's dose, yield, grind, preset and flush on the Dial in tab, marked as "Your shot of 12 Dec", with a way back to the app's own suggestion. It holds until the next shot of the bag, like a grind K sets on the ring. The next suggestion then starts from what K really used. That is how the engine works already.
 
-A frozen or older bag needs another grind than the shot did. The app says so, and doesn't change the number K asked for.
+Beans flow faster as they age. So the grind moves with the days between that shot and now, by the same rule as any other next shot, and the app says so with its reason. It also says what else is different now, such as another way of feeding the grinder or another paper.
+
+Only which shot it is gets stored. A correction to that shot counts here too, and a deleted one is forgotten.
 
 ## How fresh it is
 
@@ -103,15 +106,16 @@ The knowledge bank has the shortest rest per roast as data, and the best days on
 
 Days in the freezer don't count, as for the shortest rest. No recipe changes because of this: it is a picture and a sentence. The recipe already has its own rule for older beans.
 
-Words: "Resting, ready in 3 days", "Ready, at its best in 2 days", "At its best for 5 more days", "Past its peak". Below the curve, for a coffee past its peak: "Still good to drink. It flows faster as it ages, so expect to grind a little finer."
+Words: "Let it rest 3 more days", "Best in 2 days", "At its best, 12 days left", "At its best, last day", "Past its peak", "Frozen on day 5". Below the hill it says why. For a coffee past its peak: "Still good to drink: it flows faster as it ages, so expect to grind a little finer."
 
 ## The Dial in tab
 
-1. **The coffee**, on its own colour: photo, name, how fresh. Tap it for "Which coffee?", a sheet with a picture and the state of each, instead of the phone's plain list.
-2. Espresso or filter, and the machine, as today.
-3. **What to change next**, as today.
-4. **The map.** Each shot of this bag is a bead: across is the grind, on the same scale as the ring below it, up is bitter, down is sour, and the band in the middle is balanced. A line joins them in order. An open ring marks the next shot at the pointer. The map turns with the ring, because it is the same scale. So K sees what the ring can't say: finer went bitter, coarser went sour, and the next one goes in between.
-5. The ring, the numbers, the flush, the drink, as today. The flush becomes one line with its explanation behind a tap, which makes the room for the map.
+1. **The coffee**, on its own colour: photo, name, how fresh. A tap on the name opens "Which coffee?", a sheet with a picture and the state of each, instead of the phone's plain list. A tap on the photo opens the coffee's page.
+2. Espresso or filter, and the machine, as before.
+3. **What to change next**, as before.
+4. **The map.** Each shot of this bag is a bead: across is the grind, on the same scale as the ring below it, up is bitter, down is sour, and the band in the middle is balanced. A line joins them in order. An open ring marks the next shot. K turns the scale, and the map with it, under a needle that stands still. So K sees what the ring can't say: finer went bitter, coarser went sour, and the next one goes in between. A choked shot has no taste to place it by, so its bead sits down by the ring.
+5. The ring, the numbers, the drink, as before. The flush is one line with its explanation behind a tap, which makes the room for the map.
+6. A row such as "5 shots of this coffee" leads to the coffee's page.
 
 The map appears with the first shot. Screen readers get it as a sentence per shot. Filter has the same map.
 
@@ -119,46 +123,55 @@ Beads differ by colour and by place, and the sour and bitter ends are written ou
 
 ## History
 
-The rows get K's photo and the coffee's colour. Above them, the last two weeks: one column per day, one bead per shot or brew in the colour of its taste.
+The rows have the drawn bag in the coffee's own colour, not K's photo: a phone unpacks a photo to about 3 MB, and a long list of them would be too much for it. Photos are on the cards, on the coffee's page and in the Dial in tab.
 
-## Motion (Emil's guides: choreograph and gestures)
+Above the rows, the last two weeks: the days go from left to right, and each cup is a bead, placed by its taste as on the map. A tap opens the cup nearest to the finger. The days have names, and every row leads to its shot, as before.
+
+## Motion (Emil's guides: animate, choreograph, gestures, mobile-native)
 
 | Where | What moves | How |
 |---|---|---|
-| Opening Beans, once per visit | Cards are put down one after the other: 0, 60, 105, 140 ms, then all at once. Each 22 px with a slight turn of its own | 320 ms, `--by-hand` |
-| Pressing a card | The bag gives way under the thumb: 0.975 and a tilt of up to 2.5 degrees towards the finger | 120 ms in, 260 ms back |
-| Card to coffee | The photo flies to its new place, and the card's colour grows out of the card to the edges of the screen | 380 ms, `--glide`; the way back is the same, shorter |
-| A new photo | It develops like a print: pale and soft, then its colours. The card changes from the old colour to the new one at the same time | 900 ms, once |
-| Freshness | The bean rolls along the track to today | 500 ms, once per visit |
-| The map | The line is drawn from the first shot to the last, beads pop as it gets there, then the open ring pulses three times and rests | 700 ms in all; the pulse 2.4 s |
+| Opening Beans | The first three cards are put down one after the other (40, 100 and 145 ms), each 26 px and a little crooked | 380 ms, `--ease` |
+| Freshness | The bean rolls to today, along the line on a card and up the hill on the coffee's page | 620 and 760 ms, `--by-hand` |
+| Pressing a card | The bag gives way under the thumb: 0.975 and a tilt of up to 2.5 degrees towards the finger | 110 ms in, 260 ms back |
+| Card to coffee | The bag itself comes up and unfolds into the page, and the photo grows with it. On the way back it folds up into its place in the row | 380 ms, back 300 ms, `--glide` |
+| A new photo | It develops like a print: pale and soft, then its colours. The bag changes from its old colour to the new one at the same time | 1100 ms, once |
+| Search, order, chips, the freezer | What stays glides to its new place, what is new comes in, what goes fades first | 380, 260 and 140 ms |
+| The map | The line goes on from the last shot K saw, new beads pop as it gets there, then the open ring says three times where to go next | 160 ms and 110 ms for each new shot, up to five; the ring 3 times 800 ms |
 | Turning the ring | The map moves with the finger, 1:1 | direct |
-| Heart | Fills from the middle, with a small jump | 260 ms, `--spring` |
-| Finishing a bag | The card folds down and goes to the shelf | 300 ms |
-| Sticker | Pressed on: from 1.4 to 1, with a turn | 240 ms, once, after the first balanced shot |
+| Another coffee | Its bag is put down where the last one was lifted away | 200 ms out, 280 ms in |
+| The last two weeks | The beads come out from the first day to today. One held under the finger grows | 360 ms each, over 440 ms |
+| Heart | Fills from the middle, a little too far, and settles | 300 ms, `--spring` |
+| Sticker | Pressed on: from 1.5 to 1, with a turn | 260 ms, once, after the first balanced cup |
+| A ticket | Its stub gives way before it is torn off | 80 ms in, 260 ms back |
 
 What doesn't move: the numbers of the recipe, the cards on coming back from a coffee, anything while K scrolls. Nothing waits for an animation before it can be tapped. With Reduce Motion only fades are left; the map still follows the finger.
 
 ## Data
 
-- `Bean.photo?: { at, colour: { hue, chroma, deep } | null }`: there is a photo, and what colour it gave. The picture itself is in the new store `photos` (`{ id: <bean id>, image: <JPEG as text> }`). Text, not a file object, so it goes into the backup as it is.
+- `Bean.photo?: { at, colour: { hue, chroma, light } | null }`: there is a photo, and what colour it gave. The picture itself is in the new store `photos` (`{ id: <bean id>, image: <JPEG as text> }`). Text, not a file object, so it goes into the backup as it is.
 - `Bean.buy_again?: boolean`: yes, no, or not said.
-- "Use this again" is kept beside K's own grind (`localStorage`), because it is a choice for the next shot and not a record.
+- "Use again" is kept beside K's own grind (`localStorage`), because it is a choice for the next shot and not a record.
 - Backup file version 5. Older files are read as before and have no photos.
 
-Failure: a photo that can't be read or stored never stops a bag from being saved; the app says that the photo wasn't kept. A bean that should have a photo and has none in the store shows its label scene.
+Failure: a photo that can't be read or stored never stops a bag from being saved; the app says that the photo wasn't kept. A bean that should have a photo and has none in the store shows its label scene. A photo is loaded once, however often it is on the screen.
 
 ## Files
 
 | File | New | What |
 |---|---|---|
 | `src/reader/colour.ts` | yes | The colour of a bag, from the pixels of a small copy. No browser needed, so it is tested directly |
-| `src/reader/photo.ts` | | `keepPhoto(file, turn)`: the small JPEG and its colour |
-| `src/storage/photos.ts` | yes | Save, change and remove a photo together with the bean |
-| `src/app/freshness.ts` | yes | Day, state and words |
+| `src/reader/photo.ts` | | `keepPhoto(file)`: the small JPEG and its colour |
+| `src/storage/photos.ts`, `src/app/photo.ts` | yes | Save, change and remove a photo together with the bean; load it once |
+| `src/app/tone.ts` | yes | The shades of a card from the colour of a bag |
+| `src/app/freshness.ts` | yes | Day, state and words, the line and the hill |
 | `src/app/collection.ts` | yes | Coffees with their bag, their lines, chips, order and search |
-| `src/app/shotMap.ts` | yes | Where each bead goes |
-| `src/ui/BagCard.tsx`, `Window.tsx`, `Freshness.tsx`, `ShotMap.tsx`, `WhichCoffee.tsx` | yes | The pictures |
-| `src/screens/Beans.tsx`, `Coffee.tsx` | yes | Take the place of `Bags.tsx` |
+| `src/app/repeat.ts` | yes | "Use again" |
+| `src/app/shotMap.ts`, `src/app/lastDays.ts` | yes | Where each bead goes, on the map and in the last two weeks |
+| `src/app/fit.ts` | yes | How large a name can be |
+| `src/ui/BagCard.tsx`, `Window.tsx`, `Freshness.tsx`, `Ticket.tsx`, `ShotMap.tsx`, `WhichCoffee.tsx`, `LastDays.tsx` | yes | The pictures |
+| `src/ui/DialRing.tsx`, `src/ui/glide.ts` | | The ring takes the map along; what moves when a list changes |
+| `src/screens/Beans.tsx`, `Coffee.tsx`, `DialIn.tsx` | yes | Take the place of `Bags.tsx` and `Today.tsx` |
 | `src/beans.css` | yes | The look of all of it |
 
 No new packages.
@@ -171,7 +184,7 @@ No new packages.
 - Every screen in light and dark at 402x874, 320 px wide, with text at 200%, and with Reduce Motion.
 - 60 coffees with photos: opening the tab and scrolling it.
 - Updating from the live version with data in it; a backup with photos out and in again.
-- impeccable's critique, audit and polish at the end; Emil's review of every animation.
+- impeccable's critique, audit and polish at the end; Emil's review of every animation. The results are below.
 
 ## Not in this part
 

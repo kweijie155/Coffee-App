@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrewPlan, Recommendation, ShotPlan } from '../engine';
 import { makeBackup, restoreBackup } from '../storage/backup';
 import { db, STORES } from '../storage/db';
+import { savePhoto } from '../storage/photos';
 import { bag, bean, brew, logData, roaster, shot } from '../storage/testData';
 import type { Bag, Settings } from '../storage/types';
-import { replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
+import { deleteBag, replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
 import { answersFromBrewDraft, droppedBrewDraft, newBrewDraft, readBrewDraft, saveBrewDraft, startBrew, stopBrew, typeBrew } from './brewDraft';
 import { buildFilterLog, filterAnchorFrom } from './filterLearning';
 import { anchorFrom } from './learning';
@@ -160,5 +161,38 @@ describe('importing a backup over an unsaved shot and brew', () => {
     await expect(replaceEverything(backup)).rejects.toThrow();
     expect(readDraft([before])).not.toBeNull();
     expect(await db.beans.count()).toBe(2);
+  });
+});
+
+describe('deleting a bag that was added by mistake', () => {
+  const counts = async () => Promise.all([db.bags, db.beans, db.photos, db.roasters].map((t) => t.count()));
+  beforeEach(async () => {
+    await db.roasters.put(roaster);
+    await db.beans.put(bean());
+    await db.bags.put(bag());
+    await savePhoto('b1', { image: 'data:image/jpeg;base64,AAAA', colour: null }, new Date(START));
+  });
+  it('takes the coffee with it, its photo, and a roaster nothing else is from', async () => {
+    await deleteBag(bag());
+    expect(await counts()).toEqual([0, 0, 0, 0]);
+  });
+  it('leaves a roaster that another coffee is from', async () => {
+    await db.beans.put(bean({ id: 'other' }));
+    await deleteBag(bag());
+    expect(await counts()).toEqual([0, 1, 0, 1]);
+  });
+  it('leaves the coffee and its photo when there is another bag of it', async () => {
+    await db.bags.put(bag({ id: 'second' }));
+    await deleteBag(bag());
+    expect(await counts()).toEqual([1, 1, 1, 1]);
+    expect((await db.bags.toArray())[0].id).toBe('second');
+  });
+  it('is not done when a shot or a brew was made with it', async () => {
+    await db.shots.put(shot());
+    await expect(deleteBag(bag())).rejects.toThrow();
+    await db.shots.clear();
+    await db.brews.put(brew());
+    await expect(deleteBag(bag())).rejects.toThrow();
+    expect(await counts()).toEqual([1, 1, 1, 1]);
   });
 });
