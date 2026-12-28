@@ -37,6 +37,17 @@ describe('the photo of a coffee', () => {
     expect(await d.photos.count()).toBe(0);
     expect(await d.beans.get('b1')).toEqual(bean());
   });
+  it('is given back when it is removed, so K can undo that', async () => {
+    await savePhoto('b1', kept, now, d);
+    const removed = await removePhoto('b1', d);
+    expect(removed).toEqual(kept);
+    await savePhoto('b1', removed!, now, d);
+    expect((await d.beans.get('b1'))!.photo!.colour).toEqual(kept.colour);
+  });
+  it('gives nothing back when there was none', async () => {
+    expect(await removePhoto('b1', d)).toBeNull();
+    expect(await d.beans.get('b1')).toEqual(bean());
+  });
   it('is not kept for a coffee that is not there', async () => {
     await expect(savePhoto('nobody', kept, now, d)).rejects.toThrow();
     expect(await d.photos.count()).toBe(0);

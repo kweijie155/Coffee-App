@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
-import { useData, useNow } from '../app/data';
+import { useData, useNow, useUndo } from '../app/data';
 import { freshness } from '../app/freshness';
 import { recipeFor } from '../app/learning';
 import { setPhoto, usePhoto } from '../app/photo';
@@ -11,9 +11,9 @@ import { bagNames, dayCount, daysAgo, PROCESS, range, ROAST } from '../app/words
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
-import { removePhoto } from '../storage/photos';
+import { removePhoto, savePhoto } from '../storage/photos';
 import type { Bag, Bean } from '../storage/types';
-import { Banner, Fact, Heading, Page, Technical } from '../ui/bits';
+import { Banner, Choice, Fact, Heading, Page, Technical, UndoStrip } from '../ui/bits';
 import { Flavours } from '../ui/Flavours';
 import { FreshCurve } from '../ui/Freshness';
 import { Icon } from '../ui/Icon';
@@ -34,14 +34,21 @@ export function Coffee() {
   return coffee ? <Opened key={beanId} coffee={coffee} now={now} /> : <Navigate to="/bags" replace />;
 }
 
+const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }];
+
 function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, now }: { coffee: OneCoffee; now: Date }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
-  const [asked, setAsked] = useState(false); // whether K would buy it again
+  const [failed, setFailed] = useState<Error | null>(null); // a photo that couldn't be kept
+  const [undo, setUndo] = useUndo();
   const names = bagNames(bean, roaster ? [roaster] : []);
-  const buyAgain = (answer: boolean | undefined) => { setAsked(false); void db.beans.update(bean.id, { buy_again: answer }); };
+  const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
   const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false });
 
+  async function remove() {
+    const removed = await removePhoto(bean.id);
+    if (removed) setUndo({ text: 'Photo removed', run: () => void savePhoto(bean.id, removed, new Date()) });
+  }
   const open = state !== 'finished';
   const tone = toneStyle(toneOf(bean));
 
@@ -51,7 +58,7 @@ function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, n
     )}>
       <section className="bag-card open toned" style={tone}>
         <div className="around">
-          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} />
+          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onRemove={() => void remove()} onFailed={setFailed} />
           <h1>{names.coffee}</h1>
           {names.roaster && <p>{names.roaster}</p>}
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
@@ -60,16 +67,7 @@ function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, n
         {open && <FreshCurve of={freshness(bean, bag, now)} />}
       </section>
 
-      {asked && (
-        <section className="card ask-again">
-          <h2>Would you buy it again?</h2>
-          <div className="buttons">
-            <button type="button" className="button" onClick={() => buyAgain(true)}><Icon name="heart" />Yes</button>
-            <button type="button" className="button" onClick={() => buyAgain(false)}>No</button>
-            <button type="button" className="button" onClick={() => setAsked(false)}>Not sure</button>
-          </div>
-        </section>
-      )}
+      {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
 
       <section className="tickets" aria-label="Espresso and filter">
@@ -92,7 +90,8 @@ function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, n
 
       <section className="card">
         <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
-        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} onFinished={() => setAsked(bean.buy_again === undefined)} />)}
+        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} />)}
+        {!open && <Choice label="Would you buy it again?" options={AGAIN} value={bean.buy_again === undefined ? 'unsure' : bean.buy_again ? 'yes' : 'no'} onChange={(answer) => buyAgain({ yes: true, no: false, unsure: undefined }[answer])} />}
       </section>
       <section className="card">
         <Heading icon="book">Recipes</Heading>
@@ -101,20 +100,18 @@ function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, n
         </div>
       </section>
       <About bean={bean} bagId={bag.id} />
+      {undo && <div className="action-bar"><UndoStrip undo={undo} onDone={() => setUndo(null)} /></div>}
     </Page>
   );
 }
 
 // One bag K bought, and what to do with it.
-function OneBag({ bag, bean, first, now, onFinished }: { bag: Bag; bean: Bean; first: boolean; now: Date; onFinished: () => void }) {
+function OneBag({ bag, bean, first, now }: { bag: Bag; bean: Bean; first: boolean; now: Date }) {
   const data = useData();
   const today = localDate(now);
   const frozen = frozenDays(bag, today);
   const open = bag.status !== 'finished';
-  const move = (to: Bag['status']) => {
-    void db.bags.put(moveBag(bag, to, today));
-    if (to === 'finished') onFinished();
-  };
+  const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));
   return (
     <div className="one-bag">
       <dl className="facts">
@@ -136,16 +133,15 @@ function OneBag({ bag, bean, first, now, onFinished }: { bag: Bag; bean: Bean; f
 }
 
 // The window, with K's photo behind it. Tapping it shows the photo large, or takes one.
-function PhotoWindow({ bean, frozen, fly }: { bean: Bean; frozen: boolean; fly: string }) {
+function PhotoWindow({ bean, frozen, fly, onRemove, onFailed }: { bean: Bean; frozen: boolean; fly: string; onRemove: () => void; onFailed: (e: Error | null) => void }) {
   const { src } = usePhoto(bean);
   const [large, setLarge] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<Error | null>(null);
   async function take(file: File) {
     setLarge(false);
     setBusy(true);
-    setFailed(null);
-    await setPhoto(bean.id, file).catch(setFailed);
+    onFailed(null);
+    await setPhoto(bean.id, file).catch(onFailed);
     setBusy(false);
   }
   const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && 'Add photo'}</span></Window>;
@@ -154,12 +150,11 @@ function PhotoWindow({ bean, frozen, fly }: { bean: Bean; frozen: boolean; fly: 
       {src
         ? <button type="button" className="photo-window" aria-label="Your photo of the bag" onClick={() => setLarge(true)}>{window}</button>
         : <PhotoInput className="photo-window" busy={busy} onPick={(file) => void take(file)}><span className="visually-hidden">Add a photo of the bag</span>{window}</PhotoInput>}
-      {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       <Sheet title="Your photo" open={large} onClose={() => setLarge(false)}>
         {src && <img className="photo-large" src={src} alt="Your photo of the bag" />}
         <div className="buttons">
           <PhotoInput className="button" busy={busy} onPick={(file) => void take(file)}><Icon name="camera" />New photo</PhotoInput>
-          <button type="button" className="button" onClick={() => { setLarge(false); void removePhoto(bean.id); }}><Icon name="remove" />Remove</button>
+          <button type="button" className="button" onClick={() => { setLarge(false); onRemove(); }}><Icon name="remove" />Remove</button>
         </div>
       </Sheet>
     </>

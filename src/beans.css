@@ -71,7 +71,7 @@
 /* The bag, opened: the same card with everything on it. The words run around the
    photo. */
 .coffee-page > .page-head { justify-content: space-between; }
-.heart { display: flex; align-items: center; gap: 6px; }
+.heart .icon { width: 20px; height: 20px; margin-left: -4px; }
 .heart[aria-pressed='true'] { background: none; border-color: var(--accent); color: var(--accent); }
 .heart[aria-pressed='false'] .icon-body { fill-opacity: 0; }
 .coffee-page > section > h2 { margin-top: 12px; }

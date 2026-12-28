@@ -15,9 +15,12 @@ export async function savePhoto(beanId: string, { image, colour }: KeptPhoto, no
   });
 }
 
-export async function removePhoto(beanId: string, d: CoffeeDb = db): Promise<void> {
-  await d.transaction('rw', d.beans, d.photos, async () => {
+// Gives back what it took away, for Undo.
+export async function removePhoto(beanId: string, d: CoffeeDb = db): Promise<KeptPhoto | null> {
+  return d.transaction('rw', d.beans, d.photos, async () => {
+    const [bean, row] = [await d.beans.get(beanId), await d.photos.get(beanId)];
     await d.beans.update(beanId, { photo: undefined }); // Dexie takes a field away this way
     await d.photos.delete(beanId);
+    return row ? { image: row.image, colour: bean?.photo?.colour ?? null } : null;
   });
 }
