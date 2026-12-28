@@ -1,6 +1,6 @@
 // What the Recipes screen shows for one recipe: what they do, what it becomes on
 // K's gear, and why the two differ (07, "Recipes from elsewhere").
-import { espressoSource, filterRule, foundGrind, grindWords, onDial, prepareBean, pyRound, type EspressoCard, type FoundRecipe, type PreparedBean, type Recommendation, type Rules } from '../engine';
+import { defaultRules, espressoSource, filterRule, foundGrind, grindWords, onDial, prepareBean, pyRound, type EspressoCard, type FoundRecipe, type PreparedBean, type Recommendation, type Rules } from '../engine';
 import { dayOf } from '../lib/dates';
 import { ratioText, timeText } from '../parser/recipeText';
 import { beanInput } from '../storage/bags';
@@ -60,6 +60,12 @@ const SHORT = 14; // letters of a grinder setting that fit beside its scale
 const BARE = { why: [], dial: null, method: null, pours: null, steps: [] };
 const REST = 'What they don\'t say comes from the app\'s own recipe.';
 
+// A cup that is full with the longest ratio of all roast levels. null: they don't say.
+export function cupOf(ratio: number | null, rules: Rules = defaultRules): Made {
+  const longest = Math.max(...Object.values(rules.esp.roast_baselines).map((b) => b.ratio_range[1]));
+  return { what: 'espresso', full: ratio === null ? null : pyRound(Math.min(1, ratio / longest), 2) };
+}
+
 function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules): RecipeView {
   const rows: Side[] = [
     side('Dose', 'basket', grams(recipe?.dose_g ?? null), `${e.dose_g.toFixed(1)} g`),
@@ -69,9 +75,7 @@ function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules)
     side('Grinder', 'grinder', recipe && ([recipe.grinder, recipe.grind].filter(Boolean).join(', ') || null), dial(e.grind_setting)),
   ];
   const { esp, gear } = rules;
-  const longest = Math.max(...Object.values(esp.roast_baselines).map((b) => b.ratio_range[1]));
-  const cup = (r: number | null): Made => ({ what: 'espresso', full: r === null ? null : pyRound(Math.min(1, r / longest), 2) });
-  const yours = cup(e.yield_g / e.dose_g);
+  const yours = cupOf(e.yield_g / e.dose_g, rules);
   if (!recipe) return { ...BARE, rows, pictures: { theirs: null, yours } };
 
   const { ratio, window_shift_s: shift, grind_steps } = espressoSource(recipe, rules);
@@ -94,7 +98,7 @@ function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules)
     why.push(`They change the pressure during the shot. Your machine stays at about ${bar} bar and can't copy that.`);
   }
   if (rows.slice(1, 4).some((r) => r.theirs === null)) why.push(REST);
-  return { ...BARE, rows, why, pictures: { theirs: cup(said), yours } };
+  return { ...BARE, rows, why, pictures: { theirs: cupOf(said, rules), yours } };
 }
 
 function filterView(recipe: FoundRecipe | null, { filter: f }: Recommendation, { again }: FilterLearning, bean: PreparedBean, rules: Rules): RecipeView {

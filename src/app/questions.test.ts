@@ -7,7 +7,7 @@ import { parseRecipes } from '../parser/recipe';
 import { recipeText } from '../parser/recipeText';
 import { defaultSettings } from '../storage/db';
 import { bean, roaster } from '../storage/testData';
-import { claudeLink, isQuestion, labelQuestion, recipeQuestion } from './question';
+import { claudeLink, isQuestion, labelQuestion, recipeQuestion } from './questions';
 
 const coffee = bean({
   region: 'Yirgacheffe', producer_or_farm: 'Hama washing station', notes: 'A present from my sister', roaster_recipe: 'Recipe: Filter\nCoffee: 99 g',

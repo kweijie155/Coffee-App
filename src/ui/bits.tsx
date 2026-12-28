@@ -106,6 +106,11 @@ export function Field({ label, hint, error, mark, children }: { label: string; h
   );
 }
 
+// Looks through a list. The search key of the phone's keyboard puts the keyboard away.
+export const SearchField = ({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (text: string) => void }) => (
+  <div className="field"><input type="search" enterKeyHint="search" autoComplete="off" aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></div>
+);
+
 export function NumberField({ label, unit, value, onChange, hint, error, mark }: { label: string; unit?: string; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: string; mark?: ReactNode }) {
   return (
     <Field label={label} hint={hint} error={error} mark={mark}>

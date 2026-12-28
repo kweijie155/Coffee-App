@@ -2,7 +2,7 @@
 // the Claude app too. They hold what is on the bag and the gear, and nothing else
 // about K. The answers come in the form that label.ts and recipe.ts read.
 import type { FoundRecipe, Rules } from '../engine';
-import { PROCESS, ROAST } from '../app/words';
+import { PROCESS, ROAST } from './words';
 import { basketRating } from '../storage/bags';
 import type { Bean, Settings } from '../storage/types';
 

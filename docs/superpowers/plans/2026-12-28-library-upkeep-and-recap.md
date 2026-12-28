@@ -39,12 +39,12 @@ export const isAdded = (bean: Bean, recipe: LibraryRecipe): boolean => ...;
 
 ## Task 2: Recipes screen and "Find a recipe"
 
-Files: `src/screens/Recipes.tsx`, `src/ui/AddRecipe.tsx` (split: `FindRecipe.tsx` for the sheet, `LibraryList.tsx` for the rows), `src/claude/question.ts` -> `src/app/questions.ts`, `src/app/recipes.ts` (`hasRecipe`), `src/recipes.css`, `src/lib/sites.ts` (`siteOf`, `webSearch`).
+Files: `src/screens/Recipes.tsx`, `src/ui/AddRecipe.tsx` (now `FindRecipe.tsx` for the sheet, `LibraryRows.tsx` for the rows, `PourPicture.tsx` for how the water goes in), `src/claude/question.ts` -> `src/app/questions.ts`, `src/recipes.css`, `src/lib/sites.ts` (`siteOf`, `webSearch`).
 
-- [ ] Tests: `hasRecipe` knows a recipe that was added from the library; `webSearch` puts the coffee, the roaster and the way of brewing in the address, or what K typed.
-- [ ] On the screen: "Other ways to brew it", three rows with a plus. Adding one glides it to its card, with Undo.
-- [ ] The sheet: search field, chips, list, then "Not here?" with the web, the paste box and the question for a chat app.
-- [ ] Look at it in light and dark, 402 and 320 px, large text. Commit.
+- [x] Tests: `isAdded` (task 1) knows a recipe that was added from the library; `webSearch` puts the coffee, the roaster and the way of brewing in the address, or what K typed.
+- [x] On the screen: "Other ways to brew it", three rows with a plus. Adding one brings its card into view, with Undo.
+- [x] The sheet: search field, chips, list, then "Not here?" with the web, the paste box and the question for a chat app. Nothing found for espresso: how many there are for filter, and the other way round.
+- [x] Look at it in light and dark, 402 and 320 px, large text. Commit.
 
 ## Task 3: Claude no longer searches
 

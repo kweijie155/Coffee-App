@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isQuestion, labelQuestion } from '../claude/question';
+import { isQuestion, labelQuestion } from '../app/questions';
 import { AskClaude } from './AskClaude';
 import { PasteBox } from './PasteBox';
 

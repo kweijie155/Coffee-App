@@ -242,7 +242,7 @@ export interface FilterRules {
   };
   rpm: { default: number; tag: string };
   recipes: FilterRecipeRule[];
-  pouring: { bloom_s: number[] };
+  pouring: { bloom_s: number[]; default_pour_rate_g_per_s: number[] };
   papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
   feedback_rules: FeedbackRule[];
   feedback_rules_tag: string;

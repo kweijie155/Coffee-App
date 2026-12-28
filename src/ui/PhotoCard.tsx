@@ -4,7 +4,7 @@ import { calm, holdScreenOn } from '../app/device';
 import { closeUp } from '../app/labelFacts';
 import { askHelper, MOST_PHOTOS } from '../claude/helper';
 import { ClaudeProblem } from '../claude/problem';
-import { labelQuestion } from '../claude/question';
+import { labelQuestion } from '../app/questions';
 import { useHelper } from '../claude/useHelper';
 import { hasFiles, ReaderError } from '../reader/files';
 import type { Piece } from '../reader/lines';
