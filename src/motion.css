@@ -467,7 +467,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
-@keyframes swirl { 25% { rotate: 4deg; } 75% { rotate: -4deg; } }
+@keyframes swirl { 25% { rotate: 3deg; } 75% { rotate: -3deg; } }
 @keyframes stir { from { rotate: -17deg; } to { rotate: 17deg; } }
 
 /* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */

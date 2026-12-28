@@ -29,6 +29,13 @@ export function SwitchDrawing({ coffee, water, served = 0, lines, open, hand = n
     <svg className={open ? 'switch open' : 'switch'} viewBox="-10 0 320 236" aria-hidden="true">
       <clipPath id="in-cone"><path d={cone(22, 152)} /></clipPath>
       <clipPath id="in-server"><path d="M106 186h88l8 34q2 12-10 12h-84q-12 0-10-12z" /></clipPath>
+      {/* Behind the brewer, and with room beside it, so a swirl never runs over the label */}
+      {lines.map((s) => (
+        <g key={s.g}>
+          <path className="switch-line" d={`M-9 ${surface(s.water)}H${160 - side(surface(s.water))}`} />
+          <text className="switch-g" x={136 - side(surface(s.water) - 24)} y={surface(s.water) - 9}>{s.g}</text>
+        </g>
+      ))}
       <g className={swirls}>
         <path className="switch-paper" d={cone(13, 150, 4)} />
         {/* Down to the coffee, and behind the water, so it always ends at the surface */}
@@ -51,12 +58,6 @@ export function SwitchDrawing({ coffee, water, served = 0, lines, open, hand = n
         <path className="switch-lever" d="M184 164l30-1" />
         <circle className="switch-ball" cx="150" cy="154" r="7.5" />
       </g>
-      {lines.map((s) => (
-        <g key={s.g}>
-          <path className="switch-line" d={`M0 ${surface(s.water)}H${150 - side(surface(s.water))}`} />
-          <text className="switch-g" x={142 - side(surface(s.water) - 24)} y={surface(s.water) - 9}>{s.g}</text>
-        </g>
-      ))}
       <text className="switch-valve" x="222" y="160">Valve<tspan x="222" dy="21">{open ? 'open' : 'closed'}</tspan></text>
     </svg>
   );
