@@ -1,12 +1,16 @@
 // A photo from the camera or the library: opened, made small enough, turned the
 // right way up, and read. iPhone photos are HEIC, which only the phone itself can
 // open, so a photo is always drawn first.
+import type { KeptPhoto } from '../storage/photos';
 import { betterOf, turnNeeded, zoomTo, type Area, type Turn } from './again';
+import { colourOf } from './colour';
 import { ReaderError } from './files';
 import type { Piece, Point } from './lines';
 import { readPhoto, type Progress } from './reader';
 
 const LONGEST = 2000; // pixels. Small print stays readable, and it fits any phone
+const KEPT = 1000; // to look at: sharp across the whole screen, about 100 kB
+const FOR_COLOUR = 80;
 const WHOLE: Area = { x: 0, y: 0, width: 1, height: 1 };
 
 export interface Photo {
@@ -20,15 +24,15 @@ export type Step = Progress | { step: 'photo'; photo: Photo };
 
 interface Drawn { image: ImageData; scale: number; jpeg: Blob | null; turn: Turn }
 
-// The photo turned upright, or a part of it, no longer than LONGEST on any side.
-async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
+// The photo turned upright, or a part of it, no longer than longest on any side.
+async function draw(file: Blob, turn: Turn, area = WHOLE, longest = LONGEST): Promise<Drawn> {
   const source = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = source;
     await img.decode().catch((e) => { throw new ReaderError('photo', e); });
     const [w, h] = turn % 180 === 0 ? [img.naturalWidth, img.naturalHeight] : [img.naturalHeight, img.naturalWidth];
-    const scale = Math.min(1, LONGEST / Math.max(w * area.width, h * area.height));
+    const scale = Math.min(1, longest / Math.max(w * area.width, h * area.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(w * area.width * scale);
     canvas.height = Math.round(h * area.height * scale);
@@ -49,16 +53,26 @@ async function draw(file: Blob, turn: Turn, area = WHOLE): Promise<Drawn> {
   }
 }
 
-// The photo as Claude gets it: a JPEG in base64.
-export async function photoForClaude(file: Blob, turn: Turn): Promise<string> {
-  const { jpeg } = await draw(file, turn);
+// A picture as text: data:image/jpeg;base64,...
+function asText(jpeg: Blob | null): Promise<string> {
   if (!jpeg) throw new ReaderError('photo');
   return new Promise((done, failed) => {
     const reader = new FileReader();
-    reader.onload = () => done((reader.result as string).split(',')[1]);
+    reader.onload = () => done(reader.result as string);
     reader.onerror = () => failed(new ReaderError('photo', reader.error));
     reader.readAsDataURL(jpeg);
   });
+}
+
+// The photo as Claude gets it: a JPEG in base64.
+export const photoForClaude = async (file: Blob, turn: Turn): Promise<string> => (await asText((await draw(file, turn)).jpeg)).split(',')[1];
+
+// The photo as K keeps it: small, and without the place and the time the camera
+// wrote into it. With the colour of the bag on it.
+export async function keepPhoto(file: Blob, turn: Turn): Promise<KeptPhoto> {
+  const { jpeg } = await draw(file, turn, WHOLE, KEPT);
+  const { image } = await draw(file, turn, WHOLE, FOR_COLOUR);
+  return { image: await asText(jpeg), colour: colourOf(image.data, image.width, image.height) };
 }
 
 // The text on the bag in this photo, with its places on the photo that was last

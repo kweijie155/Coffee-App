@@ -49,9 +49,9 @@ export interface LabelEvidence {
   evidence: string;
 }
 
-// The colour a coffee's card has, for CSS's oklch(): the hue in degrees, how strong
-// it is, and whether the bag is a dark one.
-export interface BagColour { hue: number; chroma: number; deep: boolean }
+// The colour of a bag, as eyes see it (OKLCH, src/lib/oklab.ts): the hue in degrees,
+// how strong it is, and how light, from 0 to 1.
+export interface BagColour { hue: number; chroma: number; light: number }
 
 // The photo K keeps of a bag. The picture itself is in the store photos, so that
 // opening the app doesn't load them all. No colour: a white or grey bag.

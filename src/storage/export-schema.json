@@ -222,8 +222,8 @@
     "Id": { "type": "string", "minLength": 1 },
     "BagColour": {
       "type": "object",
-      "properties": { "hue": { "type": "number", "minimum": 0, "maximum": 360 }, "chroma": { "type": "number", "minimum": 0, "maximum": 0.4 }, "deep": { "type": "boolean" } },
-      "required": ["hue", "chroma", "deep"]
+      "properties": { "hue": { "type": "number", "minimum": 0, "maximum": 360 }, "chroma": { "type": "number", "minimum": 0, "maximum": 0.4 }, "light": { "type": "number", "minimum": 0, "maximum": 1 } },
+      "required": ["hue", "chroma", "light"]
     },
     "Roast": { "enum": ["very_light", "light", "medium_light", "medium", "medium_dark", "dark"] },
     "Day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },

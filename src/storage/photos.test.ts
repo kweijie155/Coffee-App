@@ -7,7 +7,7 @@ import { removePhoto, savePhoto } from './photos';
 import { bag, bean, roaster } from './testData';
 
 const now = new Date('2026-12-28T09:30:00');
-const kept = { image: 'data:image/jpeg;base64,/9j/4AAQ', colour: { hue: 32, chroma: 0.15, deep: false } };
+const kept = { image: 'data:image/jpeg;base64,/9j/4AAQ', colour: { hue: 32, chroma: 0.15, light: 0.65 } };
 let d: CoffeeDb;
 let n = 0;
 
@@ -79,7 +79,7 @@ describe('photos in the backup', () => {
     }
   });
   it('must have a colour that CSS can draw', async () => {
-    for (const colour of [{ hue: 'red', chroma: 0.1, deep: false }, { hue: 30, chroma: 5, deep: false }, { hue: 30, chroma: 0.1 }]) {
+    for (const colour of [{ hue: 'red', chroma: 0.1, light: 0.5 }, { hue: 30, chroma: 5, light: 0.5 }, { hue: 30, chroma: 0.1 }, { hue: 30, chroma: 0.1, light: 2 }]) {
       expect((await edit((b) => { b.stores.beans[0].photo.colour = colour; })).ok, JSON.stringify(colour)).toBe(false);
     }
   });
