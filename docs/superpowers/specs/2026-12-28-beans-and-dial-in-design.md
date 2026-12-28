@@ -186,6 +186,63 @@ No new packages.
 - Updating from the live version with data in it; a backup with photos out and in again.
 - impeccable's critique, audit and polish at the end; Emil's review of every animation. The results are below.
 
+## Review
+
+Done by the one who built it, with the skills K named. So read the scores as a checklist, not as a jury.
+
+### impeccable: critique, 33 of 40
+
+| Heuristic (0-4) | Score | Why not more |
+|---|---|---|
+| Visibility of system status | 4 | |
+| Match with the real world | 4 | |
+| User control and freedom | 3 | A shot, a brew and a bag are deleted after a question, without Undo |
+| Consistency and standards | 3 | The Dial in tab is reached from a line on a card, a ticket and a row, and each looks different |
+| Error prevention | 3 | A typing mistake in a roaster's name makes a second roaster |
+| Recognition rather than recall | 4 | |
+| Flexibility and efficiency | 3 | No way to act on several coffees at once |
+| Aesthetic and minimalist design | 3 | The page of a coffee with many shots is long |
+| Help with errors | 3 | |
+| Help and explanations | 3 | They are behind folds, so K has to look for them |
+
+Three people were walked through it: K at the machine with one hand, someone who has never dialed in, and someone with 73 coffees and a name of 64 letters.
+
+### impeccable: audit, 18 of 20
+
+| Area (0-4) | Score | Measured |
+|---|---|---|
+| Accessibility | 3 | axe on 77 states in light and as many in dark, every touch target, and the contrast of every text by its pixels. Not tried with VoiceOver on a real phone |
+| Performance | 3 | With the processor slowed down four times: 13 coffees, every tap on the screen within 123 ms. 73 coffees, tabs within 88 ms, search and chips within 211 ms, closing a coffee in 400 ms |
+| Colours and dark mode | 4 | |
+| Small screens and large text | 4 | 320 px wide, and text at 200% |
+| Built as designed | 4 | Its detector found only things that are meant: the soft bounce of buttons, purple for experimental coffees, the ribs of the seal, the map above its ring |
+
+### Found and fixed
+
+| | Found | Now |
+|---|---|---|
+| High | Under a large photo of a dark bag, the title and the buttons were white on white | The sheet no longer takes the colours of the bag |
+| High | A tap on one bead of the last two weeks could open the one beside it | The one nearest to the finger opens |
+| Medium | A coffee added by mistake stayed for good | It can be deleted while nothing was made with it |
+| Medium | The page of a coffee gave two ages | One. The other explains the grind, in the recipe's details |
+| Medium | The two rows for recipes read the same | They are called Espresso and Filter |
+| Medium | From a shot to its coffee: a text link, 20 px high | The bag and the name on top are the link |
+| Low | No tab was lit on a shot's page | The tab K came from stays lit |
+| Low | A photo that is on the screen twice was loaded twice | Once |
+
+### Emil: every new movement
+
+| Before | After | Why |
+|---|---|---|
+| Tab icons at 460, 460, 620 and 700 ms (`src/motion.css:142`) | 460 ms for all four | K sees them dozens of times a day, and four speeds in one bar look like a mistake |
+| The heart empties with the same bounce as it fills (`src/motion.css:249`) | 160 ms, `ease-out` | What goes is quicker than what comes, and doesn't bounce |
+
+Longer than 300 ms, on purpose: a card is a third of the screen and moves like a sheet (380 ms). The bean on its line, the line of the map and the beads explain something, and are over before K has read the words beside them. A new photo develops in 1100 ms, once. While it does, the bag changes colour, which the graphics chip can't do alone: measured at 60 pictures a second with the processor slowed down four times.
+
+Nothing starts from a size of zero, nothing on a button begins slowly, no movement needs a mouse, and what K can tap quickly (hearts, chips, filters, the ring) can turn round halfway. With Reduce Motion only fades are left.
+
+**Approve.**
+
 ## Not in this part
 
 - Folders K fills by hand: the chips do that without the work.

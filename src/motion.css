@@ -139,9 +139,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   /* The pill slides to the tab, and its icon moves once: the dial turns to where it
      points, the bag hops, the clock runs back, the knobs slide. */
   .tab-pill { transition: translate 300ms var(--glide); }
-  .tabs .active [data-icon='dial'] .icon-part { --was: -130deg; transform-origin: 12px 13.3px; animation: turn 620ms var(--by-hand); }
+  .tabs .active [data-icon='dial'] .icon-part { --was: -130deg; transform-origin: 12px 13.3px; animation: turn 460ms var(--by-hand); }
   .tabs .active [data-icon='bags'] { animation: hop 460ms ease-in-out; }
-  .tabs .active [data-icon='history'] .icon-part { transform-origin: 12px 12px; animation: run-back 700ms var(--by-hand); }
+  .tabs .active [data-icon='history'] .icon-part { transform-origin: 12px 12px; animation: run-back 460ms var(--by-hand); }
   .tabs .active [data-icon='settings'] .icon-part { --x: -7px; animation: slide 460ms var(--by-hand); }
   .tabs .active [data-icon='settings'] .icon-part + .icon-part { --x: 7px; }
   :is([data-turn~='bag'], [data-move='start']) .on-counter { transform-origin: 50% 100%; animation: put-down 480ms ease-out; }
@@ -246,7 +246,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .bag-card.open { transition: --bag 900ms ease-out, --bag-lit 900ms ease-out, --bag-fold 900ms ease-out; }
   /* The heart fills up a little too far, and settles. */
   .heart .icon-body { transform-box: fill-box; transform-origin: 50% 50%; transition: scale 300ms var(--spring), fill-opacity 120ms ease-out; }
-  .heart[aria-pressed='false'] .icon-body { scale: 0.4; }
+  .heart[aria-pressed='false'] .icon-body { scale: 0.4; transition: scale 160ms ease-out, fill-opacity 120ms ease-out; }
   /* A ticket is about to be torn. */
   .stub { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
   .ticket:has(button):active .stub { rotate: -2deg; transition-duration: 80ms; }
