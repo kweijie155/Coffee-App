@@ -235,17 +235,28 @@ Claude is the second opinion on a photo of a bag, for a label that the phone rea
 
 ![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
 
-- **The card is the bag:** the coffee's colour, a sealed top, a window with K's photo (or the label of section 4.7), the name, the roaster, roast and process, how fresh it is, then a line for espresso and one for filter with what worked, or what was tried last. A round sticker says it is dialed in. A tap on the card opens the coffee. A tap on a line goes to **Dial in** with that coffee and that way of brewing.
+- **The card is the bag:** the coffee's colour, a sealed top, a window with K's photo (or the label of section 4.7), the name, the roaster, roast and process, how fresh it is, then a line for espresso and one for filter with what worked, or what was tried last. A round sticker says it is dialed in, and a badge on the other corner has the number of cups that are left, in a ring that empties. A tap on the card opens the coffee. A tap on a line goes to **Dial in** with that coffee and that way of brewing.
 - **Order of the page:** coffees with an open bag, last used first. Then the ones in the freezer, with frost on the window. Then a shelf with small bags for the finished ones, and a heart on those K would buy again.
-- **Collections fill themselves.** The search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: buy again, dialed in, espresso, filter, a process, a country, a flavour. A chip is there only when it leaves some coffees in and some out. The one K picks stays under the title, with a cross to take it off.
+- **Collections fill themselves.** The search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: buy again, at its best, resting, nearly empty, dialed in, espresso, filter, a process, a country, a flavour. A chip is there only when it leaves some coffees in and some out. The one K picks stays under the title, with a cross to take it off.
 
 **The page of a coffee** starts with the same bag, opened. Then, in this order:
 
 1. How fresh it is, as a hill: the days of rest, the best days (`peak_days` in `espresso_rules.json`), what comes after, and a bean on the day it is now. Days in the freezer don't count. No recipe number depends on it.
 2. A ticket for espresso and one for filter. When dialed in, the settings that were balanced, and **Use again**. Before that, the last ones, and **Dial in**.
-3. Its shots and brews, bag by bag, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**.
-4. Its bags: freezer, **Finish bag**, and **Delete** for one that was added by mistake. That works only while nothing was made with it (section 5.5).
-5. Its recipes, and the facts from the label.
+3. **What's left** (below), for the open bag.
+4. Its shots and brews, bag by bag, as a trail: a dot for each, further left when the grind was finer, in the colour of its taste. The first 6, then **Show all**.
+5. Its bags: freezer, **Finish bag**, and **Delete** for one that was added by mistake. That works only while nothing was made with it (section 5.5).
+6. Its recipes, and the facts from the label.
+
+**What's left** (`src/app/supply.ts`, numbers in `supply` in `espresso_rules.json`). A bag starts with the weight on the label, and every shot and brew takes its dose away.
+
+- A jar shows how full it is, with the cups that are left (at K's usual dose) and the grams.
+- **How long it lasts**, at the pace of the last two weeks. With cups on fewer than three different days the app doesn't guess.
+- **The roast date for the next bag:** the last day that still gives it its days of rest before this one is empty. K can hold a bag in the shop against that date.
+- **How many cups will come after the best days**, with the hint that the freezer stops the clock.
+- **Weigh the beans** when the number isn't right, or when the bag has no weight. The app counts on from there.
+
+On top of the **Beans** tab one line says the same for all open bags together, with what is in the freezer apart. It turns yellow when a bag has to be roasted by today. Nothing about this appears on **Dial in**.
 
 **Use again** puts the settings of an earlier shot or brew back on Dial in (`src/app/repeat.ts`): from a ticket, or from the page of any shot. It holds until the next shot of that bag, and **Back to the app's next step** undoes it. The beans have aged since then and flow faster, so the grind moves by the same rule as for any other next shot. The app says so, and says what else is different now, such as another way of feeding the grinder.
 

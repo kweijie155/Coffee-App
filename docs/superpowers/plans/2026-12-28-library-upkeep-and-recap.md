@@ -116,8 +116,8 @@ export function timeAt(shot: TimedShot, setting: number, yield_g: number, b: num
 
 Files: `espresso_rules.json` (`supply`), new `src/app/supply.ts` + test, `BagCard.tsx`, `Coffee.tsx`, `Beans.tsx`, `collection.ts` (chips "At its best", "Resting", "Nearly empty").
 
-- [ ] Tests: grams left from shots and brews of that bag; cups by K's usual dose; the last day at the pace of two weeks; the day the next bag has to be roasted; frozen bags don't run out; no weight, no answer; used more than the bag held.
-- [ ] Commit.
+- [x] Tests: grams left from shots and brews of that bag; cups by K's usual dose; the last day at the pace of two weeks; the day the next bag has to be roasted; frozen bags don't run out; no weight, no answer; used more than the bag held.
+- [x] Commit.
 
 ## Task 10: compare and share
 

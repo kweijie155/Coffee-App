@@ -204,6 +204,7 @@
 .line-taste .bead { position: static; flex: none; width: 13px; height: 13px; margin: 0; border-width: 2px; }
 
 /* Finding one */
+.find .choice-row span { font-size: min(0.875rem, 5.6vw); } /* "Freshest" stays one word with large text */
 .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .chip-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 22px; background: none; font-weight: 500; }
 .chip-row button small { color: var(--muted); font-size: 0.875rem; }
@@ -240,6 +241,7 @@
 @container (width < 15rem) {
   .bag-card { --pane: 116px; --beside: 0px; }
   .bag-top { grid-template-columns: minmax(0, 1fr); }
+  .bag-lines a { flex-wrap: wrap; gap: 0 10px; padding-block: 8px; }
   .bag-top .window { order: -1; margin-bottom: 12px; }
   .pictures { float: none; width: var(--pane); margin: 0 0 20px 12px; }
   .take { right: auto; left: calc(100% - 30px); white-space: nowrap; }

@@ -46,6 +46,7 @@ export function WhatsLeft({ bean, bag, left }: { bean: Bean; bag: Bag; left: Sup
               {left.g > 0 && <p>{left.cups !== null && 'About '}{Math.round(left.g)}&nbsp;g{bag.net_weight_g !== null && ` of ${bag.net_weight_g}\u00a0g`}</p>}
             </>
           ) : <p>This bag has no weight yet, so the app can't count what's left.</p>}
+          {left?.g === 0 && <p>If it is, tap Finish bag below.</p>}
         </div>
       </div>
       {left && left.g > 0 && (
