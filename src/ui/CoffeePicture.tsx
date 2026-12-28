@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BeanLook } from '../app/beanLook';
+import { paintStyle } from '../app/tone';
 import type { Process, RoastClass } from '../engine';
 
 // The picture of one coffee: its bag. On the label is the bean, in the colour of the
@@ -119,7 +120,7 @@ export function Label({ look, cover, children }: { look: BeanLook; cover?: boole
 // flies there (src/ui/ScreenChange.tsx). mark: a small sign on the corner.
 export function CoffeePicture({ look, size = 's', fly, mark }: { look: BeanLook; size?: 's' | 'm' | 'l'; fly?: string; mark?: ReactNode }) {
   return (
-    <span className={`coffee ${size}`} data-process={look.process ?? 'none'} data-roast={look.roast ?? 'none'} data-state={look.state ?? undefined} data-fly={fly} aria-hidden="true">
+    <span className={look.own ? `coffee own ${size}` : `coffee ${size}`} style={look.own ? paintStyle(look.own) : undefined} data-process={look.process ?? 'none'} data-roast={look.roast ?? 'none'} data-state={look.state ?? undefined} data-fly={fly} aria-hidden="true">
       <svg className="paper" viewBox="0 0 50 60">
         <path className="paper-front" d={`M6.6 4${'l2.3-2.2 2.3 2.2'.repeat(8)}L46.4 56.5a2.5 2.5 0 0 1-2.5 2.7H6.1a2.5 2.5 0 0 1-2.5-2.7Z`} />
         <path className="paper-side" d="M43.4 4l3 52.5a2.5 2.5 0 0 1-2.5 2.7h-2.9L39.2 12Z" />

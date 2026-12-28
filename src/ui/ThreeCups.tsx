@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { defaultRules } from '../engine';
-import citrus from './flavours/citrus.svg';
+import lemon from './flavours/lemon.svg';
 import tea from './flavours/tea.svg';
 
 // The three cups of the taste check. make: what goes into each. taste: they have
@@ -9,7 +9,7 @@ import tea from './flavours/tea.svg';
 const { cups } = defaultRules.tasting.reference_cups;
 const small = (href: string) => <image href={href} x="-15" y="-15" width="30" height="30" />;
 const TASTES_LIKE: Record<string, ReactNode> = {
-  sour: small(citrus),
+  sour: small(lemon),
   bitter: <><path className="tonic" d="M-4-15h8v7c0 3 5 4 5 9v11a3 3 0 0 1-3 3H-6a3 3 0 0 1-3-3V1c0-5 5-6 5-9Z" /><path className="tonic-label" d="M-9 2H9v7H-9Z" /><circle className="fizz" cx="-2" cy="-3" r="1.3" /><circle className="fizz" cx="2.5" cy="-7" r="1" /></>,
   drying: small(tea),
 };

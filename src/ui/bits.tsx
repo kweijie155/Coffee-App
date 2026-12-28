@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 're
 import { useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
+import { paintStyle } from '../app/tone';
 import { tapBack } from '../app/move';
 import { readNumber } from '../app/numbers';
 import { sentence } from '../app/words';
@@ -26,7 +27,7 @@ export function Page({ title, under, picture, look, back, action, className, chi
     else navigate('/');
   }
   return (
-    <main className={['page', look && 'washed-over', className].filter(Boolean).join(' ')} data-process={look?.process ?? undefined}>
+    <main className={['page', look && 'washed-over', look?.own && 'own', className].filter(Boolean).join(' ')} style={look?.own ? paintStyle(look.own) : undefined} data-process={look?.process ?? undefined}>
       <header className="page-head">
         {back && (
           <button type="button" className="icon-button" aria-label="Back" onClick={goBack}>

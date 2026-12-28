@@ -7,7 +7,7 @@ import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
 import { putBack } from '../app/picks';
 import { bagFor } from '../app/repeat';
-import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
+import { bagNames, bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
 import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { localDate, longDate } from '../lib/dates';
 import { db } from '../storage/db';
@@ -60,6 +60,7 @@ export function BrewDetails() {
         <Heading icon="filter">This brew</Heading>
         <p className="subtitle">{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
         <dl className="facts">
+          <Fact icon="bags" name="Coffee"><Link to={`/bags/${brew.bag_id}`}>{bagNames(bean, data.roasters).coffee}</Link></Fact>
           <Fact icon="kettle" name="Coffee and water">{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</Fact>
           <Fact icon="stopwatch" name="Time">{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</Fact>
           {method && <Fact icon="flag" name="Method">{method}</Fact>}

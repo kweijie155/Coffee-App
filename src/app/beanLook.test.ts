@@ -10,6 +10,11 @@ it('gives a coffee without arabica a rounder bean', () => {
   expect(beanLook({ ...bean, species: ['arabica', 'robusta'] }).round).toBe(false);
   expect(beanLook({ ...bean, species: [] }).round).toBe(false);
 });
+it('has the colour of K\'s own bag once there is a photo of it', () => {
+  const colour = { hue: 32, chroma: 0.15, light: 0.65 };
+  expect(beanLook({ ...bean, photo: { at: '', colour } }).own).toEqual(colour);
+  expect([beanLook(bean).own, beanLook({ ...bean, photo: { at: '', colour: null } }).own]).toEqual([null, null]);
+});
 it('shows a bag in the freezer and a finished one', () => {
   expect(beanLook(bean, 'frozen').state).toBe('frozen');
   expect(beanLook(bean, 'finished').state).toBe('finished');

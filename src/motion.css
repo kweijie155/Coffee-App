@@ -326,7 +326,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   :is(.chip-row, .scale-row, .picker.process) input:checked + span { animation: pop 340ms var(--ease); }
   .picker.roast input:checked + .pick .bean { animation: roll 560ms var(--ease); }
   .picker.process input:checked + .pick .coffee { animation: hop 460ms 60ms ease-in-out; }
-  .end-mark.picked { animation: hop 520ms ease-in-out; }
+  .scale-row input:checked + span > .taste-mark { animation: hop 520ms ease-in-out; }
   .tick input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
   .tick input:checked { animation: pop 340ms var(--ease); }
   .tick svg { transition: opacity 100ms ease-out; }

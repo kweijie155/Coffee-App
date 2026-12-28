@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { bean } from '../storage/testData';
 import type { BagColour } from '../storage/types';
-import { shades, toneOf, toneStyle } from './tone';
+import { paint, shades, toneOf, toneStyle } from './tone';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -36,6 +36,24 @@ describe('the shades of a card', () => {
     const { card } = shades({ hue: 33, chroma: 0.19, light: 0.63 }).light;
     const [r, , b] = [1, 3, 5].map((i) => parseInt(card.slice(i, i + 2), 16));
     expect(r - b).toBeGreaterThan(130);
+  });
+});
+
+describe('the drawn bag of a coffee with a photo', () => {
+  it('stands out from the page and from its own label, whatever its colour', () => {
+    for (let hue = 0; hue < 360; hue += 12) for (const chroma of [0, 0.08, 0.2]) for (let n = 0; n <= 10; n++) {
+      const colour: BagColour = { hue, chroma, light: n / 10 };
+      const p = paint(colour);
+      const at = JSON.stringify(colour);
+      expect(contrast(p.light.bag, '#ffffff'), `on white ${at}`).toBeGreaterThan(2);
+      expect(contrast(p.dark.bag, '#1a2320'), `at night ${at}`).toBeGreaterThan(2);
+      for (const s of Object.values(p)) expect(contrast(s.bag, s.label), `label ${at}`).toBeGreaterThan(1.8);
+    }
+  });
+  it('is dark for a dark bag and pale for a pale one', () => {
+    const [pale, dark] = [0.9, 0.2].map((l) => paint({ hue: 260, chroma: 0.05, light: l }));
+    expect(light(dark.light.bag)).toBeLessThan(light(pale.light.bag) / 3);
+    expect(light(dark.dark.bag)).toBeLessThan(light(pale.dark.bag) / 1.5);
   });
 });
 

@@ -66,7 +66,7 @@ function PickPhoto({ className, onPick, children }: { className: string; onPick:
 }
 
 // The bag in the viewfinder, until K has picked a process
-const SAMPLE: BeanLook = { process: 'natural', roast: 'medium_light', round: false, decaf: false, state: null, tilt: 0, flip: false };
+const SAMPLE: BeanLook = { process: 'natural', roast: 'medium_light', round: false, decaf: false, state: null, tilt: 0, flip: false, own: null };
 
 interface Props {
   look: BeanLook;

@@ -24,6 +24,8 @@ export const KEEP_TIMING_MS = 60_000;
 // How many of a bag's last shots the map on Dial in shows. With more, the line that
 // joins them can't be followed.
 export const MAP_SHOTS = 8;
+// How many days the picture on top of History looks back, with today.
+export const LAST_DAYS = 14;
 
 // Where K gets a key to Claude, limits what it can cost, and puts the helper (the
 // folder helper) on a Cloudflare account.

@@ -38,5 +38,18 @@ function inMode({ hue, chroma, light }: BagColour, night: boolean): Shades {
 export const shades = (c: BagColour): Record<'light' | 'dark', Shades> => ({ light: inMode(c, false), dark: inMode(c, true) });
 
 // src/beans.css picks the ones for the mode the phone is in.
-export const toneStyle = (c: BagColour): CSSProperties =>
-  Object.fromEntries(Object.entries(shades(c)).flatMap(([mode, s]) => Object.entries(s).map(([name, hex]) => [`--${name}-${mode}`, hex]))) as CSSProperties;
+const styleOf = (modes: Record<'light' | 'dark', object>): CSSProperties =>
+  Object.fromEntries(Object.entries(modes).flatMap(([mode, s]) => Object.entries(s).map(([name, hex]) => [`--${name}-${mode}`, hex])));
+export const toneStyle = (c: BagColour): CSSProperties => styleOf(shades(c));
+
+// The drawn bag (CoffeePicture.tsx) of a coffee with a photo, in the colour of K's
+// own, and the light around it on a page. Never so pale or so dark that it is lost on
+// the page behind it.
+export function paint({ hue, chroma, light }: BagColour): Record<'light' | 'dark', { bag: string; label: string; foot: string; wash: string }> {
+  const inMode = (bag: number, label: number, foot: number) => ({
+    bag: oklchHex(bag, chroma, hue), label: oklchHex(label, Math.min(chroma, 0.03), hue), foot: oklchHex(foot, Math.min(chroma, 0.075), hue), wash: oklchHex(0.8, Math.min(chroma, 0.1), hue),
+  });
+  return { light: inMode(between(0.32, light, 0.74), 0.95, 0.84), dark: inMode(between(0.46, light, 0.68), 0.9, 0.74) };
+}
+// src/pictures.css picks the ones for the mode the phone is in.
+export const paintStyle = (c: BagColour): CSSProperties => styleOf(paint(c));

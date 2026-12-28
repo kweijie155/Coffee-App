@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { LogEntry } from '../app/log';
 import type { Bead } from '../app/shotMap';
 import { dial, tasteLine } from '../app/words';
@@ -13,13 +13,15 @@ const AIM = 12; // how large the open ring is
 
 const heightOf = (taste: number) => -TALL / 2 - taste * LEVEL;
 
-// What stands still: which way is bitter, which is sour, and what K is after.
-export const MapGround = () => (
+// What stands still: which way is bitter, which is sour, and what K is after. On the
+// ring there is a needle in it, too.
+export const TasteGround = ({ children }: { children?: ReactNode }) => (
   <div className="map-ground" aria-hidden="true">
     <span>bitter</span><span>balanced</span><span>sour</span>
-    <i className="map-needle" />
+    {children}
   </div>
 );
+export const MapGround = () => <TasteGround><i className="map-needle" /></TasteGround>;
 
 // The shots, on the same scale as the ring and turning with it. A line joins them in
 // order, and a dashed one goes from the last to where the next one aims. at: where a

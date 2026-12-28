@@ -8,7 +8,7 @@ import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '
 import { putBack } from '../app/picks';
 import { fitBasket } from '../app/plan';
 import { bagFor } from '../app/repeat';
-import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLine, timeOfDay } from '../app/words';
+import { bagNames, bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLine, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
 import { db } from '../storage/db';
@@ -71,6 +71,7 @@ export function ShotDetails() {
         <Heading icon="espresso">This shot</Heading>
         <p className="subtitle">{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
         <dl className="facts">
+          <Fact icon="bags" name="Coffee"><Link to={`/bags/${shot.bag_id}`}>{bagNames(bean, data.roasters).coffee}</Link></Fact>
           <Fact icon="basket" name="In and out">{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</Fact>
           <Fact icon="stopwatch" name="Time">{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</Fact>
           <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
