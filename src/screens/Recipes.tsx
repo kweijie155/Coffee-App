@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { beanLook } from '../app/beanLook';
 import { useData, useNow, useUndo } from '../app/data';
@@ -47,8 +47,7 @@ export function Recipes() {
 
   const searchKey = `${bean?.id} ${mode}`;
   const search = useSearch(searchKey); // it goes on while the panel is closed
-  const list = useRef<HTMLDivElement>(null);
-  const glide = useGlide(list, cards);
+  const glide = useGlide('.found-list > *', cards, 'card-away');
 
   // The first of the new ones comes into view, once it is there.
   const first = added.find((r) => cards.some(({ recipe }) => recipe?.id === r));
@@ -67,7 +66,7 @@ export function Recipes() {
     void db.beans.put(usingRecipe(bean, mode, recipe?.id ?? null));
   };
   function remove(recipe: FoundRecipe) {
-    glide(document.getElementById(cardId(recipe)));
+    glide();
     void db.beans.put(withoutRecipe(bean!, recipe.id));
     const wasUsed = inUse?.id === recipe.id;
     setUndo({
@@ -90,7 +89,7 @@ export function Recipes() {
   return (
     <Page title="Recipes" under={coffee} picture={<CoffeePicture look={look} size="m" fly={`bag:${bag.id}`} />} look={look} back className="recipes-page">
       <Choice label="Recipes for" hideLabel value={mode} onChange={(m) => pick({ mode: m })} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
-      <div ref={list} key={mode} className="found-list" data-kind={mode}>
+      <div key={mode} className="found-list" data-kind={mode}>
         <RecipeCard recipe={null} view={own.view} used={inUse === null} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{toDialIn}</RecipeCard>
         {others.map(({ recipe, view }) => (
           <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{toDialIn}</RecipeCard>

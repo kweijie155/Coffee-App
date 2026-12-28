@@ -94,6 +94,11 @@
 .found-list[data-kind='espresso'] { --x: -28px; }
 .found.is-new { --y: 48px; animation: enter 480ms 140ms var(--glide) backwards; }
 .card-away { --x: -56px; animation: leave 160ms ease-out both; }
+
+/* Beans. What K looks for comes out from under the title, the cards make room and take
+   their new places, and the ones that don't fit fade away (glide.ts). */
+.find { --y: -10px; animation: enter 260ms var(--ease); }
+.thins-out { animation: fade 140ms ease-out both; }
 .scales:not(.seen) :is(.their-mark, .falls-to, .from-to, .own-mark, .leads, .scales-words) { opacity: 0; }
 .scales.seen :is(.from-to, .leads, .scales-words span) { animation: shade 240ms var(--when, 860ms) ease-out backwards; }
 .scales .is-theirs { --when: 620ms; }

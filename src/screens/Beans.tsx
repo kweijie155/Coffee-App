@@ -8,6 +8,7 @@ import { bagNames } from '../app/words';
 import { BagCard, BuyAgain } from '../ui/BagCard';
 import { Choice, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
 import { Shelf } from '../ui/Scenes';
 
@@ -19,6 +20,7 @@ function useFind(): [Find, (change: Partial<Find>) => void] {
   const [now, set] = useState(find);
   return [now, (change) => set(find = { ...now, ...change })];
 }
+const PARTS = '.find, .beans > :is(.chip-row, p), .bag-card, section > h2, .shelf > li'; // what moves, when K looks for something
 const FEW = 8; // chips, until K asks for more. The others can be typed as well
 const ORDERS: { value: Order; label: string }[] = [{ value: 'last', label: 'Last used' }, { value: 'fresh', label: 'Freshest' }, { value: 'name', label: 'Name' }];
 
@@ -27,7 +29,7 @@ const ORDERS: { value: Order; label: string }[] = [{ value: 'last', label: 'Last
 export function Beans() {
   const data = useData();
   const now = useNow(60_000);
-  const [{ open, chip, text, order }, look] = useFind();
+  const [{ open, chip, text, order }, set] = useFind();
   const all = useMemo(() => collection(data, now), [data, now]);
   const groups = useMemo(() => chips(all), [all]);
   const found = useMemo(() => pick(all, { chip, text, order }), [all, chip, text, order]);
@@ -36,6 +38,8 @@ export function Beans() {
   const chosen = groups.find((g) => g.id === chip);
   const [every, setEvery] = useState(false);
   const short = !every && groups.length > FEW + 1;
+  const glide = useGlide(PARTS, `${open} ${chip} ${text} ${order} ${every}`);
+  const look = (change: Partial<Find>) => { glide(); set(change); };
 
   return (
     <Page title="Beans" className="beans" action={(
@@ -47,12 +51,12 @@ export function Beans() {
       {all.length === 0 && <section className="empty"><Shelf /><h2>No beans yet</h2><p>Take a photo of a coffee bag, and the app fills in the rest.</p></section>}
       {open && (
         <section className="find">
-          <div className="field"><input type="search" enterKeyHint="search" autoComplete="off" aria-label="Search your beans" placeholder="Name, roaster, country, flavour" value={text} onChange={(e) => look({ text: e.target.value })} /></div>
+          <div className="field"><input type="search" enterKeyHint="search" autoComplete="off" aria-label="Search your beans" placeholder="Name, roaster, country, flavour" value={text} onChange={(e) => set({ text: e.target.value })} /></div>
           <Choice label="Order" hideLabel options={ORDERS} value={order} onChange={(to) => look({ order: to })} />
           {groups.length > 0 && (
             <div className="chip-row">
               {groups.filter((g, i) => !short || i < FEW || g.id === chip).map((g) => <button key={g.id} type="button" aria-pressed={g.id === chip} onClick={() => look({ chip: g.id === chip ? null : g.id })}>{g.label} <small>{g.count}</small></button>)}
-              {short && <button type="button" className="more-chips" onClick={() => setEvery(true)}>More</button>}
+              {short && <button type="button" className="more-chips" onClick={() => { glide(); setEvery(true); }}>More</button>}
             </div>
           )}
         </section>

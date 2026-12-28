@@ -20,10 +20,11 @@ export function haunt(where: Element, copy: HTMLElement, gone: () => void = () =
   requestAnimationFrame(() => void Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(gone));
 }
 
-// The element as it is now, in the same place on the screen.
-export function leave(el: HTMLElement, kind: string, ...parts: Node[]): HTMLElement | null {
+// The element as it is now, in the same place on the screen. place: where it was, when
+// it is gone already.
+export function leave(el: HTMLElement, kind: string, place = el.getBoundingClientRect(), ...parts: Node[]): HTMLElement | null {
   if (calm()) return null;
-  const { top, left, width, height } = el.getBoundingClientRect();
+  const { top, left, width, height } = place;
   const twin = el.cloneNode(true) as HTMLElement;
   // A picked answer in the copy would take the pick away from the real ones.
   for (const answer of twin.querySelectorAll('input[type=radio]')) answer.removeAttribute('name');

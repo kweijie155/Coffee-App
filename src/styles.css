@@ -105,8 +105,9 @@
    the page bigger, and the phone would zoom out to fit it. relative: what is
    placed by hand inside it, such as hidden labels, scrolls along. */
 html, body { height: 100%; margin: 0; overflow: hidden; }
-/* The padding keeps a field that gets the focus clear of the bars. */
-#root { position: relative; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 1rem 0 calc(var(--tabs) + 5rem); }
+/* The padding keeps a field that gets the focus clear of the bars. No browser holds
+   the page still by itself, so all of them do what glide.ts tells them. */
+#root { position: relative; height: 100dvh; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; scroll-padding: 1rem 0 calc(var(--tabs) + 5rem); }
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
 h1, h2, h3, p, dl, dd, ol, ul, fieldset { margin: 0; padding: 0; }

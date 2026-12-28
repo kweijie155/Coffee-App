@@ -151,6 +151,9 @@
 .bag-lines { list-style: none; margin-top: 14px; }
 .bag-lines li { border-top: 1px solid var(--line); }
 .bag-lines a { display: flex; align-items: center; gap: 10px; min-height: 50px; color: inherit; text-decoration: none; }
+.bag-lines a::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--side)); background: var(--ink); opacity: 0; }
+.bag-lines li:last-child a::before { border-radius: 0 0 16px 16px; }
+.bag-lines a:active::before { opacity: 0.1; }
 .bag-lines b { font-size: 1.5rem; line-height: 1; }
 .bag-lines a > .icon:last-child { width: 18px; height: 18px; margin: 0 -4px 0 -4px; color: var(--muted); }
 .line-amounts { color: var(--muted); }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
@@ -17,6 +17,7 @@ import type { Bag, Bean } from '../storage/types';
 import { Banner, Choice, Fact, Heading, Page, Technical, UndoStrip } from '../ui/bits';
 import { Flavours } from '../ui/Flavours';
 import { FreshCurve } from '../ui/Freshness';
+import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
 import { RecipeRow } from '../ui/RecipeRow';
@@ -44,6 +45,8 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const { pick } = usePicks(bag.id);
   const [failed, setFailed] = useState(lost ? new Error(lost) : null); // a photo that couldn't be kept
   const [undo, setUndo] = useUndo();
+  // A bag that is finished or frozen changes the page above the button K taps, too.
+  const glide = useGlide('.coffee-page > *, .ticket, .coffee-page .choice', bags.map((b) => b.status).join());
   const names = bagNames(bean, roaster ? [roaster] : []);
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
   const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false, since: null });
@@ -93,7 +96,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
       <section className="card">
         <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
-        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} />)}
+        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} onMove={glide} />)}
         {!open && <Choice label="Would you buy it again?" options={AGAIN} value={bean.buy_again === undefined ? 'unsure' : bean.buy_again ? 'yes' : 'no'} onChange={(answer) => buyAgain({ yes: true, no: false, unsure: undefined }[answer])} />}
       </section>
       <section className="card">
@@ -108,13 +111,17 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   );
 }
 
-// One bag K bought, and what to do with it.
-function OneBag({ bag, bean, first, now }: { bag: Bag; bean: Bean; first: boolean; now: Date }) {
+// One bag K bought, and what to do with it. onMove: called just before it moves on.
+function OneBag({ bag, bean, first, now, onMove }: { bag: Bag; bean: Bean; first: boolean; now: Date; onMove: (still: Element) => void }) {
   const data = useData();
+  const buttons = useRef<HTMLDivElement>(null);
   const today = localDate(now);
   const frozen = frozenDays(bag, today);
   const open = bag.status !== 'finished';
-  const move = (to: Bag['status']) => void db.bags.put(moveBag(bag, to, today));
+  function move(to: Bag['status']) {
+    onMove(buttons.current!);
+    void db.bags.put(moveBag(bag, to, today));
+  }
   return (
     <div className="one-bag">
       <dl className="facts">
@@ -126,7 +133,7 @@ function OneBag({ bag, bean, first, now }: { bag: Bag; bean: Bean; first: boolea
         {bag.net_weight_g !== null && <Fact icon="scale" name="Weight">{bag.net_weight_g} g</Fact>}
         {bag.best_before && <Fact icon="clock" name="Best before">{bag.best_before}</Fact>}
       </dl>
-      <div className="buttons">
+      <div ref={buttons} className="buttons">
         {bag.status !== 'active' && <button type="button" className="button small" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
         {bag.status === 'active' && <button type="button" className="button small" onClick={() => move('frozen')}>Move to the freezer</button>}
         {open && <button type="button" className="button small" onClick={() => move('finished')}>Finish bag</button>}
