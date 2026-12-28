@@ -226,6 +226,8 @@ A web page can't search the web or read other sites by itself, and picking the b
 
 **Beans** has one card for each coffee, not for each bag. Buy the same coffee again, and its card has the new bag, with all the shots of both behind it.
 
+![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
+
 - **The card is the bag:** the coffee's colour, a sealed top, a window with K's photo (or the label of section 4.7), the name, the roaster, roast and process, how fresh it is, then a line for espresso and one for filter with what worked, or what was tried last. A round sticker says it is dialed in. A tap on the card opens the coffee. A tap on a line goes to **Dial in** with that coffee and that way of brewing.
 - **Order of the page:** coffees with an open bag, last used first. Then the ones in the freezer, with frost on the window. Then a shelf with small bags for the finished ones, and a heart on those K would buy again.
 - **Collections fill themselves.** The search button opens a panel with a search field, an order (last used, freshest, name) and chips made from what is there: buy again, dialed in, espresso, filter, a process, a country, a flavour. A chip is there only when it leaves some coffees in and some out. The one K picks stays under the title, with a cross to take it off.

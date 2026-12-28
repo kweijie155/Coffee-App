@@ -153,5 +153,5 @@ export interface OwnPlan { from: string; plan: ShotPlan; after: string | null } 
 - [x] impeccable: critique, audit, polish. Every finding fixed or answered.
 - [x] All screens: light, dark, 320 px, 200% text, Reduce Motion; touch targets; contrast; screen reader names.
 - [x] 60 coffees with photos; an update from the live version with data; a backup out and in; offline.
-- [ ] SPEC, chapters 04, 07 and 08, README (new pictures), the design documents of part 2 where they said photos aren't kept.
+- [x] SPEC, chapters 04, 07 and 08, README (new pictures), the design documents of part 2 where they said photos aren't kept.
 - [ ] Before and after pictures and a film for K. Tell K what changed. Ask before it goes live.
