@@ -59,6 +59,7 @@ export interface EspressoRules {
   min_rest_days: Record<RoastClass, number> & { tag: string };
   peak_days: Record<RoastClass, number[]> & { tag: string }; // the first and the last
   supply: { pace_days: number; min_days_used: number; low_cups: number; tag: string };
+  insights: { min_bags: number; min_sessions: number; same_time_s: number; min_pairs: number; min_shots: number; tag: string };
   tca_mapping: {
     preset_temps_c_nominal: Record<string, number>;
     auto_select_presets: number[];

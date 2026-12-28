@@ -307,6 +307,15 @@
     "tag": "heuristic",
     "note": "How long the beans last and when to buy more (src/app/supply.ts), for espresso and filter together. The pace is what was used in the last pace_days days, or since the first cup when that is later, and it needs cups on min_days_used different days. The next bag has to be roasted min_rest_days before the first day without coffee. With low_cups cups or fewer a bag is nearly empty."
   },
+  "insights": {
+    "min_bags": 2,
+    "min_sessions": 3,
+    "same_time_s": 1,
+    "min_pairs": 3,
+    "min_shots": 5,
+    "tag": "heuristic",
+    "note": "How much has to be in the log before the app says something about it (src/app/insights.ts). It only shows these findings: no recipe uses them. min_bags: bags that were dialed in, for how many shots that takes. min_sessions: sessions whose first two shots had the same settings, for how a first shot runs; less apart than same_time_s counts as the same. min_pairs: pairs of shots where only the grind changed, for what a step on the dial is worth. min_shots: balanced espressos, for the days after roasting. The ratio per roast level uses learning.preferred_ratio.min_shots."
+  },
   "tca_mapping": {
     "preset_temps_c_nominal": {
       "1": 91.0,
