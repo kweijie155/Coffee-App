@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import { defaultRules } from '../engine';
-import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Roaster, SavedRecommendation, Settings, Shot } from './types';
+import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Photo, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
-export const STORES = ['settings', 'roasters', 'beans', 'bags', 'shots', 'brews', 'recommendations', 'anchors', 'events'] as const;
+export const STORES = ['settings', 'roasters', 'beans', 'bags', 'shots', 'brews', 'recommendations', 'anchors', 'events', 'photos'] as const;
 export type StoreName = (typeof STORES)[number];
 
 // Dexie is a small wrapper around IndexedDB, the browser's own database. The
@@ -17,6 +17,7 @@ export class CoffeeDb extends Dexie {
   recommendations!: Table<SavedRecommendation, string>;
   anchors!: Table<Anchor | FilterAnchor, string>;
   events!: Table<AppEvent, string>;
+  photos!: Table<Photo, string>;
 
   constructor(name = 'coffee-app') {
     super(name);
@@ -31,6 +32,7 @@ export class CoffeeDb extends Dexie {
       anchors: 'id',
       events: 'id, type, at',
     });
+    this.version(2).stores({ photos: 'id' });
   }
 }
 

@@ -1,0 +1,90 @@
+// One photo per coffee: in a store of its own, and in the backup.
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { describeBackup, makeBackup, readBackup, restoreBackup, type Backup } from './backup';
+import { CoffeeDb, defaultSettings } from './db';
+import { removePhoto, savePhoto } from './photos';
+import { bag, bean, roaster } from './testData';
+
+const now = new Date('2026-12-28T09:30:00');
+const kept = { image: 'data:image/jpeg;base64,/9j/4AAQ', colour: { hue: 32, chroma: 0.15, deep: false } };
+let d: CoffeeDb;
+let n = 0;
+
+beforeEach(async () => {
+  d = new CoffeeDb(`photos-${n++}`);
+  await d.settings.put(defaultSettings);
+  await d.roasters.put(roaster);
+  await d.beans.put(bean());
+  await d.bags.put(bag());
+});
+
+describe('the photo of a coffee', () => {
+  it('is stored, and the coffee says that it is there and what colour it gave', async () => {
+    await savePhoto('b1', kept, now, d);
+    expect(await d.photos.toArray()).toEqual([{ id: 'b1', image: kept.image }]);
+    expect((await d.beans.get('b1'))!.photo).toEqual({ at: now.toISOString(), colour: kept.colour });
+  });
+  it('takes the place of the one before', async () => {
+    await savePhoto('b1', kept, now, d);
+    await savePhoto('b1', { image: 'data:image/jpeg;base64,AAAA', colour: null }, now, d);
+    expect(await d.photos.toArray()).toEqual([{ id: 'b1', image: 'data:image/jpeg;base64,AAAA' }]);
+    expect((await d.beans.get('b1'))!.photo!.colour).toBeNull();
+  });
+  it('goes completely when it is removed', async () => {
+    await savePhoto('b1', kept, now, d);
+    await removePhoto('b1', d);
+    expect(await d.photos.count()).toBe(0);
+    expect(await d.beans.get('b1')).toEqual(bean());
+  });
+  it('is not kept for a coffee that is not there', async () => {
+    await expect(savePhoto('nobody', kept, now, d)).rejects.toThrow();
+    expect(await d.photos.count()).toBe(0);
+  });
+});
+
+describe('photos in the backup', () => {
+  const exported = async () => JSON.stringify(await makeBackup(now, d));
+  const edit = async (change: (b: Omit<Backup, 'stores'> & { stores: Record<string, any[]> }) => void) => {
+    const b = JSON.parse(await exported());
+    change(b);
+    return readBackup(JSON.stringify(b));
+  };
+  beforeEach(() => savePhoto('b1', kept, now, d));
+
+  it('go out and come back in', async () => {
+    const read = await readBackup(await exported());
+    if (!read.ok) throw new Error(read.problems.join());
+    const other = new CoffeeDb(`photos-${n++}`);
+    await restoreBackup(read.backup, other);
+    expect(await other.photos.toArray()).toEqual(await d.photos.toArray());
+    expect(await other.beans.toArray()).toEqual(await d.beans.toArray());
+  });
+  it('are counted in the words about the file', async () => {
+    expect(describeBackup(await makeBackup(now, d))).toContain('1 photo');
+    await removePhoto('b1', d);
+    expect(describeBackup(await makeBackup(now, d))).not.toContain('photo');
+  });
+  it('are missing in a file from before photos (version 4), which still imports', async () => {
+    const read = await edit((b) => { b.schema_version = 4; delete (b.stores as any).photos; delete b.stores.beans[0].photo; });
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 5, stores: { photos: [], beans: [{ id: 'b1' }] } } });
+  });
+  it('must belong to a coffee', async () => {
+    const read = await edit((b) => { b.stores.photos[0].id = 'nobody'; });
+    expect(read).toEqual({ ok: false, problems: ['1 photos belong to a coffee that is not in the file.'] });
+  });
+  it('must be a picture', async () => {
+    for (const image of ['https://example.com/a.jpg', 'data:text/html;base64,AAAA', 'data:image/svg+xml;base64,AAAA', '']) {
+      expect((await edit((b) => { b.stores.photos[0].image = image; })).ok, image).toBe(false);
+    }
+  });
+  it('must have a colour that CSS can draw', async () => {
+    for (const colour of [{ hue: 'red', chroma: 0.1, deep: false }, { hue: 30, chroma: 5, deep: false }, { hue: 30, chroma: 0.1 }]) {
+      expect((await edit((b) => { b.stores.beans[0].photo.colour = colour; })).ok, JSON.stringify(colour)).toBe(false);
+    }
+  });
+  it('and whether to buy a coffee again', async () => {
+    expect((await edit((b) => { b.stores.beans[0].buy_again = true; })).ok).toBe(true);
+    expect((await edit((b) => { b.stores.beans[0].buy_again = 'yes'; })).ok).toBe(false);
+  });
+});

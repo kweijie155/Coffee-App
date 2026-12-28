@@ -49,6 +49,18 @@ export interface LabelEvidence {
   evidence: string;
 }
 
+// The colour a coffee's card has, for CSS's oklch(): the hue in degrees, how strong
+// it is, and whether the bag is a dark one.
+export interface BagColour { hue: number; chroma: number; deep: boolean }
+
+// The photo K keeps of a bag. The picture itself is in the store photos, so that
+// opening the app doesn't load them all. No colour: a white or grey bag.
+export interface BeanPhoto { at: string; colour: BagColour | null }
+export interface Photo {
+  id: string; // the coffee's
+  image: string; // a JPEG as text (data:image/jpeg;base64,...), so it goes into the backup as it is
+}
+
 export interface Bean {
   id: string;
   created_at: string;
@@ -73,6 +85,8 @@ export interface Bean {
   from_label: Record<string, LabelEvidence>;
   recipes?: FoundRecipe[]; // from elsewhere
   recipe_in_use?: Partial<Record<FoundRecipe['kind'], string>>; // the id of one of them, instead of the app's own
+  photo?: BeanPhoto;
+  buy_again?: boolean; // not there until K says
 }
 
 export interface FreezerStay {
