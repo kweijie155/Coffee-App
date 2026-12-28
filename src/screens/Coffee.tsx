@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
+import { nameStyle } from '../app/fit';
 import { freshness } from '../app/freshness';
 import { recipeFor } from '../app/learning';
 import { setPhoto, usePhoto } from '../app/photo';
@@ -31,15 +32,17 @@ export function Coffee() {
   const now = useNow(60_000);
   const beanId = data.bags.find((b) => b.id === id)?.bean_id;
   const coffee = collection(data, now).find((c) => c.bean.id === beanId);
-  return coffee ? <Opened key={beanId} data={data} coffee={coffee} now={now} /> : <Navigate to="/bags" replace />;
+  const { lost } = (useLocation().state ?? {}) as { lost?: string }; // from the form, which couldn't keep the photo
+  if (coffee) return <Opened key={beanId} data={data} coffee={coffee} now={now} lost={lost} />;
+  return lost ? null : <Navigate to="/bags" replace />; // a bag saved this moment is here in the next
 }
 
 const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }];
 
-function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now }: { data: Data; coffee: OneCoffee; now: Date }) {
+function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
-  const [failed, setFailed] = useState<Error | null>(null); // a photo that couldn't be kept
+  const [failed, setFailed] = useState(lost ? new Error(lost) : null); // a photo that couldn't be kept
   const [undo, setUndo] = useUndo();
   const names = bagNames(bean, roaster ? [roaster] : []);
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
@@ -56,7 +59,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     <Page back="/bags" className="coffee-page" action={(
       <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
     )}>
-      <section className="bag-card open toned" style={tone}>
+      <section className="bag-card open toned" style={{ ...tone, ...nameStyle(names.coffee) }}>
         <div className="around">
           <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onRemove={() => void remove()} onFailed={setFailed} />
           <h1>{names.coffee}</h1>
@@ -144,7 +147,7 @@ function PhotoWindow({ bean, frozen, fly, onRemove, onFailed }: { bean: Bean; fr
     await setPhoto(bean.id, file).catch(onFailed);
     setBusy(false);
   }
-  const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && 'Add photo'}</span></Window>;
+  const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && <span>Add photo</span>}</span></Window>;
   return (
     <>
       {src

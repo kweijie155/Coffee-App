@@ -21,7 +21,7 @@
 
 /* The card. The bag is drawn behind the words, so its teeth cut nothing off, and its
    shadow lies behind both: a filter on something this large would cost a moment. */
-.bag-card { --side: 18px; position: relative; isolation: isolate; padding: 42px var(--side) 6px; }
+.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; }
 .bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -1; border-radius: 3px 3px 22px 22px; pointer-events: none; }
 .bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(20 26 24 / 0.22), 0 12px 22px -8px rgb(20 26 24 / 0.3); }
 .bag-card::after {
@@ -36,8 +36,9 @@
 .bag-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
 .bag-says { display: grid; align-content: start; }
 .bag-says > p { color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
-.bag-card :is(h1, h3) { font: 600 1.875rem/1.04 var(--figure); }
-.bag-card h1 { font-size: 2.125rem; overflow-wrap: anywhere; }
+/* The name, as large as its widest word allows (src/app/fit.ts) */
+.bag-card :is(h1, h3) { font: 600 clamp(1.25rem, (100cqi - 2 * var(--side) - var(--beside)) / var(--widest), var(--large))/1.04 var(--figure); }
+.bag-card h1 { overflow-wrap: anywhere; }
 .bag-card h3 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: 0.17em; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
 .bag-card h3 .icon { width: 0.72em; height: 0.72em; margin-left: 0.28em; }
 /* The whole top of the bag opens the coffee. */
@@ -46,7 +47,7 @@
 /* The window */
 .window { position: relative; display: block; flex: none; align-self: start; width: 116px; }
 .window.s { width: 60px; }
-.window.l { width: 168px; }
+:is(.bag-top, .photo-window) > .window { width: var(--pane); }
 .pane { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--bag-lit, var(--sunken)); }
 .window.s .pane { border-radius: 9px; }
 /* The edge the paper is cut to: a shadow falls from it onto what is behind. */
@@ -95,7 +96,7 @@
 .heart[aria-pressed='true'] { background: none; border-color: var(--accent); color: var(--accent); }
 .heart[aria-pressed='false'] .icon-body { fill-opacity: 0; }
 .coffee-page > section > h2 { margin-top: 12px; }
-.bag-card.open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 16px; }
+.bag-card.open { --pane: 168px; --large: 2.125rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 16px; }
 .around { display: flow-root; }
 .around > p { color: var(--muted); line-height: 1.4; }
 .around > h1 + p { margin-top: 5px; }
@@ -109,13 +110,13 @@
 .hill { display: grid; grid-template-columns: minmax(0, 1fr); }
 .hill > strong { font: 600 1.375rem/1.15 var(--figure); }
 .hill > p { margin-top: 10px; color: var(--muted); }
-.hill-view { --top: 38px; position: relative; height: 128px; margin-inline: calc(-1 * var(--side)); }
+.hill-view { --top: 2.375rem; position: relative; height: 8rem; margin-inline: calc(-1 * var(--side)); }
 .hill-view > svg { position: absolute; inset: var(--top) 0 0; width: 100%; height: calc(100% - var(--top)); overflow: visible; }
 .hill-ground { fill: var(--ink); opacity: 0.1; }
 .hill-line { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .hill-best { position: absolute; top: var(--top); bottom: 0; left: calc(var(--first) * 100%); right: calc((1 - var(--last)) * 100%); display: flex; align-items: end; justify-content: space-between; padding: 4px 7px; background: color-mix(in srgb, var(--ink) 14%, transparent); font-style: normal; font-size: 0.875rem; }
 /* The day, on a stem that stands on the bean */
-.hill-day { position: absolute; top: 8px; bottom: calc((100% - var(--top)) * var(--high)); left: clamp(28px, calc(var(--now) * 100%), 100% - 28px); display: flex; flex-direction: column; align-items: center; width: 0; font-style: normal; font-weight: 600; font-size: 0.9375rem; line-height: 1.2; white-space: nowrap; }
+.hill-day { position: absolute; top: 0.5rem; bottom: calc((100% - var(--top)) * var(--high)); left: clamp(28px, calc(var(--now) * 100%), 100% - 28px); display: flex; flex-direction: column; align-items: center; width: 0; font-style: normal; font-weight: 600; font-size: 0.9375rem; line-height: 1.2; white-space: nowrap; }
 .hill-day > span { padding: 0 4px; }
 .hill-day::after { content: ''; flex: 1; width: 1.5px; margin-bottom: 11px; background: var(--ink); opacity: 0.5; }
 .hill-day .fresh-now { position: absolute; top: auto; bottom: -13px; left: 0; width: 26px; height: 26px; margin-left: -13px; }
@@ -183,14 +184,24 @@
 
 /* A small phone has room for the grind and the taste. */
 @container (width < 20rem) {
-  .bag-card { --side: 14px; }
-  .bag-top { column-gap: 12px; }
-  .bag-top .window { width: 92px; }
+  .bag-card { --side: 14px; --pane: 92px; }
+  .bag-card.open { --pane: 116px; }
+  .take > span { display: none; }
   .sticker { left: -10px; }
   .line-amounts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Large text: the window stands above the name. */
 @container (width < 15rem) {
+  .bag-card { --pane: 116px; --beside: 0px; }
   .bag-top { grid-template-columns: minmax(0, 1fr); }
-  .bag-top .window { order: -1; width: 116px; margin-bottom: 12px; }
+  .bag-top .window { order: -1; margin-bottom: 12px; }
+  .photo-window { float: none; display: block; width: var(--pane); margin: 0 0 14px; }
+  .take { right: auto; left: calc(100% - 30px); white-space: nowrap; }
+  .take > span { display: inline; }
+  .hill-word { display: none; }
+  /* The ticket has its tear line across. */
+  .ticket { grid-template-columns: minmax(0, 1fr); }
+  .ticket > * { mask: radial-gradient(circle var(--bite) at 0 var(--hole), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--hole), #0000 97%, #000); }
+  .stub { border-radius: 12px 12px 0 0; }
+  .ticket-rest { padding-left: 12px; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, var(--control) 50%, transparent 0) 6px 0 / 8px 1.5px repeat-x, var(--surface); }
 }

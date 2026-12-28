@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { Coffee, Line } from '../app/collection';
 import { isShot } from '../app/collection';
+import { nameStyle } from '../app/fit';
 import { freshness } from '../app/freshness';
 import { putOnCounter } from '../app/picks';
 import { toneOf, toneStyle } from '../app/tone';
@@ -16,7 +17,7 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
   const names = bagNames(bean, roaster ? [roaster] : []);
   const dialed = lines.some((l) => l.dialed);
   return (
-    <article className="bag-card toned" style={toneStyle(toneOf(bean))}>
+    <article className="bag-card toned" style={{ ...toneStyle(toneOf(bean)), ...nameStyle(names.coffee) }}>
       <div className="bag-top">
         <div className="bag-says">
           <h3><Link to={`/bags/${bag.id}`}>{names.coffee}{bean.buy_again && <BuyAgain />}</Link></h3>

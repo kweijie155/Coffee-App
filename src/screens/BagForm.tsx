@@ -3,13 +3,14 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { beanLook, draftLook } from '../app/beanLook';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
-import { useData, writeStored } from '../app/data';
+import { useData } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { currentBrewLog } from '../app/filterLearning';
 import { labelFacts, type LabelFact } from '../app/labelFacts';
 import { currentLog } from '../app/learning';
 import type { LogData } from '../app/log';
 import { readNumber } from '../app/numbers';
+import { putOnCounter } from '../app/picks';
 import { dialedBrew, dialedShot } from '../app/plan';
 import { isUsed, startsFromBag, withBagRecipes } from '../app/recipes';
 import { useSaving } from '../app/saving';
@@ -66,7 +67,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const { saving, failed, save: store } = useSaving();
   const [bagId] = useState(() => editing?.bag.id ?? newId());
   const d = form.draft;
-  const look = again ? beanLook(again) : draftLook(d);
+  const look = again ? beanLook(again) : { ...draftLook(d), own: editing?.bean.photo?.colour ?? null };
   const set = <K extends DraftField>(field: K) => (value: BagDraft[K]) => {
     setForm((f) => typeField(f, field, value));
     setProblems(({ [field]: _fixed, ...rest }) => rest);
@@ -175,17 +176,16 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       }
     });
     const saved = await store(async () => {
-      const kept = photo && await keepPhoto(photo).catch((e) => { console.error(e); return null; });
+      let lost: string | undefined; // why the photo couldn't be kept
+      const kept = photo && await keepPhoto(photo).catch((e) => { lost = String(e); return null; });
       // A phone with too little space for the photo may still have enough for the bag.
-      await write(kept).catch((e) => { if (kept) return write(null); throw e; });
-      return true;
+      await write(kept).catch((e) => { if (!kept) throw e; lost = String(e); return write(null); });
+      return { lost };
     });
     if (!saved) return;
-    if (editing) navigate(`/bags/${bagId}`, { replace: true });
-    else {
-      writeStored('bag', bagId);
-      navigate('/', { replace: true });
-    }
+    if (!editing) putOnCounter(bagId);
+    // Without its photo, the coffee's own page says so: there K can try again.
+    navigate(editing || saved.lost ? `/bags/${bagId}` : '/', { replace: true, state: saved });
   }
 
   const roastDate = (
@@ -205,6 +205,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         <form onSubmit={(e) => void submit(e)} noValidate>
           <section className="card">
             <p>{roaster && `${roaster.name}. `}{ROAST[again.roast_class_resolved]}, {PROCESS[again.process_normalised].toLowerCase()}{again.origin_country && `, ${again.origin_country}`}</p>
+            {again.buy_again === false && <p>You said you wouldn't buy it again.</p>}
             {(shot || brew) && (
               <Banner>
                 <strong>Your last bag was dialed in.</strong>

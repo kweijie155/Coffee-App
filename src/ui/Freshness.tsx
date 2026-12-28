@@ -29,7 +29,7 @@ export function FreshCurve({ of }: { of: Freshness }) {
       <strong>{of.words}</strong>
       <div className="hill-view" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path className="hill-ground" d={`${line}V100H0Z`} /><path className="hill-line" d={line} /></svg>
-        <i className="hill-best"><span>day {of.best[0]}</span><span>day {of.best[1]}</span></i>
+        <i className="hill-best">{of.best.map((day) => <span key={day}><span className="hill-word">day </span>{day}</span>)}</i>
         <i className="hill-day"><span>Day {of.day}</span><NowBean /></i>
       </div>
       <p>{of.why}</p>
