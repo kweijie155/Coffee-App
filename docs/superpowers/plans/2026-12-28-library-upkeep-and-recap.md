@@ -78,11 +78,12 @@ export function roastFromBeans(light: number, rules?: Rules): 'light' | 'medium'
 
 ## Task 6: the photo of the beans
 
-Files: `src/storage/types.ts`, `db.ts`, `photos.ts`, `backup.ts`, `export-schema.json`, `src/config.ts` (version 6), `src/reader/photo.ts` (`keepBeans`), `src/app/photo.ts`, `src/app/beansRow.ts` + test, `src/ui/BeansDish.tsx`, `src/ui/BeansSheet.tsx`, `src/screens/Coffee.tsx`, `BagForm.tsx`.
+Files: `src/storage/types.ts`, `db.ts`, `photos.ts`, `backup.ts`, `export-schema.json`, `src/config.ts` (version 6), `src/reader/photo.ts` (`keepBeans`), `src/app/photo.ts`, `src/app/lightToDark.ts` + test, `src/ui/BeansDish.tsx`, `BeansSheet.tsx`, `BeansGuess.tsx`, `src/screens/Coffee.tsx`, `BagForm.tsx`.
 
-- [ ] Tests: stored, replaced, removed; out and in with a backup; a version 5 file reads; the row from light to dark with printed and guessed levels.
-- [ ] The dish on the coffee's page, its sheet with the scale and the row; "Not on the bag? Take a photo of the beans" in the form.
-- [ ] Commit. Full checks for round one, pull request, merge, live check.
+- [x] Tests: stored, replaced, removed; out and in with a backup; a version 5 file reads; the row from light to dark with printed and guessed levels.
+- [x] The dish on the coffee's page, its sheet with the scale and the row; "Not on the bag? Take a photo of the beans" in the form.
+- [x] Commit.
+- [ ] Full checks for round one, pull request, merge, live check.
 
 ## Task 7: upkeep
 

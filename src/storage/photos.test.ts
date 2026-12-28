@@ -8,7 +8,7 @@ import { bag, bean, roaster } from './testData';
 
 const now = new Date('2026-12-28T09:30:00');
 const kept = { image: 'data:image/jpeg;base64,/9j/4AAQ', colour: { hue: 32, chroma: 0.15, light: 0.65 } };
-const beans = { image: 'data:image/jpeg;base64,BBBB', light: 28.4 };
+const beans = { image: 'data:image/jpeg;base64,BBBB', light: 28.4, part: { x: 0.2, y: 0.1, w: 0.4, h: 0.5 } };
 let d: CoffeeDb;
 let n = 0;
 
@@ -61,11 +61,11 @@ describe('the photo of its beans', () => {
     await saveBeansPhoto('b1', beans, now, d);
     expect(await d.photos.toArray()).toEqual([{ id: 'b1', image: kept.image }, { id: 'b1 beans', image: beans.image }]);
     const coffee = (await d.beans.get('b1'))!;
-    expect(coffee.beans_photo).toEqual({ at: now.toISOString(), light: 28.4 });
+    expect(coffee.beans_photo).toEqual({ at: now.toISOString(), light: 28.4, part: beans.part });
     expect(coffee.photo!.colour).toEqual(kept.colour);
   });
   it('is kept when the app could not tell how light they are', async () => {
-    await saveBeansPhoto('b1', { ...beans, light: null }, now, d);
+    await saveBeansPhoto('b1', { ...beans, light: null, part: null }, now, d);
     expect((await d.beans.get('b1'))!.beans_photo!.light).toBeNull();
   });
   it('goes alone when it is removed, and comes back', async () => {
@@ -123,7 +123,8 @@ describe('photos in the backup', () => {
   });
   it('must say how light the beans are as a lightness, or not at all', async () => {
     for (const light of [-1, 101, 'dark', undefined]) expect((await edit((b) => { b.stores.beans[0].beans_photo.light = light; })).ok, String(light)).toBe(false);
-    expect((await edit((b) => { b.stores.beans[0].beans_photo.light = null; })).ok).toBe(true);
+    expect((await edit((b) => { Object.assign(b.stores.beans[0].beans_photo, { light: null, part: null }); })).ok).toBe(true);
+    for (const part of [{ x: 0, y: 0, w: 0, h: 1 }, { x: 0, y: 0, w: 1 }, { x: 2, y: 0, w: 1, h: 1 }, undefined]) expect((await edit((b) => { b.stores.beans[0].beans_photo.part = part; })).ok, JSON.stringify(part)).toBe(false);
   });
   it('must be a picture', async () => {
     for (const image of ['https://example.com/a.jpg', 'data:text/html;base64,AAAA', 'data:image/svg+xml;base64,AAAA', '']) {

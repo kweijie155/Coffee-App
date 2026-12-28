@@ -3,9 +3,10 @@
 // bright as it likes. So the beans are measured against the paper: it is white, in
 // the same light and in the same photo.
 import { glossary } from '../parser/glossary';
+import type { PhotoPart } from '../storage/types';
 
 export const BEANS_PIXELS = 240; // the longer side of the small copy to measure
-export type BeansSeen = { light: number } | { problem: 'no paper' | 'no beans' | 'too dark' };
+export type BeansSeen = { light: number; part: PhotoPart } | { problem: 'no paper' | 'no beans' | 'too dark' };
 export type PhotoRoast = 'light' | 'medium' | 'medium_dark' | 'dark';
 
 const DIM = 0.06; // the brightest part has less light than this: too dark to see colours
@@ -15,12 +16,14 @@ const BEANS = { atMost: 0.34, share: 0.015 }; // light next to the paper, part o
 const GREEN = { atMost: 0.75, share: 0.3 }; // lighter than roasted beans and as rough: not roasted yet. Next to the dark part, which is only the gaps then
 const ROUGH = { step: 0.12, share: 0.5 }; // beans have creases, gaps and shine. A bag or a cup of coffee is smooth
 const MIDDLE = [0.25, 0.75]; // of the beans' pixels from dark to light. The rest is gaps and shine
+const AROUND = { most: [0.04, 0.96], atLeast: 0.3 }; // the square to show: around most of them, and never less of the photo's shorter side than this
 
 const LIGHT = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const at = (sorted: ArrayLike<number>, share: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
 const median = (all: number[]) => at(Float64Array.from(all).sort(), 0.5);
 
-// light: CIE L*, where the paper is 100 and black is 0.
+// light: CIE L*, where the paper is 100 and black is 0. part: the square that is full
+// of beans, to show them in a small round place.
 export function beansIn(rgba: ArrayLike<number>, width: number, height: number): BeansSeen {
   const size = width * height;
   const rgb = (i: number) => [LIGHT[rgba[i * 4]], LIGHT[rgba[i * 4 + 1]], LIGHT[rgba[i * 4 + 2]]];
@@ -64,7 +67,19 @@ export function beansIn(rgba: ArrayLike<number>, width: number, height: number):
   const sorted = Float64Array.from(pile, (i) => light[i]).sort();
   const middle = sorted.slice(Math.floor(sorted.length * MIDDLE[0]), Math.ceil(sorted.length * MIDDLE[1]));
   const y = middle.reduce((sum, l) => sum + l, 0) / middle.length;
-  return { light: Math.round((y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y) * 10) / 10 };
+  return { light: Math.round((y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y) * 10) / 10, part: around(pile, width, height) };
+}
+
+function around(pile: number[], width: number, height: number): PhotoPart {
+  const reach = (all: number[]) => { const sorted = Float64Array.from(all).sort(); return AROUND.most.map((share) => at(sorted, share)); };
+  const [left, right] = reach(pile.map((i) => i % width));
+  const [top, bottom] = reach(pile.map((i) => Math.floor(i / width)));
+  // A wide pile fills it too: its middle is shown then.
+  const side = Math.max(AROUND.atLeast * Math.min(width, height), Math.min(right - left, bottom - top, width, height));
+  const from = (middle: number, whole: number) => Math.min(whole - side, Math.max(0, middle - side / 2));
+  const share = (n: number) => Math.round(n * 1000) / 1000;
+  const [x, y] = [from((left + right) / 2, width), from((top + bottom) / 2, height)];
+  return { x: share(x / width), y: share(y / height), w: share(side / width), h: share(side / height) };
 }
 
 const mask = (pixels: number[], size: number) => { const is = new Uint8Array(size); for (const i of pixels) is[i] = 1; return is; };

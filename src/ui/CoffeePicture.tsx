@@ -69,7 +69,7 @@ const SHAPES = {
   round: { rx: 150, ry: 168, seam: 'M256 88c-16 57 16 111 0 168s-16 111 0 168' },
 };
 
-function Bean({ look, y, scale, shadow }: { look: Pick<BeanLook, 'round' | 'tilt' | 'flip'>; y: number; scale: number; shadow: boolean }) {
+export function Bean({ look, y, scale, shadow }: { look: Pick<BeanLook, 'round' | 'tilt' | 'flip'>; y: number; scale: number; shadow: boolean }) {
   const { rx, ry, seam } = SHAPES[look.round ? 'round' : 'long'];
   const turn = HOW_IT_LIES + look.tilt;
   const half = (sweep: 0 | 1) => `${seam}A${rx} ${ry} 0 0 ${sweep} 256 ${256 - ry}Z`;

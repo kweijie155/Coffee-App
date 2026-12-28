@@ -16,6 +16,8 @@ import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
 import { removePhoto, savePhoto } from '../storage/photos';
 import type { Bag, Bean } from '../storage/types';
+import { BeansDish } from '../ui/BeansDish';
+import { BeansSheet } from '../ui/BeansSheet';
 import { Banner, Choice, Fact, Heading, Page, Technical, UndoStrip } from '../ui/bits';
 import { Flavours } from '../ui/Flavours';
 import { FreshCurve } from '../ui/Freshness';
@@ -46,7 +48,8 @@ const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'ye
 function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
-  const [large, setLarge] = useState(false); // K's photo
+  const [large, setLarge] = useState(false); // the photo of the bag
+  const [beansOpen, setBeansOpen] = useState(false); // and the one of the beans
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(lost ? new Error(lost) : null); // a photo that couldn't be kept
   const [undo, setUndo] = useUndo();
@@ -88,7 +91,12 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
         <div className="around">
-          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
+          <div className="pictures">
+            <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
+            <button type="button" className="beans-window" aria-label={bean.beans_photo ? 'Your photo of the beans' : 'Add a photo of the beans'} onClick={() => setBeansOpen(true)}>
+              <BeansDish bean={bean}>{!bean.beans_photo && <span className="dish-sign"><Icon name="camera" /></span>}</BeansDish>
+            </button>
+          </div>
           <h1>{names.coffee}</h1>
           {names.roaster && <p>{names.roaster}</p>}
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
@@ -97,6 +105,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
         {open && <FreshCurve of={freshness(bean, bag, now)} />}
       </section>
       <PhotoSheet bean={bean} open={large} busy={busy} onClose={() => setLarge(false)} onPick={([file]) => void take(file)} onRemove={() => void remove()} />
+      <BeansSheet key={bean.id} bean={bean} bag={bag} data={data} open={beansOpen} onClose={() => setBeansOpen(false)} onRemoved={setUndo} />
 
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}

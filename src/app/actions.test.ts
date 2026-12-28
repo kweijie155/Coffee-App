@@ -188,7 +188,7 @@ describe('deleting a bag that was added by mistake', () => {
     await db.beans.put(bean());
     await db.bags.put(bag());
     await savePhoto('b1', { image: 'data:image/jpeg;base64,AAAA', colour: null }, new Date(START));
-    await saveBeansPhoto('b1', { image: 'data:image/jpeg;base64,BBBB', light: 30 }, new Date(START));
+    await saveBeansPhoto('b1', { image: 'data:image/jpeg;base64,BBBB', light: 30, part: null }, new Date(START));
   });
   it('takes the coffee with it, its photos, and a roaster nothing else is from', async () => {
     await deleteBag(bag());

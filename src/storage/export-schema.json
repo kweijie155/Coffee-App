@@ -100,8 +100,21 @@
               },
               "beans_photo": {
                 "type": "object",
-                "properties": { "at": { "type": "string" }, "light": { "type": ["number", "null"], "minimum": 0, "maximum": 100 } },
-                "required": ["at", "light"]
+                "properties": {
+                  "at": { "type": "string" },
+                  "light": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+                  "part": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                      "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                      "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                      "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+                    },
+                    "required": ["x", "y", "w", "h"]
+                  }
+                },
+                "required": ["at", "light", "part"]
               },
               "buy_again": { "type": "boolean" },
               "notes": { "type": "string" },

@@ -58,7 +58,8 @@ export interface BagColour { hue: number; chroma: number; light: number }
 export interface BeanPhoto { at: string; colour: BagColour | null }
 // The one of the beans. light: CIE L*, the white paper beside them is 100 (src/reader/beans.ts).
 // Null when it couldn't be measured. The roast level is worked out from it each time.
-export interface BeansPhoto { at: string; light: number | null }
+export interface BeansPhoto { at: string; light: number | null; part: PhotoPart | null }
+export interface PhotoPart { x: number; y: number; w: number; h: number } // where the beans are in it, as shares of its width and height
 export interface Photo {
   id: string; // the coffee's, and with " beans" behind it for the one of the beans
   image: string; // a JPEG as text (data:image/jpeg;base64,...), so it goes into the backup as it is

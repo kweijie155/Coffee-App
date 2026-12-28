@@ -2,18 +2,18 @@
 // there is one and what it showed; the picture is in a store of its own. Both change
 // together, or not at all.
 import { db, type CoffeeDb } from './db';
-import type { BagColour, Bean } from './types';
+import type { BagColour, Bean, PhotoPart } from './types';
 
 export interface KeptPhoto { image: string; colour: BagColour | null }
-export interface KeptBeans { image: string; light: number | null } // light: null when it couldn't be measured
+export interface KeptBeans { image: string; light: number | null; part: PhotoPart | null } // null when the app couldn't find them
 
 // The id of the picture of a coffee's beans. The bag's has the id of the coffee.
 export const beansPhotoId = (beanId: string) => `${beanId} beans`;
 
 export const savePhoto = (beanId: string, { image, colour }: KeptPhoto, now: Date, d: CoffeeDb = db): Promise<void> =>
   save(beanId, { photo: { at: now.toISOString(), colour } }, beanId, image, d);
-export const saveBeansPhoto = (beanId: string, { image, light }: KeptBeans, now: Date, d: CoffeeDb = db): Promise<void> =>
-  save(beanId, { beans_photo: { at: now.toISOString(), light } }, beansPhotoId(beanId), image, d);
+export const saveBeansPhoto = (beanId: string, { image, light, part }: KeptBeans, now: Date, d: CoffeeDb = db): Promise<void> =>
+  save(beanId, { beans_photo: { at: now.toISOString(), light, part } }, beansPhotoId(beanId), image, d);
 
 async function save(beanId: string, changes: Partial<Bean>, id: string, image: string, d: CoffeeDb): Promise<void> {
   await d.transaction('rw', d.beans, d.photos, async () => {
@@ -31,7 +31,8 @@ export async function removePhoto(beanId: string, d: CoffeeDb = db): Promise<Kep
 }
 export async function removeBeansPhoto(beanId: string, d: CoffeeDb = db): Promise<KeptBeans | null> {
   const was = await remove(beanId, 'beans_photo', beansPhotoId(beanId), d);
-  return was && { image: was.image, light: was.bean?.beans_photo?.light ?? null };
+  const { light = null, part = null } = was?.bean?.beans_photo ?? {};
+  return was && { image: was.image, light, part };
 }
 
 function remove(beanId: string, field: 'photo' | 'beans_photo', id: string, d: CoffeeDb): Promise<{ bean?: Bean; image: string } | null> {

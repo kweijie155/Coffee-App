@@ -144,6 +144,14 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: 
   return next;
 }
 
+// K took a photo of the beans. Only a guess, so not for a level that is known, and a
+// label that is read later still says better.
+export function guessFromBeans(state: FormState, level: RoastClass): FormState {
+  if (state.draft.roast_class && !state.draft.guessing) return state;
+  const { roast_class: _guess, ...fromLabel } = state.fromLabel;
+  return { draft: { ...state.draft, roast_class: level, guessing: true }, typed: state.typed.filter((f) => f !== 'roast_class' && f !== 'guessing'), fromLabel };
+}
+
 // The app read this, but isn't sure of it.
 export const toCheck = ({ fromLabel }: FormState, field: DraftField): boolean => (fromLabel[field]?.confidence ?? 1) <= glossary.paste_confidence.check_at_or_below;
 
