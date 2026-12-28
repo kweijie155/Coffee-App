@@ -217,11 +217,15 @@ export function activeAnchor(log: LearningLog, feed: FeedMethod): Anchor | null 
   );
 }
 
+// A shot that tasted right, whatever the drink.
+export function isBalancedShot(log: LearningLog, shot: Shot, rules: Rules = log.rules): boolean {
+  const { shots, suggestions } = logOf(log, shot, rules);
+  return suggestions[shots.findIndex((s) => s.id === shot.id)]?.balanced === true;
+}
+
 // A balanced straight shot. An anchor stays as long as its shot is one.
 export function isBalancedStraight(log: LearningLog, shot: Shot, rules: Rules = log.rules): boolean {
-  const { shots, suggestions } = logOf(log, shot, rules);
-  const suggestion = suggestions[shots.findIndex((s) => s.id === shot.id)];
-  return Boolean(suggestion?.balanced) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
+  return isBalancedShot(log, shot, rules) && shot.drink_type === 'straight' && (shot.taste?.tasted_in ?? 'straight') === 'straight';
 }
 
 // A balanced straight shot the app learns from: not the first after a change,

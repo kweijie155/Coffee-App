@@ -80,6 +80,7 @@ CO2 left over from roasting interferes with extraction, especially in espresso. 
 App behaviour:
 
 - Below the minimum, warn and suggest waiting or brewing filter instead. `[heuristic]`
+- Show how fresh a coffee is: resting, ready, at its best, past its peak. The best days are the typical peak in the table (`peak_days` in `espresso_rules.json`); medium-light and medium-dark lie between their neighbours. Only shown, no recipe uses them. `[consensus; heuristic between]`
 - If the bag gives its own rest advice, use it. `[heuristic]`
 - Older beans flow faster. The aging model in `07` pre-adjusts grind, counting freezer days as zero and scaling for storage temperature. `[sourced: Clive; heuristic model]`
 

@@ -1,0 +1,42 @@
+// How fresh a coffee is, from its roast date and the rules for its roast. It is a
+// guide for K, not part of a recipe: that has its own rule for older beans.
+import { defaultRules, type Rules } from '../engine';
+import { daysBetween, localDate } from '../lib/dates';
+import { frozenDays, isFrozen } from '../storage/bags';
+import type { Bag, Bean } from '../storage/types';
+import { dayCount, ROAST } from './words';
+
+export interface Freshness {
+  day: number; // since the roast, without the freezer
+  ready: number; // the first day it has rested enough
+  best: [first: number, last: number];
+  state: 'resting' | 'ready' | 'best' | 'past';
+  frozen: boolean;
+  words: string; // for a card
+  why: string; // for the coffee's own page
+}
+
+export function freshness(bean: Pick<Bean, 'roast_class_resolved'>, bag: Pick<Bag, 'roast_date' | 'freezer'>, now: Date, rules: Rules = defaultRules): Freshness {
+  const today = localDate(now);
+  const day = Math.max(0, daysBetween(bag.roast_date, today) - frozenDays(bag, today));
+  const ready = rules.esp.min_rest_days[bean.roast_class_resolved];
+  const [first, last] = rules.esp.peak_days[bean.roast_class_resolved];
+  const frozen = isFrozen(bag);
+  const state = day < ready ? 'resting' : day < first ? 'ready' : day <= last ? 'best' : 'past';
+
+  const more = dayCount(ready - day).replace('\u00a0', '\u00a0more\u00a0');
+  const left = last - day + 1; // today is one of them
+  const words = { resting: `Let it rest ${more}`, ready: `Best in ${dayCount(first - day)}`, best: `At its best, ${left > 1 ? `${dayCount(left)} left` : 'last\u00a0day'}`, past: 'Past its peak' };
+  const usual = `Most ${ROAST[bean.roast_class_resolved].toLowerCase()} roasts taste best as espresso from day ${first} to ${last}.`;
+  const why = {
+    resting: `Fresh beans still hold gas from roasting, and espresso runs unevenly. This roast needs at least ${dayCount(ready)}. Filter can start sooner.`,
+    ready: `Good to use now. ${usual}`,
+    best: usual,
+    past: `${usual} Still good to drink: it flows faster as it ages, so expect to grind a little finer.`,
+  };
+  return {
+    day, ready, best: [first, last], state, frozen,
+    words: frozen ? `Frozen on day\u00a0${day}` : words[state],
+    why: frozen ? 'The freezer stops the clock. It goes on when you take the beans out.' : why[state],
+  };
+}
