@@ -5,6 +5,7 @@ import { basketRating } from '../storage/bags';
 import type { Bean, Roaster, Settings } from '../storage/types';
 import { MARKET_NAMES } from './markets';
 
+export const KIND = { espresso: 'Espresso', filter: 'Filter' };
 export const ROAST: Record<RoastClass, string> = {
   very_light: 'Very light', light: 'Light', medium_light: 'Medium-light', medium: 'Medium', medium_dark: 'Medium-dark', dark: 'Dark',
 };

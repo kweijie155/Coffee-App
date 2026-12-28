@@ -4,11 +4,10 @@ import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/
 import { useData, useNow, useUndo, type Data } from '../app/data';
 import { nameStyle } from '../app/fit';
 import { freshness } from '../app/freshness';
-import { recipeFor } from '../app/learning';
 import { setPhoto, usePhoto } from '../app/photo';
 import { putBack, putOnCounter, usePicks } from '../app/picks';
 import { toneOf, toneStyle } from '../app/tone';
-import { bagNames, dayCount, daysAgo, PROCESS, range, ROAST } from '../app/words';
+import { bagNames, dayCount, daysAgo, KIND, PROCESS, range, ROAST } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
 import { frozenDays, moveBag } from '../storage/bags';
 import { db } from '../storage/db';
@@ -43,6 +42,8 @@ const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'ye
 function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
+  const [large, setLarge] = useState(false); // K's photo
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(lost ? new Error(lost) : null); // a photo that couldn't be kept
   const [undo, setUndo] = useUndo();
   // A bag that is finished or frozen changes the page above the button K taps, too.
@@ -51,7 +52,15 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
   const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false, since: null });
 
+  async function take(file: File) {
+    setLarge(false);
+    setBusy(true);
+    setFailed(null);
+    await setPhoto(bean.id, file).catch(setFailed);
+    setBusy(false);
+  }
   async function remove() {
+    setLarge(false);
     const removed = await removePhoto(bean.id);
     if (removed) setUndo({ text: 'Photo removed', run: () => void savePhoto(bean.id, removed, new Date()) });
   }
@@ -64,7 +73,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
         <div className="around">
-          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onRemove={() => void remove()} onFailed={setFailed} />
+          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} busy={busy} onOpen={() => setLarge(true)} onPick={(file) => void take(file)} />
           <h1>{names.coffee}</h1>
           {names.roaster && <p>{names.roaster}</p>}
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
@@ -72,6 +81,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
         </div>
         {open && <FreshCurve of={freshness(bean, bag, now)} />}
       </section>
+      <PhotoSheet bean={bean} open={large} busy={busy} onClose={() => setLarge(false)} onPick={(file) => void take(file)} onRemove={() => void remove()} />
 
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
@@ -96,13 +106,13 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
       <section className="card">
         <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
-        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} onMove={glide} />)}
+        {bags.map((b) => <OneBag key={b.id} bag={b} first={b === bag} now={now} onMove={glide} />)}
         {!open && <Choice label="Would you buy it again?" options={AGAIN} value={bean.buy_again === undefined ? 'unsure' : bean.buy_again ? 'yes' : 'no'} onChange={(answer) => buyAgain({ yes: true, no: false, unsure: undefined }[answer])} />}
       </section>
       <section className="card">
         <Heading icon="book">Recipes</Heading>
         <div className="recipe-rows">
-          {(['espresso', 'filter'] as const).map((kind) => <RecipeRow key={kind} to={`/bags/${bag.id}/recipes`} bean={bean} kind={kind} icon={kind} onOpen={() => pick({ mode: kind })} />)}
+          {(['espresso', 'filter'] as const).map((kind) => <RecipeRow key={kind} to={`/bags/${bag.id}/recipes`} bean={bean} kind={kind} icon={kind} title={KIND[kind]} own="The app's own" onOpen={() => pick({ mode: kind })} />)}
         </div>
       </section>
       <About bean={bean} bagId={bag.id} />
@@ -112,8 +122,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 }
 
 // One bag K bought, and what to do with it. onMove: called just before it moves on.
-function OneBag({ bag, bean, first, now, onMove }: { bag: Bag; bean: Bean; first: boolean; now: Date; onMove: (still: Element) => void }) {
-  const data = useData();
+function OneBag({ bag, first, now, onMove }: { bag: Bag; first: boolean; now: Date; onMove: (still: Element) => void }) {
   const buttons = useRef<HTMLDivElement>(null);
   const today = localDate(now);
   const frozen = frozenDays(bag, today);
@@ -126,7 +135,6 @@ function OneBag({ bag, bean, first, now, onMove }: { bag: Bag; bean: Bean; first
     <div className="one-bag">
       <dl className="facts">
         <Fact icon="calendar" name="Roasted">{longDate(bag.roast_date)}{open && `, ${daysAgo(daysBetween(bag.roast_date, today))}`}</Fact>
-        {first && open && <Fact icon="hourglass" name="Age in your climate">{dayCount(recipeFor(data.log, bag, bean, now).rec.espresso.effective_age_days)}</Fact>}
         {frozen > 0 && <Fact icon="snow" name="In the freezer">{dayCount(frozen)}, not counted in its age</Fact>}
         {bag.open_date && first && <Fact icon="calendar" name="Opened">{longDate(bag.open_date)}</Fact>}
         {bag.finished_date && <Fact icon="flag" name="Finished">{longDate(bag.finished_date)}</Fact>}
@@ -143,31 +151,24 @@ function OneBag({ bag, bean, first, now, onMove }: { bag: Bag; bean: Bean; first
 }
 
 // The window, with K's photo behind it. Tapping it shows the photo large, or takes one.
-function PhotoWindow({ bean, frozen, fly, onRemove, onFailed }: { bean: Bean; frozen: boolean; fly: string; onRemove: () => void; onFailed: (e: Error | null) => void }) {
+function PhotoWindow({ bean, frozen, fly, busy, onOpen, onPick }: { bean: Bean; frozen: boolean; fly: string; busy: boolean; onOpen: () => void; onPick: (file: File) => void }) {
   const { src } = usePhoto(bean);
-  const [large, setLarge] = useState(false);
-  const [busy, setBusy] = useState(false);
-  async function take(file: File) {
-    setLarge(false);
-    setBusy(true);
-    onFailed(null);
-    await setPhoto(bean.id, file).catch(onFailed);
-    setBusy(false);
-  }
   const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && <span>Add photo</span>}</span></Window>;
+  if (src) return <button type="button" className="photo-window" aria-label="Your photo of the bag" onClick={onOpen}>{window}</button>;
+  return <PhotoInput className="photo-window" busy={busy} onPick={onPick}><span className="visually-hidden">Add a photo of the bag</span>{window}</PhotoInput>;
+}
+
+// Not inside the bag, or its text would have the colour of the text on the bag.
+function PhotoSheet({ bean, open, busy, onClose, onPick, onRemove }: { bean: Bean; open: boolean; busy: boolean; onClose: () => void; onPick: (file: File) => void; onRemove: () => void }) {
+  const { src } = usePhoto(bean);
   return (
-    <>
-      {src
-        ? <button type="button" className="photo-window" aria-label="Your photo of the bag" onClick={() => setLarge(true)}>{window}</button>
-        : <PhotoInput className="photo-window" busy={busy} onPick={(file) => void take(file)}><span className="visually-hidden">Add a photo of the bag</span>{window}</PhotoInput>}
-      <Sheet title="Your photo" open={large} onClose={() => setLarge(false)}>
-        {src && <img className="photo-large" src={src} alt="Your photo of the bag" />}
-        <div className="buttons">
-          <PhotoInput className="button" busy={busy} onPick={(file) => void take(file)}><Icon name="camera" />New photo</PhotoInput>
-          <button type="button" className="button" onClick={() => { setLarge(false); onRemove(); }}><Icon name="remove" />Remove</button>
-        </div>
-      </Sheet>
-    </>
+    <Sheet title="Your photo" open={open} onClose={onClose}>
+      {src && <img className="photo-large" src={src} alt="Your photo of the bag" />}
+      <div className="buttons">
+        <PhotoInput className="button" busy={busy} onPick={onPick}><Icon name="camera" />New photo</PhotoInput>
+        <button type="button" className="button" onClick={onRemove}><Icon name="remove" />Remove</button>
+      </div>
+    </Sheet>
   );
 }
 

@@ -8,10 +8,21 @@ import { savePhoto } from '../storage/photos';
 import type { Bean } from '../storage/types';
 
 const ready = new Map<string, string | null>(); // the address of each picture in memory. null: it is not in storage
+const coming = new Map<string, Promise<void>>(); // out of storage once, also when two places show it
 const keyOf = (id: string, at: string) => `${id} ${at}`; // a new photo has a new time
 
 async function hold(key: string, image: string | undefined): Promise<void> {
   ready.set(key, image ? URL.createObjectURL(await (await fetch(image)).blob()) : null);
+}
+
+function load(id: string, key: string): Promise<void> {
+  if (!coming.has(key)) {
+    coming.set(key, db.photos.get(id)
+      .then((row) => hold(key, row?.image))
+      .catch((e) => { console.error(e); ready.set(key, null); }) // the drawing takes its place
+      .finally(() => coming.delete(key)));
+  }
+  return coming.get(key)!;
 }
 
 // The photo K has just taken. It develops in front of K's eyes, once.
@@ -25,10 +36,7 @@ export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: stri
   useEffect(() => {
     if (key === null || ready.has(key)) return;
     let gone = false;
-    db.photos.get(id)
-      .then((row) => hold(key, row?.image))
-      .catch((e) => { console.error(e); ready.set(key, null); }) // the drawing takes its place
-      .then(() => { if (!gone) setLoaded(key); });
+    void load(id, key).then(() => { if (!gone) setLoaded(key); });
     return () => { gone = true; };
   }, [id, key]);
   return key === null ? { src: null, waiting: false, fresh: false } : { src: ready.get(key) ?? null, waiting: !ready.has(key), fresh: key === taken };

@@ -6,7 +6,7 @@ import { nameStyle } from '../app/fit';
 import { freshness } from '../app/freshness';
 import { putOnCounter } from '../app/picks';
 import { toneOf, toneStyle } from '../app/tone';
-import { bagNames, dial, feel, PROCESS, ROAST, tasteBrief } from '../app/words';
+import { bagNames, dial, feel, KIND, PROCESS, ROAST, tasteBrief } from '../app/words';
 import { FreshTrack } from './Freshness';
 import { Icon } from './Icon';
 import { Window } from './Window';
@@ -57,7 +57,7 @@ export const BuyAgain = () => <><Icon name="heart" /><span className="visually-h
 
 // The numbers that worked, or the last ones K tried.
 function DialLine({ line: { kind, entry: e } }: { line: Line }) {
-  const name = kind === 'espresso' ? 'Espresso' : 'Filter';
+  const name = KIND[kind];
   if (!e) return <><Icon name={kind} /><span className="line-new">{name}, not tried yet</span></>;
   return (
     <>
