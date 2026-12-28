@@ -86,14 +86,14 @@ function Tabs({ update }: { update: ReactNode }) {
   const { pathname } = useLocation();
   const now = TABS.findIndex(([to]) => (to === '/' ? pathname === to : pathname.startsWith(to)));
   const [at, setAt] = useState(Math.max(0, now));
-  if (now >= 0 && now !== at) setAt(now); // on a shot's page the pill fades out where it was
+  if (now >= 0 && now !== at) setAt(now); // on a shot's page, the tab K came from stays lit
   return (
     <>
       {update}
       <Outlet />
       <nav className="tabs" aria-label="Main">
-        <i className={now < 0 ? 'tab-pill gone' : 'tab-pill'} style={{ '--at': at } as CSSProperties} />
-        {TABS.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>)}
+        <i className="tab-pill" style={{ '--at': at } as CSSProperties} />
+        {TABS.map(([to, label, icon], i) => <NavLink key={to} to={to} end={to === '/'} className={i === at ? 'active' : ''}><Icon name={icon} />{label}</NavLink>)}
       </nav>
     </>
   );

@@ -174,7 +174,6 @@ button, summary, select { cursor: pointer; }
 /* Behind the icon of the tab K is on */
 .tab-pill { position: absolute; top: calc((58px - 25px - 1.5 * var(--tab-text)) / 2 - 3px); width: 25%; display: grid; justify-items: center; translate: calc(var(--at) * 100%); }
 .tab-pill::before { content: ''; width: 58px; height: 30px; border-radius: 15px; background: var(--accent-soft); }
-.tab-pill.gone { opacity: 0; }
 .tabs a { position: relative; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: var(--tab-text); font-weight: 600; color: var(--muted); text-decoration: none; }
 .tabs a.active { color: var(--accent); }
 /* It has a floor of its own, down to the edge of the screen (the tab bar lies over
