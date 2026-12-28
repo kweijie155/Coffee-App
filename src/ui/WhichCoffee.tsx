@@ -6,6 +6,7 @@ import { toneOf, toneStyle } from '../app/tone';
 import { bagNames } from '../app/words';
 import { shortDate } from '../lib/dates';
 import type { Bag } from '../storage/types';
+import { AddBag } from './AddBag';
 import { useGhost } from './ghost';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -35,7 +36,7 @@ export function CoffeeInUse({ data, bags, bag, now, onPick, children }: { data: 
         <ul className="which">
           {bags.map((b) => <li key={b.id}><Choose data={data} bags={bags} bag={b} now={now} chosen={b === bag} onPick={() => { setPicking(false); onPick(b.id); }} /></li>)}
         </ul>
-        <Link className="button" to="/bags/new"><Icon name="more" />Add a bag</Link>
+        <AddBag />
       </Sheet>
     </>
   );

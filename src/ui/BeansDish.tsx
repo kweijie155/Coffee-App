@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import { developed, useBeansPhoto } from '../app/photo';
 import type { RoastClass } from '../engine';
 import type { Bean as Coffee, PhotoPart } from '../storage/types';
@@ -25,16 +25,15 @@ const Filled = ({ src, part, fresh }: { src: string; part: PhotoPart | null; fre
 );
 
 // It says nothing that the words beside it don't say, so VoiceOver skips it.
-export const Dish = ({ size = 'm', photo, roast, round, children }: { size?: 's' | 'm' | 'l'; photo?: { src: string; part: PhotoPart | null; fresh?: boolean } | null; roast: RoastClass | null; round?: boolean; children?: ReactNode }) => (
+export const Dish = ({ size = 'm', photo, roast, round }: { size?: 's' | 'm'; photo?: { src: string; part: PhotoPart | null; fresh?: boolean } | null; roast: RoastClass | null; round?: boolean }) => (
   <span className={`dish ${size}`} aria-hidden="true">
     <span className="dish-in">{photo ? <Filled key={photo.src} {...photo} /> : <Handful roast={roast} round={round} />}</span>
-    {children}
   </span>
 );
 
 // The dish of a coffee: with K's photo of its beans in it, once there is one.
-export function BeansDish({ bean, size, children }: { bean: Coffee; size?: 's' | 'm' | 'l'; children?: ReactNode }) {
+export function BeansDish({ bean, size }: { bean: Coffee; size?: 's' | 'm' }) {
   const { src, fresh } = useBeansPhoto(bean);
   const round = !bean.species.includes('arabica') && bean.species.length > 0;
-  return <Dish size={size} photo={src ? { src, part: bean.beans_photo?.part ?? null, fresh } : null} roast={bean.roast_class_resolved} round={round}>{children}</Dish>;
+  return <Dish size={size} photo={src ? { src, part: bean.beans_photo?.part ?? null, fresh } : null} roast={bean.roast_class_resolved} round={round} />;
 }

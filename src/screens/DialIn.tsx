@@ -24,6 +24,7 @@ import { daysBetween, localDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
+import { FirstBag } from '../ui/AddBag';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
 import { DrinkPicture } from '../ui/DrinkPicture';
 import { GrindDial } from '../ui/GrindDial';
@@ -68,7 +69,7 @@ export function DialIn() {
           <Bar gap />
           <h2>No open bags</h2>
           <p>Add the coffee you're using and you'll get an espresso recipe and a filter recipe for it.</p>
-          <Link className="button primary" to="/bags/new">Add a bag</Link>
+          <FirstBag />
         </section>
       </main>
     );

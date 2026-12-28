@@ -72,7 +72,11 @@ A pure function, `suggest`. In this order: made for this coffee, from this roast
 
 One button opened the phone's menu, with "Take Photo" as its second line. Now there are two: **Take a photo** opens the camera at once, **Choose a photo** opens the library. In the form, on the page of a coffee and for the beans.
 
+**A new bag from anywhere.** K wrote after the first round: "By photo I meant the bag of beans". So the camera button now stands on the Beans tab and in the list of coffees, beside "Add a bag", and is the first button on an empty screen. One tap, one photo, and the form is filled in. The page of a coffee shows the bag, and nothing in front of it.
+
 ### The beans themselves
+
+*Only where the bag gives no roast level, since K's correction.*
 
 Each coffee gets a second photo: its beans. It sits as a round dish beside the bag on the coffee's page. Kept and backed up like the photo of the bag.
 

@@ -5,6 +5,7 @@ import { chips, collection, pick, type Coffee, type Order } from '../app/collect
 import { useData, useNow } from '../app/data';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames } from '../app/words';
+import { AddBag, FirstBag } from '../ui/AddBag';
 import { BagCard, BuyAgain } from '../ui/BagCard';
 import { Choice, Page, SearchField } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
@@ -45,10 +46,10 @@ export function Beans() {
     <Page title="Beans" className="beans" action={(
       <>
         {all.length > 1 && <button type="button" className="icon-button" aria-expanded={open} aria-label="Search and sort" onClick={() => look({ open: !open })}><Icon name="search" /></button>}
-        <Link className="button small" to="/bags/new">Add a bag</Link>
+        {all.length > 0 && <AddBag />}
       </>
     )}>
-      {all.length === 0 && <section className="empty"><Shelf /><h2>No beans yet</h2><p>Take a photo of a coffee bag, and the app fills in the rest.</p></section>}
+      {all.length === 0 && <section className="empty"><Shelf /><h2>No beans yet</h2><p>Take a photo of a coffee bag, and the app fills in the rest.</p><FirstBag /></section>}
       {open && (
         <section className="find">
           <SearchField label="Search your beans" placeholder="Name, roaster, country, flavour" value={text} onChange={(typed) => set({ text: typed })} />

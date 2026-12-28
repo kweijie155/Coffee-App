@@ -10,9 +10,9 @@ import { removeBeansPhoto, saveBeansPhoto } from '../storage/photos';
 import type { Bag, Bean } from '../storage/types';
 import { Banner, Technical } from './bits';
 import { BeansDish } from './BeansDish';
-import { HOW, TRY, WHY } from './BeansGuess';
+import { HOW, TRY } from './BeansGuess';
 import { Icon } from './Icon';
-import { ChoosePhoto, TakePhoto } from './PickPhoto';
+import { TakePhoto } from './PickPhoto';
 import { Sheet } from './Sheet';
 
 // The photo of the beans, how dark they are, and where they are among K's others.
@@ -39,26 +39,17 @@ export function BeansSheet({ bean, bag, data, open, onClose, onRemoved }: { bean
   return (
     <Sheet title="Photo of the beans" open={open} onClose={onClose}>
       {src && <img className="photo-large beans" src={src} alt="Your photo of the beans" />}
-      <div className={src ? undefined : 'beans-how'}>
-        {!src && <BeansDish bean={bean} size="l" />}
-        <div className="beans-say" aria-live="polite">
-          {about ? <><p><strong>{about.looks}</strong> {about.beside}</p><p className="hint">A photo tells this only roughly.</p></>
-            : src ? <p><strong>The app couldn't tell how dark they are.</strong> {seen && 'problem' in seen ? TRY[seen.problem] : HOW}</p>
-              : <><p><strong>{HOW}</strong></p><p>{WHY}</p></>}
-        </div>
+      <div className="beans-say" aria-live="polite">
+        {about ? <><p><strong>{about.looks}</strong> {about.beside}</p><p className="hint">A photo tells this only roughly.</p></>
+          : <p><strong>The app couldn't tell how dark they are.</strong> {seen && 'problem' in seen ? TRY[seen.problem] : HOW}</p>}
       </div>
       {about?.use && <button type="button" className="button wide" onClick={() => void guessRoast(data, bean, about.use!)}>Use {ROAST[about.use].toLowerCase()} for the recipe</button>}
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {about && <Scale row={row} mine={row.find((s) => s.bean.id === bean.id)!} />}
       {about && row.length > 1 && <Row row={row} mine={bean.id} data={data} bagId={bag.id} />}
       <div className="buttons">
-        {about ? <ChoosePhoto busy={busy} onPick={(files) => void take(files)}><Icon name="camera" />New photo</ChoosePhoto> : (
-          <>
-            <TakePhoto className="button primary" busy={busy} onPick={(files) => void take(files)} />
-            <ChoosePhoto busy={busy} onPick={(files) => void take(files)} />
-          </>
-        )}
-        {src && <button type="button" className="button" onClick={() => void remove()}><Icon name="remove" />Remove</button>}
+        <TakePhoto busy={busy} onPick={(files) => void take(files)}><Icon name="camera" />New photo</TakePhoto>
+        <button type="button" className="button" onClick={() => void remove()}><Icon name="remove" />Remove</button>
       </div>
     </Sheet>
   );
