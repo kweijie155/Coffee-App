@@ -72,7 +72,7 @@ export function useUndo(first: () => Undo | null = () => null) {
   return [undo, setUndo] as const;
 }
 
-// Small choices worth remembering between visits, such as the bag on Today.
+// Small choices worth remembering between visits, such as the bag on Dial in.
 export function useStored<T>(key: string, initial: T): [T, (value: T) => void] {
   const [value, setValue] = useState<T>(() => readStored(key) ?? initial);
   return [value, (v: T) => { setValue(v); writeStored(key, v); }];

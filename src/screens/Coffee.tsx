@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
+import { useData, useNow } from '../app/data';
+import { freshness } from '../app/freshness';
+import { recipeFor } from '../app/learning';
+import { setPhoto, usePhoto } from '../app/photo';
+import { putOnCounter, usePicks } from '../app/picks';
+import { toneOf, toneStyle } from '../app/tone';
+import { bagNames, dayCount, daysAgo, PROCESS, range, ROAST } from '../app/words';
+import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
+import { frozenDays, moveBag } from '../storage/bags';
+import { db } from '../storage/db';
+import { removePhoto } from '../storage/photos';
+import type { Bag, Bean } from '../storage/types';
+import { Banner, Fact, Heading, Page, Technical } from '../ui/bits';
+import { Flavours } from '../ui/Flavours';
+import { FreshCurve } from '../ui/Freshness';
+import { Icon } from '../ui/Icon';
+import { Trail } from '../ui/LogList';
+import { RecipeRow } from '../ui/RecipeRow';
+import { Sheet } from '../ui/Sheet';
+import { Ticket } from '../ui/Ticket';
+import { Window } from '../ui/Window';
+
+// Everything about one coffee: its bag, opened, then what K pulled and brewed from it,
+// the bags K bought, the recipes, and what the label says. Any of its bags leads here.
+export function Coffee() {
+  const { id } = useParams();
+  const data = useData();
+  const now = useNow(60_000);
+  const beanId = data.bags.find((b) => b.id === id)?.bean_id;
+  const coffee = collection(data, now).find((c) => c.bean.id === beanId);
+  return coffee ? <Opened key={beanId} coffee={coffee} now={now} /> : <Navigate to="/bags" replace />;
+}
+
+function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, now }: { coffee: OneCoffee; now: Date }) {
+  const navigate = useNavigate();
+  const { pick } = usePicks(bag.id);
+  const [asked, setAsked] = useState(false); // whether K would buy it again
+  const names = bagNames(bean, roaster ? [roaster] : []);
+  const buyAgain = (answer: boolean | undefined) => { setAsked(false); void db.beans.update(bean.id, { buy_again: answer }); };
+  const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false });
+
+  const open = state !== 'finished';
+  const tone = toneStyle(toneOf(bean));
+
+  return (
+    <Page back="/bags" className="coffee-page" action={(
+      <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
+    )}>
+      <section className="bag-card open toned" style={tone}>
+        <div className="around">
+          <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} />
+          <h1>{names.coffee}</h1>
+          {names.roaster && <p>{names.roaster}</p>}
+          <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
+          {bean.tasting_notes && <Flavours notes={bean.tasting_notes} />}
+        </div>
+        {open && <FreshCurve of={freshness(bean, bag, now)} />}
+      </section>
+
+      {asked && (
+        <section className="card ask-again">
+          <h2>Would you buy it again?</h2>
+          <div className="buttons">
+            <button type="button" className="button" onClick={() => buyAgain(true)}><Icon name="heart" />Yes</button>
+            <button type="button" className="button" onClick={() => buyAgain(false)}>No</button>
+            <button type="button" className="button" onClick={() => setAsked(false)}>Not sure</button>
+          </div>
+        </section>
+      )}
+      {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
+
+      <section className="tickets" aria-label="Espresso and filter">
+        {both.filter((line) => open || line.entry).map((line) => (
+          <Ticket key={line.kind} line={line} tone={tone}>
+            {open && <button type="button" onClick={() => { putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
+          </Ticket>
+        ))}
+      </section>
+
+      {bags.map((b) => ([['Shots', entries.filter(isShot)], ['Brews', entries.filter((e) => !isShot(e))]] as const).map(([name, all]) => {
+        const mine = all.filter((e) => e.bag_id === b.id);
+        return mine.length > 0 && (
+          <section key={b.id + name}>
+            <h2>{name}{b !== bag && ` from the bag of ${shortDate(b.roast_date)}`}</h2>
+            <Trail entries={mine} day={(e) => dayOf(e.timestamp)} />
+          </section>
+        );
+      }))}
+
+      <section className="card">
+        <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
+        {bags.map((b) => <OneBag key={b.id} bag={b} bean={bean} first={b === bag} now={now} onFinished={() => setAsked(bean.buy_again === undefined)} />)}
+      </section>
+      <section className="card">
+        <Heading icon="book">Recipes</Heading>
+        <div className="recipe-rows">
+          {(['espresso', 'filter'] as const).map((kind) => <RecipeRow key={kind} to={`/bags/${bag.id}/recipes`} bean={bean} kind={kind} icon={kind} onOpen={() => pick({ mode: kind })} />)}
+        </div>
+      </section>
+      <About bean={bean} bagId={bag.id} />
+    </Page>
+  );
+}
+
+// One bag K bought, and what to do with it.
+function OneBag({ bag, bean, first, now, onFinished }: { bag: Bag; bean: Bean; first: boolean; now: Date; onFinished: () => void }) {
+  const data = useData();
+  const today = localDate(now);
+  const frozen = frozenDays(bag, today);
+  const open = bag.status !== 'finished';
+  const move = (to: Bag['status']) => {
+    void db.bags.put(moveBag(bag, to, today));
+    if (to === 'finished') onFinished();
+  };
+  return (
+    <div className="one-bag">
+      <dl className="facts">
+        <Fact icon="calendar" name="Roasted">{longDate(bag.roast_date)}{open && `, ${daysAgo(daysBetween(bag.roast_date, today))}`}</Fact>
+        {first && open && <Fact icon="hourglass" name="Age in your climate">{dayCount(recipeFor(data.log, bag, bean, now).rec.espresso.effective_age_days)}</Fact>}
+        {frozen > 0 && <Fact icon="snow" name="In the freezer">{dayCount(frozen)}, not counted in its age</Fact>}
+        {bag.open_date && first && <Fact icon="calendar" name="Opened">{longDate(bag.open_date)}</Fact>}
+        {bag.finished_date && <Fact icon="flag" name="Finished">{longDate(bag.finished_date)}</Fact>}
+        {bag.net_weight_g !== null && <Fact icon="scale" name="Weight">{bag.net_weight_g} g</Fact>}
+        {bag.best_before && <Fact icon="clock" name="Best before">{bag.best_before}</Fact>}
+      </dl>
+      <div className="buttons">
+        {bag.status !== 'active' && <button type="button" className="button small" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
+        {bag.status === 'active' && <button type="button" className="button small" onClick={() => move('frozen')}>Move to the freezer</button>}
+        {open && <button type="button" className="button small" onClick={() => move('finished')}>Finish bag</button>}
+      </div>
+    </div>
+  );
+}
+
+// The window, with K's photo behind it. Tapping it shows the photo large, or takes one.
+function PhotoWindow({ bean, frozen, fly }: { bean: Bean; frozen: boolean; fly: string }) {
+  const { src } = usePhoto(bean);
+  const [large, setLarge] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<Error | null>(null);
+  async function take(file: File) {
+    setLarge(false);
+    setBusy(true);
+    setFailed(null);
+    await setPhoto(bean.id, file).catch(setFailed);
+    setBusy(false);
+  }
+  const window = <Window bean={bean} size="l" frozen={frozen} fly={fly}><span className="take"><Icon name="camera" />{!src && 'Add photo'}</span></Window>;
+  return (
+    <>
+      {src
+        ? <button type="button" className="photo-window" aria-label="Your photo of the bag" onClick={() => setLarge(true)}>{window}</button>
+        : <PhotoInput className="photo-window" busy={busy} onPick={(file) => void take(file)}><span className="visually-hidden">Add a photo of the bag</span>{window}</PhotoInput>}
+      {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
+      <Sheet title="Your photo" open={large} onClose={() => setLarge(false)}>
+        {src && <img className="photo-large" src={src} alt="Your photo of the bag" />}
+        <div className="buttons">
+          <PhotoInput className="button" busy={busy} onPick={(file) => void take(file)}><Icon name="camera" />New photo</PhotoInput>
+          <button type="button" className="button" onClick={() => { setLarge(false); void removePhoto(bean.id); }}><Icon name="remove" />Remove</button>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+// Opens the phone's own menu: take a photo, or choose one.
+const PhotoInput = ({ className, busy, onPick, children }: { className: string; busy: boolean; onPick: (file: File) => void; children: React.ReactNode }) => (
+  <label className={busy ? `${className} busy` : className}>
+    <input
+      type="file" accept="image/*" className="visually-hidden" disabled={busy}
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        e.target.value = ''; // so the same photo can be picked again
+        if (file) onPick(file);
+      }}
+    />
+    {children}
+  </label>
+);
+
+const About = ({ bean, bagId }: { bean: Bean; bagId: string }) => {
+  const alt = bean.altitude_masl;
+  return (
+    <section className="card">
+      <div className="section-head"><Heading icon="bean">About the coffee</Heading><Link className="link" to={`/bags/${bagId}/edit`}>Edit</Link></div>
+      <dl className="facts">
+        <Fact icon="flame" name="Roast level">{ROAST[bean.roast_class_resolved]}</Fact>
+        <Fact icon="drop" name="Process">{PROCESS[bean.process_normalised]}</Fact>
+        {bean.origin_country && <Fact icon="globe" name="Origin">{bean.origin_country}</Fact>}
+        {bean.region && <Fact icon="pin" name="Region">{bean.region}</Fact>}
+        {bean.producer_or_farm && <Fact icon="person" name="Producer">{bean.producer_or_farm}</Fact>}
+        {bean.variety && <Fact icon="sprout" name="Variety">{bean.variety}</Fact>}
+        {alt.min !== null && <Fact icon="mountain" name="Altitude">{alt.max !== null && alt.max !== alt.min ? range([alt.min, alt.max], 'masl') : `${alt.min} masl`}{alt.defaulted_from_origin && ' (typical for this origin)'}</Fact>}
+        <Fact icon="bean" name="Species">{bean.species.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')}</Fact>
+        {bean.decaf && <Fact icon="moon" name="Decaf">Yes</Fact>}
+        {bean.tasting_notes && <Fact icon="spoon" name="Tasting notes">{bean.tasting_notes}</Fact>}
+        {bean.roaster_recipe && <Fact icon="book" name="Roaster's recipe">{bean.roaster_recipe}</Fact>}
+        {bean.notes && <Fact icon="note" name="Notes">{bean.notes}</Fact>}
+      </dl>
+    </section>
+  );
+};

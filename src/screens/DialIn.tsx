@@ -39,7 +39,7 @@ import { Sheet } from '../ui/Sheet';
 
 const MACHINE_OFF = 'Machine off.';
 
-export function Today() {
+export function DialIn() {
   const data = useData();
   const navigate = useNavigate();
   const [bagId, setBagId] = useStored<string | null>('bag', null);
@@ -62,7 +62,7 @@ export function Today() {
   if (!bag || !bean) {
     return (
       <main className="page">
-        <header className="page-head"><h1>Today</h1></header>
+        <header className="page-head"><h1>Dial in</h1></header>
         <Unsaved data={data} />
         <section className="empty">
           <Bar gap />
@@ -104,9 +104,9 @@ export function Today() {
     setUndo(on ? { text: MACHINE_OFF, run: () => void db.events.delete(id) } : null);
   }
   return (
-    <main className="page today washed-over" data-process={bean.process_normalised} data-turn={turn}>
+    <main className="page dial-in washed-over" data-process={bean.process_normalised} data-turn={turn}>
       <header className="bag-head">
-        <h1 className="visually-hidden">Today</h1>
+        <h1 className="visually-hidden">Dial in</h1>
         <OnTheCounter key={bag.id}><CoffeePicture look={beanLook(bean, bag.status)} size="m" fly={`bag:${bag.id}`} /></OnTheCounter>
         {/* The phone's own menu lies over the name, which can then use two lines.
             The roaster stands under it when there is room for that. */}
@@ -127,13 +127,13 @@ export function Today() {
         </div>
       </header>
       <Unsaved data={data} />
-      <div className="today-bar">
+      <div className="dial-in-bar">
         <Choice label="Recipe" hideLabel value={mode} onChange={pickMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
         <MachineButton minutes={session.warmupMinutes} onTap={() => void switchMachine()} />
       </div>
       {mode === 'espresso'
-        ? <EspressoToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</EspressoToday>
-        : <FilterToday key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip}>{reminders}</FilterToday>}
+        ? <Espresso key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</Espresso>
+        : <Filter key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip}>{reminders}</Filter>}
     </main>
   );
 }
@@ -173,7 +173,7 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
   );
 }
 
-function EspressoToday({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
+function Espresso({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
@@ -348,7 +348,7 @@ function UnsavedBanner({ what, timing, coffee, time, discard }: Unfinished & { t
   );
 }
 
-function FilterToday({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
+function Filter({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<BrewDraft | null>(null); // in the way of the next brew

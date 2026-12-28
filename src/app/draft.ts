@@ -10,7 +10,7 @@ import { readStored, writeStored } from './data';
 // the phone pauses the page.
 export const secondsSince = (start: number, now: number) => pyRound(Math.max(0, now - start) / 1000, 1);
 
-// The one K cancelled last, shot or brew, for the Undo button on Today.
+// The one K cancelled last, shot or brew, for the Undo button on Dial in.
 let dropped: { key: string; draft: unknown; at: number } | null = null;
 
 const KEYS: string[] = [];

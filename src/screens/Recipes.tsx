@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { beanLook } from '../app/beanLook';
-import { useData, useNow, useUndo, writeStored } from '../app/data';
+import { useData, useNow, useUndo } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { buzz } from '../app/feel';
 import { recipeFor } from '../app/learning';
-import { usePicks } from '../app/picks';
+import { putOnCounter, usePicks } from '../app/picks';
 import { sideBySide } from '../app/recipeCards';
 import { isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
 import { bagNames } from '../app/words';
@@ -25,7 +25,7 @@ import { Pages } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
 
 // The recipes for one coffee: the app's own, and the ones K added from elsewhere,
-// each worked out for K's gear. K picks which one Today shows.
+// each worked out for K's gear. K picks which one Dial in shows.
 export function Recipes() {
   const { id } = useParams();
   const data = useData();
@@ -85,15 +85,15 @@ export function Recipes() {
     setAdded(recipes.map((r) => r.id));
     if (!recipes.some((r) => r.kind === mode)) pick({ mode: recipes[0].kind });
   }
-  const onToday = bag.status !== 'finished' && <button type="button" className="link" onClick={() => { writeStored('bag', bag.id); navigate('/'); }}>See it on Today</button>;
+  const toDialIn = bag.status !== 'finished' && <button type="button" className="link" onClick={() => { putOnCounter(bag.id, mode); navigate('/'); }}>See it under Dial in</button>;
 
   return (
     <Page title="Recipes" under={coffee} picture={<CoffeePicture look={look} size="m" fly={`bag:${bag.id}`} />} look={look} back className="recipes-page">
       <Choice label="Recipes for" hideLabel value={mode} onChange={(m) => pick({ mode: m })} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
       <div ref={list} key={mode} className="found-list" data-kind={mode}>
-        <RecipeCard recipe={null} view={own.view} used={inUse === null} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{onToday}</RecipeCard>
+        <RecipeCard recipe={null} view={own.view} used={inUse === null} notes={<Notes tags={[rec[mode].uncalibrated && 'uncalibrated', isLowConfidence(rec) && 'guess']} />} onUse={() => use(null)}>{toDialIn}</RecipeCard>
         {others.map(({ recipe, view }) => (
-          <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{onToday}</RecipeCard>
+          <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{toDialIn}</RecipeCard>
         ))}
       </div>
       {others.length === 0 && (

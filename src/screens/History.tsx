@@ -36,7 +36,7 @@ export function History() {
   }
   return (
     <Page title="History">
-      {days.size === 0 && <section className="empty"><Notebook /><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Today</Link></section>}
+      {days.size === 0 && <section className="empty"><Notebook /><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Dial in</Link></section>}
       {[...days].map(([day, list]) => (
         <section key={day}>
           <h2 className="list-head">{longDate(day)}</h2>

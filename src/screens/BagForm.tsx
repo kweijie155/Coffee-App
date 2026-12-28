@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { beanLook, draftLook } from '../app/beanLook';
 import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
@@ -55,7 +55,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [form, setForm] = useState(start);
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<ParsedLabel | null>(null);
-  const [again, setAgain] = useState<Bean | null>(null); // a coffee K has bought before
+  // A coffee K has bought before. The page of a coffee sends its id along.
+  const sent = (useLocation().state as { again?: string } | null)?.again;
+  const [again, setAgain] = useState<Bean | null>(() => (sent && data.beans.get(sent)) || null);
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it

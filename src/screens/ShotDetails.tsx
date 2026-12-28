@@ -84,7 +84,7 @@ export function ShotDetails() {
       </section>
       {(isLast || offer) && (
         <div className="action-bar">
-          <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Back to Today' : 'See the next recipe'}</Link>
+          <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>
           {offer && <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void saveAnchor(shot, data); }}>Save as my anchor</button>}
         </div>
       )}

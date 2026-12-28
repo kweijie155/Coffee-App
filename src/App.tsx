@@ -4,9 +4,10 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { DataProvider, useData } from './app/data';
 import { setupLeft } from './app/setup';
 import { Basket } from './screens/Basket';
-import { BagDetails } from './screens/Bags';
 import { BagForm } from './screens/BagForm';
 import { Beans } from './screens/Beans';
+import { Coffee } from './screens/Coffee';
+import { DialIn } from './screens/DialIn';
 import { BrewDetails } from './screens/BrewDetails';
 import { BrewForm } from './screens/BrewForm';
 import { BrewTimer } from './screens/BrewTimer';
@@ -20,7 +21,6 @@ import { ShotDetails } from './screens/ShotDetails';
 import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
-import { Today } from './screens/Today';
 import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 import { ScreenChange } from './ui/ScreenChange';
@@ -53,10 +53,10 @@ export function App() {
             <Route path="/brews/new" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route path="/brews/:id/edit" element={<NeedsSetup><BrewForm /></NeedsSetup>} />
             <Route element={<NeedsSetup><Tabs update={update} /></NeedsSetup>}>
-              <Route index element={<Today />} />
+              <Route index element={<DialIn />} />
               <Route path="/bags" element={<Beans />} />
               <Route path="/bags/new" element={<BagForm />} />
-              <Route path="/bags/:id" element={<BagDetails />} />
+              <Route path="/bags/:id" element={<Coffee />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
               <Route path="/bags/:id/recipes" element={<Recipes />} />
               <Route path="/shots/:id" element={<ShotDetails />} />

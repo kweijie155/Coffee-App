@@ -1,4 +1,4 @@
-// The grind K sets by sliding the dial on Today, instead of the recipe's.
+// The grind K sets by sliding the dial on Dial in, instead of the recipe's.
 import { defaultRules, finestSetting, pyRound, roundTo, type Rules } from '../engine';
 
 type Limits = [finest: number, coarsest: number];

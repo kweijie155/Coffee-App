@@ -274,8 +274,8 @@ a { color: var(--accent); }
 .bag-name span { display: block; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
 .bag-pick select:focus-visible ~ .bag-name { outline: 3px solid var(--accent); outline-offset: 2px; }
 .bag-pick .icon { color: var(--muted); }
-.today-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-.today-bar .choice-row span { padding-inline: 0; font-size: min(0.875rem, 9vw); } /* "Espresso" just fits on the smallest phone */
+.dial-in-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.dial-in-bar .choice-row span { padding-inline: 0; font-size: min(0.875rem, 9vw); } /* "Espresso" just fits on the smallest phone */
 .button.machine { isolation: isolate; gap: 6px; min-width: 8.5rem; padding: 4px 9px 4px 8px; line-height: 1.25; text-align: left; }
 .machine > span { display: grid; }
 .machine small { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
@@ -338,7 +338,7 @@ a { color: var(--accent); }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
 .stat dt .icon { width: 1.125rem; height: 1.125rem; margin-right: 5px; vertical-align: -0.2em; }
-.page.today { gap: 12px; }
+.page.dial-in { gap: 12px; }
 .recipe { container-type: inline-size; gap: 12px; }
 .grind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 1.75rem; line-height: 1.3; }
 /* 44 px to tap, 28 px to look at, so the tags don't push the numbers down. */
@@ -662,8 +662,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .bag-line p { flex-basis: 100%; }
   .bag-line:has(.note-tag + .note-tag) p span:last-child { display: inline; }
   /* The grind before the machine */
-  .today-bar { display: contents; }
-  .machine, .today > .recipe ~ * { order: 1; }
+  .dial-in-bar { display: contents; }
+  .machine, .dial-in > .recipe ~ * { order: 1; }
   .button.machine { min-width: 0; }
 }
 @container (width < 15rem) {

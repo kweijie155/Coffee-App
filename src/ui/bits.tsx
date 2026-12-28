@@ -11,10 +11,11 @@ import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
 
-// under: a second, quieter line of the title. picture: beside the title.
+// title: none when the screen shows its own. under: a second, quieter line of the
+// title. picture: beside the title.
 // back: an address, true for the screen before, or what to do instead.
 // look: colours the top of the page like this coffee.
-export function Page({ title, under, picture, look, back, action, className, children }: { title: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
+export function Page({ title, under, picture, look, back, action, className, children }: { title?: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
   function goBack() {
     tapBack();
@@ -33,7 +34,7 @@ export function Page({ title, under, picture, look, back, action, className, chi
           </button>
         )}
         {picture}
-        <h1>{title}{under && <small>{under}</small>}</h1>
+        {title && <h1>{title}{under && <small>{under}</small>}</h1>}
         {action}
       </header>
       {children}

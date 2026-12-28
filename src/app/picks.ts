@@ -4,7 +4,7 @@ import { readStored, useStored, writeStored } from './data';
 export type Mode = 'espresso' | 'filter';
 type Picks = Record<string, { mode?: Mode; drink?: DrinkType }>;
 
-// What K last chose for each bag, on Today and on its recipes. So the bag for filter
+// What K last chose for each bag, on Dial in and on its recipes. So the bag for filter
 // opens on filter, and the one for milk drinks on its drink, without another tap.
 export function usePicks(bagId: string | undefined) {
   const [lastMode, setLastMode] = useStored<Mode>('mode', 'espresso');

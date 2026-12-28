@@ -28,7 +28,7 @@ export function TasteCheck() {
       <section className="card">
         <h2>Reference cups</h2>
         {result
-          ? <><CupsResult result={result} /><div className="buttons"><Link className="button primary" to="/">Back to Today</Link><button type="button" className="button" onClick={() => setResult(null)}>Do it again</button></div></>
+          ? <><CupsResult result={result} /><div className="buttons"><Link className="button primary" to="/">Done</Link><button type="button" className="button" onClick={() => setResult(null)}>Do it again</button></div></>
           : <Cups onDone={done} />}
       </section>
       {!result && settings.taste_calibration?.swapped && <CupsResult result={settings.taste_calibration} />}

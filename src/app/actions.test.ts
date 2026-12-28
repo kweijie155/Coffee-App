@@ -18,7 +18,7 @@ const before = bag({ status: 'active', open_date: '2026-12-10', freezer: [] });
 const after = bag({ status: 'frozen', open_date: '2026-12-20', freezer: [{ in: '2026-12-22', out: null }] });
 const recommendation = { created_at: new Date(START).toISOString(), days_off_roast: 21, espresso: { feed_method: 'slow', grind_rpm: 1000 }, filter: { grind_rpm: 1100 } } as Recommendation;
 
-// The drafts as Today makes them.
+// The drafts as Dial in makes them.
 const shotDraft = (b: Bag, s: Settings) => newShotDraft(b, s, { drink: 'straight', plan: shot().plan as ShotPlan, yield_range_g: [43, 47], time_window_s: [29, 34], recommendation });
 const brewDraft = (b: Bag, s: Settings) => newBrewDraft(b, s, 'hario_switch', { recipe_id: 'hoffmann_switch', plan: brew().plan as BrewPlan, recommendation });
 const HOURS = 3_600_000;

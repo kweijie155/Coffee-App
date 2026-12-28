@@ -431,7 +431,7 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   };
 }
 
-// Today's recipes for a bag, with everything learned so far.
+// The recipes for a bag now, with everything learned so far.
 export function recipeFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = log.rules): { rec: Recommendation; learning: BagLearning; filter: FilterLearning } {
   const learning = learnFor(log, bag, bean, now, rules);
   const { settings } = log.data;

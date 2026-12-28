@@ -48,3 +48,13 @@ export function track({ day, ready, best: [first, last] }: Freshness) {
   const days = last / (1 - AFTER);
   return { ready: ready / days, first: first / days, last: last / days, now: Math.min(1, day / days) };
 }
+
+// How it tastes over those days, from 0 to 1: a sketch of the words above, so it has
+// no scale. at: how high it is at a place on the line.
+const [FRESH, OLD] = [0.3, 0.55]; // on the day of the roast, and at the end of the line
+const POINTS = 48;
+export function curve({ first, last }: Pick<ReturnType<typeof track>, 'first' | 'last'>) {
+  const smooth = (n: number) => n * n * (3 - 2 * n); // leaves and arrives level
+  const at = (x: number) => (x < first ? FRESH + (1 - FRESH) * smooth(x / first) : x <= last ? 1 : 1 - (1 - OLD) * smooth((x - last) / (1 - last) / 2) * 2);
+  return { at, points: Array.from({ length: POINTS + 1 }, (_, i): [number, number] => [i / POINTS, at(i / POINTS)]) };
+}
