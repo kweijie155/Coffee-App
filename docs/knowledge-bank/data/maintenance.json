@@ -17,7 +17,7 @@
       "after": null,
       "includes": [],
       "tag": "consensus",
-      "source": "Weekly with daily use"
+      "source": "common advice, every week with daily use"
     },
     {
       "id": "backflush_detergent",
@@ -35,7 +35,7 @@
       "after": "maintenance",
       "includes": [],
       "tag": "heuristic",
-      "source": "Clive: every 1-2 months on an E61. Seattle Coffee Gear: every week. This lies between them"
+      "source": "Clive Coffee says every 1-2 months on an E61, Seattle Coffee Gear every week. This lies between them"
     },
     {
       "id": "shower_screen",
@@ -53,7 +53,7 @@
       "after": "maintenance",
       "includes": [],
       "tag": "sourced",
-      "source": "Clive: every month"
+      "source": "Clive Coffee, every month"
     },
     {
       "id": "clean_burrs",
@@ -71,7 +71,7 @@
       "after": "burrs",
       "includes": ["brush_grinder"],
       "tag": "consensus",
-      "source": "Every 2-3 months with daily use"
+      "source": "common advice, every 2-3 months with daily use"
     },
     {
       "id": "water_filter",
@@ -89,24 +89,24 @@
       "after": "water_profile",
       "includes": [],
       "tag": "consensus",
-      "source": "Shops give the softener for Rocket's tank 6-12 months, or 100 litres. Yours depends on the filter and on your water"
+      "source": "shops give the softener for Rocket's tank 6-12 months, or 100 litres. Yours depends on the filter and on your water"
     }
   ],
   "after_every_session": {
-    "text": "Backflush with plain water 2 or 3 times, 10 s each. It clears oil and grounds from the group.",
+    "text": "After every session, backflush with plain water 2 or 3 times, 10 s each. It clears oil and grounds from the group.",
     "tag": "sourced",
-    "source": "Clive"
+    "source": "Clive Coffee"
   },
   "as_needed": [
     {
       "text": "Change the group gasket when it leaks, or when the portafilter has to turn much further than before.",
       "tag": "consensus",
-      "source": "Common practice"
+      "source": "common practice"
     }
   ],
   "never": {
     "text": "Don't descale the machine. Rocket advises against it: many descalers corrode the metal inside and are hard to rinse out. Filtered water keeps the scale away.",
     "tag": "sourced",
-    "source": "Rocket manual"
+    "source": "Rocket's manual"
   }
 }

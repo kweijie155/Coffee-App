@@ -332,6 +332,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .scene[data-busy] .relay-way { --dash: -9.1; animation: dashes 420ms linear infinite; }
   .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
   .found.seen[data-used] .poured { animation-name: pour-again; }
+  /* A job is done: its ring runs back, and the dirt goes. */
+  .job-way { transition: stroke-dashoffset 700ms var(--glide), stroke 300ms ease-out, opacity 200ms 500ms ease-out; }
   /* The larger drawings: what stands on the counter is put there, one after another. */
   .piece { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 500ms calc(140ms + var(--nth, 0) * 110ms) ease-out backwards; }
   .scene > :nth-of-type(2) { --nth: 1; }

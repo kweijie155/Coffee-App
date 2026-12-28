@@ -35,6 +35,7 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
+import { UpkeepNote } from '../ui/UpkeepNote';
 import { CoffeeInUse } from '../ui/WhichCoffee';
 
 const MACHINE_OFF = 'Machine off.';
@@ -89,7 +90,7 @@ export function DialIn() {
   }
   const undoStrip = undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />;
   // Above the bar with the button, which lies over whatever comes after it.
-  const reminders = <><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
+  const reminders = <><UpkeepNote data={data} now={now} onDone={setUndo} /><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;

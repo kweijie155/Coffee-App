@@ -21,6 +21,7 @@ import { ShotDetails } from './screens/ShotDetails';
 import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
+import { Upkeep } from './screens/Upkeep';
 import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 import { ScreenChange } from './ui/ScreenChange';
@@ -65,6 +66,7 @@ export function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />
               <Route path="/settings/taste" element={<TasteCheck />} />
+              <Route path="/settings/upkeep" element={<Upkeep />} />
               <Route path="/settings/claude" element={<ClaudeSetup />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

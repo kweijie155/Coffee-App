@@ -4,7 +4,7 @@ import { defaultRules } from '../engine';
 import { brew, logData, shot } from '../storage/testData';
 import type { AppEvent, Settings } from '../storage/types';
 import type { LogData } from './log';
-import { doneEvent, dueNow, totals, upkeep, type JobState } from './upkeep';
+import { doneEvent, dueNow, howFar, nextUp, totals, upkeep, type JobState } from './upkeep';
 
 const NOW = new Date('2026-12-28T04:00:00Z'); // noon in Singapore
 const jobs = defaultRules.upkeep.jobs;
@@ -69,6 +69,13 @@ describe('what K recorded before there was upkeep', () => {
   });
 });
 
+it('different water is no new filter, but what K recorded before could be either', () => {
+  const water = (detail: AppEvent['detail']) => state(log({ events: [event('gear_changed', 3, { field: 'water_profile', ...detail })] }), 'water_filter').lastDone;
+  expect(water({})).toBe('2026-12-25');
+  expect(water({ job: null })).toBeNull();
+  expect(water({ job: 'water_filter' })).toBe('2026-12-25');
+});
+
 describe('when a job is due', () => {
   it('is on the day its number is reached', () => {
     const { every } = jobs.find((j) => j.id === 'brush_grinder')!;
@@ -94,11 +101,29 @@ describe('when a job is due', () => {
   });
 });
 
+describe('how far a job is, in words', () => {
+  const words = (id: string, used: number, every: number | null) => howFar({ job: jobs.find((j) => j.id === id)!, used, every } as JobState);
+  it.each<[string, number, number | null, string]>([
+    ['brush_grinder', 0, 7, '0 of 7 days of use'],
+    ['brush_grinder', 6, 7, '6 of 7 days of use'],
+    ['brush_grinder', 7, 7, 'After 7 days of use'],
+    ['brush_grinder', 1, 1, 'After 1 day of use'],
+    ['water_filter', 1, 6, '1 of 6 months'],
+    ['water_filter', 6, 6, 'After 6 months'],
+    ['water_filter', 6, null, 'No reminder'],
+  ])('%s: %d of %s', (id, used, every, text) => expect(words(id, used, every)).toBe(text));
+});
+
 describe('what Dial in offers', () => {
   const s = (id: string, share: number, due = share >= 1) => ({ job: jobs.find((j) => j.id === id)!, share, due }) as JobState;
   it('is nothing, or the one job that is overdue the most', () => {
     expect(dueNow([s('brush_grinder', 0.9), s('clean_burrs', 0.2)], null, '2026-12-28')).toBeNull();
     expect(dueNow([s('brush_grinder', 1), s('backflush_detergent', 1.4), s('clean_burrs', 0.2)], null, '2026-12-28')?.job.id).toBe('backflush_detergent');
+  });
+  it('is the closest one in Settings, also when nothing is due', () => {
+    expect(nextUp([s('brush_grinder', 0.4), s('clean_burrs', 0.6), s('water_filter', 0)])?.job.id).toBe('clean_burrs');
+    expect(nextUp([{ ...s('water_filter', 0), every: null }])).toBeNull();
+    expect(nextUp([{ ...s('water_filter', 0), every: null }, { ...s('brush_grinder', 0), every: 7 }])?.job.id).toBe('brush_grinder');
   });
   it('waits until tomorrow after "Later"', () => {
     const due = [s('brush_grinder', 1)];
@@ -110,6 +135,7 @@ describe('what Dial in offers', () => {
 describe('"Done"', () => {
   it.each(jobs.map((j) => [j.id, j] as const))('%s: starts its own count again, and tells the learning', (id, job) => {
     const { type, detail } = doneEvent(job);
+    expect(detail.job).toBe(id);
     const d = log({ shots: pulled(3, 2, 1), events: [{ id: 'e', type, detail, at: at(0) }] });
     expect(state(d, id)).toMatchObject({ used: 0, lastDone: '2026-12-28' });
     const others = jobs.filter((j) => j.id !== id && !job.includes.includes(j.id));

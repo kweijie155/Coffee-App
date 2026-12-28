@@ -78,7 +78,7 @@ Rocket doesn't publish the stock basket sizes. One buyer says the Appartamento's
 
 ### Maintenance
 
-See `12-maintenance.md`. Short version: water backflush after each session, detergent backflush every 4 weeks by default, no descaling (Rocket advises against it), no distilled or RO water.
+See `12-maintenance.md`, and `data/maintenance.json` for the numbers. Short version: water backflush after each session, detergent backflush after 28 days of use by default, no descaling (Rocket advises against it), no distilled or RO water.
 
 ## Timemore Sculptor 064S
 

@@ -15,17 +15,18 @@ export interface JobState {
 
 // The event that says a job is done. The names are those the learning knows
 // (shotWeights and isReAnchor in learning.ts).
-export function doneEvent({ id, after }: UpkeepJob): Pick<AppEvent, 'type'> & { detail: Record<string, unknown> } {
-  if (after === null) return { type: 'upkeep', detail: { job: id } };
-  if (after === 'maintenance') return { type: 'maintenance', detail: { job: id } };
-  return { type: 'gear_changed', detail: { field: after } };
+export function doneEvent({ id: job, after }: UpkeepJob): { type: AppEvent['type']; detail: Record<string, unknown> } {
+  if (after === null) return { type: 'upkeep', detail: { job } };
+  if (after === 'maintenance') return { type: 'maintenance', detail: { job } };
+  return { type: 'gear_changed', detail: { field: after, job } };
 }
 
-// Before there was upkeep, "maintenance" stood for either of the two machine jobs.
-function isDone(job: UpkeepJob, e: AppEvent): boolean {
-  if (e.type === 'gear_changed') return job.after !== null && e.detail?.field === job.after;
-  if (e.type === 'maintenance') return job.after === 'maintenance' && (e.detail?.job ?? job.id) === job.id;
-  return e.type === 'upkeep' && e.detail?.job === job.id;
+// An event without a job is from before upkeep, when one record stood for all jobs with
+// the same effect: a backflush or a shower screen, new water or a new filter. Now a
+// change that is no job has null.
+function isDone(job: UpkeepJob, { type, detail }: AppEvent): boolean {
+  const { type: mine, detail: { field } } = doneEvent(job);
+  return type === mine && detail?.field === field && (detail?.job === job.id || (detail?.job === undefined && type !== 'upkeep'));
 }
 
 const day = (iso: string) => localDate(new Date(iso));
@@ -51,10 +52,24 @@ export function upkeep(data: LogData, now: Date, { jobs } = defaultRules.upkeep)
   });
 }
 
-// One job at a time: the one that is overdue the most. later: the day K tapped "Later".
+const UNIT = { days_of_use: 'day of use', months: 'month' };
+
+// "7 days of use", "1 month"
+export const amount = ({ unit }: UpkeepJob, n: number) => `${n} ${n === 1 ? UNIT[unit] : UNIT[unit].replace(/^\w+/, '$&s')}`;
+
+// "3 of 7 days of use", and "After 8 days of use" once it is due.
+export function howFar({ job, every, used }: Pick<JobState, 'job' | 'every' | 'used'>): string {
+  if (every === null) return 'No reminder';
+  return used < every ? `${used} of ${amount(job, every)}` : `After ${amount(job, used)}`;
+}
+
+// The job that comes first, or null when K wants no reminders.
+export const nextUp = (states: JobState[]): JobState | null => states.filter((s) => s.every !== null).sort((a, b) => b.share - a.share)[0] ?? null;
+
+// The one that is overdue the most. later: the day K tapped "Later".
 export function dueNow(states: JobState[], later: string | null, today: string): JobState | null {
-  if (later === today) return null;
-  return states.filter((s) => s.due).sort((a, b) => b.share - a.share)[0] ?? null;
+  const first = later === today ? null : nextUp(states);
+  return first?.due ? first : null;
 }
 
 // Everything the gear has done so far.
