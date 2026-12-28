@@ -165,6 +165,20 @@ App rules `[heuristic]`:
 4. Mixed colours suggest a blend or uneven roast; widen the recommendation ranges.
 5. Label beats photo unless label confidence is below 0.4.
 
+### How the app does it
+
+`src/reader/beans.ts` measures a small copy of the photo (240 px):
+
+- **The paper** is what is bright, of one colour and in large pieces. It stands for white. So a yellow lamp, a dim room or a phone that made the photo brighter change nothing, and a side of the sheet that is further from the window is allowed for.
+- **The beans** are what is much darker than the paper, rough and brown. The counter around the paper is left out, because it reaches the edge of the photo.
+- Their lightness is a CIE L* where the paper is 100: the average of the middle half of their pixels, without the gaps, the shine and the edges.
+- The level comes from `roast_from_photo` in `data/bean_glossary.json`.
+- Without paper, without roasted beans or in the dark it says what to do differently, and guesses nothing. Green beans, a bag and a cup of coffee aren't roasted beans.
+
+It was tried on drawn piles of a known colour, and on 287 photos from Open Images (CC BY 2.0). Six of those show roasted beans on something white. It found the paper and the beans in all six, and in five a level that fits how they look (the sixth has green and roasted beans side by side). Nobody wrote down how dark those beans really were, so the borders between the levels are untested. `[heuristic]`
+
+The number is worth more next to other photos by the same phone on the same paper: "darker than your Kochere" holds even when the borders are a little off. That is why the app shows all photographed beans in one row, from light to dark, and marks the ones whose level is printed on the bag.
+
 ## Edge cases
 
 | Case | Handling |

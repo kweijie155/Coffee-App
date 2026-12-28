@@ -58,9 +58,9 @@ Files gone: `src/claude/search.ts` + test, `src/ui/Searching.tsx`, `Pages` in `s
 
 Files: new `src/ui/PickPhoto.tsx` (`TakePhoto`, `ChoosePhoto`), `src/ui/PhotoCard.tsx`, `src/screens/Coffee.tsx`.
 
-- [ ] Two buttons in the form, on the page of a coffee and in the photo sheet. `capture="environment"` only on the first.
-- [ ] In the browser: both take the made-up bag, the same photo twice works, screen readers get two names.
-- [ ] Commit.
+- [x] Two buttons in the form, on the page of a coffee and in the photo sheet. `capture="environment"` only on the first.
+- [x] In the browser: both take the made-up bag, the same photo twice works, screen readers get two names.
+- [x] Commit.
 
 ## Task 5: how dark the beans are
 
@@ -72,9 +72,9 @@ export function beansIn(rgba: ArrayLike<number>, width: number, height: number):
 export function roastFromBeans(light: number, rules?: Rules): 'light' | 'medium' | 'medium_dark' | 'dark';
 ```
 
-- [ ] Tests with drawn piles: the four levels; the same pile under white, yellow and dim light within 1.5 L*; shine and gaps between beans change little; no paper, no beans, a bag instead of beans, green beans.
-- [ ] Real photos under a free licence, if they can be had: does it find beans and paper.
-- [ ] Commit.
+- [x] Tests with drawn piles: the four levels; the same pile under white, yellow and dim light within 1.5 L*; shine and gaps between beans change little; no paper, no beans, a bag instead of beans, green beans.
+- [x] Real photos under a free licence, if they can be had: does it find beans and paper.
+- [x] Commit.
 
 ## Task 6: the photo of the beans
 
