@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bean } from '../storage/types';
 import { bean } from '../storage/testData';
-import { aboutShade, apart, lightToDark, placeOf } from './lightToDark';
+import { aboutShade, lightToDark, placeOf } from './lightToDark';
 
 const at = '2026-12-28T00:00:00.000Z';
 const shown = (id: string, light: number | null, more: Partial<Bean> = {}) => bean({ id, beans_photo: { at, light, part: null }, ...more });
@@ -43,6 +43,7 @@ describe('aboutShade', () => {
     const printed = { roast_class_confidence: 0.95 };
     expect(say(named('A', 22, { ...printed, roast_class_resolved: 'dark' }))).toMatchObject({ looks: 'They look dark, as the bag says.', use: null });
     expect(say(named('A', 22, { ...printed, roast_class_resolved: 'medium' }))).toMatchObject({ looks: 'They look dark. The bag says medium, and the recipe goes by the bag.', use: null });
+    expect(say(named('A', 34, { ...printed, roast_class_resolved: 'medium_light' }))!.looks).toBe('They look medium, which fits the medium-light on the bag.');
   });
   it('offers another level when K was guessing', () => {
     const guessed = { roast_class_confidence: 0.5 };
@@ -65,25 +66,5 @@ describe('aboutShade', () => {
   });
   it('has nothing to say when it could not see them', () => {
     expect(say(named('A', null), [named('B', 20)])).toBeNull();
-  });
-});
-
-describe('apart', () => {
-  it('leaves what has room where it is', () => {
-    expect(apart([0.1, 0.5, 0.9], 0.2)).toEqual([0.1, 0.5, 0.9]);
-  });
-  it('moves the others just far enough, and keeps them on the scale and in order', () => {
-    for (const places of [[0.5, 0.5, 0.5], [0, 0, 0.05], [0.95, 0.99, 1], [0, 0.01, 0.5, 0.51, 0.52, 1, 1]]) {
-      const moved = apart(places, 0.12);
-      moved.slice(1).forEach((p, i) => expect(p - moved[i]).toBeGreaterThan(0.12 - 1e-9));
-      expect(moved[0]).toBeGreaterThan(-1e-9);
-      expect(moved.at(-1)!).toBeLessThan(1 + 1e-9);
-    }
-    expect(apart([0.5, 0.5], 0.2)).toEqual([expect.closeTo(0.4), expect.closeTo(0.6)]);
-  });
-  it('shares the scale when there are too many of them', () => {
-    const moved = apart(Array(30).fill(0.5), 0.12);
-    expect(moved[0]).toBeCloseTo(0);
-    expect(moved.at(-1)).toBeCloseTo(1);
   });
 });

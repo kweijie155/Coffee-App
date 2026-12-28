@@ -162,10 +162,10 @@ They are only shown. The engine already uses what it can from them, and a first 
 
 ## Data
 
-- `Bean.beans_photo?: { at, light }`. `light` is the lightness of the beans next to the paper (0-100), or null when it couldn't be measured. The level is worked out from it each time, so better limits later also count for old photos. The picture is in `photos` under `<bean id> beans`.
+- `Bean.beans_photo?: { at, light, part }`. `light` is the lightness of the beans next to the paper (0-100), or null when it couldn't be measured. The level is worked out from it each time, so better limits later also count for old photos. `part` is where the beans are in the picture, as shares of its width and height, so the dish shows beans and not paper. The picture is in `photos` under `<bean id> beans`.
 - Events: `maintenance` and `gear_changed` get `detail.job`. New type `upkeep` for the jobs that don't pause learning.
 - Settings: `upkeep: { since, days: { [job]: number | null } }`. A number is K's own interval, null is switched off.
-- Backup file version 6. Older files are read as before.
+- Backup file version 6 has the photo of the beans, version 7 the upkeep. Older files are read as before.
 - No new packages in the app.
 
 ## Checks

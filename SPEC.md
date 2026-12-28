@@ -73,6 +73,7 @@ All data stays on the phone, and the app works without the internet. Two things 
 - Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Safari draws a scroll bar beside any page that scrolls, and a page can't turn it off. It leaves the bar out for a scrolling area inside a page. So the page itself stays still and the app scrolls inside `#root` (`src/app/scroll.ts`), which also starts each screen at its top and finds a list where it was after going back.
 - iPhone photos are HEIC, which only the phone itself can open. The app draws every photo on a canvas before it is read or sent, at most 2,000 px on its long side. The copy it keeps is 1,000 px, about 100 kB, and without the place and time hidden in the original.
+- A button can open the camera straight away (`capture="environment"`), but then the phone doesn't offer the photos it already has. So there are always two buttons, **Take a photo** and **Choose a photo**.
 - A phone unpacks a photo of that size to about 3 MB. So photos are on the cards, on a coffee's page and on Dial in, and never in a long list.
 - The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other ways: copy the text from the photo, or ask Claude.
 - An iPhone drops a connection when the screen goes off or the app is left. While Claude reads a photo the screen stays on, and a lost connection says so and can be tried again.
@@ -204,6 +205,13 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 
 **K's own photo.** Each coffee can have one. The first photo K takes to fill in the form is kept without another question. On the coffee's page K can add one, change it or remove it, with Undo. When a photo can't be kept, the bag is saved anyway, and the coffee's page says so.
 
+**A photo of the beans.** Each coffee can have that too. It lies in a small dish in front of the bag, on the coffee's page and on its card. K puts a few beans on white paper and takes the photo there or in the form.
+
+- The app compares the beans with the paper beside them, so the light in the room hardly matters (`src/reader/beans.ts`). It finds the paper and the beans itself, and says what to do when it can't: no white paper, no roasted beans, too dark.
+- From that it says about how dark the roast is, in four steps: light, medium, medium-dark and dark (`roast_from_photo` in `bean_glossary.json`). A photo shows only the outside of the beans, and no phone camera is a colour meter, so the app always adds that this is rough.
+- **Your coffees, light to dark** puts all dishes in a row. Next to each other, two coffees can be compared better than any one of them can be named.
+- The recipe goes by the bag. Only where the bag says nothing does the level from the photo fill in the form, as a guess that K can change, and a label read later takes its place.
+
 **Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for light and dark mode. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
 
 ### 4.8 Claude
@@ -281,7 +289,7 @@ Under **More details**: region, producer or farm, Agtron, intended use (filter, 
 
 The card at the top of the form. `08` has the details of how a photo is read.
 
-1. **Take or pick a photo** opens the iPhone's own menu. Several photos can be picked at once, and **Other side** adds one later.
+1. **Take a photo** opens the camera, and **Choose a photo** the photos on the phone. Several can be chosen at once, and **Other side** adds one later.
 2. The phone reads the text itself (`src/reader/`). The first time, it downloads about 10 MB for that; after that it works offline. The photo isn't sent anywhere. The first one, of the front of the bag, is kept with the coffee (section 4.7).
 3. The form fills in, and the card says what was read and what a recipe still needs. Fields the app isn't sure of are marked **Check this**.
 4. **Text on the bag**, folded under the photo, holds what was read. K can correct it and read it again. Without a photo, the same box takes pasted text: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste it here.
@@ -549,7 +557,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   - Shots follow `ShotLog` in `schemas.json` and brews follow `BrewLog`. Both keep what the app asked for (`plan`) next to what K used.
   - Bean fields follow `BeanProfile`. Typed fields are stored as plain values; pasted fields also keep their confidence and evidence.
   - Recipes from elsewhere are part of the coffee (`recipes`, and `recipe_in_use` for espresso and filter). A shot or brew made with one names it in `recipe_id`.
-  - A coffee's photo is in `photos`, under the id of the coffee, as text (a data address of a JPEG), so it goes into the backup as it is. The coffee itself only holds that there is one and which colour it gave (`photo`), so opening the app doesn't load every picture.
+  - A coffee's photo is in `photos`, under the id of the coffee, as text (a data address of a JPEG), so it goes into the backup as it is. The coffee itself only holds that there is one and which colour it gave (`photo`), so opening the app doesn't load every picture. The photo of its beans is there too, under the same id with `beans` after it, and the coffee holds how light they are and where they lie in the picture (`beans_photo`).
 - **Export:** one JSON file, `coffee-backup-YYYY-MM-DD.json`, containing `app_version`, `schema_version`, `knowledge_bank_version`, `exported_at` and every store.
   - The app saves it through the iPhone share sheet (Save to Files, iCloud Drive or AirDrop), falling back to a download.
 - **Backup reminder:** a banner on Dial in when the last export is more than 7 days old (in `src/config.ts`), or when nothing has ever been exported and at least one shot exists. One tap exports.
@@ -559,7 +567,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   3. The app shows counts ("212 shots, 9 bags...") and asks to confirm.
   4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
-- **Photos are in the backup**, about 130 kB each. Files from before there were photos (`schema_version` 4 and older) are read as ever.
+- **Photos are in the backup**, about 130 kB each. Files from before there were photos (`schema_version` 4 and older), and from before photos of the beans (5), are read as ever.
 - **Not in the backup:** the helper's address and passcode.
 - **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address) or asks Claude (section 4.8).
 
@@ -648,6 +656,8 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
 - **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
 
+- **A library of recipes and a photo of the beans**: 48 published recipes in the app take the place of the search with Claude, the camera is one tap away, and a photo of the beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else is planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
+
 ### M2. Bean entry, paste box, roasters, storage
 
 - Dexie database and stores. Bags, Add or edit bag, and Bag details screens.
@@ -723,7 +733,7 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 
 ## 11. Out of scope for v1
 
-- **Photos.** Roast estimates from a photo of the beans (`08`), and more than one photo for a coffee.
+- **Photos.** More than one photo of a bag, or of its beans.
 - **Collections.** Folders to fill by hand, and a wish list. The chips in Beans fill themselves.
 - **Other amounts.** A recipe for a smaller or larger cup. With its valve closed the Switch 02 holds 250 g, which is what the app's own recipe uses, and for less the knowledge bank has no rule yet for grind, steep and time. Espresso follows the basket.
 - **Outside the app.** Widgets, a watch app: a web app can't have them on an iPhone.
@@ -768,6 +778,7 @@ For every milestone (from `CLAUDE.md`):
 - There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
 - The Switch's total time (3:15-4:15) is the recipe's 2:15 plus the 1-2 minutes that brew guides give for the drawdown. Some people see 30-60 s, so a quick brew that tastes balanced counts as dialed in.
 - Photo reading was measured on 16 photos of 8 made-up bags, in Chromium. Real bags, and an iPhone's memory, are K's first tries. When it doesn't work, pasted text and Claude are there.
+- Finding beans and paper was tried on real photos, but none came with a known roast level. So where one level ends and the next begins is a starting value from published colour measurements. K's own printed bags will show whether it fits.
 - A filter grind from another grinder is an estimate, about 2 numbers either way, so it counts for half until K has brewed it.
 - The recipes in the library were read through a search engine, because the pages couldn't be opened from here. Each has a link to its page, and what was unclear is under its `tag`.
 - The drawdown answer is filled in from the total time, so tapping **Drained** late makes a normal brew look slow. K can change the answer.

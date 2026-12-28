@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { guessRoast } from '../app/actions';
 import type { Data, Undo } from '../app/data';
-import { aboutShade, apart, lightToDark, placeOf, SHADES, type Shade } from '../app/lightToDark';
+import { aboutShade, lightToDark, placeOf, SHADES, type Shade } from '../app/lightToDark';
 import { setBeansPhoto, useBeansPhoto } from '../app/photo';
 import { bagNames, ROAST } from '../app/words';
 import type { BeansSeen } from '../reader/beans';

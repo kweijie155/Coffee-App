@@ -44,34 +44,15 @@ export function aboutShade(bean: Bean, row: Shade[], nameOf: (bean: Bean) => str
   const level = ROAST[bean.roast_class_resolved].toLowerCase();
   const look = `They look ${ROAST[mine.roast].toLowerCase()}`;
   const fits = FITS[mine.roast].includes(bean.roast_class_resolved);
+  const same = bean.roast_class_resolved === mine.roast;
   const looks = mine.printed
-    ? (fits ? `${look}, as the bag says.` : `${look}. The bag says ${level}, and the recipe goes by the bag.`)
-    : bean.roast_class_resolved === mine.roast ? `${look}, and the recipe goes by that.`
-      : (fits ? `${look}, which fits your guess, ${level}.` : `${look}. You guessed ${level}.`);
+    ? (same ? `${look}, as the bag says.` : fits ? `${look}, which fits the ${level} on the bag.` : `${look}. The bag says ${level}, and the recipe goes by the bag.`)
+    : (same ? `${look}, and the recipe goes by that.` : fits ? `${look}, which fits your guess, ${level}.` : `${look}. You guessed ${level}.`);
 
   const others = row.filter((s) => s !== mine);
-  const same = others.find((s) => Math.abs(s.light - mine.light) < SAME);
+  const twin = others.find((s) => Math.abs(s.light - mine.light) < SAME);
   const [lighter, darker] = [others.filter((s) => s.light > mine.light).at(-1), others.find((s) => s.light < mine.light)];
   const than = [lighter && `darker than ${nameOf(lighter.bean)}`, darker && `lighter than ${nameOf(darker.bean)}`].filter(Boolean).join(', ');
-  const beside = same ? `About as dark as ${nameOf(same.bean)}.` : than && `${than[0].toUpperCase()}${than.slice(1)}.`;
+  const beside = twin ? `About as dark as ${nameOf(twin.bean)}.` : than && `${than[0].toUpperCase()}${than.slice(1)}.`;
   return { looks, beside: beside || null, use: !mine.printed && !fits ? mine.roast : null };
-}
-
-// Places on a scale from 0 to 1, in order, moved until each has a gap to the next.
-export function apart(places: number[], gap: number): number[] {
-  const room = Math.min(gap, places.length > 1 ? 1 / (places.length - 1) : gap);
-  // Those that touch move as one group, which stays around its own middle.
-  const groups: { middle: number; of: number }[] = [];
-  for (const place of places) {
-    let group = { middle: place, of: 1 };
-    const far = ({ of }: { of: number }) => ((of - 1) * room) / 2;
-    const keep = (g: typeof group) => ({ ...g, middle: Math.min(1 - far(g), Math.max(far(g), g.middle)) });
-    group = keep(group);
-    while (groups.length && groups.at(-1)!.middle + far(groups.at(-1)!) + room > group.middle - far(group) + 1e-12) {
-      const before = groups.pop()!;
-      group = keep({ middle: (before.middle * before.of + group.middle * group.of) / (before.of + group.of), of: before.of + group.of });
-    }
-    groups.push(group);
-  }
-  return groups.flatMap(({ middle, of }) => Array.from({ length: of }, (_, i) => middle + (i - (of - 1) / 2) * room));
 }
