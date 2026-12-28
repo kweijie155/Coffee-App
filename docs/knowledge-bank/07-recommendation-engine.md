@@ -143,7 +143,7 @@ Always a range and the next move, never one bare number:
 
 ## Recipes from elsewhere
 
-A recipe printed on the bag, typed in, pasted from a website or found by Claude (`08`) was made for other gear. `data/conversion.json` holds every number that carries it over, `src/engine/convert.ts` does the work, and `reference_engine.py` does the same for the `conversions` in the golden cases.
+A recipe from the library (`data/recipe_library.json`), printed on the bag, typed in or pasted from a website was made for other gear. `data/conversion.json` holds every number that carries it over, `src/engine/convert.ts` does the work, and `reference_engine.py` does the same for the `conversions` in the golden cases.
 
 The converted recipe goes through the engine above like the app's own, with the same dose limits, presets, anchor and trace. What it says replaces what the roast level would ask for. Everything it doesn't say comes from the rules, as always. In the `rule_trace`, `recipe_ratio`, `recipe_dose`, `recipe_temp`, `recipe_time` and `recipe_grind` say what came from it.
 

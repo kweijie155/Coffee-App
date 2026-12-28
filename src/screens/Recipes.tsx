@@ -5,23 +5,23 @@ import { useData, useNow, useUndo } from '../app/data';
 import { showOnScreen } from '../app/device';
 import { buzz } from '../app/feel';
 import { recipeFor } from '../app/learning';
+import { aboutCoffee, asRead, isAdded, ranked, suggestions, type Fitting } from '../app/library';
 import { putOnCounter, usePicks } from '../app/picks';
+import { recipeQuestion } from '../app/questions';
 import { sideBySide } from '../app/recipeCards';
-import { isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
+import { addRecipes, isUsed, recipeInUse, usingRecipe, withoutRecipe, withRecipe } from '../app/recipes';
 import { bagNames } from '../app/words';
-import { recipeQuestion } from '../claude/question';
-import { useSearch } from '../claude/search';
 import type { FoundRecipe } from '../engine';
 import { db } from '../storage/db';
 import type { Bean } from '../storage/types';
-import { AddRecipe } from '../ui/AddRecipe';
-import { Banner, Choice, Page, UndoStrip } from '../ui/bits';
+import { Banner, Choice, Heading, Page, UndoStrip } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { FindRecipe } from '../ui/FindRecipe';
 import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
 import { isLowConfidence, LowConfidence, Notes } from '../ui/Notes';
+import { LibraryRows } from '../ui/LibraryRows';
 import { cardId, RecipeCard } from '../ui/RecipeCard';
-import { Pages } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
 
 // The recipes for one coffee: the app's own, and the ones K added from elsewhere,
@@ -45,9 +45,7 @@ export function Recipes() {
     return [null, ...found].map((recipe) => ({ recipe, view: sideBySide(recipe, data.log, bag, bean, now, mode) }));
   }, [data.log, bag, bean, now, mode]);
 
-  const searchKey = `${bean?.id} ${mode}`;
-  const search = useSearch(searchKey); // it goes on while the panel is closed
-  const glide = useGlide('.found-list > *', cards, 'card-away');
+  const glide = useGlide('.found-list > *, .ideas, .ideas li', cards, 'card-away');
 
   // The first of the new ones comes into view, once it is there.
   const first = added.find((r) => cards.some(({ recipe }) => recipe?.id === r));
@@ -55,7 +53,11 @@ export function Recipes() {
 
   if (!bag || !bean) return <Navigate to="/bags" replace />;
   const { coffee } = bagNames(bean, data.roasters);
-  const question = recipeQuestion({ kind: mode, bean, roaster: data.roasters.find((r) => r.id === bean.roaster_id)?.name ?? '', settings: data.settings, rules: data.rules });
+  const roaster = data.roasters.find((r) => r.id === bean.roaster_id)?.name ?? '';
+  const about = aboutCoffee(bean, roaster);
+  // The ones K takes are on their cards from then on.
+  const ideas = suggestions(mode, about, data.rules).filter(({ recipe }) => !isAdded(bean, recipe));
+  const library = { espresso: ranked('espresso', about, data.rules), filter: ranked('filter', about, data.rules) };
   const look = beanLook(bean, bag.status);
   const { rec } = recipeFor(data.log, bag, bean, now);
   const inUse = recipeInUse(bean, mode);
@@ -83,6 +85,21 @@ export function Recipes() {
     setAdding(false);
     setAdded(recipes.map((r) => r.id));
     if (!recipes.some((r) => r.kind === mode)) pick({ mode: recipes[0].kind });
+    setUndo({
+      text: recipes.length === 1 ? 'Recipe added.' : `${recipes.length} recipes added.`,
+      run: () => {
+        glide();
+        void db.beans.get(bean!.id).then((b) => b && db.beans.put(recipes.reduce((left, r) => withoutRecipe(left, r.id), b)));
+      },
+    });
+  }
+  function add(fitting: Fitting) {
+    buzz();
+    const { bean: next, added: [recipe] } = addRecipes(bean!, [asRead(fitting)], new Date());
+    if (!recipe) return;
+    glide();
+    void db.beans.put(next);
+    show([recipe]);
   }
   const toDialIn = bag.status !== 'finished' && <button type="button" className="link" onClick={() => { putOnCounter(bag.id, mode); navigate('/'); }}>See it under Dial in</button>;
 
@@ -95,21 +112,24 @@ export function Recipes() {
           <RecipeCard key={cardId(recipe)} recipe={recipe} view={view} used={inUse?.id === recipe!.id} isNew={added.includes(recipe!.id)} onUse={() => use(recipe)} onRemove={isUsed(recipe!.id, data) ? undefined : () => remove(recipe!)}>{toDialIn}</RecipeCard>
         ))}
       </div>
-      {others.length === 0 && (
-        <section className="empty">
-          <Pages />
-          <h2>See how others brew it</h2>
-          <p>Add a recipe from a roaster or a barista, and the app works out what it becomes on your {mode === 'espresso' ? 'machine and grinder' : 'Switch and grinder'}.</p>
+      {ideas.length > 0 && (
+        <section key={`ideas ${mode}`} className="card ideas" data-kind={mode}>
+          <Heading icon="book">Other ways to brew it</Heading>
+          <p className="hint">Published by roasters, baristas and champions. Tap one, and the app works out what it becomes on your {mode === 'espresso' ? 'machine and grinder' : 'Switch and grinder'}.</p>
+          <LibraryRows rows={ideas} bean={bean} about={about} onAdd={add} />
         </section>
       )}
       {rec[mode].uncalibrated && <Banner id="note-uncalibrated"><span><strong>Uncalibrated.</strong> The grind numbers here are starting points, not yet matched to your grinder.</span></Banner>}
       <LowConfidence rec={rec} />
       <div className="action-bar">
         {undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />}
-        <button type="button" className="button primary" data-search={search?.is} onClick={() => setAdding(true)}><Icon name="search" />{{ going: 'Claude is searching', done: 'See what Claude found', failed: 'Find a recipe' }[search?.is ?? 'failed']}</button>
+        <button type="button" className="button primary" onClick={() => setAdding(true)}><Icon name="search" />Find a recipe</button>
       </div>
       <Sheet title="Find a recipe" open={adding} onClose={() => setAdding(false)}>
-        <AddRecipe key={searchKey} bean={bean} question={question} example={exampleOf(own.view.rows)} search={searchKey} onAdded={show} />
+        <FindRecipe
+          key={bean.id} bean={bean} kind={mode} about={about} recipes={library} example={exampleOf(own.view.rows)}
+          question={recipeQuestion({ kind: mode, bean, roaster, settings: data.settings, rules: data.rules })} onKind={(m) => pick({ mode: m })} onAdd={add} onAdded={show}
+        />
       </Sheet>
     </Page>
   );

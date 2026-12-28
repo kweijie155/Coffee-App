@@ -144,6 +144,14 @@ export function applyLabel(state: FormState, { fields }: ParsedLabel, roasters: 
   return next;
 }
 
+// K took a photo of the beans. Only a guess, so not for a level that is known, and a
+// label that is read later still says better.
+export function guessFromBeans(state: FormState, level: RoastClass): FormState {
+  if (state.draft.roast_class && !state.draft.guessing) return state;
+  const { roast_class: _guess, ...fromLabel } = state.fromLabel;
+  return { draft: { ...state.draft, roast_class: level, guessing: true }, typed: state.typed.filter((f) => f !== 'roast_class' && f !== 'guessing'), fromLabel };
+}
+
 // The app read this, but isn't sure of it.
 export const toCheck = ({ fromLabel }: FormState, field: DraftField): boolean => (fromLabel[field]?.confidence ?? 1) <= glossary.paste_confidence.check_at_or_below;
 
@@ -184,13 +192,13 @@ const LABEL_NAMES: Partial<Record<DraftField, string>> = {
   species: 'species', decaf: 'decaf', tasting_notes: 'tasting_notes', variety: 'variety', agtron: 'agtron', intended_use: 'intended_use', roaster_recipe: 'roaster_recipe',
 };
 
-// The coffee described by a checked draft. keep: what the form doesn't show.
 // What the form doesn't ask: editing a coffee must not lose it.
-type NotOnForm = Pick<Bean, 'id' | 'created_at' | 'recipes' | 'recipe_in_use' | 'photo' | 'buy_again'>;
-export const notOnForm = ({ id, created_at, recipes, recipe_in_use, photo, buy_again }: Bean): NotOnForm => ({
-  id, created_at, ...(recipes && { recipes }), ...(recipe_in_use && { recipe_in_use }), ...(photo && { photo }), ...(buy_again !== undefined && { buy_again }),
+type NotOnForm = Pick<Bean, 'id' | 'created_at' | 'recipes' | 'recipe_in_use' | 'photo' | 'beans_photo' | 'buy_again'>;
+export const notOnForm = ({ id, created_at, recipes, recipe_in_use, photo, beans_photo, buy_again }: Bean): NotOnForm => ({
+  id, created_at, ...(recipes && { recipes }), ...(recipe_in_use && { recipe_in_use }), ...(photo && { photo }), ...(beans_photo && { beans_photo }), ...(buy_again !== undefined && { buy_again }),
 });
 
+// The coffee described by a checked draft. keep: what the form doesn't show.
 export function draftToBean({ draft: d, fromLabel }: FormState, keep: NotOnForm & Pick<Bean, 'roaster_id'>): Bean {
   const evidence: Bean['from_label'] = {};
   for (const [field, name] of Object.entries(LABEL_NAMES) as [DraftField, string][]) {
@@ -227,6 +235,9 @@ export function newBag(id: string, beanId: string, d: Pick<BagDraft, 'roast_date
   };
 }
 
+// K picked the roast level by eye, as it isn't on the bag.
+export const isGuess = (bean: Pick<Bean, 'roast_class_confidence'>): boolean => bean.roast_class_confidence === glossary.manual_entry.roast_confidence.guessing;
+
 // The form for a saved bag. Every field counts as typed.
 export function draftFrom(bean: Bean, bag: Bag, roaster: Roaster | undefined): FormState {
   const text = (n: number | null) => (n === null ? '' : String(n));
@@ -234,7 +245,7 @@ export function draftFrom(bean: Bean, bag: Bag, roaster: Roaster | undefined): F
   const draft: BagDraft = {
     roaster_name: roaster?.name ?? '', market: roaster?.market ?? 'SG', coffee_name: bean.coffee_name, origin: bean.origin_country ?? '',
     altitude_min: text(bean.altitude_masl.min), altitude_max: text(bean.altitude_masl.max), altitude_defaulted: bean.altitude_masl.defaulted_from_origin,
-    roast_class: bean.roast_class_resolved, guessing: bean.roast_class_confidence === glossary.manual_entry.roast_confidence.guessing,
+    roast_class: bean.roast_class_resolved, guessing: isGuess(bean),
     process: bean.process_normalised, roast_date: bag.roast_date, decaf: bean.decaf, species: bean.species, tasting_notes: bean.tasting_notes,
     weight_g: text(bag.net_weight_g), region: bean.region, producer: bean.producer_or_farm, variety: variety.known, variety_other: variety.other, agtron: text(bean.agtron),
     intended_use: bean.intended_use ?? '', roaster_recipe: bean.roaster_recipe, best_before: bag.best_before, notes: bean.notes,

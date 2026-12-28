@@ -580,6 +580,19 @@
     "source": "Coffee Review (M-Basic gourmet scale, whole bean)",
     "tag": "sourced"
   },
+  "roast_from_photo": {
+    "lightest_of": {
+      "dark": 25.5,
+      "medium_dark": 30,
+      "medium": 36
+    },
+    "ends": [
+      46,
+      14
+    ],
+    "note": "Lightness (CIE L*, the white paper beside the beans is 100) of the lightest beans that still count as this roast. Anything lighter is light. ends: the lightest and the darkest place on the scale the app draws. From whole-bean lab readings: Agtron gourmet 58, 48 and 38 were L* 31, 28 and 23 (PMC9311422), read off at the borders in agtron_bands_whole_bean (for medium in the middle of medium_light, as a photo has no such level), with paper of about L* 95 as white. No published test covers phone photos with paper, so this is a rough guess, and a level on the label beats it.",
+    "tag": "heuristic"
+  },
   "roast_words_ja_katakana": {
     "ライト": "very_light",
     "シナモン": "very_light",

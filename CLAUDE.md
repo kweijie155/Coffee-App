@@ -44,7 +44,8 @@ Read these before writing or changing any recipe logic. They are referenced in b
 
 - Installable phone web app (PWA), TypeScript, Vite, a mainstream UI framework.
 - Hosting on GitHub Pages.
-- Label reading on the phone itself (PaddleOCR, `src/reader/`). Claude is the second opinion and searches for recipes, through a small Cloudflare Worker that holds the key (`helper/`). See SPEC.md 4.8 and 5.3.
+- Label reading on the phone itself (PaddleOCR, `src/reader/`). Claude is the second opinion for a bag, through a small Cloudflare Worker that holds the key (`helper/`). See SPEC.md 4.8 and 5.3.
+- Recipes from elsewhere come from the app's own library (`docs/knowledge-bank/data/recipe_library.json`) or are pasted. K doesn't want the Claude API to search for them. See SPEC.md 6.6.
 
 ## Commands
 

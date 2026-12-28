@@ -5,8 +5,9 @@ import conversionJson from '../../docs/knowledge-bank/data/conversion.json';
 import espressoJson from '../../docs/knowledge-bank/data/espresso_rules.json';
 import filterJson from '../../docs/knowledge-bank/data/filter_rules.json';
 import gearJson from '../../docs/knowledge-bank/data/gear.json';
+import libraryJson from '../../docs/knowledge-bank/data/recipe_library.json';
 import tastingJson from '../../docs/knowledge-bank/data/tasting.json';
-import type { AnchorContext, AltitudeBand, FlushLevel, RoastClass } from './types';
+import type { AnchorContext, AltitudeBand, FlushLevel, FoundRecipe, Process, RoastClass } from './types';
 
 export interface ModifierWhen {
   process?: string;
@@ -241,7 +242,7 @@ export interface FilterRules {
   };
   rpm: { default: number; tag: string };
   recipes: FilterRecipeRule[];
-  pouring: { bloom_s: number[] };
+  pouring: { bloom_s: number[]; default_pour_rate_g_per_s: number[] };
   papers: { relative_total_time_vs_hario_tabbed: Record<string, number>; tag: string };
   feedback_rules: FeedbackRule[];
   feedback_rules_tag: string;
@@ -321,12 +322,44 @@ export interface TastingRules {
   reliability_check: { max_grind_change_steps: number; tag: string };
 }
 
+// How a recipe of the library is made, and what it is good for.
+export type Way = 'short' | 'classic' | 'longer' | 'long' | 'fast' | 'steep_first' | 'steep_later' | 'one_pour' | 'two_pours' | 'small_pours';
+export type Good = 'sweet' | 'bright' | 'body' | 'clean' | 'quick' | 'milk' | 'two';
+
+// A published recipe that comes with the app. A field that is missing was not given.
+export interface LibraryRecipe extends Partial<Pick<FoundRecipe, 'dose_g' | 'out_g' | 'ratio' | 'temp_c' | 'gear' | 'grinder' | 'grind' | 'notes'>> {
+  id: string;
+  kind: FoundRecipe['kind'];
+  by: string;
+  name: string; // tells it from the others by the same person
+  about?: string; // who or where they are
+  url: string;
+  time_s?: number[];
+  steps?: { at_s: number; to_g?: number; say: string; valve?: 'open' | 'closed' }[];
+  way: Way;
+  good: Good[];
+  roasts: RoastClass[];
+  processes?: Process[]; // missing: any
+  origins?: string[];
+  roasters?: string[]; // whose coffee it is for, as K may have written the name
+  coffees?: string[];
+  tag: string;
+}
+
+export interface LibraryRules {
+  suits_tag: string;
+  match_order: string[];
+  match_tag: string;
+  recipes: LibraryRecipe[];
+}
+
 export interface Rules {
   esp: EspressoRules;
   fil: FilterRules;
   gear: GearRules;
   tasting: TastingRules;
   conv: ConversionRules;
+  lib: LibraryRules;
 }
 
 // A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
@@ -343,4 +376,5 @@ export const defaultRules: Rules = {
   gear: gearJson as GearRules,
   tasting: tastingJson as TastingRules,
   conv: conversionJson as ConversionRules,
+  lib: libraryJson as LibraryRules,
 };

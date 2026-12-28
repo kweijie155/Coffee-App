@@ -6,7 +6,7 @@ import { useData, useNow } from '../app/data';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames } from '../app/words';
 import { BagCard, BuyAgain } from '../ui/BagCard';
-import { Choice, Page } from '../ui/bits';
+import { Choice, Page, SearchField } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
@@ -51,7 +51,7 @@ export function Beans() {
       {all.length === 0 && <section className="empty"><Shelf /><h2>No beans yet</h2><p>Take a photo of a coffee bag, and the app fills in the rest.</p></section>}
       {open && (
         <section className="find">
-          <div className="field"><input type="search" enterKeyHint="search" autoComplete="off" aria-label="Search your beans" placeholder="Name, roaster, country, flavour" value={text} onChange={(e) => set({ text: e.target.value })} /></div>
+          <SearchField label="Search your beans" placeholder="Name, roaster, country, flavour" value={text} onChange={(typed) => set({ text: typed })} />
           <Choice label="Order" hideLabel options={ORDERS} value={order} onChange={(to) => look({ order: to })} />
           {groups.length > 0 && (
             <div className="chip-row">

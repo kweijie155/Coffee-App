@@ -118,6 +118,7 @@ describe('recommend', () => {
       gear,
       tasting: defaultRules.tasting,
       conv: defaultRules.conv,
+      lib: defaultRules.lib,
     };
 
     const rec = recommend(

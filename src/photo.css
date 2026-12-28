@@ -44,3 +44,41 @@
 .label-text { border-top: 1px solid var(--line); margin-bottom: -8px; padding-top: 8px; }
 .label-text > :not(summary) + :not(summary) { margin-top: 14px; }
 .label-text[open] { padding-bottom: 8px; }
+
+/* Beans in a small white dish, seen from above (BeansDish.tsx): drawn ones, or K's
+   photo. The china is the same in both modes. */
+.dish { position: relative; display: block; flex: none; width: 72px; aspect-ratio: 1; padding: 5px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fff 30%, #e4ddd0); box-shadow: 0 0 0 1px rgb(20 12 6 / 0.14), 0 2px 6px rgb(20 12 6 / 0.34); }
+.dish.s { width: 34px; padding: 3px; }
+.dish.l { width: 124px; padding: 8px; }
+.dish-in { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 62%, #fffdf8 35%, #ded6c8); }
+.dish-in > :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dish-in::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 2px 5px rgb(20 12 6 / 0.42), inset 0 0 0 1px rgb(20 12 6 / 0.12); }
+/* On a card in the collection */
+.window > .dish { position: absolute; right: -7px; bottom: -9px; width: 50px; padding: 4px; }
+.dish-sign { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+.dish-sign .icon { width: 18px; height: 18px; }
+
+/* Its panel: what the photo shows, and where the coffee is among the others */
+.photo-large.beans { max-height: 32dvh; }
+.beans-how { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.beans-say { display: grid; gap: 4px; }
+.shades { padding-top: 22px; }
+.shades-bar { position: relative; height: 14px; margin-inline: 17px; border-radius: 7px; background: linear-gradient(90deg, #cd9555 6%, #8d5431 37%, #673a22 63%, #331c13 94%); box-shadow: inset 0 1px 2px rgb(20 12 6 / 0.4), 0 0 0 1px var(--line); }
+.shades-bar > * { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; }
+.shades-bar > i { width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(20 12 6 / 0.5); }
+.shades-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px 17px 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.25; text-align: center; }
+.shades-names span { margin-inline: -8px; }
+.shades-names .on { color: var(--ink); font-weight: 600; }
+.shade-row { display: grid; gap: 8px; min-width: 0; }
+.shade-row ol { display: flex; gap: 6px; margin: 0 -18px; padding: 6px 18px 10px; overflow-x: auto; scrollbar-width: none; list-style: none; }
+.shade-row li { flex: 0 0 92px; }
+.shade-row a { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; color: inherit; font-size: 0.8125rem; line-height: 1.25; text-align: center; text-decoration: none; }
+.shade-row a[aria-current] { background: var(--accent-soft); }
+.shade-row strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-weight: 600; overflow-wrap: anywhere; }
+.shade-row strong + span { color: var(--muted); }
+/* In the form, under the roast levels */
+.beans-guess { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px 14px; padding: 12px; border-radius: 12px; background: var(--sunken); }
+.beans-guess > div { display: grid; justify-items: start; gap: 10px; }
+.beans-guess > .banner { grid-column: 1 / -1; }
+.beans-guess .button { background: var(--surface); }
+@container (width < 18rem) { .beans-how, .beans-guess { grid-template-columns: minmax(0, 1fr); } }

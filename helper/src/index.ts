@@ -17,9 +17,6 @@ const LIMITS = {
   sent: 12_000_000, // characters, photos included
   question: 8_000, // characters
   pictures: 4,
-  searches: 5,
-  pages: 6, // to open
-  page_tokens: 8_000,
   answer_tokens: 16_000, // thinking included
   passcode: 12, // characters, at least
 };
@@ -30,12 +27,9 @@ class No extends Error {
   constructor(readonly why: Why, readonly status: number, detail = '') { super(detail); }
 }
 
-type Block = Anthropic.Beta.BetaContentBlockParam;
 interface Ask {
   question: string;
   pictures: string[]; // JPEG, in base64
-  search: boolean;
-  so_far: { content: Block[][]; container: string | null } | null; // when Claude took a break
 }
 
 export default {
@@ -70,8 +64,9 @@ export default {
   },
 };
 
-function askClaude(claude: Anthropic, model: string, { question, pictures, search, so_far }: Ask): Promise<Response> {
-  const photos = pictures.map((data): Block => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }));
+// Claude gets no tools: it reads what K sends, and can't search the web.
+function askClaude(claude: Anthropic, model: string, { question, pictures }: Ask): Promise<Response> {
+  const photos = pictures.map((data): Anthropic.Beta.BetaContentBlockParam => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }));
   return claude.beta.messages.create({
     model,
     max_tokens: LIMITS.answer_tokens,
@@ -79,18 +74,7 @@ function askClaude(claude: Anthropic, model: string, { question, pictures, searc
     // When a safety check stops this model by mistake, another one answers.
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    messages: [
-      { role: 'user', content: [...photos, { type: 'text', text: question }] },
-      // Claude goes on where it was when it gets its own words back unchanged.
-      ...(so_far?.content ?? []).map((content) => ({ role: 'assistant' as const, content })),
-    ],
-    ...(search && {
-      tools: [
-        { type: 'web_search_20260318', name: 'web_search', max_uses: LIMITS.searches },
-        { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: LIMITS.pages, max_content_tokens: LIMITS.page_tokens },
-      ],
-    }),
-    ...(so_far?.container && { container: so_far.container }),
+    messages: [{ role: 'user', content: [...photos, { type: 'text', text: question }] }],
     stream: true,
   }).asResponse();
 }
@@ -103,13 +87,12 @@ function readAsk(sent: string): Ask {
   } catch {
     throw new No('question', 400);
   }
-  const { question, pictures = [], search = false, so_far = null } = body ?? {};
+  const { question, pictures = [] } = body ?? {};
   // How every JPEG begins. Looking at the rest takes too long, and Claude does it anyway.
   const isPhoto = (p: unknown) => typeof p === 'string' && p.startsWith('/9j/');
-  const isPause = so_far === null || (typeof so_far === 'object' && Array.isArray(so_far.content) && so_far.content.every(Array.isArray));
-  if (typeof question !== 'string' || !question.trim() || !Array.isArray(pictures) || !pictures.every(isPhoto) || !isPause) throw new No('question', 400);
+  if (typeof question !== 'string' || !question.trim() || !Array.isArray(pictures) || !pictures.every(isPhoto)) throw new No('question', 400);
   if (question.length > LIMITS.question || pictures.length > LIMITS.pictures) throw new No('size', 413);
-  return { question, pictures, search: search === true, so_far };
+  return { question, pictures };
 }
 
 // Without the spaces that get pasted along

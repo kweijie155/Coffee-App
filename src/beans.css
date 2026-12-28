@@ -100,7 +100,10 @@
 .around { display: flow-root; }
 .around > p { color: var(--muted); line-height: 1.4; }
 .around > h1 + p { margin-top: 5px; }
-.photo-window { position: relative; float: right; margin: 0 0 14px 14px; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: pointer; }
+.pictures { position: relative; float: right; margin: 0 0 18px 26px; }
+.photo-window { position: relative; display: block; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; cursor: pointer; }
+/* The beans, in a dish that stands in front of the photo */
+.beans-window { position: absolute; left: -25px; bottom: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .take { position: absolute; right: -6px; bottom: -8px; display: flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 11px; border-radius: 22px; background: var(--surface); color: var(--accent); font-size: 0.9375rem; font-weight: 600; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
 .photo-large { display: block; max-width: 100%; max-height: 62dvh; margin-inline: auto; border-radius: 10px; }
 .around .flavours { display: block; margin-top: 8px; }
@@ -198,7 +201,7 @@
   .bag-card { --pane: 116px; --beside: 0px; }
   .bag-top { grid-template-columns: minmax(0, 1fr); }
   .bag-top .window { order: -1; margin-bottom: 12px; }
-  .photo-window { float: none; display: block; width: var(--pane); margin: 0 0 14px; }
+  .pictures { float: none; width: var(--pane); margin: 0 0 20px 12px; }
   .take { right: auto; left: calc(100% - 30px); white-space: nowrap; }
   .take > span { display: inline; }
   .hill-word { display: none; }

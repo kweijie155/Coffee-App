@@ -173,7 +173,7 @@ export interface FoundRecipe {
   steps: FoundStep[];
   notes: string;
   on_bag?: true; // read from the text on the bag, and changed along with it
-  page_seen?: false; // from a search with Claude, which never came across the page it names
+  page_seen?: false; // from when Claude searched for recipes: it never came across the page it names
 }
 
 export interface FoundStep {

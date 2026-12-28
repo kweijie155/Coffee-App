@@ -4,6 +4,7 @@
 import type { RoastClass } from '../engine';
 import { restoreBackup, type Backup } from '../storage/backup';
 import { db, newId } from '../storage/db';
+import { beansPhotoId } from '../storage/photos';
 import type { Anchor, Bag, Bean, Brew, FilterAnchor, Shot } from '../storage/types';
 import { brewGear, saveBrewDraft, type BrewDraft } from './brewDraft';
 import { forgetDrafts } from './draft';
@@ -129,7 +130,7 @@ export async function deleteBrew(brew: Brew, data: LogData): Promise<void> {
   });
 }
 
-// A bag that was added by mistake. With its only bag a coffee goes too, with its photo
+// A bag that was added by mistake. With its only bag a coffee goes too, with its photos
 // and its recipes, and so does a roaster that nothing else is from. A bag with shots or
 // brews stays: they belong to it, and the app has learned from them.
 export async function deleteBag({ id, bean_id }: Bag): Promise<void> {
@@ -139,9 +140,20 @@ export async function deleteBag({ id, bean_id }: Bag): Promise<void> {
     await db.bags.delete(id);
     if ((await db.bags.where({ bean_id }).count()) > 0) return;
     const roasterId = (await db.beans.get(bean_id))?.roaster_id;
-    await db.photos.delete(bean_id);
+    await db.photos.bulkDelete([bean_id, beansPhotoId(bean_id)]);
     await db.beans.delete(bean_id);
     if (roasterId && (await db.beans.where({ roaster_id: roasterId }).count()) === 0) await db.roasters.delete(roasterId);
+  });
+}
+
+// Another guess at the roast level, for a coffee without one on its bag. An anchor is
+// compared with the coffee it was set on, so it follows.
+export async function guessRoast(data: LogData, bean: Bean, level: RoastClass): Promise<void> {
+  const after = { ...data, beans: new Map(data.beans).set(bean.id, { ...bean, roast_class_resolved: level }) };
+  const mine = new Set(data.bags.filter((b) => b.bean_id === bean.id).map((b) => b.id));
+  await db.transaction('rw', db.beans, db.anchors, async () => {
+    await db.beans.update(bean.id, { roast_class_resolved: level });
+    await refreshAnchors(after, (a) => mine.has(a.bag_id));
   });
 }
 

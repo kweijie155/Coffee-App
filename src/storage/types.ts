@@ -56,8 +56,12 @@ export interface BagColour { hue: number; chroma: number; light: number }
 // The photo K keeps of a bag. The picture itself is in the store photos, so that
 // opening the app doesn't load them all. No colour: a white or grey bag.
 export interface BeanPhoto { at: string; colour: BagColour | null }
+// The one of the beans. light: CIE L*, the white paper beside them is 100 (src/reader/beans.ts).
+// Null when it couldn't be measured. The roast level is worked out from it each time.
+export interface BeansPhoto { at: string; light: number | null; part: PhotoPart | null }
+export interface PhotoPart { x: number; y: number; w: number; h: number } // where the beans are in it, as shares of its width and height
 export interface Photo {
-  id: string; // the coffee's
+  id: string; // the coffee's, and with " beans" behind it for the one of the beans
   image: string; // a JPEG as text (data:image/jpeg;base64,...), so it goes into the backup as it is
 }
 
@@ -85,7 +89,8 @@ export interface Bean {
   from_label: Record<string, LabelEvidence>;
   recipes?: FoundRecipe[]; // from elsewhere
   recipe_in_use?: Partial<Record<FoundRecipe['kind'], string>>; // the id of one of them, instead of the app's own
-  photo?: BeanPhoto;
+  photo?: BeanPhoto; // of the bag
+  beans_photo?: BeansPhoto;
   buy_again?: boolean; // not there until K says
 }
 

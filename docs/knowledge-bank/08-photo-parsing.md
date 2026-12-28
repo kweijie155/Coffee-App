@@ -103,7 +103,7 @@ A field at or below `paste_confidence.check_at_or_below` is marked **Check this*
 
 ## What Claude is asked
 
-`src/claude/question.ts` writes both questions: one to read the photos of a bag, one to search the web for recipes. They hold what is on the bag and the gear, and nothing else about the user. The app sends them through the helper, or copies them for the Claude app, and the user can read them first.
+`src/app/questions.ts` writes two questions. The one to read the photos of a bag goes through the helper, or is copied for the Claude app. The one for recipes is only copied, for any chat app that can search the web. They hold what is on the bag and the gear, and nothing else about the user, who can read them first.
 
 Claude answers in plain lines, not in JSON. The user can read and correct them, an answer that was copied only half still works, and the same parser reads a bag, a website and Claude. The answer to a photo:
 
@@ -150,7 +150,7 @@ Rules in the question about recipes:
 
 - The roaster's own recipe for this coffee first, then the roaster's usual one, then one for a similar coffee, then a well-known one for this way of brewing. At most 3.
 - Their own numbers and their own grinder setting. The app does the converting.
-- Only pages that were really opened, and nothing from memory. The helper passes on which pages Claude saw, and a link that isn't among them gets a note to check the numbers there.
+- Only pages that were really opened, and nothing from memory. The app can't check that, so the card of the recipe has the link.
 
 ## Estimating roast from a bean photo
 
@@ -164,6 +164,20 @@ App rules `[heuristic]`:
 3. Visible oil points to medium-dark or darker. A dry matte surface points to medium or lighter, unless the bag is weeks old and dark. `[sourced: Coffee Review, home-barista.com]`
 4. Mixed colours suggest a blend or uneven roast; widen the recommendation ranges.
 5. Label beats photo unless label confidence is below 0.4.
+
+### How the app does it
+
+`src/reader/beans.ts` measures a small copy of the photo (240 px):
+
+- **The paper** is what is bright, of one colour and in large pieces. It stands for white. So a yellow lamp, a dim room or a phone that made the photo brighter change nothing, and a side of the sheet that is further from the window is allowed for.
+- **The beans** are what is much darker than the paper, rough and brown. The counter around the paper is left out, because it reaches the edge of the photo.
+- Their lightness is a CIE L* where the paper is 100: the average of the middle half of their pixels, without the gaps, the shine and the edges.
+- The level comes from `roast_from_photo` in `data/bean_glossary.json`.
+- Without paper, without roasted beans or in the dark it says what to do differently, and guesses nothing. Green beans, a bag and a cup of coffee aren't roasted beans.
+
+It was tried on drawn piles of a known colour, and on 287 photos from Open Images (CC BY 2.0). Six of those show roasted beans on something white. It found the paper and the beans in all six, and in five a level that fits how they look (the sixth has green and roasted beans side by side). Nobody wrote down how dark those beans really were, so the borders between the levels are untested. `[heuristic]`
+
+The number is worth more next to other photos by the same phone on the same paper: "darker than your Kochere" holds even when the borders are a little off. That is why the app shows all photographed beans in one row, from light to dark, and marks the ones whose level is printed on the bag.
 
 ## Edge cases
 

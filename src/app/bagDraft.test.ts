@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { espressoFound, v60Found } from '../engine/testRecipes';
 import { parseLabel } from '../parser/label';
 import { bag, bean, roaster } from '../storage/testData';
-import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
+import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, guessFromBeans, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField } from './bagDraft';
 import { readNumber } from './numbers';
 
 const today = '2026-12-22';
@@ -192,11 +192,32 @@ describe('varieties', () => {
   });
 });
 
+describe('a guess from the photo of the beans', () => {
+  const guessed = guessFromBeans(emptyForm, 'medium_dark');
+  it('fills in the level as a guess', () => {
+    expect(guessed.draft).toMatchObject({ roast_class: 'medium_dark', guessing: true });
+    expect(guessed.fromLabel.roast_class).toBeUndefined();
+  });
+  it('gives way to what the bag says, read later', () => {
+    expect(paste('Roast level: Light', guessed).draft).toMatchObject({ roast_class: 'light', guessing: false });
+    expect(paste('Origin: Kenya', guessed).draft).toMatchObject({ roast_class: 'medium_dark', guessing: true });
+  });
+  it('replaces an earlier guess of K, and leaves the level on the bag alone', () => {
+    const mine = typeField(typeField(emptyForm, 'roast_class', 'light'), 'guessing', true);
+    expect(guessFromBeans(mine, 'dark').draft).toMatchObject({ roast_class: 'dark', guessing: true });
+    const printed = paste('Roast level: Light');
+    expect(guessFromBeans(printed, 'dark')).toBe(printed);
+    const known = typeField(emptyForm, 'roast_class', 'light');
+    expect(guessFromBeans(known, 'dark')).toBe(known);
+  });
+});
+
 describe('what the form does not ask', () => {
   const photo = { at: '2026-12-20T00:00:00.000Z', colour: { hue: 33, chroma: 0.18, light: 0.63 } };
+  const beans_photo = { at: '2026-12-20T00:00:00.000Z', light: 31.5, part: null };
   it('stays with the coffee when K edits it', () => {
-    const before = bean({ id: 'bean-1', roaster_id: 'r-1', photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
-    expect(notOnForm(before)).toEqual({ id: 'bean-1', created_at: before.created_at, photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+    const before = bean({ id: 'bean-1', roaster_id: 'r-1', photo, beans_photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+    expect(notOnForm(before)).toEqual({ id: 'bean-1', created_at: before.created_at, photo, beans_photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
   });
   it('is not there when it never was, so the backup stays valid', () => {
     expect(Object.keys(notOnForm(bean({ id: 'bean-1' }))).sort()).toEqual(['created_at', 'id']);

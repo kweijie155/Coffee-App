@@ -34,7 +34,7 @@ function SetUp({ onWorks }: { onWorks: (helper: MyHelper) => void }) {
   return (
     <section className="card">
       <Relay busy={trying} />
-      <p>Claude can read a bag that your phone can't, and look for recipes on the web. You can always ask it in the Claude app yourself. With a helper of your own, one tap does it.</p>
+      <p>Claude can read a bag that your phone can't. You can always ask it in the Claude app yourself. With a helper of your own, one tap does it.</p>
       <ul className="points">
         <Point icon="lock">The helper is a small program on your own Cloudflare account, which is free. It keeps your key to Claude, so this app never sees it.</Point>
         <Point icon="coin">Each question is paid from your own account at Claude. You can set a monthly limit there.</Point>
@@ -95,7 +95,6 @@ function Connected({ helper, tried, onChange, onForget }: { helper: MyHelper; tr
         <Heading icon="chat">What one tap does</Heading>
         <ul className="points">
           <Point icon="camera">Add a bag with a photo. If something in it is wrong, tap "Ask Claude to read it" under the photo.</Point>
-          <Point icon="search">Open a coffee, then its recipes. Tap "Find a recipe" and "Search with Claude".</Point>
           <Point icon="coin">Each question is paid from your own account at Claude. <Out to={CLAUDE_LIMIT}>Set a monthly limit</Out></Point>
         </ul>
       </section>

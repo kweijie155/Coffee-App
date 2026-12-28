@@ -1,10 +1,11 @@
 // Every recommendation must validate against Recommendation in
-// docs/knowledge-bank/data/schemas.json.
+// docs/knowledge-bank/data/schemas.json, and every published recipe against LibraryRecipe.
 import Ajv2020 from 'ajv/dist/2020';
 import { describe, expect, it } from 'vitest';
 import schemas from '../../docs/knowledge-bank/data/schemas.json';
 import golden from '../../docs/knowledge-bank/tests/golden_cases.json';
 import { recommend } from './recommend';
+import { defaultRules } from './rules';
 import type { BeanInput } from './types';
 
 // strict: false because schemas.json keeps several schemas side by side at its
@@ -38,4 +39,20 @@ describe('Recommendation schema', () => {
       });
     }
   }
+});
+
+describe('LibraryRecipe schema', () => {
+  const recipe = ajv.getSchema('schemas.json#/LibraryRecipe')!;
+
+  it.each(defaultRules.lib.recipes)('$id validates', (r) => {
+    recipe(r);
+    expect(recipe.errors ?? []).toEqual([]);
+  });
+
+  it('refuses a misspelled field, a missing source and a filter recipe without its pours', () => {
+    const [filter] = defaultRules.lib.recipes.filter((r) => r.kind === 'filter');
+    expect(recipe({ ...filter, grinderr: 'C40' })).toBe(false);
+    expect(recipe({ ...filter, tag: 'heuristic' })).toBe(false);
+    expect(recipe({ ...filter, steps: undefined })).toBe(false);
+  });
 });

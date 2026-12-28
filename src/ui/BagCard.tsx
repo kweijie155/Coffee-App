@@ -7,12 +7,13 @@ import { freshness } from '../app/freshness';
 import { putOnCounter } from '../app/picks';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames, dial, feel, KIND, PROCESS, ROAST, tasteBrief } from '../app/words';
+import { BeansDish } from './BeansDish';
 import { FreshTrack } from './Freshness';
 import { Icon } from './Icon';
 import { Window } from './Window';
 
-// A coffee as its bag: teeth and a seal at the top, a window with K's photo, and a
-// line for each way K brews it. src/beans.css draws the bag, in the coffee's colour.
+// A coffee as its bag: teeth and a seal at the top, a window with K's photo, a dish
+// with its beans once K took a photo of them, and a line for each way K brews it. src/beans.css draws the bag, in the coffee's colour.
 // The top opens the coffee's own page, a line the Dial in tab.
 export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: { coffee: Coffee; now: Date }) {
   const names = bagNames(bean, roaster ? [roaster] : []);
@@ -27,6 +28,7 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
           <FreshTrack of={freshness(bean, bag, now)} />
         </div>
         <Window bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`}>
+          {bean.beans_photo && <BeansDish bean={bean} />}
           {dialed && <Sticker coffee={bean.id} since={Math.min(...lines.map((l) => l.since ?? Infinity))} />}
         </Window>
       </div>

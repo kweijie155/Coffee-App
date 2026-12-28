@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { claudeLink } from '../claude/question';
+import { claudeLink } from '../app/questions';
 import { Icon } from './Icon';
 import { Steps } from './Steps';
 

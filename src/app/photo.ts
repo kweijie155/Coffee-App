@@ -1,10 +1,11 @@
-// K's photo of a coffee, ready to show. The pictures are not loaded with the rest of
-// the data: each comes out of storage the first time it is needed, and is there at
-// once after that.
+// K's photos of a coffee, its bag and its beans, ready to show. The pictures are not
+// loaded with the rest of the data: each comes out of storage the first time it is
+// needed, and is there at once after that.
 import { useEffect, useState } from 'react';
-import { keepPhoto } from '../reader/photo';
+import type { BeansSeen } from '../reader/beans';
+import { keepBeans, keepPhoto } from '../reader/photo';
 import { db } from '../storage/db';
-import { savePhoto } from '../storage/photos';
+import { beansPhotoId, saveBeansPhoto, savePhoto } from '../storage/photos';
 import type { Bean } from '../storage/types';
 
 const ready = new Map<string, string | null>(); // the address of each picture in memory. null: it is not in storage
@@ -30,8 +31,10 @@ let taken: string | null = null;
 export const developed = () => { taken = null; };
 
 // waiting: there is one, but it isn't here yet.
-export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: string | null; waiting: boolean; fresh: boolean } {
-  const key = photo ? keyOf(id, photo.at) : null;
+export interface Shown { src: string | null; waiting: boolean; fresh: boolean }
+
+function usePicture(id: string, at: string | undefined): Shown {
+  const key = at ? keyOf(id, at) : null;
   const [, setLoaded] = useState<string>();
   useEffect(() => {
     if (key === null || ready.has(key)) return;
@@ -41,10 +44,20 @@ export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: stri
   }, [id, key]);
   return key === null ? { src: null, waiting: false, fresh: false } : { src: ready.get(key) ?? null, waiting: !ready.has(key), fresh: key === taken };
 }
+export const usePhoto = ({ id, photo }: Pick<Bean, 'id' | 'photo'>): Shown => usePicture(id, photo?.at);
+export const useBeansPhoto = ({ id, beans_photo }: Pick<Bean, 'id' | 'beans_photo'>): Shown => usePicture(beansPhotoId(id), beans_photo?.at);
 
 // A photo K took or picked for a coffee that is already there.
 export async function setPhoto(beanId: string, file: Blob): Promise<void> {
   const [kept, now] = [await keepPhoto(file), new Date()];
   await hold(taken = keyOf(beanId, now.toISOString()), kept.image);
   await savePhoto(beanId, kept, now);
+}
+
+// The one of its beans. Gives back what the app saw in it.
+export async function setBeansPhoto(beanId: string, file: Blob): Promise<BeansSeen> {
+  const [{ kept, seen }, now] = [await keepBeans(file), new Date()];
+  await hold(taken = keyOf(beansPhotoId(beanId), now.toISOString()), kept.image);
+  await saveBeansPhoto(beanId, kept, now);
+  return seen;
 }

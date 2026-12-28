@@ -5,6 +5,7 @@ import { defaultRules, type FoundRecipe } from '../engine';
 import { daysBetween, localDate, makeDate } from '../lib/dates';
 import { glossary } from '../parser/glossary';
 import { db, defaultSettings, PAPERS, STORES, type CoffeeDb, type StoreName } from './db';
+import { beansPhotoId } from './photos';
 import type { Anchor, AppEvent, BackupState, Bag, Bean, Brew, FilterAnchor, Photo, Roaster, SavedRecommendation, Settings, Shot } from './types';
 
 export interface Backup {
@@ -70,6 +71,8 @@ const MIGRATE: Record<number, (settings: Partial<Settings>) => Partial<Settings>
   3: (row) => row,
   // Before photos of the bags. Its store is made below.
   4: (row) => row,
+  // Before photos of the beans. Those are extra too.
+  5: (row) => row,
 };
 function migrate(backup: Backup): Backup {
   const step = MIGRATE[backup.schema_version];
@@ -103,7 +106,8 @@ function checkLinks(b: Backup): string[] {
   const anchors = rows<Anchor | FilterAnchor>('anchors');
   missing('grinder anchors point to a shot, brew or bag that is not in the file', anchors.filter((x) => !(x.kind === 'filter' ? brews.has(x.brew_id) : shots.has(x.shot_id)) || !bags.has(x.bag_id)).length);
   missing('recipes point to a bag that is not in the file', rows<SavedRecommendation>('recommendations').filter((x) => !bags.has(x.bag_id)).length);
-  missing('photos belong to a coffee that is not in the file', rows<Photo>('photos').filter((x) => !beans.has(x.id)).length);
+  const ofBeans = new Set([...beans].map(beansPhotoId));
+  missing('photos belong to a coffee that is not in the file', rows<Photo>('photos').filter((x) => !beans.has(x.id) && !ofBeans.has(x.id)).length);
 
   const realDay = (day: string | null) => {
     if (day === null) return true;

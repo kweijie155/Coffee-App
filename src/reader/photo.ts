@@ -1,8 +1,9 @@
 // A photo from the camera or the library: opened, made small enough, turned the
 // right way up, and read. iPhone photos are HEIC, which only the phone itself can
 // open, so a photo is always drawn first.
-import type { KeptPhoto } from '../storage/photos';
+import type { KeptBeans, KeptPhoto } from '../storage/photos';
 import { betterOf, turnNeeded, zoomTo, type Area, type Turn } from './again';
+import { BEANS_PIXELS, beansIn, type BeansSeen } from './beans';
 import { colourOf } from './colour';
 import { ReaderError } from './files';
 import type { Piece, Point } from './lines';
@@ -74,6 +75,15 @@ export async function keepPhoto(file: Blob): Promise<KeptPhoto> {
   const { jpeg } = await draw(file, 0, WHOLE, KEPT);
   const { image } = await draw(file, 0, WHOLE, FOR_COLOUR);
   return { image: await asText(jpeg), colour: colourOf(image.data, image.width, image.height) };
+}
+
+// The photo of the beans, kept the same way. With how light they are, or why the app
+// couldn't tell.
+export async function keepBeans(file: Blob): Promise<{ kept: KeptBeans; seen: BeansSeen }> {
+  const { jpeg } = await draw(file, 0, WHOLE, KEPT);
+  const { image } = await draw(file, 0, WHOLE, BEANS_PIXELS);
+  const seen = beansIn(image.data, image.width, image.height);
+  return { kept: { image: await asText(jpeg), ...('light' in seen ? { light: seen.light, part: seen.part } : { light: null, part: null }) }, seen };
 }
 
 // The text on the bag in this photo, with its places on the photo that was last

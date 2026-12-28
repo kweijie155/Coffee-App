@@ -163,7 +163,7 @@ function ClaudeRow() {
     <section className="card">
       <Heading icon="chat">Claude</Heading>
       <div className="setting-row">
-        <div><strong>One tap to Claude</strong><span>{helper ? `Connected. ${helper.model} answers.` : 'It reads bags and finds recipes for you. Not set up, so for now you ask in the Claude app.'}</span></div>
+        <div><strong>One tap to Claude</strong><span>{helper ? `Connected. ${helper.model} answers.` : 'It reads bags that your phone can\'t. Not set up, so for now you ask in the Claude app.'}</span></div>
         <Link className="button small" to="/settings/claude">{helper ? 'Open' : 'Set up'}</Link>
       </div>
     </section>

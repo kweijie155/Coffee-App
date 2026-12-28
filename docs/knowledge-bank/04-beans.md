@@ -18,6 +18,7 @@ Agtron bands used by Coffee Review (whole bean, M-Basic gourmet scale): `[source
 
 - Ground coffee reads higher (lighter) than whole beans, and the gap narrows as roasts darken. `[sourced: home-barista.com]`
 - Roasters that publish Agtron numbers may use whole or ground readings and different scales. Treat a published number as roaster-relative unless the label says which. `[sourced: home-barista.com]`
+- In lab readings of whole beans, Agtron 58, 48 and 38 went with a lightness (CIE L*) of 31, 28 and 23. `[sourced: PMC9311422]` So from medium to dark there are only about 8 steps of lightness. A photo can tell light from dark, but is often one level off. The borders the app uses for a photo of the beans are in `data/bean_glossary.json` under `roast_from_photo`. `[heuristic]`
 - Oil: the lightest espresso roasts show no oil for weeks. Darker roasts are oily out of the roaster or oil up within 3-5 days. `[sourced: home-barista.com]`
 
 Recipe effect: darker means coarser, cooler and a shorter ratio. Lighter means finer, hotter and a longer ratio. `[consensus]`
