@@ -46,7 +46,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const [undo, setUndo] = useUndo();
   const names = bagNames(bean, roaster ? [roaster] : []);
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
-  const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false });
+  const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false, since: null });
 
   async function remove() {
     const removed = await removePhoto(bean.id);
@@ -56,7 +56,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const tone = toneStyle(toneOf(bean));
 
   return (
-    <Page back="/bags" className="coffee-page" action={(
+    <Page back={true} className="coffee-page" action={(
       <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>

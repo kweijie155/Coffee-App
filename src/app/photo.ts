@@ -14,8 +14,12 @@ async function hold(key: string, image: string | undefined): Promise<void> {
   ready.set(key, image ? URL.createObjectURL(await (await fetch(image)).blob()) : null);
 }
 
+// The photo K has just taken. It develops in front of K's eyes, once.
+let taken: string | null = null;
+export const developed = () => { taken = null; };
+
 // waiting: there is one, but it isn't here yet.
-export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: string | null; waiting: boolean } {
+export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: string | null; waiting: boolean; fresh: boolean } {
   const key = photo ? keyOf(id, photo.at) : null;
   const [, setLoaded] = useState<string>();
   useEffect(() => {
@@ -27,12 +31,12 @@ export function usePhoto({ id, photo }: Pick<Bean, 'id' | 'photo'>): { src: stri
       .then(() => { if (!gone) setLoaded(key); });
     return () => { gone = true; };
   }, [id, key]);
-  return key === null ? { src: null, waiting: false } : { src: ready.get(key) ?? null, waiting: !ready.has(key) };
+  return key === null ? { src: null, waiting: false, fresh: false } : { src: ready.get(key) ?? null, waiting: !ready.has(key), fresh: key === taken };
 }
 
 // A photo K took or picked for a coffee that is already there.
 export async function setPhoto(beanId: string, file: Blob): Promise<void> {
   const [kept, now] = [await keepPhoto(file), new Date()];
-  await hold(keyOf(beanId, now.toISOString()), kept.image);
+  await hold(taken = keyOf(beanId, now.toISOString()), kept.image);
   await savePhoto(beanId, kept, now);
 }

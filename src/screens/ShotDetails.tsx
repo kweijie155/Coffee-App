@@ -57,7 +57,7 @@ export function ShotDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next shot' : 'Shot'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${shot.id} bag:${shot.bag_id}`} />} look={look} back="/history">
+    <Page title={isLast ? 'Next shot' : 'Shot'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${shot.id} bag:${shot.bag_id}`} />} look={look} back={true}>
       <SuggestionCard suggestion={suggestion} shot={shot} basket={isLast ? fitBasket(suggestion, basketRating(data.settings)) : null} isLast={isLast} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <AnchorCard shot={shot} data={data} asks={false} />}
       {tooFar && (

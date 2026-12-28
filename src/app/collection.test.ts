@@ -45,6 +45,14 @@ describe('collection', () => {
     const [{ lines }] = of({ shots: [shot({ id: 's1', taste: taste(-2) }), shot({ id: 's2', taste: taste(-1), timestamp: '2026-12-21T01:00:00.000Z' })] });
     expect(lines).toMatchObject([{ kind: 'espresso', entry: { id: 's2' }, dialed: false }]);
   });
+  it('knows since when a coffee is dialed in: its first balanced shot', () => {
+    const [{ lines }] = of({ shots: [
+      shot({ id: 's1', taste: taste(-1), timestamp: '2026-12-19T01:00:00.000Z' }),
+      shot({ id: 's2', timestamp: '2026-12-20T01:00:00.000Z' }),
+      shot({ id: 's3', timestamp: '2026-12-21T01:00:00.000Z' }),
+    ] });
+    expect(lines).toMatchObject([{ entry: { id: 's3' }, dialed: true, since: Date.parse('2026-12-20T01:00:00.000Z') }]);
+  });
   it('has both lines when K makes both', () => {
     const [{ lines }] = of({ shots: [shot()], brews: [brew({ taste: { extraction: -1, strength: 0, flags: [] } })] });
     expect(lines).toMatchObject([{ kind: 'espresso', dialed: true }, { kind: 'filter', entry: { id: 'w1' }, dialed: false }]);
@@ -54,12 +62,12 @@ describe('collection', () => {
     expect(lines).toMatchObject([{ entry: { id: 's1' }, dialed: true }]);
   });
   it('has one empty line for a coffee nobody brewed, by what it is meant for', () => {
-    expect(of()[0].lines).toEqual([{ kind: 'espresso', entry: null, dialed: false }]);
-    expect(of({ beans: [bean({ intended_use: 'filter' })] })[0].lines).toEqual([{ kind: 'filter', entry: null, dialed: false }]);
+    expect(of()[0].lines).toEqual([{ kind: 'espresso', entry: null, dialed: false, since: null }]);
+    expect(of({ beans: [bean({ intended_use: 'filter' })] })[0].lines).toEqual([{ kind: 'filter', entry: null, dialed: false, since: null }]);
   });
   it('shows no grind from before the burrs were moved', () => {
     const [{ lines, entries }] = of({ shots: [shot()], events: [{ id: 'e', type: 're_anchor', at: '2026-12-21T00:00:00.000Z' }] });
-    expect(lines).toEqual([{ kind: 'espresso', entry: null, dialed: false }]);
+    expect(lines).toEqual([{ kind: 'espresso', entry: null, dialed: false, since: null }]);
     expect(entries).toHaveLength(1);
   });
 });

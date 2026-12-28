@@ -10,6 +10,9 @@
 /* The colours of a coffee's label, so one can fade into the next */
 @property --label { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --label-foot { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --bag { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --bag-lit { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --bag-fold { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @keyframes enter { from { opacity: 0; translate: var(--x) var(--y); } }
 @keyframes settle { from { opacity: 0.35; translate: var(--x) var(--y); } } /* what takes the place of something like it */
 @keyframes leave { to { opacity: 0; translate: var(--x) var(--y); } }
@@ -219,6 +222,38 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .list > :nth-child(3) { --nth: 2; }
   .list > :nth-child(4) { --nth: 3; }
   :is([data-move='left'], [data-move='right']) section:nth-of-type(-n + 3) > .list > :nth-child(-n + 7) .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(80ms + var(--nth, 4) * 45ms) ease-out backwards; }
+  /* The cards of Beans are put down one after another, each a little crooked, and on each
+     the bean rolls along to today. */
+  .cards > .bag-card { --when: 40ms; --was: -1.3deg; }
+  .cards > .bag-card:nth-of-type(2) { --when: 100ms; --was: 1.1deg; }
+  .cards > .bag-card:nth-of-type(3) { --when: 145ms; --was: -0.8deg; }
+  :is([data-move='left'], [data-move='right'], [data-move='start']) .cards:not(.cards ~ .cards) > .bag-card:nth-of-type(-n + 3) { --y: 26px; animation: lay 380ms var(--when) var(--ease) backwards; }
+  :is([data-move='left'], [data-move='right'], [data-move='start']) .cards:not(.cards ~ .cards) > .bag-card:nth-of-type(-n + 3) .fresh-now {
+    --x: calc(var(--now) * (18px + 2 * var(--side) + var(--beside) - 100cqi)); --was: calc(var(--now) * -2turn);
+    animation: roll-along 620ms calc(var(--when) + 160ms) var(--by-hand) backwards;
+  }
+  .sticker.is-new { animation: press-on 260ms 620ms var(--ease) backwards; }
+  /* A bag gives way where the finger is. */
+  .bag-card { transition: transform 260ms var(--ease); }
+  .bag-card:not(.open):active { transform: perspective(800px) rotateX(calc(var(--lean-y) * -2.5deg)) rotateY(calc(var(--lean-x) * 2.5deg)) scale(0.975); transition-duration: 110ms; }
+  /* A photo K has just taken develops, and the bag takes on its colour. */
+  .develops { animation: develop 1100ms ease-out both; }
+  .bag-card.open { transition: --bag 900ms ease-out, --bag-lit 900ms ease-out, --bag-fold 900ms ease-out; }
+  /* The heart fills up a little too far, and settles. */
+  .heart .icon-body { transform-box: fill-box; transform-origin: 50% 50%; transition: scale 300ms var(--spring), fill-opacity 120ms ease-out; }
+  .heart[aria-pressed='false'] .icon-body { scale: 0.4; }
+  /* A ticket is about to be torn. */
+  .stub { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
+  .ticket:has(button):active .stub { rotate: -2deg; transition-duration: 80ms; }
+  /* The map of shots: the line goes on from the last one K saw, each new bead comes out
+     when it gets there, and the open ring says three times where to go next. */
+  .map.fresh { --start: 420ms; --draw: calc(160ms + min(var(--new), 5) * 110ms); }
+  .map.fresh .map-way { stroke-dasharray: 1; animation: write-on var(--draw) var(--start) linear backwards; }
+  .map [data-new] { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms calc(var(--start) + var(--at) * var(--draw) - 40ms) var(--spring) backwards; }
+  .map.fresh .map-next { animation: shade 200ms calc(var(--start) + var(--draw)) ease-out backwards; }
+  .map.fresh .map-aim { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms calc(var(--start) + var(--draw) + 60ms) var(--spring) backwards, beckon 800ms calc(var(--start) + var(--draw) + 520ms) ease-in-out 3; }
+  /* The cups of the last two weeks come out from the first day to today. */
+  :is([data-move='left'], [data-move='right'], [data-move='start']) .days-plot > a { animation: pop-in 360ms calc(140ms + var(--at) * 440ms) var(--spring) backwards; }
   /* A large bag: what is on its label moves a few times, and comes to rest. */
   :is(.coffee.l, .coffee.m) .wave { --x: 32px; animation: away 3s 500ms linear 2, away 5.2s 6500ms ease-out; }
   :is(.coffee.l, .coffee.m) .wave.near { --x: -32px; animation-duration: 2.2s, 3.8s; animation-delay: 500ms, 4900ms; }
@@ -354,14 +389,23 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .tick path { transition: stroke-dashoffset 220ms 60ms ease-out; }
   summary::after { transition: rotate 220ms var(--ease); }
   /* Down at once, back up softly. */
-  .button, .icon-button, .list a, .list button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
-  .button:active, .icon-button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
+  .button, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  .button:active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
   .timer-button, .timer .button { transition: scale 260ms var(--ease); }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
+  :is(.photo-window, .in-use-photo) > .window, .shelf a, .which button { transition: scale 260ms var(--ease); }
+  :is(.photo-window, .in-use-photo):active > .window, .shelf a:active { scale: 0.96; transition-duration: 0ms; }
+  .which button:active { scale: 0.98; transition-duration: 0ms; }
   .tabs .icon { transition: scale 260ms var(--ease); }
   .tabs a:active .icon { scale: 0.85; transition-duration: 0ms; }
 }
+@keyframes lay { from { opacity: 0; translate: 0 var(--y); rotate: var(--was); } }
+@keyframes roll-along { from { translate: var(--x) 0; rotate: var(--was); } }
+@keyframes press-on { from { opacity: 0; scale: 1.5; rotate: 14deg; } 60% { opacity: 1; scale: 0.94; } }
+@keyframes develop { from { opacity: 0; filter: saturate(0.1) contrast(0.6) brightness(1.7); } 35% { opacity: 1; filter: saturate(0.2) contrast(0.7) brightness(1.45); } }
+@keyframes write-on { from { stroke-dashoffset: calc(1px - var(--had) * 1px); } }
+@keyframes beckon { 50% { scale: 1.3; opacity: 0.5; } }
 @keyframes pour-again { from { transform: scaleY(0); } }
 @keyframes runs-in { from { clip-path: inset(0 100% 0 0); } }
 @keyframes opens { from { clip-path: inset(0 0 100%); } }
@@ -421,6 +465,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 /* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
 .button, .icon-button, .timer-button, .list a, .list button { position: relative; }
 :is(.button, .icon-button, .timer-button, .read-facts button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
+.bag-card h3 a::after { inset: -46px calc(-5px - var(--side)) 0; }
+.bag-lines a { position: relative; }
+.bag-lines a::after { content: ''; position: absolute; inset: 0 calc(-5px - var(--side)); }
+.which button { position: relative; }
+.which button::after { content: ''; position: absolute; inset: -2px; }
 .list :is(a, button)::after { content: ''; position: absolute; inset: 0 max(-2%, -15px); }
 /* A see-through control lies over each of these. Shrinking or dimming brings them
    to the front, and an iPhone drops a tap when something else has come under the

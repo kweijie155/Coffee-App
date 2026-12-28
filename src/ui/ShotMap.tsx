@@ -23,10 +23,18 @@ export const TasteGround = ({ children }: { children?: ReactNode }) => (
 );
 export const MapGround = () => <TasteGround><i className="map-needle" /></TasteGround>;
 
+// How far along the line through these places each of them is, from 0 to 1.
+function along(places: { x: number; y: number }[]): number[] {
+  let far = 0;
+  const reached = places.map((p, i) => (far += i ? Math.hypot(p.x - places[i - 1].x, p.y - places[i - 1].y) : 0));
+  return reached.map((r) => r / (far || 1));
+}
+
 // The shots, on the same scale as the ring and turning with it. A line joins them in
 // order, and a dashed one goes from the last to where the next one aims. at: where a
-// grind is on the ring. fresh: draw it from the start.
-export function ShotMap({ beads, next, at, fresh }: { beads: Bead[]; next: number; at: (grind: number) => number; fresh: boolean }) {
+// grind is on the ring. seen: how many of them K has seen on it before. The line goes on
+// from there.
+export function ShotMap({ beads, next, at, seen }: { beads: Bead[]; next: number; at: (grind: number) => number; seen: number }) {
   const spots = beads.map(({ under, ...b }) => {
     const off = Math.min(under, MOST) * PILE;
     return { ...b, x: at(b.grind) + off, y: b.taste === null ? ON_RING : heightOf(b.taste) - off };
@@ -37,18 +45,18 @@ export function ShotMap({ beads, next, at, fresh }: { beads: Bead[]; next: numbe
   const far = Math.hypot(aim.x - last.x, aim.y - last.y);
   const edge = (from: number, to: number) => to - ((to - from) * AIM) / far; // stops at the open ring
 
-  // When the line gets to each of them, from 0 to 1.
-  const lengths = spots.map((s, i) => (i === 0 ? 0 : Math.hypot(s.x - spots[i - 1].x, s.y - spots[i - 1].y)));
-  const whole = lengths.reduce((sum, l) => sum + l, 0) || 1;
-  const reached = (i: number) => lengths.slice(0, i + 1).reduce((sum, l) => sum + l, 0) / whole;
+  const fresh = beads.length - seen;
+  const had = along(tasted)[tasted.filter((s) => spots.indexOf(s) < seen).length - 1] ?? 0; // how much of the line was there
+  const when = along(spots.slice(Math.max(0, seen - 1))); // it gets to each new one, from 0 to 1
+  const bead = (i: number) => (i < seen ? {} : { 'data-new': '', style: { '--at': when[seen ? i - seen + 1 : i] } as CSSProperties });
   return (
-    <g className={fresh ? 'map fresh' : 'map'}>
+    <g className={fresh ? 'map fresh' : 'map'} style={fresh ? { '--had': had, '--new': fresh } as CSSProperties : undefined}>
       <path className="map-way" pathLength={1} d={tasted.map((s, i) => `${i ? 'L' : 'M'}${s.x} ${s.y}`).join('')} />
       {far > AIM * 1.5 && <path className="map-next" d={`M${last.x} ${last.y}L${edge(last.x, aim.x)} ${edge(last.y, aim.y)}`} />}
       <circle className="map-aim" cx={aim.x} cy={aim.y} r={AIM} />
       {spots.map((s, i) => (s.taste === null
-        ? <path key={s.id} className="map-choked" style={{ '--at': reached(i) } as CSSProperties} d={`M${s.x - 5} ${s.y - 5}l10 10m0-10l-10 10`} />
-        : <circle key={s.id} className={`map-bead ${s.feel}`} style={{ '--at': reached(i) } as CSSProperties} cx={s.x} cy={s.y} r="7.5" />))}
+        ? <path key={s.id} className="map-choked" {...bead(i)} d={`M${s.x - 5} ${s.y - 5}l10 10m0-10l-10 10`} />
+        : <circle key={s.id} className={`map-bead ${s.feel}`} {...bead(i)} cx={s.x} cy={s.y} r="7.5" />))}
     </g>
   );
 }

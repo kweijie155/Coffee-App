@@ -52,7 +52,7 @@ export function BrewDetails() {
   }
 
   return (
-    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back="/history">
+    <Page title={isLast ? 'Next brew' : 'Brew'} under={bagTitle(bean, data.roasters)} picture={<CoffeePicture look={look} fly={`log:${brew.id} bag:${brew.bag_id}`} />} look={look} back={true}>
       <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} rules={data.rules} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}

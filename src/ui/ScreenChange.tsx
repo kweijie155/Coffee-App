@@ -21,7 +21,7 @@ interface Picture { names: string; box: DOMRect; twin: HTMLElement }
 interface Card { coffee: string; box: DOMRect; twin: HTMLElement }
 interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures: Picture[]; cards: Card[]; button?: DOMRect }
 
-const START_MS = 700; // the app has opened by then
+const OVER_MS = 1200; // the longest movement of a change has ended. What appears after that didn't come with it
 const GROW_MS = 380;
 const SHUT_MS = 300; // the way back is shorter
 const folded = (by: number) => `inset(0 0 ${by}px round 3px 3px 22px 22px)`; // the corners of .bag-card in src/beans.css
@@ -33,13 +33,20 @@ const BIG = 2; // screens. A list longer than that is copied row by row
 class Change extends Component<Visit> {
   private places = new Map<string, number>(); // how far each visit was scrolled, and each address the last time
   private leaving: HTMLElement | null = null;
+  private over = 0;
   private flying = new Map<HTMLElement, HTMLElement>(); // the picture on the new screen, and what flies to it
 
   componentDidMount() {
-    const { dataset } = document.documentElement;
-    dataset.move = 'start';
-    setTimeout(() => { if (dataset.move === 'start') dataset.move = 'none'; }, START_MS);
+    this.moves('start');
     scrollArea().addEventListener('scroll', () => this.keep(scrollArea().scrollTop), { passive: true });
+  }
+
+  // What src/motion.css goes by
+  private moves(how: Move | 'start' | 'open' | 'shut') {
+    const { dataset } = document.documentElement;
+    dataset.move = how;
+    clearTimeout(this.over);
+    this.over = window.setTimeout(() => { dataset.move = 'none'; }, OVER_MS);
   }
 
   private keep(top: number) {
@@ -50,7 +57,7 @@ class Change extends Component<Visit> {
     const { pathname, how } = this.props;
     if (last.pathname === pathname) return null;
     const tapped = takeBackTap();
-    const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped);
+    const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped, tapped);
     const screen = scrollArea().querySelector<HTMLElement>(':scope > main');
     const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [], cards: [] } : { move, tapped, ...this.copyOf(screen) };
     this.clear();
@@ -87,7 +94,7 @@ class Change extends Component<Visit> {
       card.bag.dataset.lands = '';
       card.from.twin.dataset.gone = '';
     }
-    document.documentElement.dataset.move = !card ? old.move : old.move === 'forward' ? 'open' : 'shut'; // from here on nothing is measured: each time would cost K a moment
+    this.moves(!card ? old.move : old.move === 'forward' ? 'open' : 'shut'); // from here on nothing is measured: each time would cost K a moment
     if (old.copy) {
       const copy = this.leaving = old.copy;
       const tabs = area.querySelector(':scope > .tabs');

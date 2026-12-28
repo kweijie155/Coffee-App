@@ -21,7 +21,7 @@ export function LastDays({ days: { first, beads, words } }: { days: NonNullable<
         <TasteGround />
         <div className="days-plot">
           {beads.map((b) => (
-            <Link key={b.entry.id} className={b.taste === null ? 'day-choked' : `bead ${b.feel}`} to={`/${isShot(b.entry) ? 'shots' : 'brews'}/${b.entry.id}`} tabIndex={-1} style={{ left: `${across(b)}%`, '--taste': b.taste ?? undefined } as CSSProperties} />
+            <Link key={b.entry.id} className={b.taste === null ? 'day-choked' : `bead ${b.feel}`} to={`/${isShot(b.entry) ? 'shots' : 'brews'}/${b.entry.id}`} tabIndex={-1} style={{ left: `${across(b)}%`, '--at': across(b) / 100, '--taste': b.taste ?? undefined } as CSSProperties} />
           ))}
         </div>
         <p className="days-ends"><span>{shortDate(first)}</span><span>today</span></p>

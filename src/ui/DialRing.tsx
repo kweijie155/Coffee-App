@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 import { calm } from '../app/device';
 import { buzz, HAS_SWITCH, notchTaps } from '../app/feel';
 import { notch, snapGrind } from '../app/grind';
-import type { Bead } from '../app/shotMap';
+import { seenBefore, type Bead } from '../app/shotMap';
 import { defaultRules } from '../engine';
 import { FeltSwitch } from './Felt';
 import { Icon } from './Icon';
@@ -37,8 +37,8 @@ const SCALE = (
 // there, so it turns the way K has to turn the grinder, and only once.
 let stoodAt: number | null = null;
 
-// The map that was drawn last. The same one again is there at once.
-let drawn = '';
+// The shots on the map that was drawn last. Only the ones after them are drawn in front of K.
+let drawn: string[] = [];
 
 interface Hold { id: number; x: number; y: number; onRing: boolean; at: number; before: number; notch: number; sliding: boolean; scrolls: number | null; path: { t: number; x: number; y: number }[]; taps: ReturnType<typeof notchTaps> }
 
@@ -59,8 +59,8 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
   const been = [...new Set(earlier)].filter((v) => v !== value && !(own && v === recipe));
   const ends = [Math.min(value, ...been), Math.max(value, ...been)];
   const mapped = beads.map((b) => b.id).join();
-  const [fresh] = useState(mapped !== drawn);
-  useEffect(() => { drawn = mapped; }, [mapped]);
+  const [seen] = useState(() => seenBefore(drawn, beads.map((b) => b.id)));
+  useEffect(() => { drawn = beads.map((b) => b.id); }, [mapped]);
 
   const place = (v: number) => { turning.current!.style.transform = `translateX(-${share(v)})`; };
   const smooth = (on: boolean) => { turning.current!.style.transition = on ? '' : 'none'; };
@@ -164,7 +164,7 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
       {mapped && <MapGround />}
       <div ref={turning} className="ring-scale" style={{ aspectRatio: `${x(max)} / ${HEIGHT}` }} aria-hidden="true">
         {SCALE}
-        {mapped && <svg className="ring-map" viewBox={`0 0 ${x(max)} ${HEIGHT}`}><ShotMap beads={beads} next={recipe ?? value} at={x} fresh={fresh} /></svg>}
+        {mapped && <svg className="ring-map" viewBox={`0 0 ${x(max)} ${HEIGHT}`}><ShotMap beads={beads} next={recipe ?? value} at={x} seen={seen} /></svg>}
         {been.length > 0 && <i className="ring-way" style={{ left: share(ends[0]), width: share(min + ends[1] - ends[0]) }} />}
         {been.map((v) => <i key={v} className="ring-was" style={{ left: share(v) }} />)}
         {own && <svg className="ring-recipe" viewBox="0 0 20 18" style={{ left: share(recipe) }}><path d="M10 16 2 1h16z" /></svg>}

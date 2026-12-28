@@ -21,3 +21,9 @@ export function shotMap(entries: LogEntry[]): Bead[] {
   }
   return beads;
 }
+
+// How many of these K has seen on the map before. The rest is drawn in front of K.
+export function seenBefore(before: string[], ids: string[]): number {
+  const fresh = ids.findIndex((id) => !before.includes(id));
+  return fresh < 0 ? ids.length : fresh;
+}

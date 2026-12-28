@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_SHOTS } from '../config';
 import { brew, shot } from '../storage/testData';
-import { shotMap } from './shotMap';
+import { seenBefore, shotMap } from './shotMap';
 
 const taste = (extraction: number, strength = 0) => ({ extraction, strength, flags: [], tasted_in: 'straight' as const });
 const pulled = (id: string, grind_setting: number, t: ReturnType<typeof taste> | null) => shot({ id, grind_setting, taste: t });
@@ -30,5 +30,12 @@ describe('the map of the shots', () => {
     expect(shotMap(many)).toHaveLength(MAP_SHOTS);
     expect(shotMap(many)[0]).toMatchObject({ id: 's3', under: 0 });
     expect(shotMap([])).toEqual([]);
+  });
+  it('knows which ones K has seen on it before', () => {
+    expect(seenBefore(['a', 'b'], ['a', 'b', 'c'])).toBe(2);
+    expect(seenBefore(['a', 'b', 'c'], ['b', 'c', 'd'])).toBe(2); // the oldest one made room
+    expect(seenBefore(['a', 'b', 'c'], ['a', 'c'])).toBe(2); // one was deleted, and nothing is new
+    expect(seenBefore(['a', 'b'], ['x', 'y'])).toBe(0); // another bag
+    expect(seenBefore([], ['a'])).toBe(0);
   });
 });

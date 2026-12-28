@@ -12,19 +12,28 @@ import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
 
+// To the screen before. Opened straight on this one, there is nothing to go back to.
+export function useBack(): () => void {
+  const navigate = useNavigate();
+  return () => {
+    tapBack();
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/');
+  };
+}
+
 // title: none when the screen shows its own. under: a second, quieter line of the
 // title. picture: beside the title.
 // back: an address, true for the screen before, or what to do instead.
 // look: colours the top of the page like this coffee.
 export function Page({ title, under, picture, look, back, action, className, children }: { title?: string; under?: string; picture?: ReactNode; look?: BeanLook; back?: string | true | (() => void); action?: ReactNode; className?: string; children: ReactNode }) {
   const navigate = useNavigate();
+  const toLast = useBack();
   function goBack() {
+    if (back === true) return toLast();
     tapBack();
     if (typeof back === 'function') back();
-    else if (typeof back === 'string') navigate(back);
-    // Opened straight on this screen, there is nothing to go back to.
-    else if (window.history.state?.idx > 0) navigate(-1);
-    else navigate('/');
+    else if (back) navigate(back);
   }
   return (
     <main className={['page', look && 'washed-over', look?.own && 'own', className].filter(Boolean).join(' ')} style={look?.own ? paintStyle(look.own) : undefined} data-process={look?.process ?? undefined}>

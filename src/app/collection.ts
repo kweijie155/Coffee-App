@@ -13,6 +13,7 @@ export interface Line {
   kind: 'espresso' | 'filter';
   entry: LogEntry | null; // the last balanced one, else the last one. null: not brewed yet
   dialed: boolean;
+  since: number | null; // when the first balanced one was made, in milliseconds
 }
 export interface Coffee {
   bean: Bean;
@@ -40,8 +41,8 @@ export function collection({ beans, roasters, bags, shots, brews, log }: Pick<Da
     const line = (kind: Line['kind'], from: LogEntry[]): Line => {
       const ofBag = from.filter((e) => e.bag_id === bag.id);
       const tried = ofBag.length ? ofBag : from;
-      const good = tried.find((e) => (isShot(e) ? isBalancedShot(log, e) : isBalancedBrew(log.filter, e)));
-      return { kind, entry: good ?? tried[0] ?? null, dialed: good !== undefined };
+      const good = tried.filter((e) => (isShot(e) ? isBalancedShot(log, e) : isBalancedBrew(log.filter, e)));
+      return { kind, entry: good[0] ?? tried[0] ?? null, dialed: good.length > 0, since: good.length ? ms(good.at(-1)!.timestamp) : null };
     };
     const [pulled, brewed] = [counts.filter(isShot), counts.filter((e): e is Brew => !isShot(e))];
     const lines = [...(pulled.length ? [line('espresso', pulled)] : []), ...(brewed.length ? [line('filter', brewed)] : [])];

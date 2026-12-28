@@ -44,6 +44,7 @@
   --ring-quiet: #a7b5af;
   --ring-now: #62cdb1;
   --radius: 14px;
+  --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
   --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V8q40-14 80 0t80 0v6Z'/%3E%3C/svg%3E");
   --figure: 'Barlow Semi Condensed', system-ui, sans-serif;

@@ -26,7 +26,7 @@ import { db, newId } from '../storage/db';
 import { savePhoto, type KeptPhoto } from '../storage/photos';
 import type { Bean } from '../storage/types';
 import { AskAboutBag } from '../ui/AskAboutBag';
-import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick } from '../ui/bits';
+import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick, useBack } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
 import { PasteBox } from '../ui/PasteBox';
@@ -52,6 +52,7 @@ export function BagForm() {
 function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: NonNullable<ReturnType<typeof useData>['bags'][number]>; bean: Bean } | null }) {
   const data = useData();
   const navigate = useNavigate();
+  const toLast = useBack();
   const today = localDate(new Date());
   const [form, setForm] = useState(start);
   const [text, setText] = useState('');
@@ -185,7 +186,9 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     if (!saved) return;
     if (!editing) putOnCounter(bagId);
     // Without its photo, the coffee's own page says so: there K can try again.
-    navigate(editing || saved.lost ? `/bags/${bagId}` : '/', { replace: true, state: saved });
+    if (saved.lost) navigate(`/bags/${bagId}`, { replace: true, state: saved });
+    else if (editing) toLast();
+    else navigate('/', { replace: true });
   }
 
   const roastDate = (

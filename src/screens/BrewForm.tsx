@@ -11,7 +11,7 @@ import { bagTitle, clock, dial, DRAWDOWN, range } from '../app/words';
 import { KEEP_TIMING_MS } from '../config';
 import { defaultRules, DRAWDOWNS, drawdownFromTime, totalTimeRange } from '../engine';
 import type { Brew } from '../storage/types';
-import { Banner, Choice, Field, NotSaved, NumberField, Page, WhatYouUsed } from '../ui/bits';
+import { Banner, Choice, Field, NotSaved, NumberField, Page, WhatYouUsed, useBack } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
@@ -29,6 +29,7 @@ type NumberKey = 'dose_g' | 'water_g' | 'water_temp_c' | 'grind_setting' | 'grin
 function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null }) {
   const data = useData();
   const navigate = useNavigate();
+  const toLast = useBack();
   const [draft] = useState(opened); // as it was when the form opened
   const recipeId = saved?.recipe_id ?? draft!.recipe_id;
   const { plan } = saved ?? draft!;
@@ -85,7 +86,8 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
       await saveEditedBrew({ ...rest, ...made }, data);
       return saved.id;
     });
-    if (id) navigate(`/brews/${id}`, { replace: true });
+    if (id && saved) toLast();
+    else if (id) navigate(`/brews/${id}`, { replace: true });
   }
 
   const bagOf = data.bags.find((b) => b.id === (saved?.bag_id ?? draft!.bag_id));

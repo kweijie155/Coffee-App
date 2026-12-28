@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router';
 import type { Coffee, Line } from '../app/collection';
 import { isShot } from '../app/collection';
@@ -27,7 +27,7 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
           <FreshTrack of={freshness(bean, bag, now)} />
         </div>
         <Window bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`}>
-          {dialed && <span className="sticker">Dialed<br />in</span>}
+          {dialed && <Sticker coffee={bean.id} since={Math.min(...lines.map((l) => l.since ?? Infinity))} />}
         </Window>
       </div>
       <ul className="bag-lines">
@@ -35,6 +35,14 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
       </ul>
     </article>
   );
+}
+
+// A coffee K has dialed in while the app was open gets its sticker in front of K, once.
+const stuck = new Set<string>();
+function Sticker({ coffee, since }: { coffee: string; since: number }) {
+  const [now] = useState(since > performance.timeOrigin && !stuck.has(coffee));
+  useEffect(() => { stuck.add(coffee); }, [coffee]);
+  return <span className={now ? 'sticker is-new' : 'sticker'}>Dialed<br />in</span>;
 }
 
 // The bag gives way where the finger is (.bag-card in src/motion.css).
