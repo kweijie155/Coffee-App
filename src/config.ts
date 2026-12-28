@@ -21,6 +21,10 @@ export const UNDO_MS = 10_000;
 // form, in case Lever down was tapped by mistake. After this long it is no help.
 export const KEEP_TIMING_MS = 60_000;
 
+// How many of a bag's last shots the map on Dial in shows. With more, the line that
+// joins them can't be followed.
+export const MAP_SHOTS = 8;
+
 // Where K gets a key to Claude, limits what it can cost, and puts the helper (the
 // folder helper) on a Cloudflare account.
 export const CLAUDE_KEYS = 'https://platform.claude.com/keys/api-keys';

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
-import { useData, useNow, useUndo } from '../app/data';
+import { useData, useNow, useUndo, type Data } from '../app/data';
 import { freshness } from '../app/freshness';
 import { recipeFor } from '../app/learning';
 import { setPhoto, usePhoto } from '../app/photo';
-import { putOnCounter, usePicks } from '../app/picks';
+import { putBack, putOnCounter, usePicks } from '../app/picks';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames, dayCount, daysAgo, PROCESS, range, ROAST } from '../app/words';
 import { dayOf, daysBetween, localDate, longDate, shortDate } from '../lib/dates';
@@ -31,12 +31,12 @@ export function Coffee() {
   const now = useNow(60_000);
   const beanId = data.bags.find((b) => b.id === id)?.bean_id;
   const coffee = collection(data, now).find((c) => c.bean.id === beanId);
-  return coffee ? <Opened key={beanId} coffee={coffee} now={now} /> : <Navigate to="/bags" replace />;
+  return coffee ? <Opened key={beanId} data={data} coffee={coffee} now={now} /> : <Navigate to="/bags" replace />;
 }
 
 const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }];
 
-function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, now }: { coffee: OneCoffee; now: Date }) {
+function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now }: { data: Data; coffee: OneCoffee; now: Date }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
   const [failed, setFailed] = useState<Error | null>(null); // a photo that couldn't be kept
@@ -73,7 +73,7 @@ function Opened({ coffee: { bean, roaster, bag, bags, state, entries, lines }, n
       <section className="tickets" aria-label="Espresso and filter">
         {both.filter((line) => open || line.entry).map((line) => (
           <Ticket key={line.kind} line={line} tone={tone}>
-            {open && <button type="button" onClick={() => { putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
+            {open && <button type="button" onClick={() => { if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
           </Ticket>
         ))}
       </section>

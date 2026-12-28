@@ -32,7 +32,12 @@ export type OwnGrinds = Record<string, { value: number; after: string | null }>;
 
 export const ownGrind = (all: OwnGrinds, key: string, lastShotId: string | null): number | null => (all[key]?.after === lastShotId ? all[key].value : null);
 
-export function withOwnGrind(all: OwnGrinds, key: string, value: number, recipe: number, lastShotId: string | null): OwnGrinds {
+export function withoutOwnGrind(all: OwnGrinds, key: string): OwnGrinds {
   const { [key]: _old, ...rest } = all;
+  return rest;
+}
+
+export function withOwnGrind(all: OwnGrinds, key: string, value: number, recipe: number, lastShotId: string | null): OwnGrinds {
+  const rest = withoutOwnGrind(all, key);
   return value === recipe ? rest : { ...rest, [key]: { value, after: lastShotId } };
 }

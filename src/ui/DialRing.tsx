@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { calm } from '../app/device';
 import { buzz, HAS_SWITCH, notchTaps } from '../app/feel';
 import { notch, snapGrind } from '../app/grind';
+import type { Bead } from '../app/shotMap';
 import { defaultRules } from '../engine';
 import { FeltSwitch } from './Felt';
 import { Icon } from './Icon';
+import { MapGround, ShotMap } from './ShotMap';
 
 const { min, max, step_unit, recommended_resolution } = defaultRules.gear.grinder.dial;
 const STEP = 26; // how wide one step is in the picture
@@ -35,17 +37,20 @@ const SCALE = (
 // there, so it turns the way K has to turn the grinder, and only once.
 let stoodAt: number | null = null;
 
-interface Hold { id: number; x: number; y: number; at: number; before: number; notch: number; sliding: boolean; scrolls: number | null; path: { t: number; x: number; y: number }[]; taps: ReturnType<typeof notchTaps> }
+// The map that was drawn last. The same one again is there at once.
+let drawn = '';
+
+interface Hold { id: number; x: number; y: number; onRing: boolean; at: number; before: number; notch: number; sliding: boolean; scrolls: number | null; path: { t: number; x: number; y: number }[]; taps: ReturnType<typeof notchTaps> }
 
 // The ring of the grinder. The pointer stays still and the ring turns behind it,
 // as on the real one. earlier: the settings before this one, each a small circle,
 // with a line to the pointer. recipe: an empty pointer, when K has set something
-// else.
+// else. beads: what K tried with this bag, for the map over the ring.
 // With onChange it can be turned: it follows the thumb exactly, a flick carries
 // it a bit further, and it always comes to rest in a notch. Each notch gives the
 // thumb a small tap, on phones that can. The number is right at once; only the
 // ring takes a moment. K can catch it while it still turns.
-export function DialRing({ value, earlier = [], recipe, limits = [min, max], onChange }: { value: number; earlier?: number[]; recipe?: number; limits?: [number, number]; onChange?: (v: number) => void }) {
+export function DialRing({ value, earlier = [], recipe, beads = [], limits = [min, max], onChange }: { value: number; earlier?: number[]; recipe?: number; beads?: Bead[]; limits?: [number, number]; onChange?: (v: number) => void }) {
   const ring = useRef<HTMLDivElement>(null);
   const turning = useRef<HTMLDivElement>(null);
   const felt = useRef<HTMLInputElement>(null);
@@ -53,6 +58,9 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
   const own = recipe !== undefined && recipe !== value;
   const been = [...new Set(earlier)].filter((v) => v !== value && !(own && v === recipe));
   const ends = [Math.min(value, ...been), Math.max(value, ...been)];
+  const mapped = beads.map((b) => b.id).join();
+  const [fresh] = useState(mapped !== drawn);
+  useEffect(() => { drawn = mapped; }, [mapped]);
 
   const place = (v: number) => { turning.current!.style.transform = `translateX(-${share(v)})`; };
   const smooth = (on: boolean) => { turning.current!.style.transition = on ? '' : 'none'; };
@@ -78,11 +86,12 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     if (!onChange || !e.isPrimary || e.button !== 0) return;
     // Where the ring is right now, also half way through a turn: it stops there.
     const at = min - new DOMMatrix(getComputedStyle(turning.current!).transform).m41 * perPixel();
-    hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at, before: value, notch: value, sliding: false, scrolls: null, path: [], taps: notchTaps(felt.current) };
+    const onRing = e.clientY >= turning.current!.getBoundingClientRect().top; // and not on the map over it
+    hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, onRing, at, before: value, notch: value, sliding: false, scrolls: null, path: [], taps: notchTaps(felt.current) };
     hold.current.taps.land(e.clientX);
     smooth(false);
     place(at);
-    ring.current!.dataset.press = side(e) < 0 ? 'finer' : 'coarser';
+    if (onRing) ring.current!.dataset.press = side(e) < 0 ? 'finer' : 'coarser';
   }
   function move(e: PointerEvent) {
     const h = hold.current;
@@ -98,7 +107,7 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
       delete ring.current!.dataset.press;
     }
     if (h.scrolls !== null) {
-      if (HAS_SWITCH) page().scrollTop = h.scrolls + h.y - e.clientY;
+      if (HAS_SWITCH && h.onRing) page().scrollTop = h.scrolls + h.y - e.clientY;
       return h.taps.follow(e.clientX);
     }
     if (!h.sliding) {
@@ -122,9 +131,10 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
     const recent = h.path.find((p) => e.timeStamp - p.t < CARRY_MS);
     const speed = (along: 'x' | 'y') => (recent && !calm() ? ((along === 'x' ? e.clientX : e.clientY) - recent[along]) / Math.max(1, e.timeStamp - recent.t) : 0);
     if (h.scrolls !== null) {
-      if (HAS_SWITCH && speed('y') !== 0) page().scrollBy({ top: -speed('y') * GLIDE_MS, behavior: 'smooth' });
+      if (HAS_SWITCH && h.onRing && speed('y') !== 0) page().scrollBy({ top: -speed('y') * GLIDE_MS, behavior: 'smooth' });
       return cancel();
     }
+    if (!h.sliding && !h.onRing) return cancel(); // a tap on the map changes nothing
     let to = notch(value, side(e), limits);
     if (!h.sliding) {
       if (!HAS_SWITCH) buzz();
@@ -150,9 +160,11 @@ export function DialRing({ value, earlier = [], recipe, limits = [min, max], onC
   const set = (v: number) => { if (v !== value) onChange!(v); };
 
   return (
-    <div ref={ring} className={onChange ? 'ring ring-turns' : 'ring'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
+    <div ref={ring} className={['ring', onChange && 'ring-turns', mapped && 'mapped'].filter(Boolean).join(' ')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
+      {mapped && <MapGround />}
       <div ref={turning} className="ring-scale" style={{ aspectRatio: `${x(max)} / ${HEIGHT}` }} aria-hidden="true">
         {SCALE}
+        {mapped && <svg className="ring-map" viewBox={`0 0 ${x(max)} ${HEIGHT}`}><ShotMap beads={beads} next={recipe ?? value} at={x} fresh={fresh} /></svg>}
         {been.length > 0 && <i className="ring-way" style={{ left: share(ends[0]), width: share(min + ends[1] - ends[0]) }} />}
         {been.map((v) => <i key={v} className="ring-was" style={{ left: share(v) }} />)}
         {own && <svg className="ring-recipe" viewBox="0 0 20 18" style={{ left: share(recipe) }}><path d="M10 16 2 1h16z" /></svg>}

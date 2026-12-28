@@ -5,7 +5,9 @@ import { deleteShot, saveAnchor } from '../app/actions';
 import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeAnchor, anchorCandidate, anchorTooFar, currentLog, logOf } from '../app/learning';
+import { putBack } from '../app/picks';
 import { fitBasket } from '../app/plan';
+import { bagFor } from '../app/repeat';
 import { bagTitle, dial, DRINK, FEED, FLUSH, range, sentence, TASTED_IN, tasteLine, timeOfDay } from '../app/words';
 import { longDate, localDate } from '../lib/dates';
 import { basketRating } from '../storage/bags';
@@ -17,6 +19,7 @@ import { BeanMark } from '../ui/BeanMark';
 import { Banner, Fact, Heading, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { DialRing } from '../ui/DialRing';
+import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
 import { TasteTable } from '../ui/TasteHelp';
 
@@ -44,6 +47,7 @@ export function ShotDetails() {
   const tooFar = !anchor && isLast ? anchorTooFar(data.log, shot) : null;
   const teaches = data.log.weights.get(shot.id);
   const look = beanLook(bean);
+  const again = bagFor(shot, data.log); // an open bag to repeat it with
   const recipe = bean.recipes?.find((r) => r.id === shot.recipe_id);
 
   async function remove() {
@@ -86,6 +90,11 @@ export function ShotDetails() {
         <div className="action-bar">
           <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>
           {offer && <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void saveAnchor(shot, data); }}>Save as my anchor</button>}
+        </div>
+      )}
+      {!isLast && !offer && again && (
+        <div className="action-bar">
+          <button type="button" className="button primary" onClick={() => { putBack(shot, again, data); navigate('/'); }}><Icon name="dial" />Use again</button>
         </div>
       )}
     </Page>

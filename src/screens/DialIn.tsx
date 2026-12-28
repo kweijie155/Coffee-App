@@ -1,18 +1,18 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { beanLook } from '../app/beanLook';
 import { droppedBrewDraft, isBrewing, isUnsavedBrew, newBrewDraft, readBrewDraft, saveBrewDraft, type BrewDraft } from '../app/brewDraft';
 import { brewStart, brewSteps } from '../app/brewSteps';
 import { comparedWithLast, lastGround } from '../app/compare';
 import { useData, useNow, useStored, useUndo, type Data } from '../app/data';
 import { drinkLook } from '../app/drinkLook';
-import { filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
+import { currentBrewLog, filterAnchorCandidate, type FilterLearning } from '../app/filterLearning';
 import { grindLimits, ownGrind, withOwnGrind, type OwnGrinds } from '../app/grind';
-import { activeAnchor, anchorCandidate, recipeFor, type BagLearning } from '../app/learning';
+import { activeAnchor, anchorCandidate, currentLog, logUsing, type BagLearning } from '../app/learning';
 import { newestFirst } from '../app/log';
 import { usePicks, type Mode } from '../app/picks';
 import { nextBrew, nextShot } from '../app/plan';
 import { recipeInUse } from '../app/recipes';
+import { recipeAgain, repeating, withoutRepeat, type Repeats } from '../app/repeat';
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
@@ -25,9 +25,7 @@ import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
-import { CoffeePicture } from '../ui/CoffeePicture';
 import { DrinkPicture } from '../ui/DrinkPicture';
-import { useGhost } from '../ui/ghost';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { MachineButton } from '../ui/MachineButton';
@@ -36,6 +34,7 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
+import { CoffeeInUse } from '../ui/WhichCoffee';
 
 const MACHINE_OFF = 'Machine off.';
 
@@ -58,6 +57,7 @@ export function DialIn() {
   const bag = open.find((b) => b.id === bagId) ?? open[0];
   const bean = bag && data.beans.get(bag.bean_id);
   const { mode, drink, pick } = usePicks(bag?.id);
+  const [repeats, setRepeats] = useStored<Repeats>('repeat', {});
 
   if (!bag || !bean) {
     return (
@@ -74,12 +74,9 @@ export function DialIn() {
     );
   }
 
-  const { rec, learning, filter } = recipeFor(data.log, bag, bean, now);
-  const title = (b: Bag) => bagTitle(data.beans.get(b.bean_id), data.roasters);
-  // Two bags of the same coffee are told apart by their roast dates.
-  const name = (b: Bag) =>
-    title(b) + (open.some((o) => o !== b && title(o) === title(b)) ? `, roasted ${shortDate(b.roast_date)}` : '') + (b.status === 'frozen' ? ' (in freezer)' : '');
-  const { coffee, roaster } = bagNames(bean, data.roasters);
+  // What K repeats was made with a recipe too, which then is the one in use here.
+  const { bean: using, rec, learning, filter, repeats: repeated } = recipeAgain(data.log, bag, bean, now, repeating(repeats, bag.id, data)[mode]);
+  const goOn = repeated ? () => setRepeats(withoutRepeat(repeats, bag.id, mode)) : undefined;
   const session = sessionState(data.shots, data.events, now);
   function pickBag(id: string) {
     setTurn(open.findIndex((b) => b.id === id) < open.indexOf(bag!) ? 'bag left' : 'bag right');
@@ -104,46 +101,20 @@ export function DialIn() {
     setUndo(on ? { text: MACHINE_OFF, run: () => void db.events.delete(id) } : null);
   }
   return (
-    <main className="page dial-in washed-over" data-process={bean.process_normalised} data-turn={turn}>
-      <header className="bag-head">
-        <h1 className="visually-hidden">Dial in</h1>
-        <OnTheCounter key={bag.id}><CoffeePicture look={beanLook(bean, bag.status)} size="m" fly={`bag:${bag.id}`} /></OnTheCounter>
-        {/* The phone's own menu lies over the name, which can then use two lines.
-            The roaster stands under it when there is room for that. */}
-        <div className="bag-pick">
-          <select aria-label="Bag" value={bag.id} onChange={(e) => pickBag(e.target.value)}>
-            {open.map((b) => <option key={b.id} value={b.id}>{name(b)}</option>)}
-          </select>
-          <div key={bag.id} className="bag-name" aria-hidden="true">
-            <strong>{coffee}</strong>
-            {roaster && <span>{roaster}</span>}
-          </div>
-          <Icon name="down" />
-        </div>
-        {/* What changes comes first. The rest is cut off when there is no room. */}
-        <div key={`line ${bag.id}`} className="bag-line">
-          <p><span>{dayCount(rec.days_off_roast ?? 0)} off roast</span><span>, {[bag.status === 'frozen' && 'in the freezer', ROAST[bean.roast_class_resolved].toLowerCase(), PROCESS[bean.process_normalised].toLowerCase()].filter(Boolean).join(', ')}</span></p>
-          <Notes tags={[mode === 'espresso' && rec.rest_warning && 'fresh', isLowConfidence(rec) && 'guess']} />
-        </div>
-      </header>
+    <main className="page dial-in" data-turn={turn}>
+      <CoffeeInUse data={data} bags={open} bag={bag} now={now} onPick={pickBag}>
+        <Notes tags={[isLowConfidence(rec) && 'guess']} />
+      </CoffeeInUse>
       <Unsaved data={data} />
       <div className="dial-in-bar">
         <Choice label="Recipe" hideLabel value={mode} onChange={pickMode} options={[{ value: 'espresso', label: 'Espresso' }, { value: 'filter', label: 'Filter' }]} />
         <MachineButton minutes={session.warmupMinutes} onTap={() => void switchMachine()} />
       </div>
       {mode === 'espresso'
-        ? <Espresso key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</Espresso>
-        : <Filter key={bag.id} data={data} bag={bag} bean={bean} rec={rec} learning={filter} now={now} undo={undoStrip}>{reminders}</Filter>}
+        ? <Espresso key={bag.id} data={data} bag={bag} bean={using} rec={rec} goOn={goOn} learning={learning} now={now} session={session} picked={drink} onDrink={(d) => pick({ drink: d })} undo={undoStrip}>{reminders}</Espresso>
+        : <Filter key={bag.id} data={data} bag={bag} bean={using} rec={rec} goOn={goOn} learning={filter} now={now} undo={undoStrip}>{reminders}</Filter>}
     </main>
   );
-}
-
-// The bag K has out. When it is another one, this one is lifted away and the next
-// is put down.
-function OnTheCounter({ children }: { children: ReactNode }) {
-  const place = useRef<HTMLDivElement>(null);
-  useGhost(place, 'bag-away');
-  return <div ref={place} className="on-counter">{children}</div>;
 }
 
 // The dial on the card: the recipe's setting until K slides it to another.
@@ -154,8 +125,9 @@ function useGrind(key: string, recipe: number, lastId: string | null) {
 }
 
 // The top of the card: what to do now. On a new bag that is where to begin,
-// compared with the last coffee when there is one.
-function NextMove({ after, headline, why, to }: { after: { kind: string; reason: string } | null; headline: string | null; why?: string | null; to: string }) {
+// compared with the last coffee when there is one. goOn: K repeats a shot from before,
+// and this is the way back to the app's own next step.
+function NextMove({ after, headline, why, to, goOn }: { after: { kind: string; reason: string } | null; headline: string | null; why?: string | null; to: string; goOn?: () => void }) {
   if (!after) {
     return (
       <div className="next-move start">
@@ -164,16 +136,17 @@ function NextMove({ after, headline, why, to }: { after: { kind: string; reason:
       </div>
     );
   }
-  return (
-    <Link className={`next-move ${after.kind}`} to={to}>
+  const move = (
+    <Link className={`next-move ${goOn ? 'own' : after.kind}`} to={to}>
       <strong>{headline && sentence(headline)}</strong>
       <span>{sentence(why ?? after.reason)}</span>
       <Icon name="next" />
     </Link>
   );
+  return goOn ? <div className="own-move">{move}<button type="button" className="link" onClick={goOn}>Back to the app's next step</button></div> : move;
 }
 
-function Espresso({ data, bag, bean, rec, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
+function Espresso({ data, bag, bean, rec, goOn, learning, now, session, picked, onDrink, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; goOn?: () => void; learning: BagLearning; now: Date; session: SessionState; picked: DrinkType | undefined; onDrink: (drink: DrinkType) => void; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
@@ -199,8 +172,8 @@ function Espresso({ data, bag, bean, rec, learning, now, session, picked, onDrin
   return (
     <>
       <article className="card recipe" aria-label="Espresso recipe">
-        <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} />
-        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+        <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} goOn={goOn && (() => { setGrind(plan.grind_setting); goOn(); })} />
+        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} tried={currentLog(logUsing(data.log, bean), bag.id).shots} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
@@ -209,11 +182,11 @@ function Espresso({ data, bag, bean, rec, learning, now, session, picked, onDrin
           <Stat icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
           <Stat icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
         </dl>
-        <section className="flush">
-          <p><Icon name="drop" /><strong>{flushBrief(plan.flush_level, flush.title)}</strong></p>
+        <details className="flush" open={data.shots.length === 0}>
+          <summary><Icon name="drop" />{flushBrief(plan.flush_level, flush.title)}</summary>
           <p className="hint">{sentence(`${flush.instruction} ${flush.why}`)}</p>
-          {next.note && <p>{next.note}</p>}
-        </section>
+        </details>
+        {next.note && <p>{next.note}</p>}
         <div className="drink">
           <DrinkPicture key={drink} look={drinkLook(drink, plan.yield_g, target)} />
           <label htmlFor="drink">Drink</label>
@@ -348,7 +321,7 @@ function UnsavedBanner({ what, timing, coffee, time, discard }: Unfinished & { t
   );
 }
 
-function Filter({ data, bag, bean, rec, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
+function Filter({ data, bag, bean, rec, goOn, learning, now, undo, children }: { data: Data; bag: Bag; bean: Bean; rec: Recommendation; goOn?: () => void; learning: FilterLearning; now: Date; undo: ReactNode; children: ReactNode }) {
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<BrewDraft | null>(null); // in the way of the next brew
@@ -374,8 +347,8 @@ function Filter({ data, bag, bean, rec, learning, now, undo, children }: { data:
   return (
     <>
       <article className="card recipe" aria-label="Filter recipe">
-        <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} />
-        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst([], data.brews)[0]} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+        <NextMove after={after} headline={first?.title ?? headline} why={first?.why ?? why} to={`/brews/${last?.id}`} goOn={goOn && (() => { setGrind(plan.grind_setting); goOn(); })} />
+        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst([], data.brews)[0]} tried={currentBrewLog(logUsing(data.log, bean).filter, bag.id).brews} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
           <Notes tags={[f.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">

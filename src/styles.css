@@ -305,6 +305,10 @@ a { color: var(--accent); }
 .next-move.checklist, .next-move.none { background: var(--warn-soft); color: var(--warn-ink); }
 /* Nothing logged yet: how to begin, so it isn't a link like the others. */
 .next-move.start { background: var(--accent-soft); color: inherit; }
+/* A shot from before that K repeats, with the way back under it */
+.own-move { margin: -16px -16px 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--accent-soft); }
+.own-move .next-move { margin: 0; padding-bottom: 0; background: none; color: inherit; }
+.own-move .link { margin: 0 16px; }
 /* The grind: number, words, and the ring from edge to edge of the card. */
 .grind { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 14px; }
 .grind-words { display: grid; align-items: center; }
@@ -317,15 +321,15 @@ a { color: var(--accent); }
 .ring { grid-column: 1 / -1; position: relative; isolation: isolate; height: 3.5rem; margin-inline: -16px; overflow: hidden; background: var(--ring); }
 /* Sliding sideways turns it. Up and down still scrolls the page. */
 .ring-turns { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
-.ring-scale { --arrive: none; position: absolute; top: 0; left: 50%; height: 100%; }
-.ring-scale > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
+.ring-scale { --arrive: none; position: absolute; bottom: 0; left: 50%; height: 3.5rem; }
+.ring-scale > svg:not(.ring-recipe) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .ring-scale path { stroke: var(--ring-ink); stroke-width: 1.5; }
 .ring-scale .ring-half { stroke-width: 2.5; }
 .ring-scale .ring-grip { stroke: var(--ring-quiet); stroke-width: 1; }
 .ring-scale text { fill: var(--ring-ink); font: 600 20px var(--figure); text-anchor: middle; }
 /* The ring curves away from K at both ends, and the words sit on the curve. */
 .ring::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, var(--ring) 3%, transparent 30%, transparent 70%, var(--ring) 97%); pointer-events: none; }
-.ring-now { position: absolute; top: 0; left: 50%; z-index: 1; height: 36%; translate: -50%; fill: var(--ring-now); }
+.ring-now { position: absolute; bottom: 2.24rem; left: 50%; z-index: 1; height: 1.26rem; translate: -50%; fill: var(--ring-now); }
 .ring-way { position: absolute; top: 0; height: 4px; background: var(--ring-now); }
 .ring-was { position: absolute; top: 0; width: 13px; height: 13px; margin-left: -6.5px; border: 2.5px solid var(--ring-now); border-radius: 50%; background: var(--ring); }
 .ring-scale .ring-recipe { position: absolute; top: 0; height: 32%; translate: -50%; overflow: visible; }
@@ -334,8 +338,26 @@ a { color: var(--accent); }
 .ring-end:nth-of-type(2) { right: 0; padding: 0 4px 0 8px; }
 .ring-end .icon { width: 1rem; height: 1rem; }
 .ring[data-press='finer'] .ring-end:nth-of-type(1), .ring[data-press='coarser'] .ring-end:nth-of-type(2) { color: var(--ring-now); }
-.ring > .felt-switch { z-index: 3; pointer-events: auto; }
+.ring > .felt-switch { z-index: 3; top: auto; height: 3.5rem; pointer-events: auto; }
 .ring > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+/* The map over it: what K tried with this bag */
+.ring.mapped { height: 8.75rem; }
+.map-ground { position: absolute; inset: 0 0 auto; height: 5.25rem; }
+.map-ground::before { content: ''; position: absolute; inset: 2.125rem 0 auto; height: 1rem; background: var(--ring-now); opacity: 0.17; }
+.map-ground > span { position: absolute; left: 4px; z-index: 2; padding: 2px 6px 2px 8px; color: var(--ring-quiet); font-size: 0.8125rem; font-weight: 600; line-height: 1.1; }
+.map-ground > span:nth-of-type(1) { top: 0.3125rem; }
+.map-ground > span:nth-of-type(2) { top: 2.125rem; color: var(--ring-now); }
+.map-ground > span:nth-of-type(3) { bottom: 0.3125rem; }
+.map-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; margin-left: -0.75px; background: var(--ring-now); opacity: 0.5; }
+.ring-scale .map-way { fill: none; stroke: var(--ring-quiet); stroke-width: 2; stroke-linejoin: round; }
+.ring-scale .map-next { stroke: var(--ring-now); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+.map-aim { fill: none; stroke: var(--ring-now); stroke-width: 2.5; }
+.map-bead { fill: var(--ring); stroke: var(--ring-ink); stroke-width: 2.5; }
+.map-bead:is(.sour, .bitter, .balanced) { stroke: var(--ring); }
+.map-bead.sour { fill: #f3dd5e; }
+.map-bead.bitter { fill: #cf9468; }
+.map-bead.balanced { fill: var(--ring-now); }
+.ring-scale .map-choked { stroke: var(--ring-ink); stroke-width: 3; stroke-linecap: round; }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
 .stat dt .icon { width: 1.125rem; height: 1.125rem; margin-right: 5px; vertical-align: -0.2em; }
@@ -359,10 +381,10 @@ a { color: var(--accent); }
 .drink { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 12px; }
 .drink-note { color: var(--muted); font-size: 0.9375rem; }
 .drink-note strong { color: var(--ink); }
-.flush { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
-.flush p:first-child { display: flex; gap: 8px; }
+.flush { padding: 0 14px; border-radius: 12px; background: var(--accent-soft); }
+.flush[open] { padding-bottom: 10px; }
+.flush summary { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
 .flush .icon { color: var(--accent); }
-.flush strong { flex: 1; font-size: 1.125rem; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
 .moves, .suggestion ul, .suggestion ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-left: 1.2em; overflow-wrap: break-word; }
 .steps { list-style: none; display: grid; gap: 10px; }
 .steps li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 10px; }

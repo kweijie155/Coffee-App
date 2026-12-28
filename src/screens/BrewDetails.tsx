@@ -5,6 +5,8 @@ import { deleteBrew, saveFilterAnchor } from '../app/actions';
 import { beanLook } from '../app/beanLook';
 import { useData } from '../app/data';
 import { activeFilterAnchor, brewLogOf, currentBrewLog, filterAnchorCandidate } from '../app/filterLearning';
+import { putBack } from '../app/picks';
+import { bagFor } from '../app/repeat';
 import { bagTitle, clock, dial, DRAWDOWN, PAPER, sentence, tasteLine, timeOfDay } from '../app/words';
 import { defaultRules, totalTimeRange, valveOpensAt, type BrewPlan, type BrewSuggestion, type Rules } from '../engine';
 import { localDate, longDate } from '../lib/dates';
@@ -15,6 +17,7 @@ import { BeanMark } from '../ui/BeanMark';
 import { Banner, Fact, Heading, Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { DialRing } from '../ui/DialRing';
+import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
@@ -39,6 +42,7 @@ export function BrewDetails() {
   const { plan } = brew;
   const target = totalTimeRange(brew.recipe_id, plan, data.rules);
   const look = beanLook(bean);
+  const again = bagFor(brew, data.log); // an open bag to repeat it with
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
 
   async function remove() {
@@ -76,6 +80,11 @@ export function BrewDetails() {
         <div className="action-bar">
           <Link className={offer ? 'button' : 'button primary'} to="/">{offer ? 'Not now' : suggestion.kind === 'dialed' ? 'Done' : 'See the next recipe'}</Link>
           {offer && <button type="button" className="button primary" disabled={saving} onClick={() => { setSaving(true); void saveFilterAnchor(brew, data); }}>Save as my anchor</button>}
+        </div>
+      )}
+      {!isLast && !offer && again && (
+        <div className="action-bar">
+          <button type="button" className="button primary" onClick={() => { putBack(brew, again, data); navigate('/'); }}><Icon name="dial" />Use again</button>
         </div>
       )}
     </Page>

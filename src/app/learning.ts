@@ -34,7 +34,7 @@ import { dayOf, shortDate } from '../lib/dates';
 import { basketRating, beanInput, userProfile } from '../storage/bags';
 import type { Anchor, AppEvent, Bag, Bean, SavedAnchorContext, Settings, Shot } from '../storage/types';
 import { buildFilterLog, learnFilterFor, normalised, type FilterLearning, type FilterLog } from './filterLearning';
-import { byTime, eraOf, ms, type LogData } from './log';
+import { byTime, eraOf, ms, type LogData, type LogEntry } from './log';
 import { recipeInUse } from './recipes';
 import { bagTitle, ROAST } from './words';
 
@@ -194,6 +194,11 @@ export function currentLog({ data, logs, rules }: LearningLog, bagId: string): B
   return logs.get(logKey(bagId, data.settings.feed_method, recipe?.id, restarts(data.events, rules).length)) ?? EMPTY;
 }
 
+// Whether a shot or a brew still says something about the dial: not one from before the
+// burrs were moved.
+export const isSince = ({ startedAt, filter }: Pick<LearningLog, 'startedAt' | 'filter'>, e: LogEntry): boolean =>
+  ms(e.timestamp) > ('yield_g' in e ? startedAt : filter.starts.at(-1) ?? -Infinity);
+
 // What the beans were like when a shot was pulled. The storage temperature is
 // the one to age them at.
 export function beanAt(shot: Pick<Shot, 'timestamp' | 'frozen'>, bean: Bean, bag: Bag, settings: Settings, storageTempC: number, rules: Rules): PreparedBean {
@@ -322,8 +327,34 @@ export interface BagLearning {
   learned: Learned;
   source: EspressoSource | null; // the recipe from elsewhere in use
   log: BagLog; // what the next shot follows
-  shift: (BagShift & { days: number }) | null; // how the beans changed since the last shot
+  shift: Since | null; // how the beans changed since the last shot
   similarBag: Bag | null; // the bag this one starts from, when it has no balanced shot yet
+  repeats?: Shot; // the one K chose to repeat (repeat.ts). It is the last one in log then
+}
+
+const dialedFrom = (log: LearningLog, bag: Bag) => log.dialed.filter((d) => d.bag.id === bag.id && d.shot.feed_method === log.data.settings.feed_method);
+
+// How the beans of a bag age, from its own balanced shots. Within one bag, every day
+// is aged at today's storage setting, so a changed setting can't make the beans younger.
+function agingOf(log: LearningLog, bag: Bag, bean: Bean, today: PreparedBean, rules: Rules): AgingSlope | null {
+  const { settings } = log.data;
+  return fitAging(
+    dialedFrom(log, bag).filter((d) => d.shot.frozen === Boolean(today.frozen)).map(({ shot, setting, weight }) => {
+      const b = beanAt(shot, bean, bag, settings, settings.storage_temp_c, rules);
+      return { room_days: b.days_room ?? 0, effective_age_days: b.effective_age_days, setting, weight };
+    }),
+    rules,
+  );
+}
+
+// How the beans changed since a shot. It can be one of an earlier bag, whose beans
+// were older: then days is below zero.
+type Since = BagShift & { days: number };
+export function beansSince(log: LearningLog, bag: Bag, bean: Bean, shot: Shot, now: Date, rules: Rules = log.rules): Since {
+  const { settings, bags } = log.data;
+  const today = prepareBean(beanInput(bean, bag, settings, now), rules);
+  const then = beanAt(shot, bean, bags.find((b) => b.id === shot.bag_id) ?? bag, settings, settings.storage_temp_c, rules);
+  return { ...bagShift(then, today, agingOf(log, bag, bean, today, rules), rules), days: (today.days_room ?? 0) - (then.days_room ?? 0) };
 }
 
 export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rules: Rules = log.rules): BagLearning {
@@ -336,19 +367,11 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
   const anchor = activeAnchor(log, settings.feed_method);
   const input = beanInput(bean, bag, settings, now);
   const today = prepareBean(input, rules);
-  // Within this bag, every day is aged at today's storage setting, so a changed
-  // setting can't make the beans younger.
   const then = (shot: Shot) => beanAt(shot, bean, bag, settings, settings.storage_temp_c, rules);
   const learned: Learned = {};
 
-  const own = log.dialed.filter((d) => d.bag.id === bag.id && d.shot.feed_method === settings.feed_method);
-  const slope: AgingSlope | null = fitAging(
-    own.filter((d) => d.shot.frozen === Boolean(today.frozen)).map(({ shot, setting, weight }) => {
-      const b = then(shot);
-      return { room_days: b.days_room ?? 0, effective_age_days: b.effective_age_days, setting, weight };
-    }),
-    rules,
-  );
+  const own = dialedFrom(log, bag);
+  const slope = agingOf(log, bag, bean, today, rules);
   if (slope) learned.aging = { steps_per_day: slope.steps_per_day, from: `from ${count(slope.shots, 'balanced shot')} of this bag` };
 
   let similarBag: Bag | null = null;
@@ -420,13 +443,12 @@ export function learnFor(log: LearningLog, bag: Bag, bean: Bean, now: Date, rule
     if (fit.pairs > 0) learned.sensitivity = { b: fit.b, from: `from ${count(fit.pairs, 'pair')} of shots of this bag` };
   }
 
-  const lastBean = last && then(last);
   return {
     anchor,
     learned,
     source,
     log: current,
-    shift: lastBean ? { ...bagShift(lastBean, today, slope, rules), days: Math.max(0, (today.days_room ?? 0) - (lastBean.days_room ?? 0)) } : null,
+    shift: last ? beansSince(log, bag, bean, last, now, rules) : null,
     similarBag,
   };
 }

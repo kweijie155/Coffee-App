@@ -5,7 +5,7 @@ import type { Data } from './data';
 import { isBalancedBrew } from './filterLearning';
 import { flavours, type FlavourName } from './flavours';
 import { freshness } from './freshness';
-import { isBalancedShot } from './learning';
+import { isBalancedShot, isSince } from './learning';
 import { ms, newestFirst, type LogEntry } from './log';
 import { PROCESS, ROAST } from './words';
 
@@ -36,8 +36,7 @@ export function collection({ beans, roasters, bags, shots, brews, log }: Pick<Da
     if (!mine.length) return [];
     const [bag] = mine;
     const entries = all.filter((e) => e.bean_id === bean.id);
-    // Numbers from before the burrs were moved say nothing about the dial now.
-    const counts = entries.filter((e) => ms(e.timestamp) > (isShot(e) ? log.startedAt : log.filter.starts.at(-1) ?? -Infinity));
+    const counts = entries.filter((e) => isSince(log, e));
     const line = (kind: Line['kind'], from: LogEntry[]): Line => {
       const ofBag = from.filter((e) => e.bag_id === bag.id);
       const tried = ofBag.length ? ofBag : from;
