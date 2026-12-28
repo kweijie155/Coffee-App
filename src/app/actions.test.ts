@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrewPlan, Recommendation, ShotPlan } from '../engine';
 import { makeBackup, restoreBackup } from '../storage/backup';
 import { db, STORES } from '../storage/db';
-import { savePhoto } from '../storage/photos';
+import { saveBeansPhoto, savePhoto } from '../storage/photos';
 import { bag, bean, brew, logData, roaster, shot } from '../storage/testData';
 import type { Bag, Settings } from '../storage/types';
-import { deleteBag, replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
+import { deleteBag, guessRoast, replaceEverything, saveNewBrew, saveNewShot, type MadeBrew, type PulledShot } from './actions';
 import { answersFromBrewDraft, droppedBrewDraft, newBrewDraft, readBrewDraft, saveBrewDraft, startBrew, stopBrew, typeBrew } from './brewDraft';
 import { buildFilterLog, filterAnchorFrom } from './filterLearning';
 import { anchorFrom } from './learning';
@@ -164,6 +164,23 @@ describe('importing a backup over an unsaved shot and brew', () => {
   });
 });
 
+describe('another guess at the roast level', () => {
+  it('changes the level, stays a guess, and takes the anchors along', async () => {
+    const guessed = bean({ roast_class_resolved: 'medium', roast_class_confidence: 0.5 });
+    const pulledHere = shot({ taste: { extraction: 0, strength: 0, flags: [], tasted_in: 'straight' } });
+    const known = logData({ beans: [guessed], bags: [bag()], shots: [pulledHere] });
+    const anchor = anchorFrom(pulledHere, known, 'a1', new Date(START));
+    await db.beans.put(guessed);
+    await db.anchors.put(anchor);
+    await guessRoast({ ...known, anchors: [anchor] }, guessed, 'dark');
+    const now = (await db.beans.get('b1'))!;
+    expect(now).toEqual({ ...guessed, roast_class_resolved: 'dark' });
+    const [moved] = await db.anchors.toArray();
+    expect(moved).toEqual(anchorFrom(pulledHere, { ...known, beans: new Map([[now.id, now]]) }, 'a1', new Date(START)));
+    expect(moved).not.toEqual(anchor);
+  });
+});
+
 describe('deleting a bag that was added by mistake', () => {
   const counts = async () => Promise.all([db.bags, db.beans, db.photos, db.roasters].map((t) => t.count()));
   beforeEach(async () => {
@@ -171,8 +188,9 @@ describe('deleting a bag that was added by mistake', () => {
     await db.beans.put(bean());
     await db.bags.put(bag());
     await savePhoto('b1', { image: 'data:image/jpeg;base64,AAAA', colour: null }, new Date(START));
+    await saveBeansPhoto('b1', { image: 'data:image/jpeg;base64,BBBB', light: 30 }, new Date(START));
   });
-  it('takes the coffee with it, its photo, and a roaster nothing else is from', async () => {
+  it('takes the coffee with it, its photos, and a roaster nothing else is from', async () => {
     await deleteBag(bag());
     expect(await counts()).toEqual([0, 0, 0, 0]);
   });
@@ -181,10 +199,10 @@ describe('deleting a bag that was added by mistake', () => {
     await deleteBag(bag());
     expect(await counts()).toEqual([0, 1, 0, 1]);
   });
-  it('leaves the coffee and its photo when there is another bag of it', async () => {
+  it('leaves the coffee and its photos when there is another bag of it', async () => {
     await db.bags.put(bag({ id: 'second' }));
     await deleteBag(bag());
-    expect(await counts()).toEqual([1, 1, 1, 1]);
+    expect(await counts()).toEqual([1, 1, 2, 1]);
     expect((await db.bags.toArray())[0].id).toBe('second');
   });
   it('is not done when a shot or a brew was made with it', async () => {
@@ -193,6 +211,6 @@ describe('deleting a bag that was added by mistake', () => {
     await db.shots.clear();
     await db.brews.put(brew());
     await expect(deleteBag(bag())).rejects.toThrow();
-    expect(await counts()).toEqual([1, 1, 1, 1]);
+    expect(await counts()).toEqual([1, 1, 2, 1]);
   });
 });

@@ -194,9 +194,10 @@ describe('varieties', () => {
 
 describe('what the form does not ask', () => {
   const photo = { at: '2026-12-20T00:00:00.000Z', colour: { hue: 33, chroma: 0.18, light: 0.63 } };
+  const beans_photo = { at: '2026-12-20T00:00:00.000Z', light: 31.5 };
   it('stays with the coffee when K edits it', () => {
-    const before = bean({ id: 'bean-1', roaster_id: 'r-1', photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
-    expect(notOnForm(before)).toEqual({ id: 'bean-1', created_at: before.created_at, photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+    const before = bean({ id: 'bean-1', roaster_id: 'r-1', photo, beans_photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
+    expect(notOnForm(before)).toEqual({ id: 'bean-1', created_at: before.created_at, photo, beans_photo, buy_again: false, recipes: [], recipe_in_use: { espresso: 'r9' } });
   });
   it('is not there when it never was, so the backup stays valid', () => {
     expect(Object.keys(notOnForm(bean({ id: 'bean-1' }))).sort()).toEqual(['created_at', 'id']);

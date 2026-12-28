@@ -98,6 +98,11 @@
                 "properties": { "at": { "type": "string" }, "colour": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/BagColour" }] } },
                 "required": ["at", "colour"]
               },
+              "beans_photo": {
+                "type": "object",
+                "properties": { "at": { "type": "string" }, "light": { "type": ["number", "null"], "minimum": 0, "maximum": 100 } },
+                "required": ["at", "light"]
+              },
               "buy_again": { "type": "boolean" },
               "notes": { "type": "string" },
               "from_label": {

@@ -36,7 +36,7 @@ export const HELPER_DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https:/
 
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 declare const __APP_VERSION__: string; // set in vite.config.ts from package.json
 export const APP_VERSION = __APP_VERSION__;
