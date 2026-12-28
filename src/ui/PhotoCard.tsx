@@ -153,7 +153,7 @@ export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: 
       const pictures: string[] = [];
       for (const { file, turn } of sides.current) pictures.push(await photoForClaude(file, turn)); // one at a time: they are large
       const show = (text: string) => { if (mine === run.current) setShown((s) => ({ ...s, said: text.split('\n').slice(0, -1).filter(Boolean) })); };
-      const { text } = await askHelper(helper, { question: labelQuestion(pictures.length), pictures }, (p) => show(p.text), stopper.signal);
+      const text = await askHelper(helper, { question: labelQuestion(pictures.length), pictures }, show, stopper.signal);
       if (mine !== run.current) return;
       if (LINE.test(text)) give.current.onAnswer(text);
       else problem = { is: 'words', words: text };

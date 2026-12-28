@@ -1,6 +1,6 @@
 # The helper: one tap to Claude
 
-The coffee app can ask Claude to read a bag, or to look for recipes on the web. Asking Claude costs a little and needs a key, and a key must never be inside a web app: everyone who opens the app could read it.
+The coffee app can ask Claude to read a bag that your phone reads wrong. Asking Claude costs a little and needs a key, and a key must never be inside a web app: everyone who opens the app could read it.
 
 So the key lives here, in a small program on your own Cloudflare account. The app sends its question to the helper with a passcode, the helper adds the key and passes the question on to Claude, and the answer comes back the same way. The helper stores nothing.
 
@@ -33,15 +33,15 @@ It is easiest on a computer, with the coffee app open on your phone.
 
 ## What it costs
 
-You pay Claude for each question. Cloudflare costs nothing. The prices are Anthropic's, per million tokens (a token is about three quarters of a word), as of December 2026. The last two columns are estimates, not measurements: look at your first few questions in the Claude Console to see the real figure.
+You pay Claude for each question. Cloudflare costs nothing. The prices are Anthropic's, per million tokens (a token is about three quarters of a word), as of December 2026. The last column is an estimate, not a measurement: look at your first few questions in the Claude Console to see the real figure.
 
-| `MODEL` | In / out | One bag | One search for recipes |
-| --- | --- | --- | --- |
-| `claude-opus-5-6` (set now) | $4 / $20 | about 6 cents | about 20 to 40 cents |
-| `claude-sonnet-5-6` | $2 / $10 | about 3 cents | about 12 to 22 cents |
-| `claude-haiku-5-5` | $0.10 / $0.50 | under 1 cent | about 4 to 6 cents |
+| `MODEL` | In / out | One bag |
+| --- | --- | --- |
+| `claude-opus-5-6` (set now) | $4 / $20 | about 6 cents |
+| `claude-sonnet-5-6` | $2 / $10 | about 3 cents |
+| `claude-haiku-5-5` | $0.10 / $0.50 | under 1 cent |
 
-All in US dollars. A search for recipes looks things up at most five times, at 1 cent each, whichever model does it. Opus is the most careful of the three, which matters most for small or curved print and for telling a good recipe from a bad one.
+All in US dollars. Opus is the most careful of the three, which matters most for small or curved print. The helper gives Claude no tools, so a question can't start a search on the web.
 
 ## Change something
 
@@ -56,7 +56,7 @@ When the helper itself gets better in this project, your copy stays as it is. To
 
 ## Good to know
 
-- **What is sent to Claude:** the photos you took of the bag. For recipes: what the app knows about the coffee (roaster, name, origin, process, roast, tasting notes) and which machine, basket, brewer and grinder you use. Never your shots, brews or notes.
+- **What is sent to Claude:** the photos you took of the bag, and a question that is the same for everyone. Never your shots, brews or notes.
 - **What Anthropic keeps:** Claude Opus 5.6 only works when Anthropic may keep what is sent for 30 days.
 - **A second Claude steps in** when a safety check stops the first one by mistake. That is switched on (`fallbacks` in `src/index.ts`). Haiku doesn't have it.
 - **Your passcode stays on your phone** and isn't in the app's backup. On a new phone, connect again with the same address and passcode.

@@ -72,6 +72,7 @@ Every rule carries a tag. Keep it in the data so the UI can show how sure it is.
 
 - `data/tasting.json` (taste words and exercises) and many rules the app needed in numbers. `SPEC.md` section 9 lists every change with its tag.
 - Recipes from elsewhere: a new part of `07` and `data/conversion.json`.
+- A library of published recipes: `data/recipe_library.json`.
 - Photos: `08` now says how the app reads one, and what Claude is asked.
 
 ## Suggested build order

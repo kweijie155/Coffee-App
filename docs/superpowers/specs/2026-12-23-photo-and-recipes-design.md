@@ -2,6 +2,8 @@
 
 23 December 2026. Part 2 of K's request. It is built on the branch and shown to K before anything goes live.
 
+Since 28 December 2026 Claude no longer searches for recipes, because K doesn't want the Claude API for that. The app has a library of published recipes instead: see `2026-12-28-library-upkeep-and-recap-design.md`. Reading a bag and carrying a recipe over still work as described here.
+
 ## What K asked
 
 > lets explore options of taking / uploading picture of bean bags to fill up the app. Also are we able to have the app search for best recipe for said beans? grinder / espresso machine might be different so there should be a way to convert it. tell me what changed before pushing to live.

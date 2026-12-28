@@ -50,9 +50,9 @@ Files: `src/screens/Recipes.tsx`, `src/ui/AddRecipe.tsx` (now `FindRecipe.tsx` f
 
 Files gone: `src/claude/search.ts` + test, `src/ui/Searching.tsx`, `Pages` in `src/ui/Scenes.tsx`, their styles. Changed: `src/claude/stream.ts`, `helper.ts`, `helper/src/index.ts`, their tests, `ClaudeSetup.tsx`, `Settings.tsx`, `helper/README.md`, `CLAUDE.md`, `README.md`, `SPEC.md`, chapters 07, 08 and 09, knowledge bank `README.md`.
 
-- [ ] Tests first: the helper gives Claude no tools, whatever the app sends; the answer is read without searches in it.
-- [ ] Take the code out, then `npx tsc`, the suite, and a search for what is left over (`grep -rn "search" src helper`).
-- [ ] Documents. Commit "Recipes no longer need Claude".
+- [x] Tests first: the helper gives Claude no tools, whatever the app sends; the answer is read without searches in it.
+- [x] Take the code out, then `npx tsc`, the suite, and a search for what is left over (`grep -rn "search" src helper`).
+- [x] Documents. Commit "Recipes no longer need Claude".
 
 ## Task 4: the camera opens straight away
 

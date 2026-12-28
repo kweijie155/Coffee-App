@@ -1,10 +1,9 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { RecipeView } from '../app/recipeCards';
 import { clock, sentence } from '../app/words';
-import { siteOf } from '../claude/stream';
 import { recipeName, type FoundRecipe } from '../engine';
+import { siteOf } from '../lib/sites';
 import { Icon, type IconName } from './Icon';
-import { unseen } from './ReadRecipes';
 import { RecipePicture } from './RecipePicture';
 import { Scales } from './Scales';
 import { useSeen } from './seen';
@@ -12,6 +11,9 @@ import { useSeen } from './seen';
 const FIT: Record<NonNullable<FoundRecipe['fit']>, string> = { this_coffee: 'For this coffee', this_roaster: 'For this roaster\'s coffees', similar_coffee: 'For a similar coffee', method: 'For any coffee' };
 const POURS = { theirs: 'Their pours on your Switch', own: 'The app\'s own pours' };
 export const cardId = (recipe: FoundRecipe | null) => `recipe-${recipe?.id ?? 'own'}`;
+
+// From when Claude searched for recipes: it named a page that it never came across, or none.
+const unseen = (url: string | null) => (url ? `${siteOf(url)} didn't come up in the search, so check the numbers there.` : 'Claude names no page for it, so be careful with the numbers.');
 
 const Fold = ({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) => <details className="fold"><summary><Icon name={icon} />{title}</summary>{children}</details>;
 
@@ -32,7 +34,7 @@ export function RecipeCard({ recipe, view, used, isNew = false, notes, onUse, on
           {view.method && <p className="hint">{view.method}</p>}
           {recipe?.fit && <p className="fits" data-fit={recipe.fit}><Icon name={recipe.fit === 'this_coffee' ? 'bags' : 'bean'} />{FIT[recipe.fit]}</p>}
           {recipe?.why && <p className="hint">{sentence(recipe.why)}</p>}
-          {recipe?.page_seen === false && <p className="hint caution">{unseen(recipe)}</p>}
+          {recipe?.page_seen === false && <p className="hint caution">{unseen(recipe.url)}</p>}
         </div>
       </header>
       {recipe ? <Sides view={view} title={title} /> : (

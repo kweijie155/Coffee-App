@@ -103,7 +103,6 @@ describe('what may be asked', () => {
     expect(await no({ question, pictures: [7] })).toEqual([400, 'question']);
     expect(await no({ question: '  ' })).toEqual([400, 'question']);
     expect(await no({ question: ['a'] })).toEqual([400, 'question']);
-    expect(await no({ question, so_far: 'x' })).toEqual([400, 'question']);
     expect(await no(null, { raw: '{"question":' })).toEqual([400, 'question']);
     expect(await no(null, { raw: 'null' })).toEqual([400, 'question']);
     expect(await no({ question, pictures: [`/9j/${'A'.repeat(12_000_000)}`] })).toEqual([413, 'size']);
@@ -129,7 +128,6 @@ describe('the question to Claude', () => {
     expect([headers.get('x-api-key'), headers.get('authorization')].join()).toContain('sk-ant-not-a-real-key');
     const image = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: PHOTO } };
     expect(body).toMatchObject({ model: 'claude-opus-5-6', max_tokens: 16_000, stream: true, output_config: { effort: 'medium' }, messages: [{ role: 'user', content: [image, image, { type: 'text', text: question }] }] });
-    expect(body.tools).toBeUndefined();
     expect(JSON.stringify([...res.headers])).not.toContain('sk-ant');
   });
 
@@ -140,24 +138,14 @@ describe('the question to Claude', () => {
     expect(asked[0].headers.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01');
   });
 
-  it('may search the web only when asked to, and only so often', async () => {
+  // Older versions of the app could ask for a search. Nothing can turn that on again.
+  it('gives Claude no tools, whatever the app sends', async () => {
     claude(streaming());
-    await send({ question, search: true });
-    expect(asked[0].body.tools).toEqual([
-      { type: 'web_search_20260318', name: 'web_search', max_uses: 5 },
-      { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 6, max_content_tokens: 8_000 },
-    ]);
-  });
-
-  it('goes on where Claude paused, with its words unchanged', async () => {
-    claude(streaming());
-    const first = [{ type: 'thinking', thinking: '', signature: 'abc' }, { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'kochere' } }];
-    await send({ question, search: true, so_far: { content: [first], container: 'container_1' } });
-    expect(asked[0].body.messages).toEqual([{ role: 'user', content: [{ type: 'text', text: question }] }, { role: 'assistant', content: first }]);
-    expect(asked[0].body.container).toBe('container_1');
-    await send({ question, search: true, so_far: { content: [first, first], container: null } });
-    expect(asked[1].body.messages).toHaveLength(3);
-    expect(asked[1].body).not.toHaveProperty('container');
+    const more = { search: true, tools: [{ type: 'web_search_20260318', name: 'web_search' }], so_far: { content: [[{ type: 'text', text: 'Hm' }]], container: 'container_1' }, model: 'other', max_tokens: 99_000 };
+    await send({ question, ...more });
+    const { tools, container, messages, model, max_tokens } = asked[0].body;
+    expect({ tools, container, model, max_tokens }).toEqual({ tools: undefined, container: undefined, model: 'claude-opus-5-6', max_tokens: 16_000 });
+    expect(messages).toEqual([{ role: 'user', content: [{ type: 'text', text: question }] }]);
   });
 });
 
@@ -191,15 +179,15 @@ describe('the answer', () => {
       [failing(429, 'rate_limit_error'), [503, 'busy']],
       [failing(529, 'overloaded_error'), [503, 'busy']],
       [failing(500, 'api_error'), [503, 'busy']],
-      [failing(400, 'invalid_request_error', 'web search is not enabled'), [502, 'claude']],
+      [failing(400, 'invalid_request_error', 'That model is not possible.'), [502, 'claude']],
       [failing(404, 'not_found_error'), [502, 'claude']],
     ];
     for (const [answer, expected] of cases) {
       claude(answer);
       expect(await refused(send({ question }))).toEqual(expected);
     }
-    claude(failing(400, 'invalid_request_error', 'web search is not enabled'));
-    expect((await (await send({ question })).json() as { detail: string }).detail).toContain('web search is not enabled');
+    claude(failing(400, 'invalid_request_error', 'That model is not possible.'));
+    expect((await (await send({ question })).json() as { detail: string }).detail).toContain('That model is not possible.');
   });
 
   it('or that Claude can\'t be reached', async () => {

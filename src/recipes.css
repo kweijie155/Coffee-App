@@ -8,7 +8,7 @@
 .recipes-read li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 12px; align-items: start; font-weight: 600; overflow-wrap: anywhere; }
 .recipes-read .icon { justify-self: center; color: var(--accent); }
 .recipes-read small { grid-column: 2; color: var(--muted); font-size: 0.9375rem; font-weight: 400; }
-:is(.recipes-read, .found) .caution { color: var(--warn-ink); }
+.found .caution { color: var(--warn-ink); }
 
 /* The recipes that come with the app (LibraryRows.tsx): the ones that suit the coffee,
    and all of them in the panel. The whole row is the button. */
@@ -144,14 +144,8 @@
 .recipe-rows .recipe-row { border-width: 1px 0 0; }
 .recipe-rows .recipe-row:first-child { border: 0; }
 
-/* The brewer, small, and the pages in the empty list (RecipePicture.tsx, Scenes.tsx) */
+/* The brewer, small (RecipePicture.tsx) */
 .poured.brewing { fill: var(--brewed); }
 .drink-picture .grounds { fill: var(--grounds); }
 .runs { fill: none; stroke: var(--brewed); stroke-width: 2.2; stroke-linecap: round; }
 .lever-line { stroke: var(--accent); stroke-width: 2.6; }
-.page-cup { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.looks-glass { fill: #bfdbe2; fill-opacity: 0.4; stroke: var(--dark); stroke-width: 4; }
-.looks-hand { fill: none; stroke: var(--dark); stroke-width: 8; stroke-linecap: round; }
-@media (prefers-color-scheme: dark) {
-  .page-cup { stroke: #0b6b57; }
-}

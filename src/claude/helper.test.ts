@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import helperCode from '../../helper/src/index';
 import { askHelper, helperAddress, makePasscode, MOST_PHOTOS, tryHelper, type Helper } from './helper';
-import type { Progress } from './stream';
-import { RECIPE, recipeSearch } from './testStream';
+import { BAG, bagRead } from './testStream';
 
 // The real helper, with something that stands in for Claude behind it.
 const APP = 'https://app.example';
@@ -40,42 +39,19 @@ afterEach(() => vi.unstubAllGlobals());
 const why = (answer: Promise<unknown>) => answer.then(() => 'fine', (e: { why?: string }) => e.why ?? String(e));
 
 describe('asking through the helper', () => {
-  it('gives the answer and the pages behind it', async () => {
-    answers = [sse(recipeSearch())];
-    const seen: Progress[] = [];
-    const answer = await askHelper(helper, { question: 'Find recipes.', search: true }, (p) => seen.push(p));
-    expect(answer).toEqual({ text: RECIPE, pages: [expect.objectContaining({ opened: true }), expect.objectContaining({ opened: false })] });
-    expect(seen.at(-1)!.doing.step).toBe('writing');
-    expect(asked[0].tools).toHaveLength(2);
-  });
-
-  it('knows how many photos the helper takes', async () => {
-    answers = [sse(recipeSearch())];
-    const send = (many: number) => why(askHelper(helper, { question: 'Read this.', pictures: Array(many).fill('/9j/abc=') }));
-    expect([await send(MOST_PHOTOS), await send(MOST_PHOTOS + 1)]).toEqual(['fine', 'size']);
-  });
-
-  it('sends the photos along', async () => {
-    answers = [sse(recipeSearch())];
-    await askHelper(helper, { question: 'Read this.', pictures: ['/9j/abc='] });
+  it('sends the photos along, and gives the answer while it comes', async () => {
+    answers = [sse(bagRead())];
+    const seen: string[] = [];
+    expect(await askHelper(helper, { question: 'Read this.', pictures: ['/9j/abc='] }, (text) => seen.push(text))).toBe(BAG);
+    expect(seen.at(-1)).toBe(BAG);
     expect(asked[0].messages[0].content.map((c: { type: string }) => c.type)).toEqual(['image', 'text']);
     expect(asked[0].tools).toBeUndefined();
   });
 
-  it('lets Claude go on by itself after a break, and keeps the pages', async () => {
-    answers = [sse(recipeSearch({ stop: 'pause_turn', text: 'Let me look a bit further. This one looks promising too.' })), sse(recipeSearch({ stop: 'pause_turn' })), sse(recipeSearch({ text: 'Recipe: Filter\nCoffee: 16 g\nWater: 260 g\nTime: 3:00 and nothing else here' }))];
-    const answer = await askHelper(helper, { question: 'Find recipes.', search: true });
-    expect(answer.text).toContain('Coffee: 16 g');
-    expect(answer.pages).toHaveLength(2);
-    expect(asked.map((a) => a.messages.length)).toEqual([1, 2, 3]);
-    expect(asked[2].messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant', 'assistant']);
-    expect(asked.map((a) => a.container)).toEqual([undefined, 'container_1', 'container_1']);
-  });
-
-  it('but not forever', async () => {
-    answers = Array(9).fill(sse(recipeSearch({ stop: 'pause_turn' })));
-    expect(await why(askHelper(helper, { question: 'Find recipes.', search: true }))).toBe('cut');
-    expect(asked).toHaveLength(5);
+  it('knows how many photos the helper takes', async () => {
+    answers = [sse(bagRead())];
+    const send = (many: number) => why(askHelper(helper, { question: 'Read this.', pictures: Array(many).fill('/9j/abc=') }));
+    expect([await send(MOST_PHOTOS), await send(MOST_PHOTOS + 1)]).toEqual(['fine', 'size']);
   });
 });
 
@@ -91,8 +67,8 @@ describe('when it doesn\'t work', () => {
     expect(await ask()).toBe('key');
     answers = [no(402, 'billing_error')];
     expect(await ask()).toBe('credit');
-    answers = [no(400, 'invalid_request_error', 'Web search is not enabled.')];
-    await expect(askHelper(helper, { question: 'Hello' })).rejects.toMatchObject({ why: 'claude', message: 'Web search is not enabled.' });
+    answers = [no(400, 'invalid_request_error', 'That model is not possible.')];
+    await expect(askHelper(helper, { question: 'Hello' })).rejects.toMatchObject({ why: 'claude', message: 'That model is not possible.' });
   });
 
   it('tells no internet from a wrong address', async () => {

@@ -99,8 +99,7 @@ The independent review's full report, with every correction and its source, is `
 - Honest Coffee Guide, one size chart for all grinders and what a V60 needs on it: https://honestcoffeeguide.com/coffee-grind-size-chart/, https://honestcoffeeguide.com/pour-over-grind-size/. The page of each grinder is under `source` in `data/conversion.json`, for example https://honestcoffeeguide.com/comandante-c40-mk4-grind-settings/
 - Honest Coffee Guide on why sizes for conical burrs are estimates: https://honestcoffeeguide.com/why-conical-burr-microns-per-step-are-always-wrong/
 - Two other converters, which give other numbers: https://www.parthjadhav.com/products/bloom/grinder-converter, https://dabov.us/tools/grind-size-calculator
-- Roasters that publish a recipe for each coffee, which is why the search starts with the roaster: https://dropcoffee.com/blogs/news/currant-espresso-recipes, https://onacoffee.com.au/blogs/brewguides/ethiopia-gersay-washed, https://somospuchero.com/en/espresso-and-v60-recipe-ethiopia-adado
-- Claude's web search and web fetch: https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool, https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
+- Roasters that publish a recipe for each coffee, which is why a roaster's own recipe comes first: https://dropcoffee.com/blogs/news/currant-espresso-recipes, https://onacoffee.com.au/blogs/brewguides/ethiopia-gersay-washed, https://somospuchero.com/en/espresso-and-v60-recipe-ethiopia-adado
 - The text reader on the phone: PaddleOCR, https://github.com/PaddlePaddle/PaddleOCR. Where its files come from and their licences: `public/reader/README.md`
 
 ## Added for the library of published recipes (December 2026)

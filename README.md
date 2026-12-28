@@ -11,7 +11,7 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 - **Add a coffee** with a photo of the bag, by pasting the label text, or by typing.
 - **Keep a collection of beans.** A card for each coffee, in the colour of its bag and with your own photo of it, shows how fresh it is and what worked.
 - **Get a first recipe** for one particular set of gear: Rocket Appartamento TCA, Timemore Sculptor 064S, Hario V60 Switch 02.
-- **Use a recipe from elsewhere.** From the bag, a website or a search by Claude, carried over to that gear.
+- **Use a recipe from elsewhere.** 48 published ones come with the app, each with its source. One from the bag or a website can be pasted. All are carried over to that gear.
 - **Time the shot or brew, say how it tasted,** and get one change for the next one, with the reason.
 - **See where the shots are going.** A small map over the grinder dial shows each one by its grind and its taste.
 - **Go back to what worked.** Every shot is linked to its coffee, and "Use again" puts its recipe back on Dial in.
@@ -41,7 +41,7 @@ Every push to `main` runs the tests and then publishes the app.
 | `src/engine/` | From a coffee to a recipe, and from a taste to the next change |
 | `src/parser/` | Reads labels and recipes out of text |
 | `src/reader/` | Reads the text on a photo, on the phone itself |
-| `src/claude/`, `helper/` | Asking Claude. `helper/README.md` is the guide for setting up one-tap search |
+| `src/claude/`, `helper/` | Asking Claude to read a difficult bag, which is optional. `helper/README.md` is the guide for setting it up |
 | `src/screens/`, `src/ui/`, `src/app/` | The screens and what they need |
 | `src/storage/` | What is kept on the phone, backup and import |
 

@@ -103,7 +103,7 @@ A field at or below `paste_confidence.check_at_or_below` is marked **Check this*
 
 ## What Claude is asked
 
-`src/claude/question.ts` writes both questions: one to read the photos of a bag, one to search the web for recipes. They hold what is on the bag and the gear, and nothing else about the user. The app sends them through the helper, or copies them for the Claude app, and the user can read them first.
+`src/app/questions.ts` writes two questions. The one to read the photos of a bag goes through the helper, or is copied for the Claude app. The one for recipes is only copied, for any chat app that can search the web. They hold what is on the bag and the gear, and nothing else about the user, who can read them first.
 
 Claude answers in plain lines, not in JSON. The user can read and correct them, an answer that was copied only half still works, and the same parser reads a bag, a website and Claude. The answer to a photo:
 
@@ -150,7 +150,7 @@ Rules in the question about recipes:
 
 - The roaster's own recipe for this coffee first, then the roaster's usual one, then one for a similar coffee, then a well-known one for this way of brewing. At most 3.
 - Their own numbers and their own grinder setting. The app does the converting.
-- Only pages that were really opened, and nothing from memory. The helper passes on which pages Claude saw, and a link that isn't among them gets a note to check the numbers there.
+- Only pages that were really opened, and nothing from memory. The app can't check that, so the card of the recipe has the link.
 
 ## Estimating roast from a bean photo
 

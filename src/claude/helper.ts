@@ -1,25 +1,18 @@
 // Asks Claude through K's own helper (see the helper folder), which holds the key.
 import { ClaudeProblem, SAYS, type Why } from './problem';
-import { readAnswer, type Block, type Page, type Progress } from './stream';
+import { readAnswer } from './stream';
 
 export interface Helper { address: string; passcode: string }
-export interface Ask { question: string; pictures?: string[]; search?: boolean } // pictures: JPEG in base64
+export interface Ask { question: string; pictures?: string[] } // pictures: JPEG in base64
 
 export const MOST_PHOTOS = 4; // The helper takes no more at a time
-// Claude sometimes takes a break during a long search, and goes on when asked again.
-const ROUNDS = 5;
 const TRY_MS = 15_000;
 
-export async function askHelper(helper: Helper, ask: Ask, onProgress: (p: Progress) => void = () => {}, signal?: AbortSignal): Promise<{ text: string; pages: Page[] }> {
-  let before: { content: Block[][]; container: string | null; pages: Page[] } = { content: [], container: null, pages: [] };
-  for (let round = 0; round < ROUNDS; round++) {
-    const res = await send(helper, '/ask', { ...ask, ...(round > 0 && { so_far: { content: before.content, container: before.container } }) }, signal);
-    if (!res.body || !res.headers.get('content-type')?.includes('event-stream')) throw new ClaudeProblem('address');
-    const { text, pages, paused, content, container } = await readAnswer(res.body, onProgress, before);
-    if (!paused) return { text, pages };
-    before = { content: [...before.content, content], container, pages };
-  }
-  throw new ClaudeProblem('cut');
+// Gives the answer, and calls onText with what there is of it while it comes in.
+export async function askHelper(helper: Helper, ask: Ask, onText?: (text: string) => void, signal?: AbortSignal): Promise<string> {
+  const res = await send(helper, '/ask', ask, signal);
+  if (!res.body || !res.headers.get('content-type')?.includes('event-stream')) throw new ClaudeProblem('address');
+  return readAnswer(res.body, onText);
 }
 
 // Whether the address, the passcode and the key are right. Costs nothing. Gives the
