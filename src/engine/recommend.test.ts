@@ -14,6 +14,7 @@ const DATA_TAGS: Record<string, TraceTag> = {
   'coin sourced: Barista Hustle; doses heuristic': 'heuristic',
   consensus: 'consensus',
   'consensus; heuristic size': 'heuristic',
+  'consensus; heuristic for medium_light and medium_dark': 'heuristic',
   'consensus; heuristic step sizes': 'heuristic',
   consensus_direction: 'heuristic',
   heuristic: 'heuristic',

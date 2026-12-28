@@ -297,8 +297,8 @@
     "medium": [7, 14],
     "medium_dark": [4, 10],
     "dark": [2, 7],
-    "tag": "consensus (typical, 04 \"Rest after roast\"); medium_light and medium_dark lie between their neighbours: heuristic",
-    "note": "First and last day of the best days for espresso, in days at room temperature like min_rest_days. Only shown to the user, as how fresh the coffee is. No recipe uses it: older beans have aging_model."
+    "tag": "consensus; heuristic for medium_light and medium_dark",
+    "note": "First and last day of the best days for espresso (04, Rest after roast), in days at room temperature like min_rest_days. medium_light and medium_dark lie between their neighbours. Only shown to the user, as how fresh the coffee is. No recipe uses it: older beans have aging_model."
   },
   "tca_mapping": {
     "preset_temps_c_nominal": {
