@@ -318,6 +318,14 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .grind-words { display: grid; align-items: center; }
 .grind-words > * { grid-area: 1 / 1; min-width: 0; }
 .away { visibility: hidden; }
+/* How long the shot would take there: a mark that moves over the time of the recipe */
+.grind-words > .expect { grid-area: 2 / 1; display: flex; align-items: center; gap: 0 8px; color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
+.expect.right { color: var(--accent); }
+.expect-scale { position: relative; flex: 0 1 7rem; min-width: 0; height: 14px; }
+.expect-scale::before { content: ''; position: absolute; inset: 5px 0; border-radius: 2px; background: var(--line); }
+.expect-scale i { position: absolute; inset-block: 1px; left: calc(var(--from) * 100%); width: calc((var(--to) - var(--from)) * 100%); min-width: 8px; border-radius: 4px; background: var(--accent); }
+.expect-scale b { position: absolute; inset: 0; translate: calc(var(--at) * 100%); }
+.expect-scale b::before { content: ''; position: absolute; left: -1.5px; width: 3px; height: 100%; border-radius: 1.5px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface); }
 .grind-hint { color: var(--muted); font-size: 0.9375rem; line-height: 1.3; }
 .grind-hint strong { color: var(--accent); }
 .grind-hint button { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
@@ -689,6 +697,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .machine, .dial-in > .recipe ~ * { order: 1; }
   .button.machine { min-width: 0; }
 }
+/* No room for the scale beside its words on a small phone, or with large text */
+@container (width < 17rem) { .expect-scale { display: none; } }
 @container (width < 15rem) {
   .scale-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .scale-row span { grid-auto-flow: column; align-items: center; min-height: 48px; font-size: 1.125rem; }

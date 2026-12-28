@@ -98,8 +98,8 @@ export function totals(data: LogData): { shots: number; brews: number; ground_g:
 export function dueNow(states: JobState[], laterUntil: string | null, today: string): JobState | null;
 ```
 
-- [ ] Tests: days of use, not days; machine days are days with a shot, grinder days with anything; counts from `since` when never done; the old `maintenance` event counts for both machine jobs it stood for; K's own interval and switched off; only the most overdue one is offered; "Later" holds until tomorrow.
-- [ ] Screen, reminder, the questions before burrs and detergent as in Settings. Commit.
+- [x] Tests: days of use, not days; machine days are days with a shot, grinder days with anything; counts from `since` when never done; the old `maintenance` event counts for both machine jobs it stood for; K's own interval and switched off; only the most overdue one is offered; "Later" holds until tomorrow.
+- [x] Screen, reminder, the questions before burrs and detergent as in Settings. Commit.
 
 ## Task 8: what if
 
@@ -109,8 +109,8 @@ Files: `src/engine/learn.ts` (`timeAt`) + test, `src/ui/GrindDial.tsx`, `DialIn.
 export function timeAt(shot: TimedShot, setting: number, yield_g: number, b: number, rules?: Rules): number; // seconds from lever up
 ```
 
-- [ ] Tests: the same setting gives the same time; finer is slower by the factor the grinder has; more in the cup takes longer the way the time window does; it undoes `stepsToTarget`.
-- [ ] The line beside the ring. Commit.
+- [x] Tests: the same setting gives the same time; finer is slower by the factor the grinder has; more in the cup takes longer the way the time window does; it undoes `stepsToTarget`.
+- [x] The line beside the ring. Commit.
 
 ## Task 9: how much is left, and when to buy
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { prepareBean } from './bean';
-import { bagShift, coinTest, fitAging, fitSensitivity, onlyGrindChanged, pauseUnrepeatable, repeatGap, timeFromLeverUp, type AgedShot, type TimedShot } from './learn';
+import { bagShift, coinTest, fitAging, fitSensitivity, logFlow, onlyGrindChanged, pauseUnrepeatable, repeatGap, stepsToTarget, timeAt, timeFromLeverUp, usableTimes, type AgedShot, type TimedShot } from './learn';
 import { defaultRules } from './rules';
 import type { BeanInput } from './types';
+import { timeWindow } from './window';
 
 const shot = (c: Partial<TimedShot> = {}): TimedShot => ({
   dose_g: 18, yield_g: 36, time_s: 27, first_drip_s: 7, grind_setting: 1.8, grind_rpm: 1000, tca_preset: 2, flush_level: 'standard',
@@ -146,5 +147,42 @@ describe('coin test', () => {
     const first = { dose_g: 16, mark: 'deep' as const };
     expect(coinTest([first], doses)).toEqual({ next: 15, largest: null });
     expect(coinTest([first, { dose_g: 15, mark: 'slight' }], doses)).toEqual({ next: null, largest: 15 });
+  });
+});
+
+describe('how long a shot would take with other settings', () => {
+  const B = 0.13;
+  it('is the same for the same settings', () => {
+    expect(timeAt(shot(), 1.8, 36, B)).toBeCloseTo(27, 10);
+  });
+  it('is longer for each step finer, by as much as the grinder does it', () => {
+    expect(timeAt(shot(), 1.6, 36, B)).toBeCloseTo(7 + 20 * Math.exp(0.26), 10);
+    expect(timeAt(shot(), 2.1, 36, 0.2)).toBeCloseTo(7 + 20 * Math.exp(-0.6), 10);
+  });
+  it('is longer for more in the cup, by as much as the time window', () => {
+    const middle = (y: number) => (timeWindow(18, y)[0] + timeWindow(18, y)[1]) / 2;
+    expect(timeAt(shot(), 1.8, 40, B) - 27).toBeCloseTo(middle(40) - middle(36), 10);
+  });
+  it('counts from lever up, also after a scale that starts at the first drip', () => {
+    expect(timeAt(shot({ timer_source: 'first_drip', time_s: 20, first_drip_s: null }), 1.8, 36, B)).toBeCloseTo(27, 10);
+  });
+  it('is never shorter than the first drip takes', () => {
+    expect(timeAt(shot(), 6, 10, B)).toBe(7);
+  });
+  it('agrees with the steps the app suggests: they lead to the middle of the window', () => {
+    const [low, high] = timeWindow(18, 36);
+    const target = logFlow((low + high) / 2, 7);
+    for (const time_s of [16, 19, 22, 34, 41, 50]) {
+      const actual = shot({ time_s });
+      const steps = stepsToTarget(logFlow(time_s, 7), target, B); // whole steps, so at most half a step away
+      expect(Math.abs(logFlow(timeAt(actual, 1.8 + steps / 10, 36, B), 7) - target)).toBeLessThanOrEqual(B / 2 + 1e-9);
+    }
+  });
+});
+
+describe('the shots whose time says something about the grind', () => {
+  it('leaves out choked ones, another RPM, times out of range and shots that don\'t count', () => {
+    const good = shot();
+    expect(usableTimes([good, shot({ taste: null }), shot({ grind_rpm: 800 }), shot({ time_s: 8, grind_setting: 2.4 }), shot({ time_s: 75, grind_setting: 1.2 }), shot({ weight: { time: 0, taste: 0 } })], 1000)).toEqual([good]);
   });
 });

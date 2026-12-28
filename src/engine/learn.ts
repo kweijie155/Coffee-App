@@ -106,16 +106,22 @@ function weightedMedian(values: { value: number; weight: number }[]): number {
   return sorted[sorted.length - 1].value;
 }
 
+// The shots whose time says something about the grind. Not one that choked, ran far
+// outside the usual, doesn't repeat, or is left out by another guardrail.
+export function usableTimes<T extends TimedShot>(shots: T[], rpm: number | null, rules: Rules = defaultRules): T[] {
+  const [minTime, maxTime] = rules.esp.guardrails.no_sensitivity_update_if_time_s_outside;
+  return pauseUnrepeatable(shots, rules).filter((s) => {
+    const time = timeFromLeverUp(s, rules);
+    return s.taste !== null && (s.grind_rpm ?? null) === rpm && timeWeight(s) > 0 && time >= minTime && time <= maxTime;
+  });
+}
+
 // ln(t_flow) = a - b * setting_steps, for shots of one bag, feed method and RPM.
 // b is the median slope over pairs where only the grind changed, pulled toward
 // the prior while there are few pairs.
 export function fitSensitivity(shots: TimedShot[], rpm: number | null, rules: Rules = defaultRules): Sensitivity {
   const model = rules.esp.sensitivity_model;
-  const [minTime, maxTime] = rules.esp.guardrails.no_sensitivity_update_if_time_s_outside;
-  const usable = pauseUnrepeatable(shots, rules).filter((s) => {
-    const time = timeFromLeverUp(s, rules);
-    return s.taste !== null && (s.grind_rpm ?? null) === rpm && timeWeight(s) > 0 && time >= minTime && time <= maxTime;
-  });
+  const usable = usableTimes(shots, rpm, rules);
   const slopes: { value: number; weight: number }[] = [];
   usable.forEach((a, i) => {
     for (const b of usable.slice(i + 1)) {
@@ -136,6 +142,17 @@ export function fitSensitivity(shots: TimedShot[], rpm: number | null, rules: Ru
 // Steps between a flow time and the one aimed for. Positive means the shot ran
 // slow, so coarser.
 export const stepsToTarget = (logActual: number, logTarget: number, b: number) => pyRound((logActual - logTarget) / b);
+
+// How long a shot would take at another setting and yield, in seconds from lever up.
+// It turns stepsToTarget around: that one says how far to turn the grinder for a time.
+// More in the cup adds as many seconds as it does to the time window.
+export function timeAt(shot: TimedShot, setting: number, yieldG: number, b: number, rules: Rules = defaultRules): number {
+  const { first_drip_default_s } = rules.esp.sensitivity_model;
+  const drip = shot.first_drip_s ?? first_drip_default_s;
+  const moved = (setting - shot.grind_setting) / rules.gear.grinder.dial.step_unit;
+  const flow = (timeFromLeverUp(shot, rules) - drip) * Math.exp(-b * moved);
+  return Math.max(drip, drip + flow + (yieldG - shot.yield_g) / rules.esp.time_window_model.late_flow_g_per_s);
+}
 
 // A balanced shot, for the aging fit.
 export interface AgedShot {

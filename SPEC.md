@@ -383,6 +383,13 @@ The algorithm is `07-recommendation-engine.md`. This section only says how it ap
 
 ![Sliding the dial. The grey dot is the thumb](docs/screenshots/slide-grind.gif)
 
+**What if.** Beside the ring the card says how long the shot would take where the ring stands, for example "Runs about 35 s", with a mark on a small scale and the recipe's time in green (`src/app/whatIf.ts`, `src/ui/ExpectedTime.tsx`).
+
+- It starts from the last shot of the bag that says something about the grind, moved to how old the beans are today, and goes by how much one step changes the time (section 6.5). It is the sensitivity model of the next-shot rules, turned around.
+- It says "roughly" until two of K's shots differ in the grind alone. Under 12 s and over 60 s it gives no number, because the app doesn't learn from such shots either.
+- There is nothing without such a shot: on a new bag, after another dose or RPM, or when the last ones choked or pointed at the puck.
+- It is only shown. The suggestion for the next shot doesn't use it.
+
 **The map of the shots.** Over the ring, with the first shot of a bag (`src/app/shotMap.ts`, `src/ui/ShotMap.tsx`):
 
 - Each shot of this bag, made with the recipe in use, is a bead. Across is its grind, on the same scale as the ring under it. Up is bitter, down is sour, and the band in the middle is balanced. A line joins them in order, and an open ring marks what the recipe says next.
