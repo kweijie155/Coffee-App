@@ -72,13 +72,14 @@ interface Props {
   look: BeanLook;
   onRead: (pieces: Piece[], adding: boolean) => void; // the text and its places. adding: another side of the same bag
   onAnswer: (answer: string) => void; // what Claude read, through K's helper
+  onPhoto: (photo: Blob | null) => void; // the first side of the bag, to keep with the coffee. null: K took it back
   onAsk: () => void; // K wants to ask by way of the Claude app
   children?: ReactNode; // what came out of it, once something did
 }
 
 // A photo of the bag, read on the phone itself, and by Claude when K asks for that.
 // The card shows what is happening to it.
-export function PhotoCard({ look, onRead, onAnswer, onAsk, children }: Props) {
+export function PhotoCard({ look, onRead, onAnswer, onPhoto, onAsk, children }: Props) {
   const [helper] = useHelper();
   const [shown, setShown] = useState(START);
   const [first, setFirst] = useState(false); // the reader isn't on this phone yet
@@ -87,10 +88,10 @@ export function PhotoCard({ look, onRead, onAnswer, onAsk, children }: Props) {
   const asking = useRef<AbortController | null>(null);
   const sides = useRef<{ file: File; turn: Photo['turn'] }[]>([]); // the photos of this bag, for Claude
   const frame = useRef<HTMLElement>(null);
-  const give = useRef({ onRead, onAnswer }); // the form changes while a photo is being read
+  const give = useRef({ onRead, onAnswer, onPhoto }); // the form changes while a photo is being read
   const { busy, photo, boxes, read, said, problem } = shown;
 
-  useEffect(() => { give.current = { onRead, onAnswer }; });
+  useEffect(() => { give.current = { onRead, onAnswer, onPhoto }; });
   useEffect(() => { void hasFiles().then((here) => setFirst(!here)); }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   useEffect(() => stop, []);
@@ -120,6 +121,7 @@ export function PhotoCard({ look, onRead, onAnswer, onAsk, children }: Props) {
           if (step.step === 'photo') {
             side.turn = step.photo.turn;
             if (!sides.current.includes(side)) sides.current = [...sides.current, side].slice(-MOST_PHOTOS);
+            if (!adding && file === files[0]) give.current.onPhoto(step.photo.jpeg);
           }
           setShown((s) => after(s, step));
         });
@@ -189,7 +191,7 @@ export function PhotoCard({ look, onRead, onAnswer, onAsk, children }: Props) {
       {busy && (
         <div className="reading">
           <p role="status">{BUSY[busy]}</p>
-          <button type="button" className="button small" onClick={() => { stop(); setShown((s) => (busy === 'claude' ? { ...s, busy: null } : START)); }}>Stop</button>
+          <button type="button" className="button small" onClick={() => { stop(); if (busy !== 'claude') onPhoto(null); setShown((s) => (busy === 'claude' ? { ...s, busy: null } : START)); }}>Stop</button>
           <i key={busy} className={share === null ? 'how-far unknown' : 'how-far'} style={{ '--share': share ?? 0 } as CSSProperties} />
         </div>
       )}

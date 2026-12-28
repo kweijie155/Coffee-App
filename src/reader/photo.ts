@@ -18,6 +18,7 @@ export interface Photo {
   width: number;
   height: number;
   turn: Turn; // to get it upright
+  jpeg: Blob | null; // the photo itself, upright
 }
 // photo comes first, and again when it was turned.
 export type Step = Progress | { step: 'photo'; photo: Photo };
@@ -69,16 +70,16 @@ export const photoForClaude = async (file: Blob, turn: Turn): Promise<string> =>
 
 // The photo as K keeps it: small, and without the place and the time the camera
 // wrote into it. With the colour of the bag on it.
-export async function keepPhoto(file: Blob, turn: Turn): Promise<KeptPhoto> {
-  const { jpeg } = await draw(file, turn, WHOLE, KEPT);
-  const { image } = await draw(file, turn, WHOLE, FOR_COLOUR);
+export async function keepPhoto(file: Blob): Promise<KeptPhoto> {
+  const { jpeg } = await draw(file, 0, WHOLE, KEPT);
+  const { image } = await draw(file, 0, WHOLE, FOR_COLOUR);
   return { image: await asText(jpeg), colour: colourOf(image.data, image.width, image.height) };
 }
 
 // The text on the bag in this photo, with its places on the photo that was last
 // given to onStep.
 export async function readBag(file: Blob, onStep: (s: Step) => void = () => {}): Promise<Piece[]> {
-  const show = ({ image, jpeg, turn }: Drawn) => onStep({ step: 'photo', photo: { url: jpeg ? URL.createObjectURL(jpeg) : '', width: image.width, height: image.height, turn } });
+  const show = ({ image, jpeg, turn }: Drawn) => onStep({ step: 'photo', photo: { url: jpeg ? URL.createObjectURL(jpeg) : '', width: image.width, height: image.height, turn, jpeg } });
   let photo = await draw(file, 0);
   show(photo);
   let pieces = await readPhoto(photo.image, onStep);

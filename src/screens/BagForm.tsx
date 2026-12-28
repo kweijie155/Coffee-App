@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { beanLook, draftLook } from '../app/beanLook';
-import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, stillNeeded, toCheck, typedOnly, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
+import { applyLabel, checkDraft, draftFrom, draftToBean, emptyForm, knownRoaster, newBag, notOnForm, stillNeeded, toCheck, typedOnly, typeField, type BagDraft, type DraftField, type DraftProblems } from '../app/bagDraft';
 import { correctRoast, printedLevel, refreshAnchors } from '../app/actions';
 import { useData, writeStored } from '../app/data';
 import { showOnScreen } from '../app/device';
@@ -20,7 +20,9 @@ import { BLEND, OTHER, originAltitudes, roastFromNotes, type Market } from '../p
 import { parseLabel, type ParsedLabel } from '../parser/label';
 import { parseRecipes } from '../parser/recipe';
 import { labelText, type Piece } from '../reader/lines';
+import { keepPhoto } from '../reader/photo';
 import { db, newId } from '../storage/db';
+import { savePhoto, type KeptPhoto } from '../storage/photos';
 import type { Bean } from '../storage/types';
 import { AskAboutBag } from '../ui/AskAboutBag';
 import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick } from '../ui/bits';
@@ -58,6 +60,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it
   const [asking, setAsking] = useState(false); // Claude, to read the bag
+  const [photo, setPhoto] = useState<Blob | null>(null); // of the bag, to keep with the coffee
   const { saving, failed, save: store } = useSaving();
   const [bagId] = useState(() => editing?.bag.id ?? newId());
   const d = form.draft;
@@ -129,9 +132,10 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       return;
     }
     const now = new Date();
-    const saved = await store(() => db.transaction('rw', db.roasters, db.beans, db.bags, db.anchors, async () => {
+    const write = (kept: KeptPhoto | null) => db.transaction('rw', [db.roasters, db.beans, db.bags, db.anchors, db.photos], async () => {
       if (again) {
         await db.bags.add(newBag(bagId, again.id, d, now));
+        if (kept) await savePhoto(again.id, kept, now);
         return;
       }
       const name = d.roaster_name.trim();
@@ -142,8 +146,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       } else if (roaster && editing && roaster.market !== d.market) {
         await db.roasters.update(roaster.id, { market: d.market });
       }
-      const { id, created_at, recipes: before, recipe_in_use } = editing?.bean ?? { id: newId(), created_at: now.toISOString() };
-      const level = draftToBean(form, { id, created_at, roaster_id: roasterId, ...(before && { recipes: before, recipe_in_use }) });
+      const level = draftToBean(form, { ...(editing ? notOnForm(editing.bean) : { id: newId(), created_at: now.toISOString() }), roaster_id: roasterId });
       const dialedIn = editing !== null && data.bags.some((b) => b.bean_id === editing.bean.id && Object.values(dialed(b.id)).some(Boolean));
       const onBag = printedLevel(
         editing && { bean: editing.bean, guessed: start.draft.guessing },
@@ -151,6 +154,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
       );
       const bean = withBagRecipes({ ...level, ...(onBag && { roast_class_printed: onBag }) }, recipes, { by: name, start: ticked ?? (starts ? null : false), used: (recipe) => isUsed(recipe, data), now });
       await db.beans.put(bean);
+      if (kept) await savePhoto(bean.id, kept, now);
       if (!editing) {
         await db.bags.add(newBag(bagId, bean.id, d, now));
         return;
@@ -167,7 +171,13 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         const old = data.roasters.find((r) => r.id === roasterId)?.roast_corrections;
         await db.roasters.update(roasterId, { roast_corrections: correctRoast(old, onBag, bean.roast_class_resolved) });
       }
-    }).then(() => true));
+    });
+    const saved = await store(async () => {
+      const kept = photo && await keepPhoto(photo).catch((e) => { console.error(e); return null; });
+      // A phone with too little space for the photo may still have enough for the bag.
+      await write(kept).catch((e) => { if (kept) return write(null); throw e; });
+      return true;
+    });
     if (!saved) return;
     if (editing) navigate(`/bags/${bagId}`, { replace: true });
     else {
@@ -212,14 +222,14 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   const reading = (
     <>
-      <PhotoCard look={look} onRead={readPhoto} onAnswer={showLabel} onAsk={() => setAsking(true)}>
+      <PhotoCard look={look} onRead={readPhoto} onAnswer={showLabel} onPhoto={setPhoto} onAsk={() => setAsking(true)}>
         {parsed && (
           <>
             <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />
             {bought && (
               <div className="bought">
                 <CoffeePicture look={beanLook(bought)} />
-                <p><strong>You've bought this coffee before.</strong> Your grind for it is still here.</p>
+                <p><strong>You've bought this coffee before.</strong> {bought.buy_again === false ? 'You said you wouldn\'t buy it again.' : 'Your grind for it is still here.'}</p>
                 <button type="button" className="button" onClick={() => setAgain(bought)}>New bag of the same coffee</button>
               </div>
             )}
