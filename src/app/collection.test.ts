@@ -103,12 +103,25 @@ describe('order, search and chips', () => {
   });
   it('has chips only for what some have and others don\'t', () => {
     const labels = chips(many()).map((c) => `${c.label} ${c.count}`);
-    expect(labels).toEqual(['Buy again 1', 'Dialed in 1', 'Espresso 1', 'Natural 2', 'Washed 1', 'Ethiopia 2', 'Red berries 2']);
+    expect(labels).toEqual(['Buy again 1', 'At its best 2', 'Dialed in 1', 'Espresso 1', 'Natural 2', 'Washed 1', 'Ethiopia 2', 'Red berries 2']);
     expect(chips(of())).toEqual([]);
   });
   it('keeps what a chip says it keeps', () => {
     for (const chip of chips(many())) expect(pick(many(), { ...by, chip: chip.id }), chip.label).toHaveLength(chip.count);
     expect(ids(pick(many(), { ...by, chip: 'process natural' }))).toBe('bc');
+  });
+  it('has chips for how the beans are now, but not for a finished bag', () => {
+    const one = (id: string, roast_date: string, c: Partial<Bag> = {}) => bag({ id: `g${id}`, bean_id: id, roast_date, ...c });
+    const coffees = of({
+      beans: ['a', 'b', 'c', 'd'].map((id) => bean({ id, coffee_name: id })),
+      bags: [one('a', '2026-12-10'), one('b', '2026-12-20'), one('c', '2026-11-01', { net_weight_g: 60 }), one('d', '2026-12-10', { status: 'finished', net_weight_g: 20 })],
+      shots: [shot({ bean_id: 'c', bag_id: 'gc' })],
+    });
+    const chipOf = (id: string) => chips(coffees).filter((c) => ids(pick(coffees, { ...by, chip: c.id })).includes(id)).map((c) => c.label);
+    expect(chipOf('a')).toEqual(['At its best']);
+    expect(chipOf('b')).toEqual(['Resting']);
+    expect(chipOf('c')).toContain('Nearly empty'); // 42 g, 18 g a cup
+    expect(chipOf('d')).toEqual([]);
   });
   it('ignores a chip that is gone', () => {
     expect(ids(pick(many(), { ...by, chip: 'country Kenya' }))).toBe('abc');

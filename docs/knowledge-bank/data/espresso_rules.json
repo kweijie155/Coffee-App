@@ -300,6 +300,13 @@
     "tag": "consensus; heuristic for medium_light and medium_dark",
     "note": "First and last day of the best days for espresso (04, Rest after roast), in days at room temperature like min_rest_days. medium_light and medium_dark lie between their neighbours. Only shown to the user, as how fresh the coffee is. No recipe uses it: older beans have aging_model."
   },
+  "supply": {
+    "pace_days": 14,
+    "min_days_used": 3,
+    "low_cups": 3,
+    "tag": "heuristic",
+    "note": "How long the beans last and when to buy more (src/app/supply.ts), for espresso and filter together. The pace is what was used in the last pace_days days, or since the first cup when that is later, and it needs cups on min_days_used different days. The next bag has to be roasted min_rest_days before the first day without coffee. With low_cups cups or fewer a bag is nearly empty."
+  },
   "tca_mapping": {
     "preset_temps_c_nominal": {
       "1": 91.0,

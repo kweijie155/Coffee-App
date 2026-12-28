@@ -5,7 +5,6 @@ import { isUnsavedBrew, readBrewDraft } from '../app/brewDraft';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
 import { nameStyle } from '../app/fit';
-import { freshness } from '../app/freshness';
 import { setPhoto, usePhoto } from '../app/photo';
 import { putBack, putOnCounter, usePicks } from '../app/picks';
 import { isUnsaved, readDraft } from '../app/shotDraft';
@@ -28,6 +27,7 @@ import { ChoosePhoto, TakePhoto } from '../ui/PickPhoto';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Sheet } from '../ui/Sheet';
 import { Ticket } from '../ui/Ticket';
+import { WhatsLeft } from '../ui/WhatsLeft';
 import { Window } from '../ui/Window';
 
 // Everything about one coffee: its bag, opened, then what K pulled and brewed from it,
@@ -45,7 +45,7 @@ export function Coffee() {
 
 const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }];
 
-function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
+function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines, fresh, left }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
   const { pick } = usePicks(bag.id);
   const [large, setLarge] = useState(false); // the photo of the bag
@@ -100,7 +100,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
           {bean.tasting_notes && <Flavours notes={bean.tasting_notes} />}
         </div>
-        {open && <FreshCurve of={freshness(bean, bag, now)} />}
+        {open && <FreshCurve of={fresh} />}
       </section>
       <PhotoSheet bean={bean} open={large} busy={busy} onClose={() => setLarge(false)} onPick={([file]) => void take(file)} onRemove={() => void remove()} />
       <BeansSheet key={bean.id} bean={bean} bag={bag} data={data} open={beansOpen} onClose={() => setBeansOpen(false)} onRemoved={setUndo} />
@@ -115,6 +115,8 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
           </Ticket>
         ))}
       </section>
+
+      {open && <WhatsLeft key={bag.id} bean={bean} bag={bag} left={left} />}
 
       {bags.map((b) => ([['Shots', entries.filter(isShot)], ['Brews', entries.filter((e) => !isShot(e))]] as const).map(([name, all]) => {
         const mine = all.filter((e) => e.bag_id === b.id);

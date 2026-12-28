@@ -115,6 +115,7 @@ export interface Bag {
   open_date: string | null;
   finished_date: string | null;
   net_weight_g: number | null;
+  weighed?: { g: number; at: string }; // what K's scale said was left, and when
   best_before: string;
   freezer: FreezerStay[];
 }

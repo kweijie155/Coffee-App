@@ -151,6 +151,7 @@
               "open_date": { "anyOf": [{ "$ref": "#/$defs/Day" }, { "type": "null" }] },
               "finished_date": { "anyOf": [{ "$ref": "#/$defs/Day" }, { "type": "null" }] },
               "net_weight_g": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "weighed": { "type": "object", "properties": { "g": { "type": "number", "minimum": 0 }, "at": { "type": "string" } }, "required": ["g", "at"] },
               "best_before": { "type": "string" },
               "freezer": {
                 "type": "array",

@@ -125,6 +125,7 @@ function checkLinks(b: Backup): string[] {
   missing('shots have no readable time', rows<Shot>('shots').filter((x) => unreadable(x.timestamp)).length);
   missing('brews have no readable time', rows<Brew>('brews').filter((x) => unreadable(x.timestamp)).length);
   missing('bags have no readable time', rows<Bag>('bags').filter((x) => unreadable(x.created_at)).length);
+  missing('bags have no readable time for when they were weighed', rows<Bag>('bags').filter((x) => x.weighed && unreadable(x.weighed.at)).length);
   missing('events have no readable time', rows<AppEvent>('events').filter((x) => unreadable(x.at)).length);
   missing('settings have no readable start for upkeep', rows<Settings>('settings').filter((x) => x.upkeep.since !== null && unreadable(x.upkeep.since)).length);
   missing('grinder anchors have no readable time', anchors.filter((x) => unreadable(x.created_at) || unreadable(x.kind === 'filter' ? x.brew_at : x.shot_at)).length);

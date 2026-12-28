@@ -129,6 +129,22 @@ describe('a backup from before brews could be logged (version 2)', () => {
   });
 });
 
+describe('beans that K weighed', () => {
+  const weigh = (weighed: unknown) => edit((b) => { (b.stores.bags[0] as any).weighed = weighed; });
+  it('are in the file', async () => {
+    const weighed = { g: 0, at: now.toISOString() };
+    expect(await weigh(weighed)).toMatchObject({ ok: true, backup: { stores: { bags: [{ weighed }] } } });
+  });
+  it.each<[string, unknown, RegExp]>([
+    ['less than nothing', { g: -1, at: now.toISOString() }, /weighed/],
+    ['no time', { g: 100 }, /weighed/],
+    ['a time that is none', { g: 100, at: 'yesterday' }, /bags.*weighed/],
+  ])('are refused with %s', async (_name, weighed, problem) => {
+    const read = await weigh(weighed);
+    expect(read.ok ? '' : read.problems.join(' ')).toMatch(problem);
+  });
+});
+
 describe('upkeep', () => {
   it('is in the file: what K did and K\'s own intervals', async () => {
     await d.events.add({ id: 'e4', type: 'upkeep', at: now.toISOString(), detail: { job: 'brush_grinder' } });

@@ -3,19 +3,21 @@ import { Link } from 'react-router';
 import type { Coffee, Line } from '../app/collection';
 import { isShot } from '../app/collection';
 import { nameStyle } from '../app/fit';
-import { freshness } from '../app/freshness';
 import { putOnCounter } from '../app/picks';
+import { leftWords } from '../app/supply';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames, dial, feel, KIND, PROCESS, ROAST, tasteBrief } from '../app/words';
 import { BeansDish } from './BeansDish';
 import { FreshTrack } from './Freshness';
 import { Icon } from './Icon';
+import { CupsLeft } from './WhatsLeft';
 import { Window } from './Window';
 
 // A coffee as its bag: teeth and a seal at the top, a window with K's photo, a dish
-// with its beans once K took a photo of them, and a line for each way K brews it. src/beans.css draws the bag, in the coffee's colour.
+// with its beans once K took a photo of them, how many cups are left, and a line for
+// each way K brews it. src/beans.css draws the bag, in the coffee's colour.
 // The top opens the coffee's own page, a line the Dial in tab.
-export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: { coffee: Coffee; now: Date }) {
+export function BagCard({ coffee: { bean, roaster, bag, lines, state, fresh, left } }: { coffee: Coffee }) {
   const names = bagNames(bean, roaster ? [roaster] : []);
   const dialed = lines.some((l) => l.dialed);
   return (
@@ -25,10 +27,12 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state }, now }: {
           <h3><Link to={`/bags/${bag.id}`}>{names.coffee}{bean.buy_again && <BuyAgain />}</Link></h3>
           {names.roaster && <p>{names.roaster}</p>}
           <p>{ROAST[bean.roast_class_resolved]}, {PROCESS[bean.process_normalised].toLowerCase()}{bean.decaf && ', decaf'}</p>
-          <FreshTrack of={freshness(bean, bag, now)} />
+          <FreshTrack of={fresh} />
+          {left && <span className="visually-hidden">{leftWords(left)}</span>}
         </div>
         <Window bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`}>
           {bean.beans_photo && <BeansDish bean={bean} />}
+          {left && <CupsLeft left={left} />}
           {dialed && <Sticker coffee={bean.id} since={Math.min(...lines.map((l) => l.since ?? Infinity))} />}
         </Window>
       </div>

@@ -58,6 +58,44 @@
 /* It stays in the space between the words and the window, however long they are. */
 .sticker { position: absolute; left: -14px; bottom: -7px; display: grid; place-items: center; width: 52px; height: 52px; rotate: -9deg; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 14px/0.95 var(--figure); text-align: center; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
 
+/* How many cups are left: a badge on the other corner, with a ring that empties */
+.cups-left { position: absolute; right: -11px; top: -13px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--bag-lit); color: var(--ink); box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+.cups-left > * { grid-area: 1 / 1; }
+.cups-left svg { width: 100%; height: 100%; rotate: -90deg; }
+.cups-left circle { fill: none; stroke: var(--line); stroke-width: 4; }
+.cups-left .cups-way { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--share)); }
+.cups-left[style*='--share: 0;'] .cups-way { opacity: 0; }
+.cups-left span { display: grid; font: 600 12px/1 var(--figure); text-align: center; }
+.cups-left b { font-size: 19px; line-height: 0.95; }
+.cups-left.low { background: #8a3d12; color: #fff; --line: rgb(255 255 255 / 0.3); --ink: #fff; }
+
+/* All open bags together, over the cards */
+.shelf-left { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 4px; padding: 10px 14px; border-radius: 16px; background: var(--accent-soft); }
+.shelf-left .jar { width: 42px; }
+.beans .shelf-left h2 { margin: 0; font-size: 1.125rem; line-height: 1.2; }
+.shelf-left p { font-size: 0.9375rem; line-height: 1.35; }
+.shelf-left.soon { background: var(--warn-soft); color: var(--warn-ink); }
+
+/* What's left, on the page of a coffee: a jar whose beans sink */
+.left-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.left-cups { font: 600 1.25rem/1.1 var(--figure); }
+.left-cups .figure { font-size: 3.25rem; line-height: 0.9; }
+.jar { display: block; width: 104px; overflow: visible; }
+.jar-back { fill: var(--sunken); }
+.jar-beans { transform: translateY(var(--sunk)); }
+.jar-lit { fill: var(--lit); }
+.jar-dim { fill: var(--dim); }
+.jar-seams { fill: none; stroke: var(--seam); stroke-width: 1.3; stroke-linecap: round; }
+.jar-glass { fill: none; stroke: var(--control); stroke-width: 2.4; }
+.jar-shine { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; opacity: 0.4; }
+.jar-lid { fill: #d6a868; stroke: #a97c43; stroke-width: 1.2; }
+.jar-grain { fill: none; stroke: #a97c43; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.left-facts { list-style: none; display: grid; gap: 10px; }
+.left-facts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.left-facts .icon { width: 1.375rem; height: 1.375rem; margin-top: 1px; color: var(--accent); }
+.whats-left summary { margin-block: -6px; }
+.whats-left details[open] > summary { margin-bottom: 4px; }
+
 /* The coffee in use on Dial in: the top of its bag, so its numbers stay in view. The
    name can take two lines, and the roaster is there when it takes one. */
 .bag-card.in-use { --side: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; gap: 0 12px; padding-block: 32px 10px; }
@@ -195,6 +233,7 @@
   .bag-card.open { --pane: 116px; }
   .take > span { display: none; }
   .sticker { left: -10px; }
+  .cups-left { right: -9px; }
   .line-amounts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Large text: the window stands above the name. */

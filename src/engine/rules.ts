@@ -58,6 +58,7 @@ export interface EspressoRules {
   altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number> & { tag: string };
   peak_days: Record<RoastClass, number[]> & { tag: string }; // the first and the last
+  supply: { pace_days: number; min_days_used: number; low_cups: number; tag: string };
   tca_mapping: {
     preset_temps_c_nominal: Record<string, number>;
     auto_select_presets: number[];
