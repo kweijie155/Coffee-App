@@ -87,7 +87,7 @@
 .picker.roast { --cols: 3; --rows: 2; grid: auto-flow 1fr / repeat(var(--cols), minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }
 /* The frame around the picked bean slides to the next one, also from row to row. */
 .picker .thumb {
-  bottom: auto; width: calc((100% - 4px * (var(--cols) + 1)) / var(--cols)); height: calc((100% - 4px * (var(--rows) + 1)) / var(--rows));
+  position: absolute; inset: 4px auto auto 4px; border-radius: 9px; width: calc((100% - 4px * (var(--cols) + 1)) / var(--cols)); height: calc((100% - 4px * (var(--rows) + 1)) / var(--rows));
   translate: calc(mod(var(--at), var(--cols)) * (100% + 4px)) calc(round(down, var(--at) / var(--cols), 1) * (100% + 4px));
   background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent);
 }

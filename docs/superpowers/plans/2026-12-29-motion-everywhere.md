@@ -37,11 +37,11 @@
 
 **Files:** create `src/ui/acts.ts`, `src/acts.css`, `src/ui/opening.ts`; change `index.html`, `src/main.tsx`, `src/App.tsx`, `src/ui/Icon.tsx`, `src/ui/Sheet.tsx`, `src/ui/bits.tsx`, `src/motion.css`.
 
-- [ ] The opening: the icon's bean waits, cracks, and the first screen is behind it. Gone by itself if the app can't start.
-- [ ] Each icon does what it stands for, when its button is pressed or its part of the page comes into view. A test that every icon has an act.
-- [ ] The pill of the tabs stretches, its leading edge first. The same for the frame of a choice.
-- [ ] What is in a panel follows it a little late. Ticks and choices spring. Missing answers shake.
-- [ ] Pressed: the shadow of a raised button closes under it.
+- [x] The opening: the icon's bean waits, cracks, and the first screen is behind it. Gone by itself if the app can't start.
+- [x] Each icon does what it stands for, when its button is pressed or its part of the page comes into view. A test that every icon has an act.
+- [x] The pill of the tabs stretches, its leading edge first. The same for the frame of a choice.
+- [x] What is in a panel follows it a little late. Ticks and choices spring. Missing answers shake.
+- [x] Pressed: the shadow of a raised button closes under it.
 
 ## Task 4: Shot timer
 

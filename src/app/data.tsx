@@ -18,7 +18,8 @@ export interface Data extends LogData {
 
 const DataContext = createContext<Data | null>(null);
 
-export function DataProvider({ children }: { children: ReactNode }) {
+// after: the first screen waits for this too.
+export function DataProvider({ after, children }: { after: Promise<unknown> | null; children: ReactNode }) {
   const data = useLiveQuery(async (): Promise<Data> => {
     const [settings, backup, roasters, beans, bags, shots, brews, events, anchors] = await Promise.all([
       getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.brews.toArray(), db.events.toArray(), db.anchors.toArray(),
@@ -37,7 +38,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const log = buildLog(rows);
     return { ...rows, backup: backup as BackupState | undefined, log, rules: log.rules };
   }, []);
-  if (!data) return null;
+  const [waits, setWaits] = useState(after !== null);
+  useEffect(() => void after?.then(() => setWaits(false)), [after]);
+  if (!data || waits) return null;
   return <DataContext.Provider value={data}>{children}</DataContext.Provider>;
 }
 

@@ -13,6 +13,7 @@ import { defaultRules, DRINK_TYPES, isSteamedMilk, type DrinkType, type FeedMeth
 import type { Shot } from '../storage/types';
 import { Banner, Chips, Choice, Field, NotSaved, NumberField, Page, Tick, WeightField, WhatYouUsed, useBack } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { showMissing } from '../ui/missing';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 const CUES: { value: Cue; label: string }[] = [
@@ -77,7 +78,7 @@ function Form({ saved, draft: opened }: { saved?: Shot; draft: ReturnType<typeof
     if (!a.choked && a.strength === null) p.strength = 'Pick how strong it was.';
     setProblems(p);
     if (Object.keys(p).length > 0) {
-      requestAnimationFrame(() => document.querySelector('[aria-invalid] input, input[aria-invalid]')?.scrollIntoView({ block: 'center' }));
+      showMissing();
       return;
     }
 

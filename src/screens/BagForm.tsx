@@ -32,6 +32,7 @@ import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick, useBa
 import { BeansGuess } from '../ui/BeansGuess';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { showMissing } from '../ui/missing';
 import { PasteBox } from '../ui/PasteBox';
 import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
@@ -139,7 +140,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     const p = checkDraft(checked, today, editing ? start.draft : undefined);
     setProblems(p);
     if (Object.keys(p).length > 0) {
-      requestAnimationFrame(() => document.querySelector('[aria-invalid]')?.scrollIntoView({ block: 'center' }));
+      showMissing();
       return;
     }
     const now = new Date();

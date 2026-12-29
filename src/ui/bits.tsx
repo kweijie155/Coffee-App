@@ -1,5 +1,5 @@
 // Small building blocks shared by the screens.
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
@@ -148,16 +148,25 @@ export function WeightField({ label, planned, value, onChange, hint, error }: { 
   );
 }
 
+// Which way something last went along a row, so that end of it can go first.
+export function useWay(at: number): 'left' | 'right' {
+  const [last, setLast] = useState<{ at: number; way: 'left' | 'right' }>({ at, way: 'right' });
+  if (at !== last.at) setLast({ at, way: at > last.at ? 'right' : 'left' });
+  return last.way;
+}
+
 // One choice out of a few, as a row of buttons. Real radio inputs underneath,
 // so the keyboard and VoiceOver treat it as one question.
 export function Choice<T extends string | number>({ label, hideLabel, options, value, onChange, error }: { label: string; hideLabel?: boolean; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void; error?: string }) {
   const name = useId();
   const at = options.findIndex((o) => o.value === value);
+  const way = useWay(at);
+  const [had] = useState(at >= 0);
   return (
     <fieldset className="choice" aria-invalid={error ? true : undefined}>
       <legend className={hideLabel ? 'visually-hidden' : undefined}>{label}</legend>
       <div className="choice-row" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, '--of': options.length, '--at': at } as CSSProperties}>
-        {at >= 0 && <i className="thumb" aria-hidden="true" />}
+        {at >= 0 && <i className={had ? 'thumb' : 'thumb lands'} data-way={way} aria-hidden="true" />}
         {options.map((o) => (
           <label key={o.value}>
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />

@@ -4,7 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { keepStorage } from './app/device';
 import { settleAfterKeyboard } from './app/scroll';
+import { actWhenPressed } from './ui/acts';
 import { smoothFolds } from './ui/folds';
+import { openWhenThere } from './ui/opening';
 import './styles.css';
 import './pictures.css';
 import './beans.css';
@@ -15,12 +17,16 @@ import './upkeep.css';
 import './month.css';
 import './places.css';
 import './motion.css';
+import './acts.css';
 
 keepStorage();
 settleAfterKeyboard();
 smoothFolds();
+actWhenPressed();
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+openWhenThere(root);
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

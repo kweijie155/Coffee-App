@@ -11,9 +11,45 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Coffee dial-in</title>
+    <!-- The app opens: the bean of its icon drops, cracks along its seam, and the first
+         screen is behind it (src/ui/opening.ts). It is written here so it is there
+         before the app is. If the app can't start, it goes away by itself.
+         --u: a screen of 390 by 844 of them, or a smaller one, is covered. -->
+    <style>
+      #opening { --u: max(100vw / 390, 100vh / 844); position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: opening-gone 1ms 5s forwards; }
+      #opening svg { position: absolute; left: 50%; top: 50%; }
+      #opening .door { width: calc(474 * var(--u)); height: calc(682 * var(--u)); fill: #2a150c; stroke: #2a150c; stroke-width: 9; }
+      #opening .door.a { margin: calc(-422 * var(--u)) 0 0 calc(-195 * var(--u)); }
+      #opening .door.b { margin: calc(-260 * var(--u)) 0 0 calc(-279 * var(--u)); }
+      #opening .half { width: calc(150 * var(--u)); height: calc(150 * var(--u)); margin: calc(-75 * var(--u)); animation: opening-lands 370ms both; }
+      #opening .a { --way: -1; }
+      #opening .b { --way: 1; }
+      #opening[data-opens] .door { stroke: #7a4524; } /* the broken edge */
+      #opening[data-opens] svg { animation: opening-parts 480ms both; }
+      @keyframes opening-gone { to { visibility: hidden; } }
+      @keyframes opening-lands {
+        0% { transform: translateY(-62vh) rotate(-200deg); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7); }
+        60% { transform: none; animation-timing-function: ease-out; }
+        74% { transform: translateY(5px) scale(1.14, 0.84); animation-timing-function: ease-in-out; }
+        89% { transform: translateY(-3px) scale(0.97, 1.04); }
+        100% { transform: none; }
+      }
+      @keyframes opening-parts {
+        0% { transform: none; animation-timing-function: cubic-bezier(0.1, 1, 0.3, 1); }
+        24% { transform: translate(calc(var(--way) * 7 * var(--u)), calc(var(--way) * 5.5 * var(--u))); animation-timing-function: cubic-bezier(0.55, 0, 0.35, 1); }
+        100% { transform: translate(calc(var(--way) * 350 * var(--u)), calc(var(--way) * 274 * var(--u))); }
+      }
+      @media (prefers-reduced-motion: reduce) { #opening { display: none; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="opening" aria-hidden="true">
+      <svg class="door a" viewBox="-195 -422 474 682"><path transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H-1500V-1500Z" /></svg>
+      <svg class="door b" viewBox="-279 -260 474 682"><path transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H2200V-1500Z" /></svg>
+      <svg class="half a" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><path fill="#e3a455" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 1 256 78Z" /><clipPath id="opening-a"><path d="M256 60V78c-60 72 60 122 0 178s-60 106 0 178V460H60V60Z" /></clipPath><path clip-path="url(#opening-a)" fill="none" stroke="#2a150c" stroke-width="26" d="M256 70v8c-60 72 60 122 0 178s-60 106 0 178v8" /></g></svg>
+      <svg class="half b" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><path fill="#b8722f" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 0 256 78Z" /><clipPath id="opening-b"><path d="M256 60V78c-60 72 60 122 0 178s-60 106 0 178V460H460V60Z" /></clipPath><path clip-path="url(#opening-b)" fill="none" stroke="#2a150c" stroke-width="26" d="M256 70v8c-60 72 60 122 0 178s-60 106 0 178v8" /></g></svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

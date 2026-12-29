@@ -18,7 +18,7 @@ export const middleOf = (el: Element): Point => {
   return { x: left + width / 2, y: top + height / 2 };
 };
 
-function fling(kind: 'ground' | 'whole-bean', grains: Grain[], inside?: string, how: { floor?: number; roast?: RoastClass | null } = {}) {
+function fling(kind: 'ground' | 'whole-bean' | 'crumb', grains: Grain[], inside?: string, how: { floor?: number; roast?: RoastClass | null } = {}) {
   if (calm()) return;
   if (!layer) {
     layer = document.createElement('div');
@@ -57,6 +57,11 @@ const seed = () => Math.random() * 2 ** 32;
 export function spill({ x, y }: Point, setting: number, dial: readonly [number, number], way: number): void {
   const { size, n } = grit(setting, dial);
   fling('ground', handful({ n, x, y, wide: 18, way: 90 + way * 30, spread: 70, speed: [30, 170], size: [size * 0.7, size * 1.3], ms: [340, 520] }, seed()));
+}
+
+// What flies off a bean that cracks: the one of the app's opening.
+export function crumble({ x, y }: Point): void {
+  fling('crumb', handful({ n: 11, x, y, wide: 40, way: -90, spread: 250, speed: [140, 520], size: [3, 8], ms: [460, 760] }, seed()));
 }
 
 const beans = [false, true].map((round) => {
