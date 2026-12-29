@@ -151,7 +151,7 @@ export interface FilterRecipe {
   rule_trace: TraceEntry[];
 }
 
-// A recipe K found: on the bag, on a website, or in an answer from Claude. It
+// A recipe K found: on the bag, on a website, or in an answer from a chat app. It
 // stays as they wrote it. convert.ts carries it over to K's gear.
 export interface FoundRecipe {
   id: string;

@@ -424,6 +424,8 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .field label, .field-label, legend { font-weight: 600; }
 legend { padding: 0; margin-bottom: 8px; }
 .field textarea { resize: vertical; }
+.paste { margin-bottom: 2px; }
+.paste .icon { width: 20px; height: 20px; margin: 0 6px 0 -4px; }
 ::placeholder { color: var(--muted); opacity: 1; }
 .field input[type='date'] { appearance: none; text-align: left; }
 .field [aria-invalid] { border-color: var(--error); border-width: 2px; }

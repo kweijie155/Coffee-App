@@ -42,6 +42,8 @@
 .back-link .icon { width: 1.25rem; height: 1.25rem; margin-left: -4px; }
 .the-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .the-question .button { gap: 9px; }
+.asked summary { font-weight: 500; }
+.asked > p { padding: 12px 14px; border-radius: 12px; background: var(--sunken); font-size: 0.9375rem; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* One recipe: a name, theirs beside yours, and a button to use it */
 .found-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }

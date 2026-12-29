@@ -92,7 +92,6 @@ The independent review's full report, with every correction and its source, is `
 - SCA staling review (Q10): https://sca.coffee/sca-news/2012/02/15/what-is-the-shelf-life-of-roasted-coffee-a-literature-review-on-coffee-staling
 - SCAE water chart: https://brandconnect.gr/wp-content/uploads/2021/01/SCAE-water-chart-report.pdf; SCA on water and acidity: https://sca.coffee/sca-news/25/issue-9/english/water-and-coffee-acidity-how-to-adapt-your-water-for-different-extraction-methods-25-magazine-issue-9; Hendon on magnesium: https://m.phys.org/news/2014-06-science-coffee.html
 - Japanese roast levels: https://master--emgoto.netlify.app/japanese-coffee-roast-levels/; Singapore roasters (2020): https://sprudge.com/the-sprudge-coffee-guide-to-singapore-142538.html
-- Claude API vision (image limits): https://platform.claude.com/docs/en/build-with-claude/vision
 
 ## Added for photos and recipes from elsewhere (December 2026)
 

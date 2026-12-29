@@ -27,7 +27,6 @@ import { keepPhoto } from '../reader/photo';
 import { db, newId } from '../storage/db';
 import { saveBeansPhoto, savePhoto, type KeptBeans, type KeptPhoto } from '../storage/photos';
 import type { Bean } from '../storage/types';
-import { AskAboutBag } from '../ui/AskAboutBag';
 import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick, useBack } from '../ui/bits';
 import { BeansGuess } from '../ui/BeansGuess';
 import { CoffeePicture } from '../ui/CoffeePicture';
@@ -37,7 +36,6 @@ import { PasteBox } from '../ui/PasteBox';
 import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { ReadRecipes } from '../ui/ReadRecipes';
-import { Sheet } from '../ui/Sheet';
 import { Varieties } from '../ui/Varieties';
 import { onSight } from '../ui/seen';
 
@@ -68,7 +66,6 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
   const [problems, setProblems] = useState<DraftProblems>({});
   const [printed, setPrinted] = useState<RoastClass | null>(null); // the level on the bag, once K took the corrected one
   const [ticked, setTicked] = useState<boolean | null>(null); // "Start from this recipe", once K touched it
-  const [asking, setAsking] = useState(false); // Claude, to read the bag
   const [photo, setPhoto] = useState<Blob | null>(null); // of the bag, to keep with the coffee
   const [beans, setBeans] = useState<KeptBeans | null>(null); // the photo of the beans, to keep too
   const { saving, failed, save: store } = useSaving();
@@ -238,7 +235,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
 
   const reading = (
     <>
-      <PhotoCard look={look} brought={handed(sent?.photo)} onRead={readPhoto} onAnswer={showLabel} onPhoto={setPhoto} onAsk={() => setAsking(true)}>
+      <PhotoCard look={look} brought={handed(sent?.photo)} onRead={readPhoto} onPhoto={setPhoto}>
         {parsed && (
           <>
             <LabelResult parsed={parsed} facts={labelFacts(form)} needed={stillNeeded(d)} onPickDate={(iso) => { set('roast_date')(iso); setParsed({ ...parsed, dateChoice: null }); }} />
@@ -253,11 +250,10 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         )}
       </PhotoCard>
       <details className="label-text">
-        <summary><Icon name="note" />{text ? 'Text on the bag' : 'Or paste the text'}</summary>
-        <p className="hint">{text ? 'Correct what was read wrong, then read it again.' : 'In Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here.'} What you've typed below stays as it is.</p>
+        <summary><Icon name="note" />{text ? 'Something read wrong?' : 'Or paste the text'}</summary>
+        <p className="hint">{text ? 'Correct it here, then read it again. Your phone can also copy the text itself: in' : 'In'} Camera or Photos, press and hold the text on the bag, tap Copy All, then paste it here. What you've typed below stays as it is.</p>
         <PasteBox label="Text on the bag" value={text} onChange={setText} />
         <button type="button" className="button" disabled={!text.trim()} onClick={() => showLabel(text)}>Read this text</button>
-        {!text && <button type="button" className="link ask-instead" onClick={() => setAsking(true)}>Or ask Claude to read a photo</button>}
       </details>
     </>
   );
@@ -381,9 +377,6 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
         {Object.keys(problems).length > 0 && <Banner tone="error">Some fields need a look. They're marked in red above.</Banner>}
         {saveBar}
       </form>
-      <Sheet title="Ask Claude to read it" open={asking} onClose={() => setAsking(false)}>
-        <AskAboutBag onAnswer={(answer) => { setAsking(false); showLabel(answer); }} />
-      </Sheet>
     </Page>
   );
 }

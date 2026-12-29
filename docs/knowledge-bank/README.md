@@ -24,7 +24,7 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `05-water-and-climate.md` | Singapore PUB 2025 water vs SCA/SCAE/Rao targets, warm storage, humidity |
 | `06-my-gear.md` | TCA presets, HX flush routine, lever and flow paddle, baskets; 064S dial model, feeding, break-in, calibration |
 | `07-recommendation-engine.md` | The algorithm: anchor context, aging, time window, temperature states, recipes from elsewhere, ordered feedback rules, learning, guardrails |
-| `08-photo-parsing.md` | How the app reads a photo, label fields, matching rules, dates, non-English roast words, what Claude is asked, image limits |
+| `08-photo-parsing.md` | How the app reads a photo, label fields, matching rules, dates, non-English roast words, the question for a chat app |
 | `10-tasting-and-feedback.md` | Two-axis taste input, help text, calibration exercises, refractometer |
 | `11-milk-and-iced.md` | Milk drinks and steaming on the TCA, iced pour-over, AeroPress, cold brew, iced espresso |
 | `12-maintenance.md` | Backflushing, cleaning, no descaling, days of use, and which events reset learning |
@@ -74,7 +74,7 @@ Every rule carries a tag. Keep it in the data so the UI can show how sure it is.
 - `data/tasting.json` (taste words and exercises) and many rules the app needed in numbers. `SPEC.md` section 9 lists every change with its tag.
 - Recipes from elsewhere: a new part of `07` and `data/conversion.json`.
 - A library of published recipes: `data/recipe_library.json`.
-- Photos: `08` now says how the app reads one, and what Claude is asked.
+- Photos: `08` now says how the app reads one.
 
 ## Suggested build order
 

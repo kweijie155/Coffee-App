@@ -1,4 +1,4 @@
-// What the Recipes screen shows and saves (SPEC 4.8).
+// What the Recipes screen shows and saves (SPEC 6.6).
 import { describe, expect, it } from 'vitest';
 import type { FoundRecipe } from '../engine';
 import { espressoFound, hybridFound, switchFound, v60Found } from '../engine/testRecipes';

@@ -6,7 +6,6 @@ import { activeAnchor, anchorCandidate } from '../app/learning';
 import { monthsSince } from '../app/setup';
 import { howFar, nextUp, upkeep } from '../app/upkeep';
 import { basketWords, dial, FEED, PAPER, range } from '../app/words';
-import { useHelper } from '../claude/useHelper';
 import { APP_VERSION } from '../config';
 import { defaultRules, type FeedMethod } from '../engine';
 import { localDate, longDate } from '../lib/dates';
@@ -69,7 +68,6 @@ export function Settings() {
         <Heading icon="jar">Where you keep your beans</Heading>
         <RoomTemp value={settings.storage_temp_c} />
       </section>
-      <ClaudeRow />
       <BackupSection />
       <p className="hint versions">App version {APP_VERSION}. Knowledge bank version {defaultRules.esp.version}.</p>
     </Page>
@@ -169,19 +167,6 @@ function Changes({ data, sure }: { data: Data; sure: (question: string) => boole
           <button type="button" className="button small" aria-label={`Record: ${r.name}`} onClick={() => void r.record()}>Record</button>
         </div>
       ))}
-    </section>
-  );
-}
-
-function ClaudeRow() {
-  const [helper] = useHelper();
-  return (
-    <section className="card">
-      <Heading icon="chat">Claude</Heading>
-      <div className="setting-row">
-        <div><strong>One tap to Claude</strong><span>{helper ? `Connected. ${helper.model} answers.` : 'It reads bags that your phone can\'t. Not set up, so for now you ask in the Claude app.'}</span></div>
-        <Link className="button small" to="/settings/claude">{helper ? 'Open' : 'Set up'}</Link>
-      </div>
     </section>
   );
 }

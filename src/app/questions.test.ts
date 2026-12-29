@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { defaultRules } from '../engine';
 import { espressoFound, hybridFound, switchFound, v60Found } from '../engine/testRecipes';
 import type { FoundRecipe } from '../engine';
-import { parseLabel } from '../parser/label';
 import { parseRecipes } from '../parser/recipe';
 import { recipeText } from '../parser/recipeText';
 import { defaultSettings } from '../storage/db';
 import { bean, roaster } from '../storage/testData';
-import { claudeLink, isQuestion, labelQuestion, recipeQuestion } from './questions';
+import { isQuestion, recipeQuestion } from './questions';
 
 const coffee = bean({
   region: 'Yirgacheffe', producer_or_farm: 'Hama washing station', notes: 'A present from my sister', roaster_recipe: 'Recipe: Filter\nCoffee: 99 g',
@@ -19,36 +18,8 @@ const ask = (kind: FoundRecipe['kind'], changes = {}) => recipeQuestion({ kind, 
 const NAME = /^([A-Z][A-Za-z ]*):/;
 const linesOf = (text: string) => text.split('\n').filter((l) => NAME.test(l));
 const names = (text: string) => linesOf(text).map((l) => l.match(NAME)![1]);
-// The form at the end of a question, and the same form filled in.
+// The form at the end of a question.
 const formOf = (question: string, first: string) => question.slice(question.lastIndexOf(`\n${first}:`) + 1);
-const filled = (form: string, values: Record<string, string>) => linesOf(form).map((l) => `${l.match(NAME)![1]}: ${values[l.match(NAME)![1]]}`).join('\n');
-
-describe('the question about a photo of a bag', () => {
-  const values = {
-    Roaster: 'Paper Boat Roasters', Coffee: 'Kochere', Country: 'Ethiopia', Region: 'Yirgacheffe', Producer: 'Hama washing station', Variety: 'Heirloom', Process: 'Washed',
-    Roast: 'Light', 'Best for': 'filter', Altitude: '1900-2100 m', 'Roast date': '2026-12-12', 'Best before': '2027-06-12', Weight: '250 g', 'Tasting notes': 'peach, black tea',
-  };
-  const form = formOf(labelQuestion(), 'Roaster').split('\n\n')[0];
-
-  it('asks for exactly what the label reader can take', () => {
-    expect(names(form)).toEqual(Object.keys(values));
-    const { fields, warnings, ignored } = parseLabel(filled(form, values), { today: '2026-12-22' });
-    expect(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.value]))).toEqual({
-      roaster: 'Paper Boat Roasters', coffee_name: 'Kochere', origin: 'Ethiopia', region: 'Yirgacheffe', producer: 'Hama washing station', variety: 'Heirloom', process: 'washed',
-      roast_class: 'light', intended_use: 'filter', altitude: { min: 1900, max: 2100 }, roast_date: '2026-12-12', best_before: '2027-06-12', weight_g: 250, tasting_notes: 'peach, black tea',
-    });
-    expect([warnings, ignored]).toEqual([[], []]);
-  });
-  it('says so when there are more photos of it', () => {
-    expect(labelQuestion()).toContain('the coffee bag in my photo.\n');
-    expect(labelQuestion(2)).toContain('the coffee bag in my 2 photos. They show different sides of it.\n');
-    expect(labelQuestion(2).split('\n').slice(1)).toEqual(labelQuestion().split('\n').slice(1));
-  });
-  it('asks for a printed recipe in the form the recipe reader knows', () => {
-    const recipe = formOf(labelQuestion(), 'Recipe');
-    expect(names(recipe)).toEqual(['Recipe', 'Coffee', 'Water', 'Temperature', 'Grind', 'Time']);
-  });
-});
 
 describe('the question about recipes', () => {
   it('holds what is on the bag', () => {
@@ -89,7 +60,7 @@ Tasting notes: jasmine, peach
     }
   });
 
-  // A form that Claude fills in is one the app can read.
+  // A form that a chat app fills in is one the app can read.
   const full = { url: 'https://example.com/brew-guide', why: 'Their own recipe for this coffee.', notes: 'Best after two weeks.' };
   it.each<[string, FoundRecipe]>([
     ['espresso', { ...espressoFound, ...full, time_s: [28, 32], gear: 'Lever machine', grinder: 'EK43', grind: '1.5' }],
@@ -120,10 +91,4 @@ it('knows its own question when it is pasted back', () => {
   expect(isQuestion(`  ${question.replace(/\n+/g, ' ')}\n`, question)).toBe(true);
   expect(isQuestion(recipeText(v60Found), question)).toBe(false);
   expect(isQuestion('', question)).toBe(false);
-});
-
-it('opens Claude with the question in it', () => {
-  const link = new URL(claudeLink('Coffee & cake?\nBy: "Lena"'));
-  expect(link.origin + link.pathname).toBe('https://claude.ai/new');
-  expect(link.searchParams.get('q')).toBe('Coffee & cake?\nBy: "Lena"');
 });

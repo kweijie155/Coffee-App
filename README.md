@@ -48,7 +48,6 @@ Every push to `main` runs the tests and then publishes the app.
 | `src/engine/` | From a coffee to a recipe, and from a taste to the next change |
 | `src/parser/` | Reads labels and recipes out of text |
 | `src/reader/` | Reads the text on a photo, on the phone itself |
-| `src/claude/`, `helper/` | Asking Claude to read a difficult bag, which is optional. `helper/README.md` is the guide for setting it up |
 | `src/screens/`, `src/ui/`, `src/app/` | The screens and what they need |
 | `src/storage/` | What is kept on the phone, backup and import |
 

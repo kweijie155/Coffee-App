@@ -1,5 +1,5 @@
 // The published recipes that come with the app (recipe_library.json): which of them suit
-// a coffee, and looking through them. All of it on the phone: no internet and no Claude.
+// a coffee, and looking through them. All of it on the phone, without the internet.
 import { defaultRules, type FoundRecipe, type Good, type LibraryRecipe, type Process, type RoastClass, type Rules, type Way } from '../engine';
 import { ROAST_CLASSES } from '../parser/glossary';
 import type { ReadRecipe } from '../parser/recipe';
