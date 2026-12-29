@@ -196,7 +196,7 @@ Nothing waits for a movement to finish. A button works from the first moment, al
 - **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
 - **Sound the app makes:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
-![Animations: the dial, a shot from the first drop to its receipt, a taste, the collection and the map](docs/screenshots/motion.gif)
+![Animations on three phones: the beans and a coffee's page, a shot from the lever to its receipt, and the month, the map and the upkeep](docs/screenshots/motion.gif)
 
 ### 4.7 A picture for every coffee
 

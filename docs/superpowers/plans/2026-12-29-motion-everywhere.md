@@ -120,6 +120,6 @@
 
 ## Task 13: Show K
 
-- [ ] `SPEC.md` 4.6 and `README.md` say how it moves now.
-- [ ] A film from the app's real screens, made with HyperFrames, and pictures.
+- [x] `SPEC.md` 4.6 and `README.md` say how it moves now.
+- [x] A film from the app's real screens, made with HyperFrames, and pictures.
 - [ ] Tell K what changed and ask before anything goes live.
