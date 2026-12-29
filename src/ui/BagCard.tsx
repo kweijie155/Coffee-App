@@ -10,6 +10,7 @@ import { bagNames, dial, feel, KIND, PROCESS, ROAST, tasteBrief } from '../app/w
 import { BeansDish } from './BeansDish';
 import { FreshTrack } from './Freshness';
 import { Icon } from './Icon';
+import { onSight } from './seen';
 import { CupsLeft } from './WhatsLeft';
 import { Window } from './Window';
 
@@ -22,7 +23,8 @@ export function BagCard({ coffee: { bean, roaster, bag, lines, state, fresh, lef
   const dialed = lines.some((l) => l.dialed);
   return (
     <article className="bag-card toned" data-card={bean.id} onPointerDown={leanTo} style={{ ...toneStyle(toneOf(bean)), ...nameStyle(names.coffee) }}>
-      <div className="bag-top">
+      <i className="foil" />
+      <div className="bag-top" ref={onSight}>
         <div className="bag-says">
           <h3><Link to={`/bags/${bag.id}`}>{names.coffee}{bean.buy_again && <BuyAgain />}</Link></h3>
           {names.roaster && <p>{names.roaster}</p>}

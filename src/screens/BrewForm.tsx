@@ -13,6 +13,7 @@ import { defaultRules, DRAWDOWNS, drawdownFromTime, totalTimeRange } from '../en
 import type { Brew } from '../storage/types';
 import { Banner, Choice, Field, NotSaved, NumberField, Page, WhatYouUsed, useBack } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
+import { showMissing } from '../ui/missing';
 import { TasteQuestions } from '../ui/TasteQuestions';
 
 export function BrewForm() {
@@ -72,7 +73,7 @@ function Form({ saved, draft: opened }: { saved?: Brew; draft: BrewDraft | null 
     if (a.strength === null) p.strength = 'Pick how strong it was.';
     setProblems(p);
     if (Object.keys(p).length > 0) {
-      requestAnimationFrame(() => document.querySelector('[aria-invalid] input, input[aria-invalid]')?.scrollIntoView({ block: 'center' }));
+      showMissing();
       return;
     }
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { turnAdvice } from '../app/compare';
 import { grindChange } from '../app/grind';
 import type { LogEntry } from '../app/log';
@@ -7,6 +7,7 @@ import type { Expected } from '../app/whatIf';
 import { defaultRules } from '../engine';
 import { DialRing } from './DialRing';
 import { ExpectedTime } from './ExpectedTime';
+import { Rolling } from './Rolling';
 import { MapWords } from './ShotMap';
 
 // The grind: the number, which way to turn the grinder for it, and its ring.
@@ -22,9 +23,10 @@ export function GrindDial({ value, recipe, stands, before, tried, limits, run, o
   const change = grindChange(recipe, value);
   const finest = value === limits[0] && value > defaultRules.gear.grinder.dial.min;
   const advice = turnAdvice(stands, before, recipe);
+  const [byHand, setByHand] = useState<number | null>(null); // where K's thumb put it. The number doesn't roll under it
   return (
     <div className="grind">
-      <span className="grind-value figure">{value.toFixed(2)}</span>
+      <span className="grind-value figure"><Rolling of="grind" from={stands?.grind_setting.toFixed(2)} value={value.toFixed(2)} still={value === byHand} /></span>
       <div className="grind-words">
         <div className={change ? 'away' : undefined}>
           <p className="grind-head"><span className="grind-label">Grinder</span>{children}</p>
@@ -36,7 +38,7 @@ export function GrindDial({ value, recipe, stands, before, tried, limits, run, o
         </div>
         {run && <ExpectedTime run={run} />}
       </div>
-      <DialRing value={value} earlier={stands ? [stands.grind_setting] : []} recipe={recipe} beads={shotMap(tried)} limits={limits} onChange={onChange} />
+      <DialRing value={value} earlier={stands ? [stands.grind_setting] : []} recipe={recipe} beads={shotMap(tried)} limits={limits} onChange={(v) => { setByHand(v); onChange(v); }} />
       {tried.length > 0 && <MapWords entries={tried} />}
     </div>
   );

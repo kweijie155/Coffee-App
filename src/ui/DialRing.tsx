@@ -6,6 +6,7 @@ import { seenBefore, type Bead } from '../app/shotMap';
 import { defaultRules } from '../engine';
 import { FeltSwitch } from './Felt';
 import { Icon } from './Icon';
+import { spill } from './scatter';
 import { MapGround, ShotMap } from './ShotMap';
 
 const { min, max, step_unit, recommended_resolution } = defaultRules.gear.grinder.dial;
@@ -15,6 +16,8 @@ const SLOP = 6; // a thumb moves this many pixels in a tap
 const CARRY_MS = 80; // let go while it moves, and the ring goes on for this much longer
 const GLIDE_MS = 300; // the same for the page, when K scrolls it from the ring
 const FURTHEST = 1.2; // a longer turn starts from here, so K can follow it
+const KICK = [13, -4.5, 1.6, 0]; // degrees: a notch pushes the pointer aside, and it swings back
+const KICK_MS = 280;
 
 // Where a setting is on the ring: in the picture, and as a part of its width.
 const x = (v: number) => Math.round(((v - min) / step_unit) * STEP * 10) / 10;
@@ -53,8 +56,10 @@ interface Hold { id: number; x: number; y: number; onRing: boolean; at: number; 
 export function DialRing({ value, earlier = [], recipe, beads = [], limits = [min, max], onChange }: { value: number; earlier?: number[]; recipe?: number; beads?: Bead[]; limits?: [number, number]; onChange?: (v: number) => void }) {
   const ring = useRef<HTMLDivElement>(null);
   const turning = useRef<HTMLDivElement>(null);
+  const pointer = useRef<SVGSVGElement>(null);
   const felt = useRef<HTMLInputElement>(null);
   const hold = useRef<Hold | null>(null);
+  const looking = useRef(0);
   const own = recipe !== undefined && recipe !== value;
   const been = [...new Set(earlier)].filter((v) => v !== value && !(own && v === recipe));
   const ends = [Math.min(value, ...been), Math.max(value, ...been)];
@@ -66,26 +71,55 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
   const smooth = (on: boolean) => { turning.current!.style.transition = on ? '' : 'none'; };
   const perPixel = () => (max - min) / turning.current!.getBoundingClientRect().width;
   const within = (v: number) => Math.min(limits[1], Math.max(limits[0], v));
+  // Where the ring is right now, also half way through a turn.
+  const standsAt = () => min - new DOMMatrix(getComputedStyle(turning.current!).transform).m41 * perPixel();
+
+  // One notch goes by under the pointer. way: 1 when the ring goes to the left.
+  function pass(v: number, way: number, byHand: boolean) {
+    if (calm()) return;
+    pointer.current!.animate({ rotate: KICK.map((deg) => `${deg * way}deg`) }, { duration: KICK_MS, easing: 'ease-in-out' });
+    if (!byHand) return;
+    const { left, width, bottom } = ring.current!.getBoundingClientRect();
+    spill({ x: left + width / 2, y: bottom - 3 }, v, [min, max], way);
+  }
+  // The ring turns by itself: when it arrives, and after K let go.
+  function lookOn(from: number, byHand: boolean) {
+    cancelAnimationFrame(looking.current);
+    if (calm()) return;
+    let last = Math.round(from / recommended_resolution);
+    const look = () => {
+      if (!turning.current) return;
+      const v = standsAt();
+      const now = Math.round(v / recommended_resolution);
+      if (now !== last) pass(v, Math.sign(now - last), byHand);
+      last = now;
+      if (turning.current.getAnimations().length > 0) looking.current = requestAnimationFrame(look);
+    };
+    looking.current = requestAnimationFrame(look);
+  }
+  useEffect(() => () => cancelAnimationFrame(looking.current), []);
 
   useLayoutEffect(() => {
     if (hold.current?.sliding) return; // the thumb has it
     const from = stoodAt ?? earlier.at(-1) ?? value;
     const arrives = !turning.current!.style.transform;
+    const start = Math.max(value - FURTHEST, Math.min(value + FURTHEST, from));
     if (arrives || Math.abs(from - value) > FURTHEST) {
       smooth(false);
-      place(Math.max(value - FURTHEST, Math.min(value + FURTHEST, from)));
+      place(start);
       perPixel(); // reading a size makes the browser start from here
     }
     smooth(true);
     if (arrives) turning.current!.style.transition = 'var(--arrive)'; // once the page is there
     place(value);
+    if (stoodAt !== value) lookOn(start, false);
     stoodAt = value;
   }, [value]);
 
   function down(e: PointerEvent) {
     if (!onChange || !e.isPrimary || e.button !== 0) return;
-    // Where the ring is right now, also half way through a turn: it stops there.
-    const at = min - new DOMMatrix(getComputedStyle(turning.current!).transform).m41 * perPixel();
+    const at = standsAt(); // it stops there
+    cancelAnimationFrame(looking.current);
     const onRing = e.clientY >= turning.current!.getBoundingClientRect().top; // and not on the map over it
     hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, onRing, at, before: value, notch: value, sliding: false, scrolls: null, path: [], taps: notchTaps(felt.current) };
     hold.current.taps.land(e.clientX);
@@ -121,9 +155,11 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
     place(within(at) + (at - within(at)) / 5); // past the end it gives way a little
     const to = snapGrind(at, limits);
     if (to === h.notch) return h.taps.follow(e.clientX);
+    const way = Math.sign(to - h.notch);
     h.notch = to;
     h.taps.tap(e.clientX);
     set(to);
+    pass(to, way, true);
   }
   function up(e: PointerEvent) {
     const h = hold.current;
@@ -152,8 +188,11 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
     hold.current = null;
     delete ring.current!.dataset.press;
     smooth(true);
+    const from = standsAt();
     place(v);
     set(v);
+    stoodAt = v;
+    lookOn(from, true);
   }
   const page = () => ring.current!.closest('#root')!;
   const side = (e: PointerEvent) => { const r = ring.current!.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? -1 : 1; };
@@ -169,7 +208,7 @@ export function DialRing({ value, earlier = [], recipe, beads = [], limits = [mi
         {been.map((v) => <i key={v} className="ring-was" style={{ left: share(v) }} />)}
         {own && <svg className="ring-recipe" viewBox="0 0 20 18" style={{ left: share(recipe) }}><path d="M10 16 2 1h16z" /></svg>}
       </div>
-      <svg className="ring-now" viewBox="0 0 20 28" aria-hidden="true"><path d="M1 0h18l-7.5 13v15h-3v-15z" /></svg>
+      <svg ref={pointer} className="ring-now" viewBox="0 0 20 28" aria-hidden="true"><path d="M1 0h18l-7.5 13v15h-3v-15z" /></svg>
       {onChange && (
         <>
           <span className="ring-end" aria-hidden="true"><Icon name="back" />finer</span>

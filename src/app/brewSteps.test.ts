@@ -84,6 +84,17 @@ describe('a moment in the brew', () => {
   it('swirls after a pour that asks for it, once the water is in', () => {
     expect([0, 5.9, 6, 20, 21, 30, 36].map((t) => brewMoment(steps, [195, 255], t, 6).hand)).toEqual([null, null, 'swirl', 'swirl', null, null, null]);
   });
+  it('lets the coffee swell once the first water is in, until the next pour', () => {
+    const swells = (list: typeof steps) => [0, 5.9, 6, 29.9, 30, 140].map((t) => brewMoment(list, [195, 255], t, 6).blooms);
+    expect(swells(steps)).toEqual([false, false, true, true, false, false]);
+    expect(swells(brewSteps('hoffmann_switch', { technique: 'water_first' }))).toEqual([false, false, false, false, false, false]);
+    // A step without water in between, a swirl, does not end it.
+    const cup = brewSteps('hoffmann_1cup_v60');
+    expect([6, 10, 44, 45, 70].map((t) => brewMoment(cup, [165, 195], t, 6).blooms)).toEqual([true, true, true, false, false]);
+  });
+  it('leaves the paper wet as high as the water has stood', () => {
+    expect([0, 29, 30, 135, 195, 300].map((t) => Math.round(at(t).wet * 100))).toEqual([18, 18, 100, 100, 100, 100]);
+  });
   it('shows how much of the wait is over', () => {
     expect([0, 15, 30, 75, 127.5, 135, 165, 195, 255].map((t) => Math.round(at(t).waited * 100))).toEqual([0, 50, 0, 50, 50, 0, 50, 100, 100]);
   });
@@ -93,7 +104,7 @@ describe('a recipe from elsewhere on the timer', () => {
   const rules = withRecipes([v60Found, hybridFound, { ...v60Found, id: 'five', steps: [pour(0, 50, 'Pour to {g}'), pour(30, 100, 'Pour to {g}'), pour(60, 150, 'Pour to {g}'), pour(90, 200, 'Pour to {g}'), pour(120, 250, 'Pour to {g}')] }]);
   const v60 = brewSteps('f1', {}, rules);
   const moments = (list: typeof steps, times: number[], pours = 0) => times.map((t) => brewMoment(list, [165, 195], t, pours));
-  const percent = (key: 'water' | 'served' | 'line', all: BrewMoment[]) => all.map((m) => Math.round(m[key] * 100));
+  const percent = (key: 'water' | 'served' | 'line' | 'wet', all: BrewMoment[]) => all.map((m) => Math.round(m[key] * 100));
 
   it('has its steps in its own words, with the valve open all along', () => {
     expect(v60).toEqual([
@@ -114,6 +125,10 @@ describe('a recipe from elsewhere on the timer', () => {
     expect(percent('water', all)).toEqual([0, 18, 36, 18]);
     expect(percent('served', all)).toEqual([18, 21, 24, 42]);
     expect(percent('line', all)).toEqual([36, 36, 36, 36]);
+  });
+  it('wets the paper on the way up, and it stays wet between the pours', () => {
+    // The last pour is 100 g in 5 s, and has 115 s to run through: 40% - 2%.
+    expect(percent('wet', moments(v60, [45, 47.5, 50, 65, 80, 195, 240], 5))).toEqual([16, 18, 36, 36, 36, 38, 38]);
   });
   it('drains after the last step, not after the first', () => {
     expect(moments(v60, [0, 109, 110, 164, 165, 195, 196]).map((m) => m.phase)).toEqual(['steep', 'steep', 'drain', 'drain', 'inside', 'inside', 'late']);

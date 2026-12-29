@@ -3,6 +3,7 @@ import type { Data } from '../app/data';
 import { insights, type FindingPicture } from '../app/insights';
 import { ROAST, sentence } from '../app/words';
 import { Heading } from './bits';
+import { onSight } from './seen';
 
 // What K's log says, from src/app/insights.ts: a sentence, a small picture, and how
 // much is behind it. The sentence says it all, so VoiceOver skips the pictures.
@@ -14,13 +15,14 @@ export function Findings({ data, now }: { data: Data; now: Date }) {
       <p className="hint">{found.length ? 'From everything you logged so far. It\'s only for you to know: your recipes don\'t change by it.' : 'Here the app tells you what it finds in your shots, such as how many a new bag takes you. It needs a few more of them first.'}</p>
       {found.length > 0 && (
         <ul>
-          {found.map((f) => <li key={f.id}><p>{sentence(f.says)}</p><Drawn picture={f.picture} /><p className="hint">{f.from}</p></li>)}
+          {found.map((f) => <li key={f.id} ref={onSight}><p>{sentence(f.says)}</p><Drawn picture={f.picture} /><p className="hint">{f.from}</p></li>)}
         </ul>
       )}
     </section>
   );
 }
 
+const at = (part: number) => ({ '--at': part }) as CSSProperties; // when it comes, from the left to the right
 const WIDE = 320;
 const MANY = 14; // bags beside each other
 const FEELS = ['balanced', '', 'sour', 'bitter']; // from the ground up, as feel() in words.ts says it
@@ -35,7 +37,7 @@ function Drawn({ picture: p }: { picture: FindingPicture }) {
     return (
       <div className="finding-picture" aria-hidden="true">
         <svg viewBox={`0 0 ${WIDE} ${height}`}>
-          {bags.flatMap((n, i) => Array.from({ length: n }, (_, k) => <circle key={`${i} ${k}`} className={k === n - 1 ? 'balanced' : 'tried'} cx={((i + 0.5) * WIDE) / bags.length} cy={height - 8 - k * apart} r={k === n - 1 ? 7 : Math.min(5, apart / 2 - 0.5)} />))}
+          {bags.flatMap((n, i) => Array.from({ length: n }, (_, k) => <circle key={`${i} ${k}`} style={at(i / bags.length)} className={k === n - 1 ? 'balanced' : 'tried'} cx={((i + 0.5) * WIDE) / bags.length} cy={height - 8 - k * apart} r={k === n - 1 ? 7 : Math.min(5, apart / 2 - 0.5)} />))}
         </svg>
         <Ends from="first bag" to="latest bag" />
       </div>
@@ -57,7 +59,7 @@ function Drawn({ picture: p }: { picture: FindingPicture }) {
         <svg viewBox={`0 0 ${WIDE} ${height}`}>
           <rect className="span" x={from} width={x(Math.max(...good)) + 9 - from} height={height} rx="8" />
           {columns.map((parts, day) => parts.map((n, i) => n > 0 && (
-            <rect key={`${day} ${i}`} className={FEELS[i] || 'tried'} x={x(day) - 5} width="10" y={height - 4 - parts.slice(0, i + 1).reduce((a, b) => a + b) * shot} height={n * shot - 1.5} rx={Math.min(4, (n * shot - 1.5) / 2)} />
+            <rect key={`${day} ${i}`} style={at(day / last)} className={FEELS[i] || 'tried'} x={x(day) - 5} width="10" y={height - 4 - parts.slice(0, i + 1).reduce((a, b) => a + b) * shot} height={n * shot - 1.5} rx={Math.min(4, (n * shot - 1.5) / 2)} />
           )))}
         </svg>
         <Ends from="roasted" to={`day ${last}`} />
@@ -74,7 +76,7 @@ function Drawn({ picture: p }: { picture: FindingPicture }) {
           {p.roasts.map((r) => (
             <div key={r.roast}>
               <dt>{ROAST[r.roast]}</dt>
-              <dd><span className="liked-line" aria-hidden="true"><i className="app" style={{ left: at(r.app) }} /><i className="you" style={{ left: at(r.ratio) }} /></span><b className="figure">1:{r.ratio.toFixed(1)}</b><span className="visually-hidden">, the app starts at 1:{r.app.toFixed(1)}</span></dd>
+              <dd><span className="liked-line" aria-hidden="true"><i className="app" style={{ left: at(r.app) }} /><i className="you" style={{ left: at(r.ratio), '--from': (r.app - r.ratio) / (high - low) } as CSSProperties} /></span><b className="figure">1:{r.ratio.toFixed(1)}</b><span className="visually-hidden">, the app starts at 1:{r.app.toFixed(1)}</span></dd>
             </div>
           ))}
         </dl>

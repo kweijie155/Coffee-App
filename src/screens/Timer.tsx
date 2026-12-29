@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
+import { beanLook } from '../app/beanLook';
 import { useData, useStored, useUndo } from '../app/data';
 import { holdScreenOn } from '../app/device';
 import { secondsSince } from '../app/draft';
@@ -10,17 +11,27 @@ import { defaultRules } from '../engine';
 import { TIMER_STOP_GUARD_MS } from '../config';
 import { UndoStrip } from '../ui/bits';
 import { FeltButton } from '../ui/Felt';
+import { flood } from '../ui/flood';
 import { Hearing, showBars } from '../ui/Hearing';
 import { Icon } from '../ui/Icon';
+import { middleOf, throwBeans } from '../ui/scatter';
 
 // The cup keeps filling a little after the lever goes down.
 const stopEarly = defaultRules.esp.stop_early_g.value;
 const AFTER_FLUSH = defaultRules.esp.tca_mapping.rebound_wait_s;
 const JUST = 1.5; // seconds. Something that just happened shows a ring for this long
 
+const SPLASH = [9, 17, -5, -9.5, -17.5, 5.5]; // pixels to the side: three from the left stream, three from the right
+
+function phaseAt(draft: ShotDraft, now: number): 'ready' | 'early' | 'inside' | 'late' {
+  if (draft.lever_up_at === null) return 'ready';
+  const elapsed = secondsSince(draft.lever_up_at, now);
+  return elapsed < draft.time_window_s[0] ? 'early' : elapsed <= draft.time_window_s[1] ? 'inside' : 'late';
+}
+
 export function Timer() {
   const navigate = useNavigate();
-  const { bags } = useData();
+  const { bags, beans } = useData();
   const [draft, setDraft] = useState(() => readDraft(bags));
   const [undo, setUndo] = useUndo();
   const [now, setNow] = useState(() => Date.now());
@@ -30,6 +41,10 @@ export function Timer() {
   const [flush, setFlush] = useState<{ ran_s: number; from: number; to: number } | null>(null); // it ran too short for a shot
   const [lost, setLost] = useState(false); // it stopped while something louder hid it
   const bars = useRef<HTMLSpanElement>(null);
+  const screen = useRef<HTMLElement>(null);
+  const time = useRef<HTMLParagraphElement>(null);
+  const cheer = useRef<() => void>(null); // for a shot that ran right. Beans, once the next screen is there
+  useEffect(() => () => cheer.current?.(), []);
   const ears = usePump(byEar && draft !== null, (what, at) => {
     if (what === 'lost') return setLost(running);
     const news = hearPump(draft!, what, at);
@@ -41,9 +56,14 @@ export function Timer() {
   }, (levels) => showBars(bars.current, levels));
 
   useEffect(holdScreenOn, []);
+  const tick = useEffectEvent(() => {
+    const t = Date.now();
+    if (draft && phaseAt(draft, t) !== phaseAt(draft, now)) flood(screen.current!, middleOf(time.current!));
+    setNow(t);
+  });
   useEffect(() => {
     if (!running && !flush) return;
-    const id = setInterval(() => setNow(Date.now()), 100);
+    const id = setInterval(tick, 100);
     return () => clearInterval(id);
   }, [running, flush]);
 
@@ -55,13 +75,18 @@ export function Timer() {
     setLost(false);
   }
   function toForm(next: ShotDraft) {
+    const bean = beans.get(bags.find((b) => b.id === next.bag_id)?.bean_id ?? '');
+    if (running && phase === 'inside' && bean) {
+      const from = middleOf(time.current!);
+      cheer.current = () => throwBeans(from, { ...beanLook(bean), big: true });
+    }
     saveDraft(next);
     navigate('/shots/new', { replace: true });
   }
 
   const elapsed = draft.lever_up_at === null ? 0 : secondsSince(draft.lever_up_at, now);
   const [low, high] = draft.time_window_s;
-  const phase = !running ? 'ready' : elapsed < low ? 'early' : elapsed <= high ? 'inside' : 'late';
+  const phase = phaseAt(draft, now);
   // In whole seconds, the way the next screen says it: "Ran 5 s fast".
   const wait = flush && Math.ceil(AFTER_FLUSH - secondsSince(flush.to, now));
   const say = {
@@ -74,6 +99,9 @@ export function Timer() {
   // The screen fills like a cup: full as the shot enters the window, and full
   // again as it leaves.
   const level = phase === 'early' ? elapsed / low : phase === 'inside' ? (elapsed - low) / (high - low) : 0;
+
+  const runs = draft.first_drip_s !== null;
+  const gone = runs ? Math.min(1, (elapsed - draft.first_drip_s!) / (high - draft.first_drip_s!)) : 0;
 
   // The big button only ever starts and stops the shot, so a missed first drip
   // can't cost the time.
@@ -91,9 +119,9 @@ export function Timer() {
   }
 
   return (
-    <main className={`timer ${phase}`}>
-      {draft.first_drip_s !== null && <i className="timer-flow" aria-hidden="true" />}
-      <div key={`${phase} level`} className="timer-level" aria-hidden="true" style={{ transform: `translateY(${100 - level * 100}%)` }}><i className="far" /><span><i /></span><i /></div>
+    <main ref={screen} className={`timer ${phase}`} style={{ '--gone': gone } as CSSProperties}>
+      {running && <Spouts run={runs} />}
+      <div key={`${phase} level`} className="timer-level" aria-hidden="true" style={{ transform: `translateY(${100 - level * 100}%)` }}><i className="far" /><span><i /></span><i />{runs && SPLASH.map((far, i) => <b key={far} style={{ '--x': `${far}px`, '--nth': i } as CSSProperties} />)}</div>
       {running && elapsed < JUST && <i className="ring-out from-lever" aria-hidden="true" />}
       <header>
         <h1 className="visually-hidden">Shot timer</h1>
@@ -103,7 +131,7 @@ export function Timer() {
       </header>
       <div className="timer-face">
         {phase === 'inside' && elapsed - low < JUST && <i className="ring-out" aria-hidden="true" />}
-        <p className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
+        <p ref={time} className="timer-time figure" role="timer">{elapsed.toFixed(1)}<small>s</small></p>
         <p key={phase === 'ready' ? `${ears} ${wait !== null && wait > 0}` : phase} className="timer-phase">{say[phase]}</p>
         {/* VoiceOver says when the window starts and ends, not every second of the countdown. */}
         <p className="visually-hidden" aria-live="polite">{phase === 'inside' ? 'In the window' : phase === 'late' ? 'Past the window' : phase === 'early' && draft.by_ear ? 'The pump started. Timing.' : ''}</p>
@@ -129,3 +157,12 @@ export function Timer() {
     </main>
   );
 }
+
+// The screen is the cup, and these are over it. A drop swells while the coffee gets
+// wet. After the first drip some drops fall, and then it runs: thinner and lighter as
+// the shot goes on (--gone).
+const Spouts = ({ run }: { run: boolean }) => (
+  <div className={run ? 'spouts run' : 'spouts'} aria-hidden="true">
+    {['left', 'right'].map((side) => <i key={side}>{run && <><b /><b /><b /><s /></>}</i>)}
+  </div>
+);

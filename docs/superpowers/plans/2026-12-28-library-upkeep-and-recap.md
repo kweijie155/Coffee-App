@@ -155,5 +155,5 @@ export function pumpEar(sampleRate: number, strokes: number): { hear(samples: Fl
 
 ## Task 14: checks, documents, publish
 
-- [ ] All tests, golden cases, types, build. All new screens: light, dark, 320 px, 200% text, Reduce Motion, contrast. Update from the live version, backup, offline.
-- [ ] SPEC, README, CLAUDE.md, knowledge bank README, pictures. Pull request, merge, live check, summary for K with sources.
+- [x] All tests, golden cases, types, build. All new screens: light, dark, 320 px, 200% text, Reduce Motion, contrast. Update from the live version, backup, offline.
+- [x] SPEC, README, CLAUDE.md, knowledge bank README, pictures. Pull request, merge, live check, summary for K with sources.

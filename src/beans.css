@@ -8,7 +8,7 @@
   color: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
-  .toned { --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
+  .toned { --gleam: 6%; --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
   .ticket::before { --card-light: var(--card-dark); }
 }
 .toned :focus-visible { outline-color: var(--ink); }
@@ -22,8 +22,8 @@
 
 /* The card. The bag is drawn behind the words, so its teeth cut nothing off, and its
    shadow lies behind both: a filter on something this large would cost a moment. */
-.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; }
-.bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -1; border-radius: 3px 3px 22px 22px; pointer-events: none; }
+.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; border-radius: 3px 3px 22px 22px; }
+.bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -2; border-radius: inherit; pointer-events: none; }
 .bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(20 26 24 / 0.22), 0 12px 22px -8px rgb(20 26 24 / 0.3); }
 .bag-card::after {
   inset: 0;
@@ -34,6 +34,11 @@
     linear-gradient(var(--bag-lit), transparent 38%) var(--bag);
   mask: linear-gradient(#000 0 0) 0 6px / 100% 100% no-repeat, conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 12px 6.5px repeat-x;
 }
+/* The light on its foil: a band across the bag, which K's scrolling moves (src/motion.css), and a
+   second one that comes by itself (src/ui/life.ts) */
+.foil { position: absolute; z-index: -1; inset: 7px 0 0; overflow: hidden; border-radius: 3px 3px 22px 22px; pointer-events: none; }
+.foil::before, .foil::after { content: ''; position: absolute; inset: -30% auto -30% 0; width: 46%; rotate: 14deg; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bag-lit) 65%, transparent) 36%, color-mix(in srgb, #fff var(--gleam, 11%), var(--bag-lit)) 50%, color-mix(in srgb, var(--bag-lit) 65%, transparent) 64%, transparent); opacity: 0; }
+.foil::after { opacity: 1; translate: -140% 0; }
 .bag-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
 .bag-says { display: grid; align-content: start; }
 .bag-says > p { color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
@@ -53,6 +58,7 @@
 .window.s .pane { border-radius: 9px; }
 /* The edge the paper is cut to: a shadow falls from it onto what is behind. */
 .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 12 6 / 0.22), inset 0 2px 5px rgb(20 12 6 / 0.35); }
+.pane::before { content: ''; position: absolute; z-index: 1; inset: -20% auto -20% 0; width: 55%; rotate: 14deg; translate: -160% 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.42) 50%, transparent); } /* light on the photo (src/ui/life.ts) */
 .pane > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pane > .label, .pane > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .pane > .label { aspect-ratio: auto; }
@@ -90,6 +96,7 @@
 .jar-glass { fill: none; stroke: var(--control); stroke-width: 2.4; }
 .jar-shine { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; opacity: 0.4; }
 .jar-lid { fill: #d6a868; stroke: #a97c43; stroke-width: 1.2; }
+.jar-falls { opacity: 0; }
 .jar-grain { fill: none; stroke: #a97c43; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
 .left-facts { list-style: none; display: grid; gap: 10px; }
 .left-facts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }

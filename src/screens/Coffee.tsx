@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { deleteBag } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { isUnsavedBrew, readBrewDraft } from '../app/brewDraft';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
@@ -27,8 +28,10 @@ import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
 import { ChoosePhoto, TakePhoto } from '../ui/PickPhoto';
 import { RecipeRow } from '../ui/RecipeRow';
+import { grindUp, middleOf, throwBeans } from '../ui/scatter';
+import { onSight } from '../ui/seen';
 import { Sheet } from '../ui/Sheet';
-import { Ticket } from '../ui/Ticket';
+import { tearOff, Ticket } from '../ui/Ticket';
 import { WhatsLeft } from '../ui/WhatsLeft';
 import { Window } from '../ui/Window';
 
@@ -49,6 +52,7 @@ const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'ye
 
 function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines, fresh, left }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
+  const { id } = useParams(); // any bag of this coffee
   const { pick } = usePicks(bag.id);
   const [large, setLarge] = useState(false); // the photo of the bag
   const [beansOpen, setBeansOpen] = useState(false); // and the one of the beans
@@ -59,6 +63,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const glide = useGlide('.coffee-page > *, .ticket, .coffee-page .choice', bags.map((b) => b.status).join());
   const names = bagNames(bean, roaster ? [roaster] : []);
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
+  function heart({ currentTarget }: MouseEvent) {
+    buyAgain(bean.buy_again ? undefined : true);
+    if (!bean.buy_again) throwBeans(middleOf(currentTarget.querySelector('.icon')!), beanLook(bean));
+  }
   const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false, since: null });
 
   async function take(file: File) {
@@ -76,10 +84,11 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   // Only a bag that nothing was made with can go. A shot K hasn't saved yet counts too.
   const [pulled, brewed] = [readDraft(data.bags), readBrewDraft(data.bags)];
   const inUse = [isUnsaved(pulled) && pulled.bag_id, isUnsavedBrew(brewed) && brewed.bag_id, ...entries.map((e) => e.bag_id)];
-  async function drop(b: Bag) {
+  async function drop(b: Bag, card: HTMLElement) {
     const other = bags.find((o) => o !== b);
     if (!window.confirm(`Delete ${other ? `the bag of ${shortDate(b.roast_date)}` : names.coffee}? This can't be undone.`)) return;
-    if (other) navigate(`/bags/${other.id}`, { replace: true });
+    grindUp(card);
+    if (other && b.id === id) navigate(`/bags/${other.id}`, { replace: true });
     glide();
     await deleteBag(b);
     if (!other) navigate('/bags', { replace: true });
@@ -89,9 +98,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
   return (
     <Page back={true} className="coffee-page" action={(
-      <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
+      <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={heart}><Icon name="heart" />Buy again</button>
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
+        <i className="foil" />
         <div className="around">
           <div className="pictures">
             <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
@@ -110,10 +120,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
 
-      <section className="tickets" aria-label="Espresso and filter">
+      <section className="tickets" aria-label="Espresso and filter" ref={onSight}>
         {both.filter((line) => open || line.entry).map((line) => (
           <Ticket key={line.kind} line={line} tone={tone} share={(e) => shareEntry(e, { bean, roasters: data.roasters })}>
-            {open && <button type="button" onClick={() => { if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
+            {open && <button type="button" onClick={(e) => { tearOff(e.currentTarget); if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
           </Ticket>
         ))}
       </section>
@@ -132,7 +142,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
       <section className="card">
         <Heading icon="bags">{bags.length > 1 ? 'Your bags' : 'This bag'}</Heading>
-        {bags.map((b) => <OneBag key={b.id} bag={b} first={b === bag} now={now} onMove={glide} onDelete={inUse.includes(b.id) ? undefined : () => void drop(b)} />)}
+        {bags.map((b) => <OneBag key={b.id} bag={b} first={b === bag} now={now} onMove={glide} onDelete={inUse.includes(b.id) ? undefined : (card) => void drop(b, card)} />)}
         {!open && <Choice label="Would you buy it again?" options={AGAIN} value={bean.buy_again === undefined ? 'unsure' : bean.buy_again ? 'yes' : 'no'} onChange={(answer) => buyAgain({ yes: true, no: false, unsure: undefined }[answer])} />}
       </section>
       <section className="card">
@@ -148,7 +158,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 }
 
 // One bag K bought, and what to do with it. onMove: called just before it moves on.
-function OneBag({ bag, first, now, onMove, onDelete }: { bag: Bag; first: boolean; now: Date; onMove: (still: Element) => void; onDelete?: () => void }) {
+function OneBag({ bag, first, now, onMove, onDelete }: { bag: Bag; first: boolean; now: Date; onMove: (still: Element) => void; onDelete?: (card: HTMLElement) => void }) {
   const buttons = useRef<HTMLDivElement>(null);
   const today = localDate(now);
   const frozen = frozenDays(bag, today);
@@ -171,7 +181,7 @@ function OneBag({ bag, first, now, onMove, onDelete }: { bag: Bag; first: boolea
         {bag.status !== 'active' && <button type="button" className="button small" onClick={() => move('active')}>{bag.status === 'frozen' ? 'Take out of the freezer' : 'Open again'}</button>}
         {bag.status === 'active' && <button type="button" className="button small" onClick={() => move('frozen')}>Move to the freezer</button>}
         {open && <button type="button" className="button small" onClick={() => move('finished')}>Finish bag</button>}
-        {onDelete && <button type="button" className="button small danger" onClick={onDelete}>Delete</button>}
+        {onDelete && <button type="button" className="button small danger" onClick={(e) => onDelete(e.currentTarget.closest<HTMLElement>('.one-bag')!)}>Delete</button>}
       </div>
     </div>
   );

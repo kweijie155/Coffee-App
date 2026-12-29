@@ -14,20 +14,17 @@ import { nextBrew, nextShot } from '../app/plan';
 import { recipeInUse } from '../app/recipes';
 import { differsNow, recipeAgain, repeating, withoutRepeat, type Repeats } from '../app/repeat';
 import { sessionState, type SessionState } from '../app/session';
-import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
 import { basis, expected } from '../app/whatIf';
 import { bagTitle, clock, daysAgo, dial, DRINK, FEED, flushBrief, PAPER, range, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
-import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
 import { daysBetween, localDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
-import { EXPORT_FAILED, exportNow } from './exportNow';
 import { FirstBag } from '../ui/AddBag';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
-import { DrinkPicture } from '../ui/DrinkPicture';
+import { DrinkServed } from '../ui/DrinkPicture';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { MachineButton } from '../ui/MachineButton';
@@ -36,8 +33,8 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
-import { UpkeepNote } from '../ui/UpkeepNote';
 import { CoffeeInUse } from '../ui/WhichCoffee';
+import { Reminders } from './Reminders';
 
 const MACHINE_OFF = 'Machine off.';
 
@@ -91,7 +88,7 @@ export function DialIn() {
   }
   const undoStrip = undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />;
   // Above the bar with the button, which lies over whatever comes after it.
-  const reminders = <><UpkeepNote data={data} now={now} onDone={setUndo} /><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
+  const reminders = <Reminders data={data} now={now} onUndo={setUndo} />;
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;
@@ -163,6 +160,7 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
+  const [served, setServed] = useState(false); // K picked another drink on this screen
   const last = learning.log.shots.at(-1);
   const drink = picked ?? last?.drink_type ?? 'straight';
   const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point, basketRating(data.settings));
@@ -191,10 +189,10 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat icon="basket" label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
-          <Stat icon="espresso" label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
-          <Stat icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
-          <Stat icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
+          <Stat of="shot" icon="basket" label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
+          <Stat of="shot" icon="espresso" label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
+          <Stat of="shot" icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
+          <Stat of="shot" icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
         </dl>
         <details className="flush" open={data.shots.length === 0}>
           <summary><Icon name="drop" />{flushBrief(plan.flush_level, flush.title)}</summary>
@@ -202,9 +200,9 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
         </details>
         {next.note && <p>{next.note}</p>}
         <div className="drink">
-          <DrinkPicture key={drink} look={drinkLook(drink, plan.yield_g, target)} />
+          <DrinkServed key={drink} look={drinkLook(drink, plan.yield_g, target)} again={served} />
           <label htmlFor="drink">Drink</label>
-          <select id="drink" value={drink} onChange={(e) => onDrink(e.target.value as DrinkType)}>
+          <select id="drink" value={drink} onChange={(e) => { setServed(true); onDrink(e.target.value as DrinkType); }}>
             {DRINK_TYPES.map((d) => <option key={d} value={d}>{DRINK[d]}</option>)}
           </select>
         </div>
@@ -279,24 +277,6 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
       <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your shots of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a straight shot tastes balanced, you can save it as your anchor.</span>
       {before && <span>Your earlier anchor, {dial(before.setting)}, is from before something changed, so it isn't used any more.</span>}
       {other && <span>Your anchor at {dial(other.setting)} is for feeding {FEED[other.feed_method].toLowerCase()}, so it isn't used here.</span>}
-    </Banner>
-  );
-}
-
-// The reference cups were skipped, or it has been a few months (10).
-function TasteNote({ data, now }: { data: Data; now: Date }) {
-  const done = data.settings.taste_calibration;
-  const [hidden, setHidden] = useStored<string | null>('taste-note', null);
-  const months = done ? monthsSince(done.at, now) : null;
-  const key = done?.at ?? 'never';
-  if (hidden === key || (months !== null && months < defaultRules.tasting.reference_cups.repeat_every_months[1])) return null;
-  return (
-    <Banner>
-      <span>{months === null ? 'You haven\'t done the taste check yet.' : `Your last taste check was ${months} months ago.`} It takes {defaultRules.tasting.reference_cups.minutes} minutes, and shows how well you tell sour from bitter.</span>
-      <div className="buttons">
-        <Link className="button small" to="/settings/taste">Do it now</Link>
-        <button type="button" className="button small" onClick={() => setHidden(key)}>Not now</button>
-      </div>
     </Banner>
   );
 }
@@ -383,10 +363,10 @@ function Filter({ data, bag, bean, rec, own, learning, now, undo, children }: { 
           <Notes tags={[f.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat icon="bean" label="Coffee" value={`${plan.dose_g} g`} />
-          <Stat icon="drop" label="Water" value={`${plan.water_g} g`} />
-          <Stat icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
-          {total && <Stat icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
+          <Stat of="brew" icon="bean" label="Coffee" value={`${plan.dose_g} g`} />
+          <Stat of="brew" icon="drop" label="Water" value={`${plan.water_g} g`} />
+          <Stat of="brew" icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
+          {total && <Stat of="brew" icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
         </dl>
         <div className="rows">
           <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="filter" own={recipe?.name} />
@@ -437,19 +417,6 @@ function UncalibratedFilter({ data, otherPaper, started }: { data: Data; otherPa
       {otherPaper
         ? <span><strong>Uncalibrated for this paper.</strong> {started ? 'The grind follows your brews of this bag. A new bag starts' : 'The grind starts'} from your anchor for {PAPER[otherPaper.filter_paper]}, so expect to adjust. Once a brew tastes balanced, you can save it as the anchor for this paper.</span>
         : <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your brews of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a brew tastes balanced, you can save it as your filter anchor.</span>}
-    </Banner>
-  );
-}
-
-function BackupNote({ data, now }: { data: Data; now: Date }) {
-  const [failed, setFailed] = useState(false);
-  const reminder = backupReminder(data.shots.length + data.brews.length, data.backup, now);
-  if (!reminder) return null;
-  return (
-    <Banner>
-      <span>{reminder}</span>
-      {failed && <span role="alert">{EXPORT_FAILED}</span>}
-      <button type="button" className="button small" onClick={() => void exportNow().then((r) => setFailed(r === 'failed'))}>Save backup</button>
     </Banner>
   );
 }

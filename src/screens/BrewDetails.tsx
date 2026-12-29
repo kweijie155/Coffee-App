@@ -21,6 +21,8 @@ import { Compare } from '../ui/Compare';
 import { DialRing } from '../ui/DialRing';
 import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
+import { Receipt } from '../ui/Receipt';
+import { grindUp } from '../ui/scatter';
 import { ShareButton } from '../ui/ShareButton';
 
 // One brew, and what to change after it. Opens right after saving a brew, and
@@ -48,8 +50,9 @@ export function BrewDetails() {
   const again = bagFor(brew, data.log); // an open bag to repeat it with
   const method = plan.technique && defaultRules.fil.techniques[plan.technique]?.title;
 
-  async function remove() {
+  async function remove(card: HTMLElement) {
     if (!window.confirm(`Delete this brew? This can't be undone.${anchor?.brew_id === brew!.id ? ' It\'s your filter anchor, so the anchor goes too.' : ''}`)) return;
+    grindUp(card);
     await deleteBrew(brew!, data);
     navigate('/history', { replace: true });
   }
@@ -59,27 +62,29 @@ export function BrewDetails() {
       <SuggestionCard suggestion={suggestion} brew={brew} isLast={isLast} rules={data.rules} before={suggestions.slice(0, at).some((x) => x.kind === 'dialed') ? [] : together.slice(0, at)} />
       {offer && <FilterAnchorCard brew={brew} data={data} asks={false} />}
       {anchor?.brew_id === brew.id && <Banner><strong>This is your filter anchor.</strong><span>New coffees start from it. <Link to="/settings">See your anchors</Link></span></Banner>}
-      <section className="card">
-        <Heading icon="filter">This brew</Heading>
-        <p className="subtitle">{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
-        <dl className="facts">
-          <Fact icon="kettle" name="Coffee and water">{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</Fact>
-          <Fact icon="stopwatch" name="Time">{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</Fact>
-          {method && <Fact icon="flag" name="Method">{method}</Fact>}
-          {plan.steep_s !== undefined && <Fact icon="hourglass" name="Valve">Opened at {clock(plan.steep_s)}</Fact>}
-          <Fact icon="drop" name="Drained">{DRAWDOWN[brew.drawdown]}</Fact>
-          <Fact icon="grinder" name="Grind">{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</Fact>
-          <Fact icon="paper" name="Paper">{PAPER[brew.filter_paper] ?? brew.filter_paper}</Fact>
-          <Fact icon="book" name="Recipe">{data.rules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</Fact>
-          <Fact icon="spoon" name="Taste">{tasteLine(brew.taste)}</Fact>
-          {brew.notes && <Fact icon="note" name="Notes">{brew.notes}</Fact>}
-        </dl>
-        <div className="buttons">
-          <ShareButton what="this brew" text={() => shareEntry(brew, { bean, roasters: data.roasters }, data.rules)} />
-          <Link className="button" to={`/brews/${brew.id}/edit`}>Edit</Link>
-          <button type="button" className="button danger" onClick={() => void remove()}>Delete</button>
-        </div>
-      </section>
+      <Receipt>
+        <section className="card">
+          <Heading icon="filter">This brew</Heading>
+          <p className="subtitle">{longDate(localDate(new Date(brew.timestamp)))}, {timeOfDay(brew.timestamp)}</p>
+          <dl className="facts">
+            <Fact icon="kettle" name="Coffee and water">{sentence(`${brew.dose_g} g, ${brew.water_g} g at ${brew.water_temp_c} °C`)}</Fact>
+            <Fact icon="stopwatch" name="Time">{brew.total_time_s === null ? 'Not timed' : clock(brew.total_time_s)}{target && sentence(`. It should take ${target.map(clock).join('-')}`)}</Fact>
+            {method && <Fact icon="flag" name="Method">{method}</Fact>}
+            {plan.steep_s !== undefined && <Fact icon="hourglass" name="Valve">Opened at {clock(plan.steep_s)}</Fact>}
+            <Fact icon="drop" name="Drained">{DRAWDOWN[brew.drawdown]}</Fact>
+            <Fact icon="grinder" name="Grind">{sentence(`${dial(brew.grind_setting)}${brew.grind_rpm === undefined ? '' : ` at ${brew.grind_rpm} RPM`}`)}</Fact>
+            <Fact icon="paper" name="Paper">{PAPER[brew.filter_paper] ?? brew.filter_paper}</Fact>
+            <Fact icon="book" name="Recipe">{data.rules.fil.recipes.find((r) => r.id === brew.recipe_id)?.name ?? brew.recipe_id}</Fact>
+            <Fact icon="spoon" name="Taste">{tasteLine(brew.taste)}</Fact>
+            {brew.notes && <Fact icon="note" name="Notes">{brew.notes}</Fact>}
+          </dl>
+          <div className="buttons">
+            <ShareButton what="this brew" text={() => shareEntry(brew, { bean, roasters: data.roasters }, data.rules)} />
+            <Link className="button" to={`/brews/${brew.id}/edit`}>Edit</Link>
+            <button type="button" className="button danger" onClick={(e) => void remove(e.currentTarget.closest<HTMLElement>('.card')!)}>Delete</button>
+          </div>
+        </section>
+      </Receipt>
       <Compare key={brew.id} entry={brew} data={data} />
       {(isLast || offer) && (
         <div className="action-bar">

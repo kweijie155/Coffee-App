@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 import { calm } from '../app/device';
-import { cameFrom, moveBetween, takeBackTap, type Move } from '../app/move';
+import { cameFrom, moveBetween, setCameBack, takeBackTap, type Move } from '../app/move';
 import { scrollArea } from '../app/scroll';
 import { ghost, haunt } from './ghost';
 
@@ -24,7 +24,7 @@ interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures:
 const OVER_MS = 1200; // the longest movement of a change has ended. What appears after that didn't come with it
 const GROW_MS = 380;
 const SHUT_MS = 300; // the way back is shorter
-const folded = (by: number) => `inset(0 0 ${by}px round 3px 3px 22px 22px)`; // the corners of .bag-card in src/beans.css
+const folded = (by: number, corners: string) => `inset(0 0 ${by}px round ${corners})`;
 const TABS_MS = 300; // the tab bar comes up again after a screen without one
 const BIG = 2; // screens. A list longer than that is copied row by row
 
@@ -60,6 +60,7 @@ class Change extends Component<Visit> {
       return null;
     }
     const tapped = takeBackTap();
+    setCameBack(tapped || how === 'POP');
     const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped, tapped);
     const screen = scrollArea().querySelector<HTMLElement>(':scope > main');
     const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [], cards: [] } : { move, tapped, ...this.copyOf(screen) };
@@ -90,9 +91,11 @@ class Change extends Component<Visit> {
       const box = from && bag.getBoundingClientRect();
       return box && !outOfView(box) ? [{ from, bag, box }] : [];
     })[0] : undefined;
+    const corners = card ? getComputedStyle(card.bag).borderRadius : '';
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
     const easing = getComputedStyle(area).getPropertyValue('--glide');
+    const { scrollTop } = area;
     if (card) {
       card.bag.dataset.lands = '';
       card.from.twin.dataset.gone = '';
@@ -106,7 +109,7 @@ class Change extends Component<Visit> {
       if (tabs && !before && old.move !== 'down') tabs.animate({ translate: ['0 100%', '0 0'] }, { duration: TABS_MS, easing });
       haunt(document.body, copy);
     }
-    for (const { from, picture, box } of landings) this.fly(from, picture, box);
+    for (const { from, picture, box } of landings) this.fly(from, picture, box, scrollTop);
     // The card starts where it was, as tall as it was. Folding up, only its paper is
     // still that tall.
     if (card) {
@@ -114,8 +117,9 @@ class Change extends Component<Visit> {
       const more = box.height - was.height;
       const time = { duration: more > 0 ? GROW_MS : SHUT_MS, easing };
       bag.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - box.left}px, ${was.top - box.top}px) scale(${was.width / box.width})`, 'none'] }, time);
-      if (more > 0) bag.animate({ clipPath: [folded(more), folded(0)] }, time);
-      else bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0), folded(-more)] }, { ...time, pseudoElement: '::after' });
+      if (more > 0) bag.animate({ clipPath: [folded(more, corners), folded(0, corners)] }, time);
+      // In the next frame, when the browser lays everything out anyway: for a pseudo-element it does that at once.
+      else requestAnimationFrame(() => bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0, corners), folded(-more, corners)] }, { ...time, pseudoElement: '::after' }));
     }
     // The big button of a timer grows out of the one that K tapped.
     if (button && whole) {
@@ -170,16 +174,15 @@ class Change extends Component<Visit> {
 
   // The larger of the two is drawn, made smaller at the other end, so it is sharp all
   // the way. It lies in the area that scrolls, and so lands right if K scrolls.
-  private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect) {
-    const area = scrollArea();
+  private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect, scrolled: number) {
     const width = Math.max(a.width, b.width);
     const flyer = ghost('flying', (a.width > b.width ? twin : picture).cloneNode(true));
-    Object.assign(flyer.style, { top: `${b.top + area.scrollTop}px`, left: `${b.left}px`, width: `${width}px` });
+    Object.assign(flyer.style, { top: `${b.top + scrolled}px`, left: `${b.left}px`, width: `${width}px` });
     flyer.style.setProperty('--from', `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / width})`);
     flyer.style.setProperty('--to', `scale(${b.width / width})`);
     twin.style.visibility = picture.style.visibility = 'hidden';
     this.flying.set(picture, flyer);
-    haunt(area, flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
+    haunt(scrollArea(), flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
   }
 
   private land(picture: HTMLElement) {

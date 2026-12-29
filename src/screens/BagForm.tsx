@@ -32,12 +32,14 @@ import { Banner, Chips, Field, Heading, NotSaved, NumberField, Page, Tick, useBa
 import { BeansGuess } from '../ui/BeansGuess';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { showMissing } from '../ui/missing';
 import { PasteBox } from '../ui/PasteBox';
 import { PhotoCard } from '../ui/PhotoCard';
 import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { ReadRecipes } from '../ui/ReadRecipes';
 import { Sheet } from '../ui/Sheet';
 import { Varieties } from '../ui/Varieties';
+import { onSight } from '../ui/seen';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
 const SPECIES = ['arabica', 'robusta', 'liberica', 'excelsa'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
@@ -139,7 +141,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
     const p = checkDraft(checked, today, editing ? start.draft : undefined);
     setProblems(p);
     if (Object.keys(p).length > 0) {
-      requestAnimationFrame(() => document.querySelector('[aria-invalid]')?.scrollIntoView({ block: 'center' }));
+      showMissing();
       return;
     }
     const now = new Date();
@@ -276,7 +278,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             <div className="theirs">
               <h2>Their coffees</h2>
               <p className="hint">Bought one of these again? Pick it and enter only the new roast date.</p>
-              <ul className="list">
+              <ul className="list" ref={onSight}>
                 {theirs.map(({ bean, last }) => (
                   <li key={bean.id}>
                     <button type="button" onClick={() => setAgain(bean)}>

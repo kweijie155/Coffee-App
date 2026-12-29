@@ -14,6 +14,7 @@ import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
 import { PlacesCard } from '../ui/PlacesCard';
 import { Shelf } from '../ui/Scenes';
+import { onSight } from '../ui/seen';
 import { ShelfLeft } from '../ui/WhatsLeft';
 
 // What K looks for. Kept while the app is open, so it is still there on the way back
@@ -86,7 +87,7 @@ export function Beans() {
 const FinishedShelf = ({ coffees }: { coffees: Coffee[] }) => (
   <ul className="shelf">
     {coffees.map(({ bean, bag, roaster }) => (
-      <li key={bean.id}>
+      <li key={bean.id} ref={onSight}>
         <Link to={`/bags/${bag.id}`} style={toneStyle(toneOf(bean))}>
           <CoffeePicture look={beanLook(bean)} size="m" fly={`bag:${bag.id}`} />
           <span className="shelf-name">{bagNames(bean, roaster ? [roaster] : []).coffee}{bean.buy_again && <BuyAgain />}</span>

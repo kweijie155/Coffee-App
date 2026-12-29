@@ -15,6 +15,7 @@ import { CoffeePicture } from '../ui/CoffeePicture';
 import { Findings } from '../ui/Findings';
 import { Icon } from '../ui/Icon';
 import { Poster } from '../ui/Poster';
+import { onSight } from '../ui/seen';
 
 const NO_COFFEE = { id: '' };
 
@@ -44,11 +45,11 @@ function OneMonth({ month, now }: { month: string; now: Date }) {
   );
   return (
     <Page title={title} back={true} className="month-page" action={<div className="month-steps">{go(before, 'back', 'before')}{go(after, 'next', 'after')}</div>}>
-      <Shared key={month} marks={marks} bean={best} photo={src} waiting={waiting} words={inWords(r, name.coffee)} file={`coffee-${month}.png`} title={title} empty={!r.cups} />
+      <Shared key={month} month={month} marks={marks} bean={best} photo={src} waiting={waiting} words={inWords(r, name.coffee)} file={`coffee-${month}.png`} title={title} empty={!r.cups} />
       {r.all.length > 0 && (
-        <section>
+        <section key={`coffees ${month}`}>
           <h2 className="list-head">{r.coffees === 1 ? 'Your coffee' : 'Your coffees'} in {monthName(month)}</h2>
-          <ul className="list">
+          <ul className="list" ref={onSight}>
             {r.all.map(({ bean, cups, balanced }) => {
               const to = bagOf(bean);
               const row = (
@@ -70,7 +71,7 @@ function OneMonth({ month, now }: { month: string; now: Date }) {
 
 // The poster with its button. The picture is made as soon as the poster stands, because
 // the iPhone opens its share sheet only right after the tap.
-function Shared({ marks, bean, photo, waiting, words, file: name, title, empty }: { marks: ReturnType<typeof poster>; bean: Bean | null; photo: string | null; waiting: boolean; words: string; file: string; title: string; empty: boolean }) {
+function Shared({ month, marks, bean, photo, waiting, words, file: name, title, empty }: { month: string; marks: ReturnType<typeof poster>; bean: Bean | null; photo: string | null; waiting: boolean; words: string; file: string; title: string; empty: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const made = useRef<Promise<File>>(undefined);
   const [failed, setFailed] = useState<Error | null>(null);
@@ -95,7 +96,7 @@ function Shared({ marks, bean, photo, waiting, words, file: name, title, empty }
     }
   }
   return (
-    <section className="month-sheet">
+    <section className="month-sheet" data-card={month} ref={onSight}>
       <Poster ref={svg} marks={marks} bean={bean} photo={photo} words={words} />
       {!empty && (
         <>

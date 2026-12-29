@@ -35,6 +35,7 @@
   --brewed: #b06f33;
   --water: #cfdfe2;
   --grounds: #4a2d19;
+  --speck: #4a2d19; /* grounds that fall over a card */
   --on-go: #ffffff;
   --over: #ffbe5c;
   --on-over: #2b1800;
@@ -46,6 +47,7 @@
   --radius: 14px;
   --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
+  --thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='60'%3E%3Cpath d='M2.4 0C1 10 3.6 20 2.6 30S1.2 50 2.4 60H7.6C9 50 6.4 40 7.4 30S8.8 10 7.6 0Z'/%3E%3C/svg%3E");
   --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V8q40-14 80 0t80 0v6Z'/%3E%3C/svg%3E");
   --figure: 'Barlow Semi Condensed', system-ui, sans-serif;
   /* Quick at first, then settles. */
@@ -54,8 +56,12 @@
   --by-hand: cubic-bezier(0.5, 0, 0.1, 1);
   /* For large things: a sheet, a screen that goes away, a bag that flies. */
   --glide: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Goes a little too far, then settles: for small things that pop. */
-  --spring: linear(0, 0.12, 0.372, 0.638, 0.853, 0.997, 1.071, 1.094, 1.086, 1.063, 1.038, 1.016, 1.002, 0.994, 0.991, 0.992, 0.994, 0.996, 0.998, 1);
+  /* Springs that come to rest, worked out for three weights. A large thing or a number
+     hardly goes too far, a small thing that pops does, and only something light that K
+     flicks or that hangs loose swings. */
+  --spring-soft: linear(0, 0.041, 0.142, 0.271, 0.409, 0.541, 0.66, 0.761, 0.843, 0.907, 0.955, 0.988, 1.01, 1.023, 1.03, 1.032, 1.03, 1.027, 1.023, 1.019, 1.014, 1.011, 1.008, 1.005, 1.003, 1.001, 1);
+  --spring: linear(0, 0.063, 0.212, 0.398, 0.586, 0.752, 0.886, 0.984, 1.048, 1.082, 1.094, 1.091, 1.078, 1.061, 1.043, 1.027, 1.013, 1.003, 0.997, 0.993, 0.991, 0.991, 0.992, 0.994, 0.996, 0.997, 1);
+  --spring-loose: linear(0, 0.127, 0.412, 0.73, 0.995, 1.162, 1.23, 1.219, 1.16, 1.085, 1.018, 0.972, 0.949, 0.947, 0.958, 0.975, 0.991, 1.004, 1.011, 1.013, 1.011, 1.007, 1.003, 1, 0.998, 0.997, 1);
   font: 1rem/1.5 system-ui, -apple-system, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -89,6 +95,7 @@
     --brewed: #b9793b;
     --water: #7f979b;
     --grounds: #23150b;
+    --speck: #a27a54;
     --ring: #070b0a;
   }
 }
@@ -172,8 +179,11 @@ button, summary, select { cursor: pointer; }
   --tab-text: min(0.75rem, 4.4vw);
 }
 /* Behind the icon of the tab K is on */
-.tab-pill { position: absolute; top: calc((58px - 25px - 1.5 * var(--tab-text)) / 2 - 3px); width: 25%; display: grid; justify-items: center; translate: calc(var(--at) * 100%); }
-.tab-pill::before { content: ''; width: 58px; height: 30px; border-radius: 15px; background: var(--accent-soft); }
+.tab-pill {
+  --near: var(--at); --far-end: var(--at);
+  position: absolute; inset: calc((58px - 25px - 1.5 * var(--tab-text)) / 2 - 3px) 0 auto; height: 30px; background: var(--accent-soft);
+  clip-path: inset(0 calc(87.5% - 29px - var(--far-end) * 25%) 0 calc(12.5% - 29px + var(--near) * 25%) round 15px);
+}
 .tabs a { position: relative; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: var(--tab-text); font-weight: 600; color: var(--muted); text-decoration: none; }
 .tabs a.active { color: var(--accent); }
 /* It has a floor of its own, down to the edge of the screen (the tab bar lies over
@@ -200,6 +210,8 @@ button, summary, select { cursor: pointer; }
 .button:active { opacity: 0.8; }
 .button:disabled { opacity: 0.5; cursor: default; }
 .action-bar .button { flex: 1 1 auto; gap: 9px; min-height: 54px; font-size: 1.125rem; }
+.action-bar .button.primary { isolation: isolate; }
+.action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(20 26 24 / 0.2), 0 6px 14px -2px rgb(20 26 24 / 0.26); }
 .action-bar > .banner { flex-basis: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
@@ -344,7 +356,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .ring-scale text { fill: var(--ring-ink); font: 600 20px var(--figure); text-anchor: middle; }
 /* The ring curves away from K at both ends, and the words sit on the curve. */
 .ring::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, var(--ring) 3%, transparent 30%, transparent 70%, var(--ring) 97%); pointer-events: none; }
-.ring-now { position: absolute; bottom: 2.24rem; left: 50%; z-index: 1; height: 1.26rem; translate: -50%; fill: var(--ring-now); }
+.ring-now { position: absolute; bottom: 2.24rem; left: 50%; z-index: 1; height: 1.26rem; translate: -50%; transform-origin: 50% 8%; fill: var(--ring-now); }
 .ring-way { position: absolute; top: 0; height: 4px; background: var(--ring-now); }
 .ring-was { position: absolute; top: 0; width: 13px; height: 13px; margin-left: -6.5px; border: 2.5px solid var(--ring-now); border-radius: 50%; background: var(--ring); }
 .ring-scale .ring-recipe { position: absolute; top: 0; height: 32%; translate: -50%; overflow: visible; }
@@ -393,7 +405,8 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .stats.four dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .stats.four .stat:nth-child(even) { min-width: 6.5rem; }
 .stat-note { color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
-.drink { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.drink { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 12px; margin-inline: -16px; padding-inline: 16px; overflow-x: clip; } /* the glass comes in over the edge of the card */
+.drink > span { display: grid; }
 .drink-note { color: var(--muted); font-size: 0.9375rem; }
 .drink-note strong { color: var(--ink); }
 .flush { padding: 0 14px; border-radius: 12px; background: var(--accent-soft); }
@@ -425,7 +438,11 @@ legend { padding: 0; margin-bottom: 8px; }
 .choice-row input, .chip-row input, .scale-row input, .picker input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
 .choice-row input:checked + span { color: var(--on-accent); }
 /* The green behind the picked answer slides to the next one. */
-.thumb { position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 4px * (var(--of) + 1)) / var(--of)); border-radius: 9px; background: var(--accent); translate: calc(var(--at) * (100% + 4px)); }
+.choice-row .thumb {
+  --near: var(--at); --far-end: var(--at); --one: (100% + 4px) / var(--of);
+  position: absolute; inset: 4px; background: var(--accent);
+  clip-path: inset(0 calc(100% - (var(--far-end) + 1) * var(--one) + 4px) 0 calc(var(--near) * var(--one)) round 9px);
+}
 :is(.choice-row, .chip-row, .scale-row, .picker) input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .choice .error-text, .chips .error-text, .scale .error-text { margin-top: 6px; }
 
@@ -589,11 +606,21 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer.ready .timer-level, .timer.late .timer-level { display: none; }
 /* After the first drip it runs down both sides, beside the words and never behind
    them. It ends where the surface is, because that lies over it. */
-.timer-flow { position: absolute; z-index: -1; inset: calc(56px + env(safe-area-inset-top)) 6px 0; overflow: hidden; --drops: var(--crema); }
-.timer.inside .timer-flow { --drops: var(--go-deep); }
-.timer.late .timer-flow { --drops: color-mix(in srgb, var(--on-over) 45%, var(--over)); }
-.timer-flow::before, .timer-flow::after { content: ''; position: absolute; top: -48px; bottom: 0; left: 0; width: 5px; border-radius: 3px; background: repeating-linear-gradient(var(--drops) 0 30px, color-mix(in srgb, var(--drops) 35%, var(--fill)) 38px 40px, var(--drops) 48px); }
-.timer-flow::after { left: auto; right: 0; }
+.timer { --drops: var(--crema); --pale: #f0d5a2; }
+.timer.inside { --drops: var(--go-deep); --pale: var(--on-go); }
+.timer.late { --drops: color-mix(in srgb, var(--on-over) 45%, var(--over)); --pale: var(--on-over); }
+.spouts { position: absolute; z-index: -1; inset: calc(54px + env(safe-area-inset-top)) 0 0; overflow: hidden; --runs: color-mix(in srgb, var(--pale) calc(var(--gone) * 60%), var(--drops)); }
+.spouts > i { position: absolute; inset: 0 auto 0 4px; width: 10px; }
+.spouts > i + i { inset: 0 4px 0 auto; }
+.spouts > i::before { content: ''; position: absolute; z-index: 1; top: 0; left: -1px; width: 12px; height: 11px; border-radius: 2px 2px 6px 6px; background: var(--quiet); }
+.spouts > i::after, .spouts b { content: ''; position: absolute; top: 8px; left: 2px; width: 6px; height: 8px; border-radius: 60% 60% 50% 50% / 80% 80% 45% 45%; background: var(--runs); }
+.spouts.run > i::after { display: none; }
+.spouts b { opacity: 0; }
+.spouts s { position: absolute; inset: 9px 0 0; overflow: hidden; scale: calc(1 - 0.55 * var(--gone)) 1; }
+.spouts s::before { content: ''; position: absolute; inset: -60px 0 0; background: repeating-linear-gradient(var(--runs) 0 14px, color-mix(in srgb, var(--runs) 72%, var(--fill)) 30px, var(--runs) 44px 60px); mask: var(--thread) repeat-y 0 0 / 10px 60px; }
+/* Where it lands */
+.timer-level b { position: absolute; top: -5px; left: 7px; width: 4px; height: 4px; border-radius: 50%; background: var(--drops); opacity: 0; }
+.timer-level b:nth-of-type(n + 4) { left: auto; right: 7px; }
 /* One ring: from around the time when the window opens, and out of the lever at the
    start. It only gets wider, so it never crosses the digits. */
 .ring-out { position: absolute; z-index: -1; top: 50%; left: 50%; width: 60vmin; aspect-ratio: 1; margin: -30vmin; border: 5px solid var(--on); border-radius: 50%; opacity: 0; }
@@ -635,7 +662,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer.brew { grid-template-rows: auto auto minmax(2.5rem, 1fr) auto auto; gap: 10px; }
 .timer.brew.ready { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
 .timer.brew.steep, .timer.brew.drain { --fill: var(--coffee); }
-.timer.brew .timer-phase { text-wrap: balance; }
+.timer.brew .timer-phase, .words-away { text-align: center; text-wrap: balance; }
+.timer.brew .timer-phase { position: relative; z-index: 1; } /* on its way up it passes over the picture */
 .timer.brew:not(.ready) .timer-phase { min-height: 2.4em; }
 .brew-check { margin-top: 4px; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: balance; }
 .timer.brew .timer-second { min-height: 48px; }
@@ -648,7 +676,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .valve { padding: 4px 16px; border: 2px solid currentColor; border-radius: 99px; font-size: min(1.0625rem, 6vw); font-weight: 600; }
 /* Not display: none. The browser measures the row twice, and a drawing that is
    gone for a moment loses the movement it was in. */
-.switch { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.switch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; visibility: hidden; }
 .ready .valve { display: none; } /* the line above it says so */
 @container (height > 110px) {
   .switch { visibility: visible; }
@@ -659,15 +687,28 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer:is(.inside, .late) .switch-paper { fill: color-mix(in srgb, #fff 60%, var(--fill)); }
 .switch-water { fill: var(--brewed); }
 .switch-water.clear { fill: var(--water); }
+.switch-water.wet { opacity: 0.3; } /* the paper stays wet as high as the water has been */
 .switch-bubble { fill: none; stroke: var(--paper); stroke-width: 1.8; opacity: 0; }
-.switch-pour { stroke: var(--water); stroke-width: 7; stroke-linecap: round; opacity: 0; }
-.switch-coffee { fill: var(--grounds); }
+.switch-pour { fill: none; stroke: var(--water); stroke-width: 6.5; stroke-linecap: round; }
+.switch-kettle { fill: var(--on); }
+.switch-neck, .switch-handle { fill: none; stroke: var(--on); stroke-width: 9; stroke-linecap: round; }
+.switch-ripple { fill: none; stroke: var(--paper); stroke-width: 1.8; opacity: 0; }
+.switch-splash { fill: var(--water); opacity: 0; }
+.switch-coffee, .switch-crust, .switch-ground { fill: var(--grounds); }
+.switch-ground { opacity: 0; }
+/* It lies under the coffee, and comes up when that swells. */
+.switch-crust { translate: 0 40px; }
+[data-blooms] .switch-crust { translate: none; }
+.switch-puff { fill: color-mix(in srgb, var(--brewed) 62%, var(--paper)); }
 .switch-glass { fill: none; stroke: var(--on); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .switch-base { fill: var(--on); }
 .switch-ball { fill: var(--fill); }
 .switch-lever { fill: none; stroke: var(--on); stroke-width: 8; stroke-linecap: round; transform-origin: 184px 164px; rotate: -16deg; }
-.switch-stream { fill: none; stroke: var(--brewed); stroke-width: 5; stroke-dasharray: 15 4; }
-.switch-spoon { stroke: var(--on); stroke-width: 6; stroke-linecap: round; transform-origin: 150px 114px; }
+.switch-stream { fill: none; stroke: var(--brewed); stroke-dasharray: 15 4; }
+.switch-out:not([data-runs]) .switch-stream { clip-path: inset(100% -9px 0); }
+.switch-drip { fill: var(--brewed); }
+.switch-spoon { stroke: var(--on); stroke-width: 6; stroke-linecap: round; transform-origin: 150px 114px; opacity: 0; translate: 0 -46px; }
+.switch-spoon[data-on] { opacity: 1; translate: none; }
 .switch-line { fill: none; stroke: var(--on); stroke-width: 2.5; stroke-dasharray: 5 5; }
 .switch text { fill: var(--on); font: 600 24px var(--figure); }
 .switch .switch-g { text-anchor: end; }
@@ -677,6 +718,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Edge to edge and square, so it can't be taken for a button. */
 .brew-next { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: calc(26dvh + 16px + env(safe-area-inset-bottom)); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left))) calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 7vw); font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .brew-next i { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--on) 9%, transparent); transform-origin: left; }
+.brew-next .was { transform: scaleX(0); transform-origin: right; }
 .brew-next p:first-of-type { font-weight: 400; }
 .brew-next strong { font-size: 1.8em; }
 @media (orientation: landscape) and (max-height: 500px) {

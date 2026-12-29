@@ -4,7 +4,7 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 
 **Open it:** https://kweijie155.github.io/Coffee-App/
 
-![Three phones: the collection and a coffee's page, the map of the shots on Dial in, and a shot from the timer to the next step](docs/screenshots/motion.gif)
+![Three phones: the beans and a coffee's page, a shot from the lever to its receipt, and the month, the map and the upkeep](docs/screenshots/motion.gif)
 
 ## What it does
 
@@ -20,6 +20,7 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 - **Know when to buy the next bag.** The app counts what is left and says from which day a new bag should be roasted, so it has rested in time.
 - **Look back.** Each month becomes a picture to share. A map shows where the coffees grew, and "What your log says" lists what the app finds in the shots.
 - **Look after the gear.** Reminders for cleaning count the days the machine was used.
+- **Watch it move.** Grounds fall out of the dial, the shot pours while it is timed, and beans fall into the days of the month. With Reduce Motion switched on, it stays calm.
 
 ![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
 

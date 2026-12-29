@@ -160,36 +160,43 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 
 ### 4.6 Motion, touch and sound
 
-The app moves the way coffee and the equipment do. Each movement answers a tap or shows what changed. Nothing waits for one to finish: a button works from the first moment, also while its screen is still arriving. Recipe numbers never count up or roll, so they can't be misread halfway.
+The app moves the way coffee and the equipment do: beans fall, grounds scatter, water pours, paper tears. The same act looks the same everywhere. What is pressed goes down, what is picked pops up, what is done is wiped clean, what is deleted is ground up, and a good shot throws beans.
+
+Nothing waits for a movement to finish. A button works from the first moment, also while its screen is still arriving, and a change of screen is over in about a second. A number is right from the start: only the digits that changed roll over, on top of the new number, and none do while K turns the dial. The design is in `docs/superpowers/specs/2026-12-29-motion-everywhere-design.md`.
 
 | Where | What moves |
 |---|---|
-| From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both goes along: its small picture flies, and its card comes up and unfolds into the page. A green pill slides under the tab, and the tab's icon moves once |
-| Dial in | Another coffee: its bag is put down where the last one was lifted away, and the recipe comes in from the side. **Machine on** steams, and its bar fills while the machine warms up. The glass beside the drink fills with its layers |
-| Grinder dial, on Dial in and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. On Dial in it also stays under K's thumb, a flick carries on, it can be caught while it turns, it always rests on a mark, and it gives way a little at the end |
+| Opening the app | The bean of the icon drops and cracks open along its seam, and the first screen comes in behind it |
+| From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both goes along: its small picture flies, and its card comes up and unfolds into the page. The pill under the tabs stretches to the next tab |
+| Icons | Each of the 64 does what it stands for, when it is tapped or first seen: the kettle tips, the stopwatch runs round, the trash can opens its lid |
+| Dial in | Another coffee: its bag is put down where the last one was lifted away, and the digits that differ roll over. Another drink is served along the counter and sloshes. **Machine on** steams, and its bar fills while the machine warms up |
+| Grinder dial, on Dial in and after a shot or brew | A ring, like the one on the grinder. It turns from the old setting to the new one, once. Under K's thumb the pointer clicks against each mark and grounds fall out, coarser on the coarser settings. A flick carries on, it can be caught while it turns, and it always rests on a mark |
 | Map of the shots | After a new shot its line goes on, the bead pops, and the open ring says three times where to go next |
-| Beans | The first cards are put down one after the other, and on each a bean rolls along to today. A card gives way where the finger presses it. When K searches, sorts or picks a collection, what stays glides to its new place |
-| A coffee | The bean climbs the hill to today. A label without a photo moves for a while (water waves, honey drips, bubbles rise), and the trail draws itself from the oldest shot to the newest. A new photo develops like a print while the bag takes on its colour. The heart fills |
-| History | The beads of the last two weeks come out from the first day to today, and the small bags are put down one after the other |
-| Shot timer | **Pull shot** grows into the lever button. Coffee with a wave on it rises up the screen and is full as the shot enters the time window. After the first drip it runs in at both sides. At **Lever down** it drains away, and the form is under it |
-| Brew timer | Water runs in from the kettle and fills the brewer to the line of each pour, bubbles rise while it steeps, the spoon stirs, the lever tips and the ball drops when the valve opens, and the coffee runs into the server. A band fills up until the next step |
-| After a shot or brew | The number that changes is shown with a small drawing, going from the old level to the new one. Dialed in: the two halves of a bean join, and small beans fly out. The dial shows a hollow circle for each setting tried on the way |
-| Forms | A picked bean rolls, a picked bag hops, the picked taste springs, a tick draws itself |
+| Shot timer | **Pull shot** grows into the lever button. After the first drip there are three drops, then a stream from both spouts, thinner and lighter as the shot runs, with splashes and crema where it lands. The colours of the time window spread out from the time itself. Stopped inside the window, the shot throws beans over the form |
+| Taste questions | A cup beside them takes in every answer: a lemon or a chocolate jumps in, and the coffee turns lighter or darker. What is still missing shakes |
+| After a shot or brew | It is printed like a receipt. The number that changes rolls from the old one to the new one |
+| Brew timer | The brewer is put together piece by piece. A kettle pours in circles, the paper stays wet as high as the water has been, the coffee swells and bubbles between the first two pours, the spoon stirs, the ball drops when the valve opens, and the coffee streams and then drips into the server |
+| Beans | The first cards are put down one after the other, and on each a bean rolls along to today. Light runs over the bags as K scrolls, rings of cups fill, stickers are pressed on, frost grows on what is in the freezer. When K searches, sorts or picks a collection, what stays glides to its new place |
+| A coffee | The hill of its days is drawn and the bean rolls over it to today. The flavours pop up, beans pour into the jar for as much as is left, and it rattles when K taps it. The ticket K uses is torn off, **Buy again** throws beans, a new photo develops like a print |
+| History and the month | Beans fall into their days, and the sums count along. From month to month the page is turned over like a calendar's |
+| Where they grew | A ring of light runs out from home and wakes up each place it reaches. On the map a bean flies home from each, and a pin stands on the one K picked |
+| Upkeep | **Done** does the job: it brushes, foams, soaks or swaps the part, and the ring runs back |
 | Photo of the bag | A band of light goes over the photo, each line of text gets a frame that lights up when it has been read, and then the form fills in from top to bottom |
 | Recipes | On the two scales the marker drops from their grinder's setting to the place on K's dial. **Use** turns the card to "In use" with a tick |
-| Claude at work | The lines it reads on a photo come in one by one |
-| Brew timer, valve open | The water rises with each pour and falls in between, and the server fills |
-| Panels, folds, Undo | A panel follows the finger and closes with a swipe down. Folds open and close. All of them leave the way they came |
-| First run and taste check | A bean rolls along the bar from step to step. The three cups change places, and lift at the end |
+| Settings, set-up and taste check | Cards wake up row by row, ticks are written, and a bean rolls along the bar from step to step. The three cups change places, and lift at the end |
+| Panels, folds, Undo | A panel follows the finger and closes with a swipe down, and what is in it follows a little late. All of them leave the way they came |
+| While K only looks | Every few seconds one picture does something small: light runs over a bag, the coffee steams. Not just after a touch, never while a timer is open, and after a minute it rests |
 
-- CSS and the browser's own animation functions, no animation library. `src/motion.css` holds how everything moves, `src/app/move.ts` decides which way a screen comes in, and `src/ui/ScreenChange.tsx` takes the old screen away and lets the pictures fly.
-- Only what is going on right now keeps moving: a running timer, a machine warming up. Everything else plays once, or a few times, and then rests.
-- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels, rolls or loops, and the timer doesn't fill.
+**What stays still on purpose:** the time on both timers, words once they are there, the numbers K reads while grinding, and whatever is under K's finger.
+
+- CSS and the browser's own animation functions, no animation library. `src/motion.css` holds how everything moves and `src/acts.css` what each icon does. `src/ui/ScreenChange.tsx` takes the old screen away and lets the pictures fly, `src/ui/scatter.ts` throws beans and grounds, `src/ui/Rolling.tsx` rolls the digits, and `src/ui/life.ts` is the still life.
+- Only what is going on right now keeps moving: a running timer, a machine warming up. Everything else plays once and then rests.
+- With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels, rolls or loops, no beans fly, and the timer doesn't fill.
 - After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
 - **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
 - **Sound the app makes:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
-![Animations: the collection, a coffee, another coffee on Dial in, a shot, and the map after it](docs/screenshots/motion.gif)
+![Animations on three phones: the beans and a coffee's page, a shot from the lever to its receipt, and the month, the map and the upkeep](docs/screenshots/motion.gif)
 
 ### 4.7 A picture for every coffee
 

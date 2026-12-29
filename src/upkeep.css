@@ -28,8 +28,10 @@
 .job-words small { color: var(--muted); font-size: 0.9375rem; }
 .job-head > .button { flex: none; }
 .job-due { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 7px; background: var(--warn-soft); color: var(--warn-ink); font-size: 0.9375rem; font-weight: 600; }
-.job-done { display: inline-flex; align-items: center; gap: 3px; margin-left: -3px; color: var(--accent); font-size: 0.9375rem; font-weight: 600; }
-.job-done .icon { width: 1.25rem; height: 1.25rem; }
+.job-done { color: var(--accent); font-size: 0.9375rem; font-weight: 600; }
+.job-tick { flex: none; display: grid; place-items: center; min-width: 71px; min-height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.job-tick svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.job-tick path { stroke-dasharray: 1 2; }
 .job details > :not(summary) + :not(summary) { margin-top: 12px; }
 .job ol { display: grid; gap: 8px; padding-left: 1.4em; }
 .job summary { margin-block: -6px; }
@@ -45,6 +47,8 @@
 .job-picture .tank { fill: #a9d6e0; }
 .job-picture .blue-drop { fill: #2f8da3; }
 .job-picture .dirt { fill: #5a3318; }
+.job-picture .dirt circle:not([data-on]) { opacity: 0; }
+.job-picture .job-soak { opacity: 0.86; translate: 0 66px; } /* the water to soak in is down there until it is needed */
 .job-picture .dirt.lime { fill: #a39a83; }
 
 /* What isn't a job with a number of days */
@@ -54,11 +58,12 @@
 .care p { grid-column: 2; }
 
 /* On Dial in */
+.reminders { display: contents; }
 .banner.with-picture { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; }
 .banner.with-picture > .buttons { grid-column: 1 / -1; }
 
 @container (width < 20rem) {
-  .job-head > .button { flex: 1 0 100%; }
+  .job-head > :is(.button, .job-tick) { flex: 1 0 100%; }
 }
 @container (width < 14rem) {
   .job-picture { width: 60px; }

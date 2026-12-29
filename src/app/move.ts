@@ -1,7 +1,7 @@
 // Which way a new screen comes in, so going deeper and coming back look
 // different. ScreenChange.tsx writes the answer on <html>, and motion.css does
 // the rest.
-export type Move = 'forward' | 'back' | 'up' | 'down' | 'left' | 'right' | 'none';
+export type Move = 'forward' | 'back' | 'up' | 'down' | 'left' | 'right' | 'later' | 'earlier' | 'none';
 
 const TABS = ['/', '/bags', '/history', '/settings'];
 const TIMERS = ['/timer', '/brew'];
@@ -14,7 +14,7 @@ export function moveBetween(from: string | null, to: string, swiped: boolean, ta
   if (from === null || from === to || swiped) return 'none';
   if (TIMERS.includes(to)) return 'up';
   if (TIMERS.includes(from)) return 'down';
-  if (from.startsWith('/history/') && to.startsWith('/history/')) return to < from ? 'left' : 'right'; // from month to month
+  if (from.startsWith('/history/') && to.startsWith('/history/')) return to < from ? 'earlier' : 'later'; // the page of a calendar is turned
   if (TABS.includes(from) && TABS.includes(to)) return TABS.indexOf(to) < TABS.indexOf(from) ? 'left' : 'right';
   return tapped || depth(to) < depth(from) ? 'back' : 'forward';
 }
@@ -37,3 +37,10 @@ export function takeBackTap(): boolean {
   tapped = false;
   return was;
 }
+
+// Is this a screen that K has just been on? Then it is as they left it, and nothing on it
+// is drawn all over again. Right from the moment the screen changes, so ask in an effect or
+// a ref, not while drawing.
+let back = false;
+export const setCameBack = (is: boolean) => { back = is; };
+export const cameBack = () => back;

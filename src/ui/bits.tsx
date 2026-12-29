@@ -1,5 +1,5 @@
 // Small building blocks shared by the screens.
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { BeanLook } from '../app/beanLook';
 import type { Undo } from '../app/data';
@@ -11,6 +11,9 @@ import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
+import { nudge } from './jump';
+import { Rolling } from './Rolling';
+import { onSight } from './seen';
 
 // To the screen before. Opened straight on this one, there is nothing to go back to.
 export function useBack(): () => void {
@@ -127,14 +130,18 @@ export function NumberField({ label, unit, value, onChange, hint, error, mark }:
 // A number read off the scale. The big buttons are for wet hands: one tap when it
 // went as planned, or a few to count up or down from the plan.
 export function WeightField({ label, planned, value, onChange, hint, error }: { label: string; planned: number; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: string }) {
-  const by = (step: number) => () => onChange(String(Math.max(0, pyRound((readNumber(value) ?? planned) + step, 1))));
+  const box = useRef<HTMLDivElement>(null);
+  const by = (step: number) => () => {
+    onChange(String(Math.max(0, pyRound((readNumber(value) ?? planned) + step, 1))));
+    nudge(box.current, step * 5);
+  };
   return (
     <div className="weight">
       <Field label={label} hint={hint} error={error}>
         {(p) => (
           <div className="stepper">
             <button type="button" className="button" aria-label="1 g less" onClick={by(-1)}><Icon name="less" /></button>
-            <div className="with-unit">
+            <div ref={box} className="with-unit">
               <input {...p} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
               <span aria-hidden="true">g</span>
             </div>
@@ -142,9 +149,16 @@ export function WeightField({ label, planned, value, onChange, hint, error }: { 
           </div>
         )}
       </Field>
-      <button type="button" className="button" aria-pressed={readNumber(value) === planned} onClick={() => onChange(String(planned))}>{planned} g, as planned</button>
+      <button type="button" className="button" aria-pressed={readNumber(value) === planned} onClick={() => { onChange(String(planned)); nudge(box.current, 0, -6); }}>{planned} g, as planned</button>
     </div>
   );
+}
+
+// Which way something last went along a row, so that end of it can go first.
+export function useWay(at: number): 'left' | 'right' {
+  const [last, setLast] = useState<{ at: number; way: 'left' | 'right' }>({ at, way: 'right' });
+  if (at !== last.at) setLast({ at, way: at > last.at ? 'right' : 'left' });
+  return last.way;
 }
 
 // One choice out of a few, as a row of buttons. Real radio inputs underneath,
@@ -152,11 +166,13 @@ export function WeightField({ label, planned, value, onChange, hint, error }: { 
 export function Choice<T extends string | number>({ label, hideLabel, options, value, onChange, error }: { label: string; hideLabel?: boolean; options: { value: T; label: string }[]; value: T | null; onChange: (v: T) => void; error?: string }) {
   const name = useId();
   const at = options.findIndex((o) => o.value === value);
+  const way = useWay(at);
+  const [had] = useState(at >= 0);
   return (
     <fieldset className="choice" aria-invalid={error ? true : undefined}>
       <legend className={hideLabel ? 'visually-hidden' : undefined}>{label}</legend>
       <div className="choice-row" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`, '--of': options.length, '--at': at } as CSSProperties}>
-        {at >= 0 && <i className="thumb" aria-hidden="true" />}
+        {at >= 0 && <i className={had ? 'thumb' : 'thumb lands'} data-way={way} aria-hidden="true" />}
         {options.map((o) => (
           <label key={o.value}>
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
@@ -215,17 +231,20 @@ export function WhatYouUsed({ line, open, wrong, children }: { line: string; ope
 }
 
 // The heading of a section, with its icon.
-export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 className="heading"><Icon name={icon} />{children}</h2>;
+// A card with a heading wakes up row by row, once K sees it (motion.css).
+const wakes = (h2: HTMLElement | null) => onSight(h2?.closest<HTMLElement>('.card') ?? null);
+export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 ref={wakes} className="heading"><Icon name={icon} />{children}</h2>;
 
 // One row of a list of facts.
 export const Fact = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => <div><dt><Icon name={icon} />{name}</dt><dd>{children}</dd></div>;
 
-export function Stat({ icon, label, value, note }: { icon?: IconName; label: string; value: string; note?: string }) {
+// of: the recipe it belongs to. When that changes, its numbers roll.
+export function Stat({ of, icon, label, value, note }: { of: string; icon?: IconName; label: string; value: string; note?: string }) {
   return (
     <div className="stat">
       <dt>{icon && <Icon name={icon} />}{label}</dt>
       <dd>
-        <span className="figure">{value}</span>
+        <span className="figure"><Rolling of={`${of} ${label}`} value={value} /></span>
         {note && <span className="stat-note">{note}</span>}
       </dd>
     </div>

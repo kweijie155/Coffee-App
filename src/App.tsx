@@ -24,8 +24,9 @@ import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
 import { Upkeep } from './screens/Upkeep';
-import { Banner, Technical } from './ui/bits';
+import { Banner, Technical, useWay } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
+import { landed } from './ui/opening';
 import { ScreenChange } from './ui/ScreenChange';
 
 const TABS: [string, string, IconName][] = [['/', 'Dial in', 'dial'], ['/bags', 'Beans', 'bags'], ['/history', 'History', 'history'], ['/settings', 'Settings', 'settings']];
@@ -43,7 +44,7 @@ export function App() {
   );
   return (
     <ErrorBoundary>
-      <DataProvider>
+      <DataProvider after={landed}>
         <HashRouter>
           <ScreenChange />
           <Routes>
@@ -93,12 +94,13 @@ function Tabs({ update }: { update: ReactNode }) {
   const now = TABS.findIndex(([to]) => (to === '/' ? pathname === to : pathname.startsWith(to)));
   const [at, setAt] = useState(Math.max(0, now));
   if (now >= 0 && now !== at) setAt(now); // on a shot's page, the tab K came from stays lit
+  const way = useWay(at);
   return (
     <>
       {update}
       <Outlet />
       <nav className="tabs" aria-label="Main">
-        <i className="tab-pill" style={{ '--at': at } as CSSProperties} />
+        <i className="tab-pill" data-way={way} style={{ '--at': at } as CSSProperties} />
         {TABS.map(([to, label, icon], i) => <NavLink key={to} to={to} end={to === '/'} className={i === at ? 'active' : ''}><Icon name={icon} />{label}</NavLink>)}
       </nav>
     </>

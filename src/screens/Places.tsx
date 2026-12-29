@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { beanLook } from '../app/beanLook';
 import { collection, type Coffee } from '../app/collection';
@@ -9,6 +9,7 @@ import { BuyAgain } from '../ui/BagCard';
 import { Page } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { Icon } from '../ui/Icon';
+import { onSight } from '../ui/seen';
 import { WorldMap } from '../ui/WorldMap';
 
 const REGION_IDS = Object.keys(REGIONS).filter((id) => id !== 'world') as RegionId[];
@@ -39,8 +40,8 @@ export function Places() {
   ].filter(Boolean);
   return (
     <Page title="Where they grew" back={true} className="places">
-      <div className="world-panel">
-        <WorldMap lit={lit} region={region} chosen={chosen?.name} onPick={(p) => go(region ? p.name : p.region)} />
+      <div className="world-panel" data-card="world">
+        <WorldMap lit={lit} region={region} chosen={chosen?.name} onPick={(p) => go(region ? p.name : p.region)} ways />
         {region
           ? <button type="button" className="world-out" onClick={out}><Icon name="globe" />World</button>
           : <p className="world-sum"><b>{lit.size}</b> of {PLACES.length} origins</p>}
@@ -49,8 +50,8 @@ export function Places() {
         <>
           <div className="list-head"><h2>{REGIONS[region].name}</h2><p>{of(region).filter(many).length} of {of(region).length}</p></div>
           <div className="chip-row">
-            {of(region).sort((a, b) => many(b) - many(a)).map((p) => (
-              <button key={p.name} type="button" className={many(p) ? undefined : 'none-yet'} aria-pressed={p === chosen} onClick={() => go(p.name)}>{shortName(p)}{many(p) > 0 && <b>{many(p)}</b>}<span className="visually-hidden">{many(p) ? '' : ', none yet'}</span></button>
+            {of(region).sort((a, b) => many(b) - many(a)).map((p, i) => (
+              <button key={p.name} style={{ '--nth': i } as CSSProperties} type="button" className={many(p) ? undefined : 'none-yet'} aria-pressed={p === chosen} onClick={() => go(p.name)}>{shortName(p)}{many(p) > 0 && <b>{many(p)}</b>}<span className="visually-hidden">{many(p) ? '' : ', none yet'}</span></button>
             ))}
           </div>
           <OnePlace key={chosen!.name} place={chosen!} coffees={lit.get(chosen!.name) ?? []} />
@@ -62,7 +63,7 @@ export function Places() {
               <li key={id}>
                 <button type="button" onClick={() => go(id)}>
                   <strong>{REGIONS[id].name}</strong>
-                  <span className="region-beads" aria-hidden="true">{of(id).sort((a, b) => many(b) - many(a)).map((p) => <i key={p.name} className={many(p) ? 'lit' : undefined} />)}</span>
+                  <span className="region-beads" aria-hidden="true">{of(id).sort((a, b) => many(b) - many(a)).map((p, i) => <i key={p.name} className={many(p) ? 'lit' : undefined} style={{ '--nth': i } as CSSProperties} />)}</span>
                   <span>{of(id).filter(many).length} of {of(id).length}</span>
                 </button>
               </li>
@@ -83,9 +84,9 @@ function OnePlace({ place, coffees }: { place: Place; coffees: Coffee[] }) {
       <h2>{place.name}</h2>
       {coffees.length === 0 && <p>None from here yet.</p>}
       {coffees.length > 0 && (
-        <ul>
-          {coffees.map(({ bean, bag, roaster, state }) => (
-            <li key={bean.id}>
+        <ul ref={onSight}>
+          {coffees.map(({ bean, bag, roaster, state }, i) => (
+            <li key={bean.id} style={{ '--nth': Math.min(i, 6) } as CSSProperties}>
               <Link to={`/bags/${bag.id}`}>
                 <CoffeePicture look={beanLook(bean)} fly={`bag:${bag.id}`} />
                 <span className="row-main"><strong className="two-lines">{bagNames(bean, roaster ? [roaster] : []).coffee}{bean.buy_again && <BuyAgain />}</strong><span className="row-note">{[roaster?.name, STATE[state]].filter(Boolean).join(', ')}</span></span>

@@ -7,6 +7,7 @@ import type { Bean } from '../storage/types';
 import { Icon } from './Icon';
 import { PourPicture } from './PourPicture';
 import { RecipePicture } from './RecipePicture';
+import { onSight } from './seen';
 
 interface Props { rows: Fitting[]; bean: Bean; about: About; onAdd: (fitting: Fitting) => void }
 
@@ -20,7 +21,7 @@ export const LibraryRows = ({ rows, bean, about, onAdd }: Props) => (
       const has = isAdded(bean, recipe);
       const ratio = recipe.ratio ?? recipe.out_g! / recipe.dose_g!;
       return (
-        <li key={recipe.id}>
+        <li key={recipe.id} ref={onSight}>
           <button type="button" className="idea" disabled={has} onClick={() => onAdd(fitting)}>
             <span className="idea-picture" aria-hidden="true">{recipe.kind === 'espresso' ? <RecipePicture made={cupOf(ratio)} /> : <PourPicture recipe={recipe} />}1:{pyRound(ratio, 1)}</span>
             <span className="idea-words">

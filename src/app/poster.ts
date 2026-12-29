@@ -12,6 +12,7 @@ export type Mark = {
   look: string; // its class. src/poster.css has the colours
   roast?: RoastClass;
   day?: number; // of the month, for what stands in the calendar
+  sum?: true; // of its days: it counts along while the beans fall
   at?: [x: number, y: number, scale: number, turn: number, mirrored?: boolean];
 } & (
   | { d: string; line?: number } // line: drawn with a pen this wide. Without it, filled
@@ -62,7 +63,7 @@ export function poster(r: Recap, name: { coffee: string; roaster?: string }, pho
     { look: 'poster-ring', d: 'M1052-96a176 176 0 0 1-150 312', line: 6 },
     text('ink', monthName(r.month), LEFT - 4, 148, 132),
     text('soft', String(year), RIGHT, 148, 60, 'end'),
-    text('ink', r.cups ? `${cupsOn(r)}${r.running ? ', so far' : ''}` : 'No coffee logged', LEFT, 222, 56),
+    { ...text('ink', r.cups ? `${cupsOn(r)}${r.running ? ', so far' : ''}` : 'No coffee logged', LEFT, 222, 56), ...(r.cups && { sum: true }) },
     ...[...'SMTWTFS'].map((letter, i) => text('soft small', letter, LEFT + (i + 0.5) * DAY, 286, 40, 'middle')),
   ];
 
@@ -80,7 +81,7 @@ export function poster(r: Recap, name: { coffee: string; roaster?: string }, pho
   stats(r).forEach(([value, what], i) => {
     const x = LEFT + ((i % FACTS.across) * (RIGHT - LEFT)) / FACTS.across;
     const y = FACTS.top + Math.floor(i / FACTS.across) * FACTS.apart;
-    marks.push(text('ink', value, x, y, 72), text('soft small', what, x, y + 42, 40));
+    marks.push({ ...text('ink', value, x, y, 72), sum: true }, text('soft small', what, x, y + 42, 40));
   });
 
   if (r.coffee) {
