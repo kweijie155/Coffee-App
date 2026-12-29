@@ -11,6 +11,7 @@ import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
+import { Rolling } from './Rolling';
 
 // To the screen before. Opened straight on this one, there is nothing to go back to.
 export function useBack(): () => void {
@@ -220,12 +221,13 @@ export const Heading = ({ icon, children }: { icon: IconName; children: ReactNod
 // One row of a list of facts.
 export const Fact = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => <div><dt><Icon name={icon} />{name}</dt><dd>{children}</dd></div>;
 
-export function Stat({ icon, label, value, note }: { icon?: IconName; label: string; value: string; note?: string }) {
+// of: the recipe it belongs to. When that changes, its numbers roll.
+export function Stat({ of, icon, label, value, note }: { of: string; icon?: IconName; label: string; value: string; note?: string }) {
   return (
     <div className="stat">
       <dt>{icon && <Icon name={icon} />}{label}</dt>
       <dd>
-        <span className="figure">{value}</span>
+        <span className="figure"><Rolling of={`${of} ${label}`} value={value} /></span>
         {note && <span className="stat-note">{note}</span>}
       </dd>
     </div>

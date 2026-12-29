@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChangePicture, type Changes } from './ChangePicture';
+import { Rolling } from './Rolling';
 
 type Name = Changes | 'grind';
 // more: the new one is higher, for the picture beside it. The grind has the ring.
@@ -17,7 +18,7 @@ export function NextSettings({ settings, changed, show = changed, children }: { 
       {show && settings[show] && (
         <p className="one-change">
           {show !== 'grind' && show === changed && <ChangePicture what={show} more={settings[show].more ?? true} />}
-          <span className={settings[show].now.length > SHORT ? 'grind-value long figure' : 'grind-value figure'}>{settings[show].now}</span>
+          <span className={settings[show].now.length > SHORT ? 'grind-value long figure' : 'grind-value figure'}><Rolling value={settings[show].now} from={show === changed ? settings[show].was : undefined} /></span>
           {show === changed && <span className="hint">was {settings[show].was}</span>}
         </p>
       )}

@@ -16,22 +16,22 @@
 
 **Files:** create `src/app/grains.ts`, `src/app/grains.test.ts`, `src/ui/scatter.ts`, `src/app/digits.ts`, `src/app/digits.test.ts`, `src/ui/Rolling.tsx`; change `src/styles.css` (springs), `src/motion.css`, `src/config.ts`.
 
-- [ ] Tests for `flight()`: starts where it is thrown, ends lower than it began, a heavier thing goes further than a light one with the same throw, a bean on a floor bounces lower each time, the same seed gives the same path.
-- [ ] `flight()` and `handful()` (many with a spread, from a seeded random).
-- [ ] Tests for `rolled()`: `1.70` to `1.65` rolls the last two digits downwards; `9.8 g` to `10.2 g` lines up at the point; the same text rolls nothing; a range that gets longer changes as a whole.
-- [ ] `rolled()`, then `<Rolling>`: the text is right at once, a copy over it rolls, and it can start from what K saw last.
-- [ ] `scatter()`: one layer over the app, no taps, gone when empty, nothing with Reduce Motion, never more than 60 at a time.
-- [ ] Three springs as `linear()` curves, worked out from the damping: `--spring-soft`, `--spring`, `--spring-loose`.
+- [x] Tests for `flight()`: starts where it is thrown, ends lower than it began, a heavier thing goes further than a light one with the same throw, a bean on a floor bounces lower each time, the same seed gives the same path.
+- [x] `flight()` and `handful()` (many with a spread, from a seeded random).
+- [x] Tests for `rolled()`: `1.70` to `1.65` rolls the last two digits downwards; `9.8 g` to `10.2 g` lines up at the point; the same text rolls nothing; a range that gets longer changes as a whole.
+- [x] `rolled()`, then `<Rolling>`: the text is right at once, a copy over it rolls, and it can start from what K saw last.
+- [x] `scatter()`: one layer over the app, no taps, gone when empty, nothing with Reduce Motion, never more than 60 at a time.
+- [x] Three springs as `linear()` curves, worked out from the damping: `--spring-soft`, `--spring`, `--spring-loose`.
 
 ## Task 2: Dial in
 
 **Files:** `src/ui/DialRing.tsx`, `src/ui/GrindDial.tsx`, `src/ui/bits.tsx` (`Stat`), `src/ui/DrinkPicture.tsx`, `src/ui/NextSettings.tsx`, `src/screens/DialIn.tsx`, `src/motion.css`.
 
-- [ ] Test for `grit()`: how large and how many the grounds are for a setting, from the finest to the coarsest of the dial, without a jump.
-- [ ] Grounds fall from the pointer at each notch, the pointer flicks against the way it turns.
-- [ ] The digits roll when the app changes the number: another coffee, another drink, the next shot. Not under K's thumb.
-- [ ] Another drink: the glass slides in along the counter, and what is in it sloshes.
-- [ ] Page of a shot: the number rolls from the old setting to the new one while the ring turns.
+- [x] Test for `grit()`: how large and how many the grounds are for a setting, from the finest to the coarsest of the dial, without a jump.
+- [x] Grounds fall from the pointer at each notch, the pointer flicks against the way it turns.
+- [x] The digits roll when the app changes the number: another coffee, another drink, the next shot. Not under K's thumb.
+- [x] Another drink: the glass slides in along the counter, and what is in it sloshes.
+- [x] Page of a shot: the number rolls from the old setting to the new one while the ring turns.
 
 ## Task 3: Everywhere
 

@@ -27,7 +27,7 @@ import type { Bag, Bean, FilterAnchor } from '../storage/types';
 import { EXPORT_FAILED, exportNow } from './exportNow';
 import { FirstBag } from '../ui/AddBag';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
-import { DrinkPicture } from '../ui/DrinkPicture';
+import { DrinkServed } from '../ui/DrinkPicture';
 import { GrindDial } from '../ui/GrindDial';
 import { Icon } from '../ui/Icon';
 import { MachineButton } from '../ui/MachineButton';
@@ -163,6 +163,7 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
   const navigate = useNavigate();
   const [details, setDetails] = useState(false);
   const [unsaved, setUnsaved] = useState<ShotDraft | null>(null); // in the way of the next shot
+  const [served, setServed] = useState(false); // K picked another drink on this screen
   const last = learning.log.shots.at(-1);
   const drink = picked ?? last?.drink_type ?? 'straight';
   const next = nextShot(rec, learning, drink, bean.roast_class_resolved, session.warmupMinutes, data.settings.chirp_point, basketRating(data.settings));
@@ -191,10 +192,10 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat icon="basket" label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
-          <Stat icon="espresso" label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
-          <Stat icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
-          <Stat icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
+          <Stat of="shot" icon="basket" label="Dose" value={`${plan.dose_g.toFixed(1)} g`} />
+          <Stat of="shot" icon="espresso" label="Yield" value={`${plan.yield_g} g`} note={range(next.yield_range_g, 'g')} />
+          <Stat of="shot" icon="stopwatch" label="Time" value={range(next.time_window_s, 's')} />
+          <Stat of="shot" icon="thermometer" label="TCA preset" value={String(plan.tca_preset)} />
         </dl>
         <details className="flush" open={data.shots.length === 0}>
           <summary><Icon name="drop" />{flushBrief(plan.flush_level, flush.title)}</summary>
@@ -202,9 +203,9 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
         </details>
         {next.note && <p>{next.note}</p>}
         <div className="drink">
-          <DrinkPicture key={drink} look={drinkLook(drink, plan.yield_g, target)} />
+          <DrinkServed key={drink} look={drinkLook(drink, plan.yield_g, target)} again={served} />
           <label htmlFor="drink">Drink</label>
-          <select id="drink" value={drink} onChange={(e) => onDrink(e.target.value as DrinkType)}>
+          <select id="drink" value={drink} onChange={(e) => { setServed(true); onDrink(e.target.value as DrinkType); }}>
             {DRINK_TYPES.map((d) => <option key={d} value={d}>{DRINK[d]}</option>)}
           </select>
         </div>
@@ -383,10 +384,10 @@ function Filter({ data, bag, bean, rec, own, learning, now, undo, children }: { 
           <Notes tags={[f.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">
-          <Stat icon="bean" label="Coffee" value={`${plan.dose_g} g`} />
-          <Stat icon="drop" label="Water" value={`${plan.water_g} g`} />
-          <Stat icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
-          {total && <Stat icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
+          <Stat of="brew" icon="bean" label="Coffee" value={`${plan.dose_g} g`} />
+          <Stat of="brew" icon="drop" label="Water" value={`${plan.water_g} g`} />
+          <Stat of="brew" icon="thermometer" label="Temperature" value={`${plan.water_temp_c} °C`} />
+          {total && <Stat of="brew" icon="stopwatch" label="Time" value={total.map(clock).join('-')} />}
         </dl>
         <div className="rows">
           <RecipeRow to={`/bags/${bag.id}/recipes`} bean={bean} kind="filter" own={recipe?.name} />
