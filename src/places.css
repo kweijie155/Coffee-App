@@ -1,16 +1,29 @@
 /* Where K's coffees grew: the map (WorldMap.tsx), its page (Places.tsx) and its card on
    the Beans tab (PlacesCard.tsx). The panel is dark in both modes, like the other
    instruments, and a place K had a coffee from is lit in the colour of a light roast. */
-.world-panel { --glows: #f0b869; position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: var(--ring); color: var(--ring-ink); text-decoration: none; }
+.world-panel { --glows: #f0b869; position: relative; isolation: isolate; display: block; overflow: hidden; border-radius: var(--radius); background: var(--ring); color: var(--ring-ink); text-decoration: none; }
 .world { display: block; width: 100%; font-family: var(--figure); font-weight: 600; font-size: 14px; }
 .world path { fill: none; stroke-linecap: round; stroke: #43554e; }
 .world-land .lit { stroke: var(--glows); }
 .world-land .beyond { stroke-opacity: 0.3; }
 .world-land .chosen { stroke: var(--ring-now); }
 .world .glow { fill: var(--glows); opacity: 0.28; }
+.world-light { position: absolute; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, transparent 52%, rgb(186 158 108 / 0.85) 88%, rgb(200 178 136) 93%, transparent); mix-blend-mode: color-dodge; opacity: 0; pointer-events: none; }
+/* The ways home. On the map of the world only. */
+.ways > g > g > path { stroke: var(--glows); stroke-opacity: 0.5; stroke-width: 1; stroke-dasharray: 1; stroke-linecap: butt; }
+.zoomed :is(.ways, .glow) { opacity: 0; }
+.home-bean { opacity: 0; }
+.home-bean ellipse { fill: #a5662f; stroke: #f0b869; stroke-width: 0.6; }
+.home-bean path { stroke: #3a2010; stroke-width: 1.2; }
+.home { transform-box: fill-box; transform-origin: 50% 50%; }
+.world .home circle { fill: var(--ring-ink); stroke: var(--ring); stroke-width: 1.4; }
+.pin { pointer-events: none; }
+.world .pin path { stroke: #dfe8e4; stroke-width: 1.8; }
+.world .pin circle { fill: #ee6a4f; stroke: var(--ring); stroke-width: 1.2; }
+.world .pin .shine { fill: #fff; fill-opacity: 0.75; stroke: none; }
 .world-names text { fill: var(--ring-quiet); stroke: var(--ring); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
 .world-names circle { fill: var(--ring); stroke: var(--ring-quiet); stroke-width: 1.8; }
-.world-names .lead { stroke: var(--ring-quiet); stroke-width: 1; }
+.world-names .lead { stroke: var(--ring-quiet); stroke-width: 1; stroke-dasharray: 1; }
 .world-names .lit text { fill: var(--ring-ink); }
 .world-names .lit circle { fill: var(--glows); stroke: var(--ring); }
 .world-names .chosen text { fill: var(--ring-ink); }

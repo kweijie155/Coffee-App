@@ -93,7 +93,7 @@
 [data-gone] { visibility: hidden; } /* the bag itself is the one that moves */
 [data-move='open'] #root > main > :not([data-lands]) { --y: 36px; animation: slide 420ms var(--glide), shade 220ms 90ms ease-out backwards; }
 [data-move='open'] #root > main > .page-head { --y: 0px; }
-[data-move='open'] :is([data-lands] > :not(.around, .poster), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
+[data-move='open'] :is([data-lands] > :not(.around, .poster, .world, .world-sum), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
 [data-move='open'] [data-lands]::before { animation: shade 240ms 340ms ease-out backwards; }
 [data-move='shut'] :is(#root > main > :not([data-lands], :has([data-lands])), .cards > :not([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
 :is([data-move='open'], [data-move='shut']) .ghost.flying > * { animation: none !important; }
@@ -622,11 +622,35 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes lift { 35%, 60% { rotate: -62deg; } }
 @keyframes tilt { 35%, 60% { rotate: -22deg; } }
 @keyframes swell { to { translate: 60px 0; } }
-/* The map of the places: K flies to a part of the world, and its names come out there. */
+/* The map of the places. K flies to a part of the world, and the ways home are gone
+   until they are back over all of it. */
+.world-land path { transition: stroke 240ms ease-out, stroke-opacity 240ms ease-out; }
+:is(.ways, .glow) { transition: opacity 260ms 360ms ease-out; }
+.zoomed :is(.ways, .glow) { transition: opacity 100ms ease-out; }
+.world-out { --x: -14px; animation: enter 260ms 180ms var(--ease) backwards; }
+.places .chip-row button { --y: 8px; animation: enter 240ms calc(var(--nth) * 26ms) var(--ease) backwards; }
+.places > .place { --y: 10px; animation: settle 260ms var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
   .world-land { transition: transform 620ms var(--glide); }
-  .world-names { animation: shade 240ms 400ms ease-out backwards; }
+  /* On its card a light runs out from home, and each place lights up when it gets there. */
+  [data-show] .world-light { animation: runs-wide 1000ms 100ms linear backwards; }
+  [data-show] .world-land .lit { animation: lights-up 760ms calc(100ms + var(--far) * 1000ms) ease-out backwards; }
+  [data-show] .glow { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 460ms calc(100ms + var(--far) * 1000ms) var(--spring) backwards; }
+  .region-beads i { animation: pop-in 340ms calc(200ms + var(--nth) * 30ms) var(--spring) backwards; }
+  /* Close up the places come out one by one, and then the pin falls. */
+  .world:not([data-still]) .world-names > [data-place] { --when: calc(280ms + var(--i) * 40ms); }
+  .world:not([data-still]) .world-names :is(text, .home) { animation: shade 200ms calc(var(--when, 440ms) + 100ms) ease-out backwards; }
+  .world:not([data-still]) .world-names [data-place] > circle { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 400ms var(--when) var(--spring) backwards; }
+  .world:not([data-still]) .world-names .lead { animation: write 260ms calc(var(--when) + 60ms) ease-out backwards; }
+  .world:not([data-still]) .pin { animation: pin-falls 520ms 620ms backwards; }
+  .pin { transition: translate 440ms var(--by-hand); }
+  .pin-stuck { animation: lifts-over 440ms; }
+  .place [data-show] .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(60ms + var(--nth) * 45ms) ease-out backwards; }
 }
+@keyframes runs-wide { from { opacity: 1; scale: 0; } to { opacity: 0.25; } }
+@keyframes lights-up { from { stroke: #43554e; } 28% { stroke: #fff3dc; } }
+@keyframes pin-falls { 0% { opacity: 0; transform: translateY(-64px); animation-timing-function: ease-in; } 20% { opacity: 1; } 58% { transform: none; } 74% { transform: translateY(-5px); } 100% { transform: none; } }
+@keyframes lifts-over { 0% { translate: 0 0; animation-timing-function: ease-out; } 48% { translate: 0 -22px; animation-timing-function: ease-in; } 86% { translate: 0 0; } 93% { translate: 0 -2px; } }
 @keyframes rise { 0% { opacity: 0; } 25% { opacity: 0.75; } 85% { opacity: 0.75; } 100% { opacity: 0; translate: 0 calc(-1 * var(--deep)); } }
 @keyframes pour-in { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes dashes { to { stroke-dashoffset: var(--dash); } }

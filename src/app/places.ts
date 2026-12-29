@@ -2,6 +2,7 @@
 import { BLEND, glossary, originAltitudes } from '../parser/glossary';
 import { plain } from '../parser/variety';
 import type { Bean } from '../storage/types';
+import { lob } from './grains';
 import type { Point } from './worldDots';
 
 export type RegionId = 'central' | 'south' | 'africa' | 'asia';
@@ -101,4 +102,53 @@ export function nearest([x, y]: Point, view: View, region?: RegionId): Place | u
   };
   const [first] = PLACES.filter((p) => !region || p.region === region).sort((a, b) => away(a) - away(b));
   return away(first) <= REACH ? first : undefined;
+}
+
+// Singapore, where all of K's coffees end up. It is on the map of the world, and on the
+// one of Asia with a word beside it.
+export const HOME: Pick<Place, 'at' | 'region' | 'label'> = { at: [103.8, -1.3], region: 'asia', label: [161, 138, 'start'] };
+export const LIGHT = 300; // how far the light from there runs, in the units of FRAME: over the whole map
+const LEAPS = { least: 8, each: 0.13 }; // how high a bean flies on its way home, and how much higher for each unit of it
+const STEPS = 24;
+
+// The way a bean flies home from its place on the map of the world: up and over. far: how
+// long it is, as a part of the way of the light, which so gets to the nearest place first.
+export function wayHome(p: Place): { far: number; points: Point[] } {
+  const { view } = REGIONS.world;
+  const [x, y] = onMap(p.at, view);
+  const [homeX, homeY] = onMap(HOME.at, view);
+  const long = Math.hypot(homeX - x, homeY - y);
+  return { far: long / LIGHT, points: lob(homeX - x, homeY - y, LEAPS.least + LEAPS.each * long, STEPS).map((to): Point => [x + to.x, y + to.y]) };
+}
+
+// The pin on the place K picked, on the map of its region. It stands on the edge of the
+// place's circle and leans to where it hides the least.
+export const PIN = { edge: 5, long: 18, head: 5.4 };
+const CIRCLE = 9;
+const LEANS = [-60, -120, -35, -145, -90, -10, -170]; // degrees: -90 is straight up. The first ones look best
+const LETTER = { wide: 7.4, up: 11, down: 3 }; // of a name on the map
+export function pinOn(p: Place): { tip: Point; head: Point; lean: number } {
+  const { view } = REGIONS[p.region];
+  const [x, y] = onMap(p.at, view);
+  const all = PLACES.filter((o) => o.region === p.region);
+  const names = [...all.map((o) => ({ words: shortName(o), label: o.label })), ...(p.region === HOME.region ? [{ words: 'home', label: HOME.label }] : [])];
+  const free = ([hx, hy]: Point) => Math.min(
+    hy - PIN.head,
+    ...all.map((o) => {
+      const [ox, oy] = onMap(o.at, view);
+      return Math.hypot(hx - ox, hy - oy) - CIRCLE - PIN.head;
+    }),
+    ...names.map(({ words, label: [lx, ly, side] }) => {
+      const wide = words.length * LETTER.wide;
+      const left = side === 'middle' ? lx - wide / 2 : side === 'end' ? lx - wide : lx;
+      return Math.hypot(Math.max(left - hx, 0, hx - left - wide), Math.max(ly - LETTER.up - hy, 0, hy - ly - LETTER.down)) - PIN.head;
+    }),
+  );
+  const ways = LEANS.map((lean) => {
+    const on = (far: number): Point => [x + Math.cos((lean * Math.PI) / 180) * far, y + Math.sin((lean * Math.PI) / 180) * far];
+    const head = on(PIN.edge + PIN.long);
+    return { tip: on(PIN.edge), head, lean, free: free(head) };
+  });
+  const { tip, head, lean } = ways.find((w) => w.free >= 1.5) ?? ways.reduce((best, w) => (w.free > best.free ? w : best));
+  return { tip, head, lean };
 }

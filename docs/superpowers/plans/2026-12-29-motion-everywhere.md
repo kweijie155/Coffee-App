@@ -84,9 +84,9 @@
 
 **Files:** `src/app/places.ts`, `src/app/places.test.ts`, `src/ui/WorldMap.tsx`, `src/screens/Places.tsx`, `src/places.css`, `src/motion.css`.
 
-- [ ] Tests for the way home: where Singapore is on the map, how long each way is, the curve goes up and not through the other places' names, the nearest place lights up first.
-- [ ] A ring of light runs out from Singapore, each place lights up when it gets there, and a bean travels home from it.
-- [ ] A part of the world close up: its places come out one by one, and the chosen one is pinned.
+- [x] Tests for the way home: where Singapore is on the map, how long each way is, the curve goes up and stays on the map, the nearest place lights up first; the pin hides no number and no name.
+- [x] On the card a ring of light runs out from Singapore, and each place lights up when it gets there. The card's map becomes the one on its page, and there a bean travels home from each place.
+- [x] A part of the world close up: its places come out one by one, and the chosen one is pinned.
 
 ## Task 9: Upkeep, recipes, settings, set-up
 
