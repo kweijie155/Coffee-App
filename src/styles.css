@@ -224,15 +224,25 @@ button, summary, select { cursor: pointer; }
 }
 .button:has(> .icon) { gap: 8px; }
 /* The main button: brown that runs into gold, like light on a polished handle. The gold
-   stays in the far corner, past the words: --gold is how far it comes in. */
-.button.primary, .add-bag > .add-bag-photo, .sticker { --gold: 1.25rem; border-color: transparent; background: var(--ombre-mid) linear-gradient(62deg, var(--ombre-from), var(--ombre-mid) 42%, var(--ombre-late) calc(100% - var(--gold)), var(--ombre-gold)) border-box; color: var(--on-main); }
-.button.primary.wide, .action-bar .button.primary { --gold: 4.5rem; padding-inline: 3.25rem; }
+   stays in the far corner, past the words: --gold is how far it comes in, more on a wide
+   button. Under a finger it runs in further (--flow, src/motion.css). */
+@property --flow { syntax: '<number>'; inherits: false; initial-value: 1; }
+.button.primary, .add-bag > .add-bag-photo, .sticker, .timer:not(.inside, .late) .timer-button {
+  --gold: clamp(1.5rem, 40% - 3rem, 5.5rem); --glow: calc(var(--gold) * var(--flow, 1));
+  border-color: transparent; color: var(--on-main);
+  background: var(--ombre-mid) linear-gradient(62deg,
+    var(--ombre-from), var(--ombre-mid) 42%, var(--ombre-late) calc(100% - var(--glow)),
+    color-mix(in oklab, var(--ombre-late) 86%, var(--ombre-gold)) calc(100% - var(--glow) * 0.7),
+    color-mix(in oklab, var(--ombre-late) 50%, var(--ombre-gold)) calc(100% - var(--glow) * 0.34), var(--ombre-gold)) border-box;
+}
+.button.primary.wide, .action-bar .button.primary { padding-inline: 3.25rem; }
 .button.small { min-height: 44px; padding: 6px 14px; white-space: nowrap; }
 .button.wide { width: 100%; }
 .button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
 .button.danger { color: var(--error); border-color: var(--error); }
 .button:active { opacity: 0.8; }
 .button:disabled { opacity: 0.5; cursor: default; }
+.button.primary:disabled { opacity: 1; background: var(--sunken); color: var(--muted); }
 .action-bar .button { flex: 1 1 auto; gap: 9px; min-height: 54px; font-size: 1.125rem; }
 .action-bar .button.primary { isolation: isolate; }
 .action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(var(--shade) / 0.2), 0 6px 14px -2px rgb(var(--shade) / 0.26); }
@@ -676,7 +686,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer-second { display: grid; align-items: center; justify-items: center; min-height: 64px; font-size: min(1.125rem, 8vw); }
 .timer .drip { width: 100%; min-height: 64px; border: 2px solid currentColor; background: transparent; color: inherit; font-size: min(1.25rem, 8vw); line-height: 1.2; }
 .timer-button { display: grid; place-content: center; min-height: 26dvh; border: 0; border-radius: 24px; background: var(--key); color: var(--on-key); font-size: min(2.25rem, 10vw); font-weight: 700; line-height: 1.2; }
-.timer:not(.inside, .late) .timer-button { --gold: 7rem; background: linear-gradient(62deg, var(--ombre-from), var(--ombre-mid) 42%, var(--ombre-late) calc(100% - var(--gold)), var(--ombre-gold)); }
+.timer:not(.inside, .late) .timer-button { --gold: 9rem; }
 .timer-button small { font-size: min(1.0625rem, 6vw); font-weight: 600; }
 .timer-button:active { opacity: 0.9; }
 /* On an iPhone only: a label over the button, see src/ui/Felt.tsx */
@@ -743,8 +753,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .switch.open .switch-lever { rotate: 16deg; }
 .switch.open .switch-ball { translate: 0 -9px; }
 /* Edge to edge and square, so it can't be taken for a button. */
-.brew-next { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: calc(26dvh + 16px + env(safe-area-inset-bottom)); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left))) calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--on) 7%, transparent); text-align: center; font-size: min(1.375rem, 7vw); font-weight: 600; line-height: 1.25; text-wrap: balance; }
-.brew-next i { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--on) 9%, transparent); transform-origin: left; }
+.brew-next { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: calc(26dvh + 16px + env(safe-area-inset-bottom)); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left))) calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--crema) 16%, transparent); text-align: center; font-size: min(1.375rem, 7vw); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.brew-next i { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--crema) 44%, transparent); transform-origin: left; }
 .brew-next .was { transform: scaleX(0); transform-origin: right; }
 .brew-next p:first-of-type { font-weight: 400; }
 .brew-next strong { font-size: 1.8em; }
