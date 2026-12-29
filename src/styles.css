@@ -665,6 +665,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .ring-out { position: absolute; z-index: -1; top: 50%; left: 50%; width: 60vmin; aspect-ratio: 1; margin: -30vmin; border: 5px solid var(--on); border-radius: 50%; opacity: 0; }
 .ring-out.from-lever { top: 86%; border-color: var(--key); --from: 0.6; }
 .timer-button .icon { justify-self: center; width: min(44px, 7dvh); height: min(44px, 7dvh); margin-bottom: 4px; stroke-width: 1.7; }
+[data-icon='lever'] { overflow: visible; } /* its knob turns past the top of the icon */
 [data-icon='lever'] .icon-part { transform-origin: 9.5px 15px; }
 .timer:not(.ready) [data-icon='lever'] .icon-part { rotate: -62deg; }
 .dripped { display: flex; align-items: center; gap: 6px; }

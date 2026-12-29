@@ -76,7 +76,7 @@
 .sides [role='cell']:nth-child(2) { color: var(--muted); font-size: min(0.9375rem, 7.5vw); } /* with large text on a small phone, words stay whole */
 /* What the app changed for K's gear stands on colour. The colour runs in behind the
    number, which stays where it is. */
-.side-yours strong { position: relative; isolation: isolate; display: inline-block; max-width: 100%; font: 600 1.1875rem/1.25 var(--figure); }
+.side-yours strong { position: relative; isolation: isolate; display: inline-block; max-width: calc(100% - 8px); font: 600 1.1875rem/1.25 var(--figure); }
 .sides > div:not([data-same]) .side-yours strong::before { content: ''; position: absolute; z-index: -1; inset: -3px -8px; border-radius: 9px; background: var(--accent-soft); }
 /* A narrow phone, or large text: each name stands above its two values. */
 @container (width < 21rem) {

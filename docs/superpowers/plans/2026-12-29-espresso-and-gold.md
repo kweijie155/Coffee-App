@@ -10,5 +10,5 @@
 - [x] 4. The coffees: tones of the processes and of photographed bags (`src/app/tone.ts`), drawings (`src/pictures.css`), water, steel, china, soap.
 - [x] 5. Depth: warm shadows, cards, the dark panels.
 - [x] 6. The dark look, screen by screen.
-- [ ] 7. Checks: all tests, axe, contrast on the real screens, 320 px, large text, Reduce Motion, update from the live version.
+- [x] 7. Checks: all tests, axe, contrast on the real screens, 320 px, large text, Reduce Motion, update from the live version.
 - [ ] 8. SPEC 4.8 and history, README pictures, before and after pictures for K, then ask before it goes live.
