@@ -14,6 +14,7 @@ export function moveBetween(from: string | null, to: string, swiped: boolean, ta
   if (from === null || from === to || swiped) return 'none';
   if (TIMERS.includes(to)) return 'up';
   if (TIMERS.includes(from)) return 'down';
+  if (from.startsWith('/history/') && to.startsWith('/history/')) return to < from ? 'left' : 'right'; // from month to month
   if (TABS.includes(from) && TABS.includes(to)) return TABS.indexOf(to) < TABS.indexOf(from) ? 'left' : 'right';
   return tapped || depth(to) < depth(from) ? 'back' : 'forward';
 }

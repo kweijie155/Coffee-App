@@ -7,6 +7,7 @@ import { useData, useNow, useUndo, type Data } from '../app/data';
 import { nameStyle } from '../app/fit';
 import { setPhoto, usePhoto } from '../app/photo';
 import { putBack, putOnCounter, usePicks } from '../app/picks';
+import { placeOf } from '../app/places';
 import { shareEntry } from '../app/share';
 import { isUnsaved, readDraft } from '../app/shotDraft';
 import { toneOf, toneStyle } from '../app/tone';
@@ -209,7 +210,7 @@ const About = ({ bean, bagId }: { bean: Bean; bagId: string }) => {
       <dl className="facts">
         <Fact icon="flame" name="Roast level">{ROAST[bean.roast_class_resolved]}</Fact>
         <Fact icon="drop" name="Process">{PROCESS[bean.process_normalised]}</Fact>
-        {bean.origin_country && <Fact icon="globe" name="Origin">{bean.origin_country}</Fact>}
+        {bean.origin_country && <Fact icon="globe" name="Origin">{placeOf(bean.origin_country) ? <Link to={`/bags/places?at=${encodeURIComponent(bean.origin_country)}`}>{bean.origin_country}</Link> : bean.origin_country}</Fact>}
         {bean.region && <Fact icon="pin" name="Region">{bean.region}</Fact>}
         {bean.producer_or_farm && <Fact icon="person" name="Producer">{bean.producer_or_farm}</Fact>}
         {bean.variety && <Fact icon="sprout" name="Variety">{bean.variety}</Fact>}

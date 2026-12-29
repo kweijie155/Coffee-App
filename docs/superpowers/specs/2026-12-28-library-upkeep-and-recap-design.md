@@ -143,7 +143,7 @@ From the weight of the bag, what was used, and how much K uses a day (last 14 da
 
 ### Where they grew
 
-A dotted map of the world on the Beans tab. Each country K had a coffee from is lit, larger with more coffees. A tap shows the coffees from there, and which countries that grow coffee are still open.
+A dotted map of the world on the Beans tab. Each origin K had a coffee from is lit, larger with more coffees. It opens a page: a tap flies to one of four parts of the world, where the names stand beside the places, and shows the coffees from there. For a place K had nothing from yet it says which regions can stand on a bag and how high it is grown, from the glossary.
 
 ### What your log says
 

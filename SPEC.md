@@ -135,6 +135,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | Next brew | One change with its reason, a way to pour, or Dialed in, and the filter anchor prompt | M4 |
 | Beans | The collection (section 4.9): a card for each coffee with an open bag, the ones in the freezer, and a shelf for the finished ones. A panel to search, sort and pick a collection. Add a bag | M2, new in Beans and Dial in |
 | Add or edit bag | Photo card with the text on the bag under it (section 5.3), roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
+| Where they grew | The map of the world with the places K had a coffee from, close up by a tap (section 4.11) |
 | A coffee | The opened bag with photo, facts and how fresh it is; a ticket for espresso and one for filter; its shots and brews, bag by bag; its bags; its recipes; what the label says (section 4.9) | M2, new in Beans and Dial in |
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Other ways to brew it** offers three published recipes for this coffee, and **Find a recipe** looks through all of them or takes a pasted one (section 6.6) | Photos and recipes |
 | History | A card for the running month (section 4.10). Then the last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
@@ -285,6 +286,17 @@ On top of the **Beans** tab one line says the same for all open bags together, w
 - how much slower or faster the first shot of a session runs than the next one with the same settings.
 
 Each one shows only with enough behind it (`insights` in `espresso_rules.json`). They are only for K to know: no recipe changes because of them. The engine learns in its own way (section 6.5).
+
+### 4.11 Where they grew
+
+At the end of the Beans tab is a map of the world in dots. A place K had a coffee from is lit, larger with more of them. The map opens a page of its own (`/bags/places`):
+
+- **The whole world**, with how many of the app's 30 origins K has had, and four parts of the world with how many there. Under it: how many blends there are, and the coffees that have no origin yet, with a link to add it.
+- **A part of the world.** A tap on the map or on one of the four flies there. The names stand on the map, and below it as buttons with the number of coffees.
+- **A place.** K's coffees from there, each leading to its own page, with a heart on those K would buy again. For every place, also one K had nothing from yet: regions that can stand on a bag, and how high it is usually grown, from `bean_glossary.json`.
+- The origin on a coffee's page leads here too.
+
+The origins are the ones K can pick in the form. Sumatra, Java and Sulawesi are places of their own, and Vietnam is one place for both of its species. The outlines come from Natural Earth (public domain), made once into dots in `src/app/worldDots.ts`, so the map works offline and asks no server. No recipe uses any of this.
 
 ## 5. Bean entry
 

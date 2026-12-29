@@ -55,7 +55,10 @@ class Change extends Component<Visit> {
 
   getSnapshotBeforeUpdate(last: Visit): Old | null {
     const { pathname, how } = this.props;
-    if (last.pathname === pathname) return null;
+    if (last.pathname === pathname) {
+      if (last.visit !== this.props.visit) takeBackTap(); // back within one screen, as on the map of the places
+      return null;
+    }
     const tapped = takeBackTap();
     const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped, tapped);
     const screen = scrollArea().querySelector<HTMLElement>(':scope > main');

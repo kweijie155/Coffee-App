@@ -446,6 +446,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes lift { 35%, 60% { rotate: -62deg; } }
 @keyframes tilt { 35%, 60% { rotate: -22deg; } }
 @keyframes swell { to { translate: 60px 0; } }
+/* The map of the places: K flies to a part of the world, and its names come out there. */
+@media (prefers-reduced-motion: no-preference) {
+  .world-land { transition: transform 620ms var(--glide); }
+  .world-names { animation: shade 240ms 400ms ease-out backwards; }
+}
 @keyframes rise { 0% { opacity: 0; } 25% { opacity: 0.75; } 85% { opacity: 0.75; } 100% { opacity: 0; translate: 0 calc(-1 * var(--deep)); } }
 @keyframes pour-in { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes dashes { to { stroke-dashoffset: var(--dash); } }

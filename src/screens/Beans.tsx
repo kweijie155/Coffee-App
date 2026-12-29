@@ -12,6 +12,7 @@ import { Choice, Page, SearchField } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
+import { PlacesCard } from '../ui/PlacesCard';
 import { Shelf } from '../ui/Scenes';
 import { ShelfLeft } from '../ui/WhatsLeft';
 
@@ -76,6 +77,7 @@ export function Beans() {
       {active.length > 0 && <section className="cards"><h2 className="visually-hidden">Open</h2>{active.map((c) => <BagCard key={c.bean.id} coffee={c} />)}</section>}
       {frozen.length > 0 && <section className="cards"><h2>In the freezer</h2>{frozen.map((c) => <BagCard key={c.bean.id} coffee={c} />)}</section>}
       {finished.length > 0 && <section><h2>Finished</h2><FinishedShelf coffees={finished} /></section>}
+      {!chosen && !text.trim() && <PlacesCard coffees={all} />}
     </Page>
   );
 }

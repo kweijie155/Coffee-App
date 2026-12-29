@@ -137,8 +137,8 @@ Files: new `src/app/recap.ts`, `src/app/insights.ts` + tests, `espresso_rules.js
 
 Files: new `src/app/places.ts` + test, `src/ui/worldDots.ts` (made once from Natural Earth, public domain), `src/screens/Places.tsx`, `Beans.tsx`.
 
-- [ ] Tests: every country in the glossary has a place on the map; blends and unknown origins are counted apart.
-- [ ] Commit.
+- [x] Tests: every country in the glossary has a place on the map; blends and unknown origins are counted apart; the names on the map don't cover each other.
+- [x] Commit.
 
 ## Task 13: the timer hears the pump
 

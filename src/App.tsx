@@ -15,6 +15,7 @@ import { ClaudeSetup } from './screens/ClaudeSetup';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Month } from './screens/Month';
+import { Places } from './screens/Places';
 import { Recipes } from './screens/Recipes';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
@@ -58,6 +59,7 @@ export function App() {
               <Route index element={<DialIn />} />
               <Route path="/bags" element={<Beans />} />
               <Route path="/bags/new" element={<BagForm />} />
+              <Route path="/bags/places" element={<Places />} />
               <Route path="/bags/:id" element={<Coffee />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
               <Route path="/bags/:id/recipes" element={<Recipes />} />
