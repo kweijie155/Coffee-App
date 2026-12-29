@@ -23,7 +23,7 @@ export function FreshTrack({ of }: { of: Freshness }) {
 
 // The same days as a hill: it has to rest, is at its best for a while, and fades. The
 // bean rolls along it to today. For VoiceOver the sentences under it say the same.
-const ROLL = { duration: 640, delay: 180, easing: 'cubic-bezier(0.5, 0, 0.1, 1)', fill: 'backwards' } as const;
+const ROLL = { duration: 600, delay: 120, easing: 'cubic-bezier(0.5, 0, 0.1, 1)', fill: 'backwards' } as const;
 const TURNS = 2.2; // from one side of the bag to the other
 
 export function FreshCurve({ of }: { of: Freshness }) {

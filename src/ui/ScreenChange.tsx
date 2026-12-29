@@ -95,6 +95,7 @@ class Change extends Component<Visit> {
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
     const easing = getComputedStyle(area).getPropertyValue('--glide');
+    const { scrollTop } = area;
     if (card) {
       card.bag.dataset.lands = '';
       card.from.twin.dataset.gone = '';
@@ -108,7 +109,7 @@ class Change extends Component<Visit> {
       if (tabs && !before && old.move !== 'down') tabs.animate({ translate: ['0 100%', '0 0'] }, { duration: TABS_MS, easing });
       haunt(document.body, copy);
     }
-    for (const { from, picture, box } of landings) this.fly(from, picture, box);
+    for (const { from, picture, box } of landings) this.fly(from, picture, box, scrollTop);
     // The card starts where it was, as tall as it was. Folding up, only its paper is
     // still that tall.
     if (card) {
@@ -117,7 +118,8 @@ class Change extends Component<Visit> {
       const time = { duration: more > 0 ? GROW_MS : SHUT_MS, easing };
       bag.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - box.left}px, ${was.top - box.top}px) scale(${was.width / box.width})`, 'none'] }, time);
       if (more > 0) bag.animate({ clipPath: [folded(more, corners), folded(0, corners)] }, time);
-      else bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0, corners), folded(-more, corners)] }, { ...time, pseudoElement: '::after' });
+      // In the next frame, when the browser lays everything out anyway: for a pseudo-element it does that at once.
+      else requestAnimationFrame(() => bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0, corners), folded(-more, corners)] }, { ...time, pseudoElement: '::after' }));
     }
     // The big button of a timer grows out of the one that K tapped.
     if (button && whole) {
@@ -172,16 +174,15 @@ class Change extends Component<Visit> {
 
   // The larger of the two is drawn, made smaller at the other end, so it is sharp all
   // the way. It lies in the area that scrolls, and so lands right if K scrolls.
-  private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect) {
-    const area = scrollArea();
+  private fly({ box: a, twin }: Picture, picture: HTMLElement, b: DOMRect, scrolled: number) {
     const width = Math.max(a.width, b.width);
     const flyer = ghost('flying', (a.width > b.width ? twin : picture).cloneNode(true));
-    Object.assign(flyer.style, { top: `${b.top + area.scrollTop}px`, left: `${b.left}px`, width: `${width}px` });
+    Object.assign(flyer.style, { top: `${b.top + scrolled}px`, left: `${b.left}px`, width: `${width}px` });
     flyer.style.setProperty('--from', `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / width})`);
     flyer.style.setProperty('--to', `scale(${b.width / width})`);
     twin.style.visibility = picture.style.visibility = 'hidden';
     this.flying.set(picture, flyer);
-    haunt(area, flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
+    haunt(scrollArea(), flyer, () => { if (this.flying.get(picture) === flyer) this.land(picture); });
   }
 
   private land(picture: HTMLElement) {
