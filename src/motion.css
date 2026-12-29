@@ -786,3 +786,10 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .hearing-bars i { transform: none; opacity: calc(0.25 + 0.75 * var(--h, 0)); }
   .sheet { transition: none; animation: shade 200ms ease-out; }
 }
+
+/* Another look opens in a circle (src/app/look.ts). Its colours are there at once, or
+   words would fade in on a ground of their own colour. */
+.look-changes * { transition-property: transform, translate, scale, rotate, opacity !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .look-changes::view-transition-old(root), .look-changes::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+}

@@ -64,6 +64,7 @@
   /* They are shaken, tipped or stirred. */
   [data-acts]:is([data-icon='machine'], [data-icon='grinder']) { animation: shivers 90ms linear 5; }
   [data-acts]:is([data-icon='ear'], [data-icon='mute']) { --far: 11deg; animation: wags 520ms ease-in-out; }
+  [data-acts][data-icon='sun'] .icon-part { transform-box: fill-box; transform-origin: 50% 50%; animation: shines 760ms ease-in-out; }
   [data-acts][data-icon='moon'] { --far: 16deg; animation: wags 760ms ease-in-out; }
   [data-acts][data-icon='moon'] .icon-part { transform-box: fill-box; transform-origin: 50% 50%; animation: blinks 420ms 160ms ease-in-out; }
   [data-acts][data-icon='wrench'] { --far: 24deg; transform-origin: 68% 32%; animation: wags 620ms ease-in-out; }
@@ -80,6 +81,7 @@
 @keyframes darts { 36% { translate: var(--x, 0) var(--y, 0); } 72% { translate: calc(var(--x, 0px) * -0.25) calc(var(--y, 0px) * -0.25); } }
 @keyframes flies-off { 0% { animation-timing-function: ease-in; } 42% { opacity: 0; translate: var(--x, 0) var(--y, 0); animation-timing-function: step-end; } 43% { opacity: 0; translate: calc(var(--x, 0px) * -0.8) calc(var(--y, 0px) * -0.8); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); } 60% { opacity: 1; } }
 @keyframes lifts { 34% { translate: 0 -2.6px; rotate: -17deg; } 62% { translate: 0 -1.4px; rotate: 6deg; } 84% { translate: 0 0.6px; rotate: 0deg; } }
+@keyframes shines { 35% { scale: 0.72; } 70% { scale: 1.08; rotate: 45deg; } to { rotate: 45deg; } }
 @keyframes blinks { 45% { scale: 0.2; } }
 @keyframes springs-up { from { scale: 0.55; } }
 @keyframes unfolds { from { scale: 0.3 1; } }

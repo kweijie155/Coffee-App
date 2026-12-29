@@ -20,7 +20,7 @@
 .poster .paper-front { fill: var(--paper-bag); }
 .poster .paper-side { fill: #1c0d05; }
 .poster .bag-label { fill: var(--label); }
-@media (prefers-color-scheme: dark) {
+:where([data-look='dark']) {
   .poster .bean-rim { stroke: rgb(255 255 255 / 0.32); }
   .month-card ellipse { stroke: rgb(255 255 255 / 0.32); stroke-width: 1.2; }
 }

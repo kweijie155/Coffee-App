@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { keepStorage } from './app/device';
 import { clearLeftovers } from './app/leftovers';
+import { followPhone, showLook } from './app/look';
 import { settleAfterKeyboard } from './app/scroll';
 import { actWhenPressed } from './ui/acts';
 import { smoothFolds } from './ui/folds';
@@ -22,6 +23,8 @@ import './acts.css';
 
 keepStorage();
 clearLeftovers();
+showLook();
+followPhone();
 settleAfterKeyboard();
 smoothFolds();
 actWhenPressed();

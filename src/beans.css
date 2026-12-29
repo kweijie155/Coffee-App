@@ -7,7 +7,7 @@
   --ink: var(--ink-light); --muted: var(--soft-light); --line: color-mix(in srgb, var(--ink) 20%, transparent);
   color: var(--ink);
 }
-@media (prefers-color-scheme: dark) {
+:where([data-look='dark']) {
   .toned { --gleam: 6%; --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
   .ticket::before { --card-light: var(--card-dark); }
 }
@@ -238,7 +238,7 @@
 .shelf-name::before { content: ''; position: absolute; inset: 0 -100vw auto; height: 9px; border-bottom: 3px solid var(--wood-edge); background: var(--wood); }
 .shelf-name .icon { width: 16px; height: 16px; margin: 0 0 -2px 4px; color: var(--accent); }
 [data-icon='heart'] .icon-body { fill-opacity: 1; }
-@media (prefers-color-scheme: dark) {
+:where([data-look='dark']) {
   .shelf { --wood: #7a5a38; --wood-edge: #4f3720; }
 }
 /* A drawn bag takes the colour of the real one. */

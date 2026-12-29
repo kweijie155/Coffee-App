@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useData, useNow, useStored, type Data } from '../app/data';
 import { activeFilterAnchor, filterAnchorCandidate } from '../app/filterLearning';
 import { activeAnchor, anchorCandidate } from '../app/learning';
+import { changeLook, LOOKS, type Look } from '../app/look';
 import { monthsSince } from '../app/setup';
 import { howFar, nextUp, upkeep } from '../app/upkeep';
 import { basketWords, dial, FEED, PAPER, range } from '../app/words';
@@ -26,6 +27,8 @@ export function Settings() {
   const { settings } = data;
   const [screenChanged, setScreenChanged] = useState(false);
   const [byEar, setByEar] = useStored('pump-timer', false);
+  const [look, setLook] = useStored<Look>('look', 'light');
+  const looks = useRef<HTMLElement>(null);
   // Before anything is logged there is nothing to start again.
   const sure = (question: string, logged: unknown[]) => logged.length === 0 || window.confirm(`${question} ${RESTART}`);
 
@@ -67,6 +70,10 @@ export function Settings() {
       <section className="card">
         <Heading icon="jar">Where you keep your beans</Heading>
         <RoomTemp value={settings.storage_temp_c} />
+      </section>
+      <section className="card" ref={looks}>
+        <Heading icon={look === 'dark' ? 'moon' : 'sun'}>Look</Heading>
+        <Choice label="Light or dark" hideLabel options={LOOKS} value={look} onChange={(to) => { setLook(to); changeLook(to, looks.current!.querySelectorAll('label')[LOOKS.findIndex((l) => l.value === to)]); }} />
       </section>
       <BackupSection />
       <p className="hint versions">App version {APP_VERSION}. Knowledge bank version {defaultRules.esp.version}.</p>

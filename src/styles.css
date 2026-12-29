@@ -1,6 +1,7 @@
-/* Colours, sizes and spacing in one place. Dark mode only swaps the colours. */
+/* Colours, sizes and spacing in one place. The dark look only swaps the colours
+   (src/app/look.ts). */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f4f6f5;
   --surface: #ffffff;
   --sunken: #e9eeec;
@@ -67,37 +68,36 @@
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101614;
-    --surface: #1a2320;
-    --sunken: #0c110f;
-    --ink: #e8eeeb;
-    --muted: #a5b2ad;
-    --line: #2f3b37;
-    --control: #74827d;
-    --accent: #62cdb1;
-    --on-accent: #05231b;
-    --accent-soft: #17372f;
-    --warn-soft: #3a2d10;
-    --warn-ink: #f5d596;
-    --error: #ffb4ab;
-    --error-soft: #41201d;
-    --sour: #575012;
-    --a-bit-sour: #37341a;
-    --a-bit-bitter: #3a2c22;
-    --bitter: #5a402c;
-    --coffee: #3a2c22;
-    --crema: #8a5c28;
-    --lever: #10806a;
-    --on-lever: #ffffff;
-    --paper: #665140;
-    --brewed: #b9793b;
-    --water: #7f979b;
-    --grounds: #23150b;
-    --speck: #a27a54;
-    --ring: #070b0a;
-  }
+:root[data-look='dark'] {
+  color-scheme: dark;
+  --bg: #101614;
+  --surface: #1a2320;
+  --sunken: #0c110f;
+  --ink: #e8eeeb;
+  --muted: #a5b2ad;
+  --line: #2f3b37;
+  --control: #74827d;
+  --accent: #62cdb1;
+  --on-accent: #05231b;
+  --accent-soft: #17372f;
+  --warn-soft: #3a2d10;
+  --warn-ink: #f5d596;
+  --error: #ffb4ab;
+  --error-soft: #41201d;
+  --sour: #575012;
+  --a-bit-sour: #37341a;
+  --a-bit-bitter: #3a2c22;
+  --bitter: #5a402c;
+  --coffee: #3a2c22;
+  --crema: #8a5c28;
+  --lever: #10806a;
+  --on-lever: #ffffff;
+  --paper: #665140;
+  --brewed: #b9793b;
+  --water: #7f979b;
+  --grounds: #23150b;
+  --speck: #a27a54;
+  --ring: #070b0a;
 }
 
 /* iPhone only. Web text ignores the text size set in iOS unless the page starts
