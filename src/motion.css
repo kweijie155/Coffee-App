@@ -98,7 +98,8 @@
 [data-move='open'] #root > main > .page-head { --y: 0px; }
 [data-move='open'] :is([data-lands] > :not(.around, .poster, .world, .world-sum), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
 [data-move='open'] [data-lands]::before { animation: shade 240ms 340ms ease-out backwards; }
-[data-move='shut'] :is(#root > main > :not([data-lands], :has([data-lands])), .cards > :not([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
+/* Where it stands comes first: looking inside of it, for :has(), is slow. */
+[data-move='shut'] :is(#root > main > *, .cards > *):not([data-lands]):not(#root > main > :has([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
 :is([data-move='open'], [data-move='shut']) .ghost.flying > * { animation: none !important; }
 [data-move='shut'] .ghost.flying { animation-duration: 300ms; }
 .ghost.flying > .window { width: 100%; }
@@ -711,8 +712,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 /* The map of the places. K flies to a part of the world, and the ways home are gone
    until they are back over all of it. */
 .world-land path { transition: stroke 240ms ease-out, stroke-opacity 240ms ease-out; }
-:is(.ways, .glow) { transition: opacity 260ms 360ms ease-out; }
-.zoomed :is(.ways, .glow) { transition: opacity 100ms ease-out; }
+.ways, .glow { transition: opacity 260ms 360ms ease-out; }
+.zoomed .ways, .zoomed .glow { transition: opacity 100ms ease-out; }
 .world-out { --x: -14px; animation: enter 260ms 180ms var(--ease) backwards; }
 .places .chip-row button { --y: 8px; animation: enter 240ms calc(var(--nth) * 26ms) var(--ease) backwards; }
 .places > .place { --y: 10px; animation: settle 260ms var(--ease); }
@@ -783,7 +784,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 
 /* A pressed button is smaller. Its edge still belongs to it, so a tap there isn't lost. */
 .button, .icon-button, .timer-button, .list a, .list button { position: relative; }
-:is(.button, .icon-button, .timer-button, .read-facts button)::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
+.button::after, .icon-button::after, .timer-button::after, .read-facts button::after { content: ''; position: absolute; inset: -4px max(-4%, -15px); }
 .bag-card h3 a::after { inset: -46px calc(-5px - var(--side)) 0; }
 .bag-lines a { position: relative; }
 .bag-lines a::after { content: ''; position: absolute; inset: 0 calc(-5px - var(--side)); }
