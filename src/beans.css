@@ -22,8 +22,8 @@
 
 /* The card. The bag is drawn behind the words, so its teeth cut nothing off, and its
    shadow lies behind both: a filter on something this large would cost a moment. */
-.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; }
-.bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -2; border-radius: 3px 3px 22px 22px; pointer-events: none; }
+.bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; border-radius: 3px 3px 22px 22px; }
+.bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -2; border-radius: inherit; pointer-events: none; }
 .bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(20 26 24 / 0.22), 0 12px 22px -8px rgb(20 26 24 / 0.3); }
 .bag-card::after {
   inset: 0;

@@ -27,3 +27,10 @@ function wayOf(was: string, now: string): 1 | -1 {
   const at = after.findIndex((n, i) => n !== before[i]);
   return after[at] < before[at] ? -1 : 1;
 }
+
+// Words with a sum in them, on its way up from nothing: every number as far as part, from
+// 0 to 1. A ratio and a time of day are no sums, so they stay.
+export function counted(text: string, part: number): string {
+  if (/^\d+:|\d (am|pm)$/.test(text)) return text;
+  return text.replace(/\d+(\.\d+)?/g, (n) => (Number(n) * part).toFixed(n.split('.')[1]?.length ?? 0));
+}

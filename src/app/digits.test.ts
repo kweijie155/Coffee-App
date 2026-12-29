@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rolled } from './digits';
+import { counted, rolled } from './digits';
 
 // A short way to write what a number does: "1.[7>6][0>5]", and which way it rolls.
 const drawn = (was: string, now: string) => {
@@ -42,5 +42,22 @@ describe('which digits of a number roll', () => {
     const roll = rolled('1.70', '2.85')!;
     expect(roll.cells.map((c) => c.nth)).toEqual([2, null, 1, 0]);
     expect(roll.last).toBe(2);
+  });
+});
+
+describe('a sum on its way up', () => {
+  it('counts every number in the words along, and ends where it belongs', () => {
+    expect([0, 0.5, 1].map((part) => counted('40 cups on 21 days, so far', part))).toEqual(['0 cups on 0 days, so far', '20 cups on 11 days, so far', '40 cups on 21 days, so far']);
+  });
+
+  it('keeps the decimals it has', () => {
+    expect(counted('1.2 kg', 0.5)).toBe('0.6 kg');
+    expect(counted('693 g', 0.1)).toBe('69 g');
+  });
+
+  it('leaves alone what is not a sum: a ratio and a time of day', () => {
+    expect(counted('1:2.4', 0.2)).toBe('1:2.4');
+    expect(counted('8 am', 0.2)).toBe('8 am');
+    expect(counted('12 pm', 0)).toBe('12 pm');
   });
 });

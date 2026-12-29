@@ -3,7 +3,7 @@
 
 /* The poster is a drawing of 1080 by 1350, so its letters are given in its own units.
    src/app/picture.ts reads these colours for the picture K can share. */
-.month-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.month-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: var(--radius); }
 .poster { display: block; width: 100%; border-radius: var(--radius); font-family: var(--figure); font-weight: 600; box-shadow: 0 1px 2px rgb(20 26 24 / 0.2), 0 8px 24px rgb(20 26 24 / 0.12); }
 .poster:not(.toned) { --bag: var(--surface); --bag-fold: var(--line); }
 .poster path { fill: none; }
@@ -29,8 +29,10 @@
 .month-steps .icon-button:disabled { opacity: 0.35; }
 .list li > div { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
 
-.month-card { display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; line-height: 1.35; box-shadow: 0 1px 1.5px rgb(20 26 24 / 0.24); }
-.month-card.toned { background: var(--bag); }
+/* Its paper lies behind it, so the poster can fold up into it (ScreenChange.tsx). */
+.month-card { position: relative; isolation: isolate; display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; border-radius: var(--radius); color: var(--ink); text-decoration: none; line-height: 1.35; }
+.month-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 1.5px rgb(20 26 24 / 0.24); }
+.month-card.toned::after { background: var(--bag); }
 .month-card svg:not(.icon) { flex: none; width: 104px; fill: var(--ink); }
 .month-card ellipse { fill: var(--lit); }
 .month-card g path { fill: none; stroke: var(--seam); stroke-width: 1.5; stroke-linecap: round; }
@@ -58,7 +60,7 @@
 .liked dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 10px; }
 .liked dt { color: var(--muted); font-size: 0.9375rem; }
 .liked dd { display: grid; grid-template-columns: minmax(0, 1fr) 3.25rem; align-items: center; gap: 10px; }
-.liked-line { position: relative; height: 2px; border-radius: 1px; background: var(--line); }
+.liked-line { container-type: inline-size; position: relative; height: 2px; border-radius: 1px; background: var(--line); }
 .liked i { box-sizing: border-box; width: 14px; height: 14px; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--surface); }
 .liked .you { border-color: var(--accent); background: var(--accent); }
 .liked-line i { position: absolute; top: 50%; margin: -7px; }

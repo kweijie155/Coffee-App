@@ -75,10 +75,10 @@
 
 **Files:** `src/ui/MonthCard.tsx`, `src/ui/LastDays.tsx`, `src/screens/Month.tsx`, `src/ui/Poster.tsx`, `src/ui/Compare.tsx`, `src/ui/Findings.tsx`, `src/ui/LogList.tsx`, `src/screens/ShotDetails.tsx`, `src/screens/BrewDetails.tsx`, `src/month.css`, `src/motion.css`.
 
-- [ ] Beans fall into the small calendar. In the month they fall into their days, one after another, and the sums count along.
-- [ ] The next month: the page is turned like a calendar's.
-- [ ] A shot that was just saved is printed like a receipt.
-- [ ] Findings draw themselves when K sees them. The comparison slides apart.
+- [x] Beans fall into the small calendar. In the month they fall into their days, one after another, and the sums count along.
+- [x] The next month: the page is turned like a calendar's.
+- [x] A shot that was just saved is printed like a receipt.
+- [x] Findings draw themselves when K sees them. The comparison slides apart.
 
 ## Task 8: Where they grew
 

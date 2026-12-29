@@ -7,13 +7,13 @@ import { defaultRules, DRAINED } from '../engine';
 import type { Bean, Roaster } from '../storage/types';
 import { CoffeePicture } from './CoffeePicture';
 import { Icon } from './Icon';
-import { useSeen } from './seen';
+import { onSight, useSeen } from './seen';
 
 // Shots and brews in one list. The sign on the bag says which, and so do the words
 // behind it. Taste and grind stand out: they are what K looks back for.
 export function LogList({ entries, beans, roasters }: { entries: LogEntry[]; beans: Map<string, Bean>; roasters: Roaster[] }) {
   return (
-    <ul className="list">
+    <ul className="list" ref={onSight}>
       {entries.map((e) => {
         const bean = beans.get(e.bean_id);
         const shot = 'yield_g' in e;

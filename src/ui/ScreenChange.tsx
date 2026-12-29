@@ -24,7 +24,7 @@ interface Old { move: Move; tapped: boolean; copy: HTMLElement | null; pictures:
 const OVER_MS = 1200; // the longest movement of a change has ended. What appears after that didn't come with it
 const GROW_MS = 380;
 const SHUT_MS = 300; // the way back is shorter
-const folded = (by: number) => `inset(0 0 ${by}px round 3px 3px 22px 22px)`; // the corners of .bag-card in src/beans.css
+const folded = (by: number, corners: string) => `inset(0 0 ${by}px round ${corners})`;
 const TABS_MS = 300; // the tab bar comes up again after a screen without one
 const BIG = 2; // screens. A list longer than that is copied row by row
 
@@ -91,6 +91,7 @@ class Change extends Component<Visit> {
       const box = from && bag.getBoundingClientRect();
       return box && !outOfView(box) ? [{ from, bag, box }] : [];
     })[0] : undefined;
+    const corners = card ? getComputedStyle(card.bag).borderRadius : '';
     const button = old.move === 'up' && old.button && area.querySelector('[data-grows]');
     const whole = button && button.getBoundingClientRect();
     const easing = getComputedStyle(area).getPropertyValue('--glide');
@@ -115,8 +116,8 @@ class Change extends Component<Visit> {
       const more = box.height - was.height;
       const time = { duration: more > 0 ? GROW_MS : SHUT_MS, easing };
       bag.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - box.left}px, ${was.top - box.top}px) scale(${was.width / box.width})`, 'none'] }, time);
-      if (more > 0) bag.animate({ clipPath: [folded(more), folded(0)] }, time);
-      else bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0), folded(-more)] }, { ...time, pseudoElement: '::after' });
+      if (more > 0) bag.animate({ clipPath: [folded(more, corners), folded(0, corners)] }, time);
+      else bag.animate({ bottom: [`${more}px`, `${more}px`], clipPath: [folded(0, corners), folded(-more, corners)] }, { ...time, pseudoElement: '::after' });
     }
     // The big button of a timer grows out of the one that K tapped.
     if (button && whole) {

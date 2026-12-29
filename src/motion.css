@@ -51,6 +51,10 @@
 /* What starts when K sees it (onSight in seen.ts) waits before its first moment. */
 [data-show='waits'], [data-show='waits'] *, [data-show='waits'] ::before, [data-show='waits'] ::after { animation-play-state: paused !important; }
 
+/* What K deletes is ground up (scatter.ts). */
+.ground-up { animation: wiped 330ms linear both; }
+.ground-up > * { box-sizing: border-box; background: var(--surface); }
+
 /* The stub of a ticket that K has torn off (Ticket.tsx) */
 .torn { z-index: 5; }
 .torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(20 26 24 / 0.5); }
@@ -89,15 +93,20 @@
 [data-gone] { visibility: hidden; } /* the bag itself is the one that moves */
 [data-move='open'] #root > main > :not([data-lands]) { --y: 36px; animation: slide 420ms var(--glide), shade 220ms 90ms ease-out backwards; }
 [data-move='open'] #root > main > .page-head { --y: 0px; }
-[data-move='open'] :is([data-lands] > :not(.around), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
+[data-move='open'] :is([data-lands] > :not(.around, .poster), [data-lands] .flavours) { animation: shade 200ms 80ms ease-out backwards; }
 [data-move='open'] [data-lands]::before { animation: shade 240ms 340ms ease-out backwards; }
-[data-move='shut'] :is(#root > main > :not(:has([data-lands])), .cards > :not([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
+[data-move='shut'] :is(#root > main > :not([data-lands], :has([data-lands])), .cards > :not([data-lands])) { --y: 14px; animation: slide 300ms var(--glide), shade 200ms ease-out; }
 :is([data-move='open'], [data-move='shut']) .ghost.flying > * { animation: none !important; }
 [data-move='shut'] .ghost.flying { animation-duration: 300ms; }
 .ghost.flying > .window { width: 100%; }
 .ghost.flying .take { animation: shade 200ms 180ms ease-out backwards !important; }
 [data-move='shut'] .ghost.flying .take { animation: fade 120ms ease-out both !important; }
 [data-move='shut'] [data-lands] .sticker { animation: shade 160ms 300ms ease-out backwards; }
+
+/* From one month to the next, everything but the poster just changes. */
+:is([data-move='later'], [data-move='earlier']) .leaving { --x: 0px; animation: none; }
+:is([data-move='later'], [data-move='earlier']) .leaving :is(main > :not(.month-sheet), .month-sheet > :not(.poster)) { animation: fade 90ms ease-out both !important; }
+:is([data-move='later'], [data-move='earlier']) :is(#root > main > :not(.month-sheet), #root .month-sheet > *) { animation: shade 200ms 110ms ease-out backwards; }
 
 /* The app opens: the screen settles, one part shortly after the other. */
 [data-move='start'] #root > main > * { --y: 22px; animation: enter 440ms var(--ease) backwards; }
@@ -281,7 +290,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .list > :nth-child(2) { --nth: 1; }
   .list > :nth-child(3) { --nth: 2; }
   .list > :nth-child(4) { --nth: 3; }
-  :is([data-move='left'], [data-move='right']) section:nth-of-type(-n + 3) > .list > :nth-child(-n + 7) .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(80ms + var(--nth, 4) * 45ms) ease-out backwards; }
+  .list[data-show] > :nth-child(-n + 7) .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(80ms + var(--nth, 4) * 45ms) ease-out backwards; }
   /* The cards of Beans are put down one after another, each a little crooked, and on each
      the bean rolls along to today. */
   .cards > .bag-card { --when: 40ms; --was: -1.3deg; }
@@ -351,6 +360,40 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .map.fresh .map-aim { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 360ms calc(var(--start) + var(--draw) + 60ms) var(--spring) backwards, beckon 800ms calc(var(--start) + var(--draw) + 520ms) ease-in-out 3; }
   /* The cups of the last two weeks come out from the first day to today. */
   :is([data-move='left'], [data-move='right'], [data-move='start']) .days-plot > i { animation: pop-in 360ms calc(140ms + var(--at) * 440ms) var(--spring) backwards; }
+  /* The page of the calendar is turned over at its upper edge, and the next one is under
+     it. Back in time it comes down again over the last one. */
+  :is([data-move='later'], [data-move='earlier']) .poster { transform-origin: 50% 0; }
+  [data-move='later'] .leaving .poster { animation: turns-over 460ms cubic-bezier(0.55, 0.05, 0.8, 0.6) both !important; }
+  [data-move='later'] #root main .poster { animation: none; }
+  [data-move='earlier'] .leaving { z-index: -1; }
+  [data-move='earlier'] .leaving .poster { animation: fade 60ms 400ms linear both !important; }
+  [data-move='earlier'] #root main .poster { animation: turns-back 620ms both; }
+  /* Beans fall into the small calendar, and into their days on the poster of a month. Only
+     their place moves there: the picture K shares takes its colours from them meanwhile. */
+  .month-card svg:not(.icon) { overflow: visible; }
+  .month-card [data-show] > g { --when: calc(140ms + var(--at) * 420ms); animation: falls-home 480ms var(--when) backwards, shade 90ms var(--when) linear backwards; }
+  .month-sheet[data-show] [data-falls] { animation: falls-home 520ms calc(180ms + var(--day) * 15ms) backwards; }
+  [data-move='earlier'] .month-sheet[data-show] [data-falls] { animation-delay: calc(330ms + var(--day) * 15ms); }
+  .month-card { transition: scale 260ms var(--ease); }
+  .month-card:active { scale: 0.98; transition-duration: 0ms; }
+  /* What the log says draws itself: the beads of each bag, the days a coffee was good on,
+     from what the app starts with to what K likes, and the longer of two times. */
+  .findings [data-show] circle { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 380ms calc(80ms + var(--at) * 520ms) var(--spring) backwards; }
+  .findings [data-show] rect { transform-box: view-box; transform-origin: 50% 100%; animation: grows-up 420ms calc(160ms + var(--at) * 380ms) var(--ease) backwards; }
+  .findings [data-show] .span { transform-box: fill-box; animation: spreads-out 420ms 60ms var(--ease) backwards; }
+  .findings [data-show] .liked-line .you { --x: calc(var(--from) * 100cqi); animation: slide 620ms 240ms var(--spring-soft) backwards; }
+  .findings [data-show] .time-bars i { animation: runs-out 640ms 120ms var(--by-hand) backwards; }
+  .findings [data-show] .time-bars p + p i { animation-delay: 220ms; }
+  /* A shot K has just saved is printed like a receipt, line by line. */
+  .prints { position: relative; }
+  .prints::before { content: ''; position: absolute; z-index: 1; inset: -6px 10px auto; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 72%, var(--bg)); animation: gapes 1100ms 140ms ease-in-out both; }
+  .prints > .card { animation: prints 760ms 220ms linear(0, 0.16 13%, 0.17 18%, 0.35 34%, 0.36 39%, 0.56 56%, 0.57 61%, 0.8 79%, 0.81 84%, 1) backwards; }
+  /* The two that K compares come apart. */
+  .compare:not(.seen) .sides > [role='row'] > :nth-child(2) { translate: 45% 0; opacity: 0; }
+  .compare:not(.seen) .sides > [role='row'] > :nth-child(3) { translate: -45% 0; opacity: 0; }
+  .compare.seen .sides { animation: none; }
+  .compare.seen .sides > [role='row'] > :nth-child(n + 2) { --x: 45%; animation: slide 420ms calc(60ms + var(--nth, 0) * 35ms) var(--ease) backwards, shade 160ms calc(60ms + var(--nth, 0) * 35ms) ease-out backwards; }
+  .compare.seen .sides > [role='row'] > :nth-child(3) { --x: -45%; }
   .days-plot > i { transition: scale 260ms var(--spring); }
   .days-plot > [data-held] { transition-duration: 100ms; }
   /* A large bag: what is on its label moves a few times, and comes to rest. */
@@ -604,6 +647,14 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes tumbles { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 96% { opacity: 1; } 100% { opacity: 0; translate: 0 calc(12px + var(--sunk) * 0.9); rotate: 8deg; } }
 @keyframes opens-up { 0% { transform: none; } 12%, 74% { transform: translateY(-5px) rotate(13deg); } 90% { transform: translateY(1.5px); } 100% { transform: none; } }
 @keyframes torn-off { 0% { opacity: 1; transform: none; animation-timing-function: ease-out; } 24% { opacity: 1; transform: translate(-7px, -5px) rotate(-7deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 100% { opacity: 0; transform: translate(-26px, 420px) rotate(-52deg); } }
+@keyframes turns-over { from { transform: perspective(2000px) rotateX(0deg); } 85% { opacity: 1; } to { opacity: 0; transform: perspective(2000px) rotateX(88deg); } }
+@keyframes turns-back { 0% { transform: perspective(2000px) rotateX(86deg); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7); } 62% { transform: perspective(2000px) rotateX(0deg); animation-timing-function: ease-out; } 78% { transform: perspective(2000px) rotateX(9deg); animation-timing-function: ease-in; } 100% { transform: perspective(2000px) rotateX(0deg); } }
+@keyframes falls-home { 0% { translate: 0 var(--fall); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.75); } 66% { translate: 0 0; animation-timing-function: ease-out; } 80% { translate: 0 calc(var(--fall) * 0.035); animation-timing-function: ease-in; } 100% { translate: 0 0; } }
+@keyframes spreads-out { from { opacity: 0; scale: 0 1; } }
+@keyframes runs-out { from { clip-path: inset(0 100% 0 0 round 7px); } to { clip-path: inset(0 0 0 0 round 7px); } }
+@keyframes gapes { 0%, 100% { opacity: 0; scale: 0.3 1; } 12%, 86% { opacity: 1; scale: 1; } }
+@keyframes prints { from { translate: 0 calc(-100% - 2px); clip-path: inset(calc(100% + 2px) -24px -24px); } to { translate: 0 0; clip-path: inset(0 -24px -24px); } }
+@keyframes wiped { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
 @keyframes swirl { 25% { rotate: 3deg; } 75% { rotate: -3deg; } }

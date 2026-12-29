@@ -2,6 +2,7 @@ import { beanShape } from '../app/beanShape';
 import { calm } from '../app/device';
 import { flight, FRAME_MS, grit, handful, type Grain } from '../app/grains';
 import type { RoastClass } from '../engine';
+import { haunt, leave } from './ghost';
 
 // Throws something over the screen: grounds out of the grinder, beans for a good shot.
 // It takes no taps, VoiceOver doesn't see it, and it is gone once it has landed. It
@@ -57,6 +58,26 @@ const seed = () => Math.random() * 2 ** 32;
 export function spill({ x, y }: Point, setting: number, dial: readonly [number, number], way: number): void {
   const { size, n } = grit(setting, dial);
   fling('ground', handful({ n, x, y, wide: 18, way: 90 + way * 30, spread: 70, speed: [30, 170], size: [size * 0.7, size * 1.3], ms: [340, 520] }, seed()));
+}
+
+// What K deletes is ground up from the top down, and the grounds fall.
+const PARTS = 6;
+const WIPE_MS = 330; // as .ground-up in src/motion.css
+export function grindUp(el: HTMLElement): void {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  const copy = leave(el, 'ground-up');
+  if (!copy) return;
+  el.style.visibility = 'hidden';
+  haunt(document.body, copy, () => {
+    copy.remove();
+    el.style.visibility = ''; // it could not be deleted after all
+  });
+  const upper = Math.max(0, top);
+  const part = (Math.min(innerHeight, top + height) - upper) / PARTS;
+  for (let i = 0; i < PARTS; i++) {
+    const grains = handful({ n: 11, x: left + width / 2, y: upper + part * i, wide: width * 0.94, way: 90, spread: 200, speed: [20, 150], size: [3, 7.5], ms: [420, 700] }, seed());
+    setTimeout(() => fling('ground', grains.map((g) => ({ ...g, y: g.y + Math.random() * part }))), (i * WIPE_MS) / PARTS);
+  }
 }
 
 // What flies off a bean that cracks: the one of the app's opening.

@@ -23,6 +23,8 @@ import { Compare } from '../ui/Compare';
 import { DialRing } from '../ui/DialRing';
 import { Icon } from '../ui/Icon';
 import { NextSettings } from '../ui/NextSettings';
+import { Receipt } from '../ui/Receipt';
+import { grindUp } from '../ui/scatter';
 import { ShareButton } from '../ui/ShareButton';
 import { TasteTable } from '../ui/TasteHelp';
 
@@ -53,8 +55,9 @@ export function ShotDetails() {
   const again = bagFor(shot, data.log); // an open bag to repeat it with
   const recipe = bean.recipes?.find((r) => r.id === shot.recipe_id);
 
-  async function remove() {
+  async function remove(card: HTMLElement) {
     if (!window.confirm(`Delete this shot? This can't be undone.${anchor?.shot_id === shot!.id ? ' It\'s your grinder anchor, so the anchor goes too.' : ''}`)) return;
+    grindUp(card);
     await deleteShot(shot!, data);
     navigate('/history', { replace: true });
   }
@@ -70,26 +73,28 @@ export function ShotDetails() {
         </Banner>
       )}
       {anchor?.shot_id === shot.id && <Banner><strong>This is your grinder anchor.</strong><span>New coffees start from {dial(anchor.setting)}. <Link to="/settings">See your anchors</Link></span></Banner>}
-      <section className="card">
-        <Heading icon="espresso">This shot</Heading>
-        <p className="subtitle">{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
-        <dl className="facts">
-          <Fact icon="basket" name="In and out">{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</Fact>
-          <Fact icon="stopwatch" name="Time">{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</Fact>
-          <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
-          <Fact icon="machine" name="Machine">Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</Fact>
-          <Fact icon="cup" name="Drink">{DRINK[shot.drink_type]}</Fact>
-          {recipe && <Fact icon="book" name="Recipe">{recipeName(recipe)}</Fact>}
-          <Fact icon="spoon" name="Taste">{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</Fact>
-          {teaches?.why && <Fact icon="learn" name="Learning">{teaches.why}</Fact>}
-          {shot.notes && <Fact icon="note" name="Notes">{shot.notes}</Fact>}
-        </dl>
-        <div className="buttons">
-          <ShareButton what="this shot" text={() => shareEntry(shot, { bean, roasters: data.roasters }, data.rules)} />
-          <Link className="button" to={`/shots/${shot.id}/edit`}>Edit</Link>
-          <button type="button" className="button danger" onClick={() => void remove()}>Delete</button>
-        </div>
-      </section>
+      <Receipt>
+        <section className="card">
+          <Heading icon="espresso">This shot</Heading>
+          <p className="subtitle">{longDate(localDate(new Date(shot.timestamp)))}, {timeOfDay(shot.timestamp)}</p>
+          <dl className="facts">
+            <Fact icon="basket" name="In and out">{sentence(`${shot.dose_g} g in, ${shot.yield_g} g out`)}</Fact>
+            <Fact icon="stopwatch" name="Time">{sentence(`${shot.time_s} s${shot.timer_source === 'first_drip' ? ' from the first drip' : ''}${shot.first_drip_s === null ? '' : `, first drip at ${shot.first_drip_s} s`}. The window for this yield is ${range(suggestion.time_window_s, 's')}`)}</Fact>
+            <Fact icon="grinder" name="Grind">{sentence(`${dial(shot.grind_setting)}${shot.grind_rpm === undefined ? '' : ` at ${shot.grind_rpm} RPM`}, ${FEED[shot.feed_method].toLowerCase()}`)}</Fact>
+            <Fact icon="machine" name="Machine">Preset {shot.tca_preset}, flush level {FLUSH[shot.flush_level].toLowerCase()}</Fact>
+            <Fact icon="cup" name="Drink">{DRINK[shot.drink_type]}</Fact>
+            {recipe && <Fact icon="book" name="Recipe">{recipeName(recipe)}</Fact>}
+            <Fact icon="spoon" name="Taste">{tasteLine(shot.taste)}{shot.taste?.tasted_in && ` (${TASTED_IN[shot.taste.tasted_in].toLowerCase()})`}</Fact>
+            {teaches?.why && <Fact icon="learn" name="Learning">{teaches.why}</Fact>}
+            {shot.notes && <Fact icon="note" name="Notes">{shot.notes}</Fact>}
+          </dl>
+          <div className="buttons">
+            <ShareButton what="this shot" text={() => shareEntry(shot, { bean, roasters: data.roasters }, data.rules)} />
+            <Link className="button" to={`/shots/${shot.id}/edit`}>Edit</Link>
+            <button type="button" className="button danger" onClick={(e) => void remove(e.currentTarget.closest<HTMLElement>('.card')!)}>Delete</button>
+          </div>
+        </section>
+      </Receipt>
       <Compare key={shot.id} entry={shot} data={data} />
       {(isLast || offer) && (
         <div className="action-bar">

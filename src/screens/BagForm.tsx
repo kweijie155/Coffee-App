@@ -39,6 +39,7 @@ import { ProcessPicker, RoastPicker } from '../ui/Pickers';
 import { ReadRecipes } from '../ui/ReadRecipes';
 import { Sheet } from '../ui/Sheet';
 import { Varieties } from '../ui/Varieties';
+import { onSight } from '../ui/seen';
 
 const ORIGINS = [...Object.keys(originAltitudes()).sort((a, b) => a.localeCompare(b)), BLEND, OTHER];
 const SPECIES = ['arabica', 'robusta', 'liberica', 'excelsa'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
@@ -277,7 +278,7 @@ function Form({ start, editing }: { start: typeof emptyForm; editing: { bag: Non
             <div className="theirs">
               <h2>Their coffees</h2>
               <p className="hint">Bought one of these again? Pick it and enter only the new roast date.</p>
-              <ul className="list">
+              <ul className="list" ref={onSight}>
                 {theirs.map(({ bean, last }) => (
                   <li key={bean.id}>
                     <button type="button" onClick={() => setAgain(bean)}>
