@@ -20,6 +20,8 @@
 @keyframes away { to { translate: var(--x) var(--y); } }
 @keyframes shade { from { opacity: 0; } }
 @keyframes fade { to { opacity: 0; } }
+/* How large the hole is through which the timer's new colours show */
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
 /* Both ends of what slides along a row of answers or tabs, as places in that row */
 @property --near { syntax: '<number>'; inherits: false; initial-value: 0; }
 @property --far-end { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -216,10 +218,21 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
      along by one wave, and starts again. The time itself stands still. */
   .timer-level i { animation: along 4.5s linear infinite; }
   .timer-level .far { animation: along 7s linear infinite reverse; }
-  .timer-flow { animation: run-down 460ms ease-in backwards; }
-  .timer-flow::before, .timer-flow::after { animation: fall 420ms linear infinite; }
+  .spouts > i::before { --y: -12px; animation: slide 300ms var(--ease); }
+  .spouts > i::after { transform-origin: 50% 0; animation: swells 1.5s 300ms ease-in-out infinite backwards; }
+  .spouts > i + i::after { animation-delay: 1050ms; }
+  /* Three drops, sooner each time, and then it runs. */
+  .spouts b { animation: falls-in 460ms cubic-bezier(0.5, 0, 0.95, 0.65) both; }
+  .spouts b:nth-of-type(2) { animation-delay: 330ms; }
+  .spouts b:nth-of-type(3) { animation-delay: 580ms; }
+  .spouts > i + i > * { --later: 90ms; }
+  .spouts s { animation: run-down 420ms calc(760ms + var(--later, 0ms)) ease-in backwards; }
+  .spouts s::before { animation: threads 380ms linear infinite; }
+  .timer-level b { animation: splashes 640ms calc(1200ms + var(--nth) * 170ms) infinite; }
   .ring-out { animation: ring-out 1100ms ease-out both; }
   .dripped .icon { animation: drip 560ms ease-in backwards; }
+  /* The colours of the timer change from the time outwards (flood.ts). */
+  .flood > .timer { mask: radial-gradient(circle at var(--from-x) var(--from-y), transparent var(--hole), #000 calc(var(--hole) + 1.5px)); animation: flood 460ms cubic-bezier(0.45, 0, 0.35, 1) both !important; }
   /* Before the start the lever shows what to do: three times, then it waits. */
   .timer.ready [data-icon='lever'] .icon-part { animation: lift 1500ms 900ms ease-in-out 3; }
   .timer.ready [data-icon='kettle'] { transform-origin: 70% 40%; animation: tilt 1500ms 900ms ease-in-out 3; }
@@ -501,6 +514,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes held { from, to { visibility: visible; } }
 @keyframes rolls-on { from { transform: translateY(calc(var(--way) * 112%)); } }
 @keyframes rolls-off { to { transform: translateY(calc(var(--way) * -112%)); } }
+@keyframes swells { 0% { scale: 0.2; opacity: 0; } 20% { opacity: 1; } 82% { scale: 1 1.25; opacity: 1; } 100% { scale: 0.7 0.4; opacity: 0; } }
+@keyframes falls-in { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 1; translate: 0 100vh; } }
+@keyframes threads { to { translate: 0 60px; } }
+@keyframes splashes { 0% { opacity: 1; translate: 0 2px; animation-timing-function: ease-out; } 45% { opacity: 1; translate: calc(var(--x) * 0.6) -15px; animation-timing-function: ease-in; } 100% { opacity: 1; translate: var(--x) 5px; } }
+@keyframes flood { from { --hole: 42vmin; } to { --hole: 86vmax; } }
 @keyframes ring-out { from { opacity: 0.55; scale: var(--from, 1.3); } to { opacity: 0; scale: 2.1; } }
 @keyframes lift { 35%, 60% { rotate: -62deg; } }
 @keyframes tilt { 35%, 60% { rotate: -22deg; } }

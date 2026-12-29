@@ -47,6 +47,7 @@
   --radius: 14px;
   --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
+  --thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='60'%3E%3Cpath d='M2.4 0C1 10 3.6 20 2.6 30S1.2 50 2.4 60H7.6C9 50 6.4 40 7.4 30S8.8 10 7.6 0Z'/%3E%3C/svg%3E");
   --waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V8q40-14 80 0t80 0v6Z'/%3E%3C/svg%3E");
   --figure: 'Barlow Semi Condensed', system-ui, sans-serif;
   /* Quick at first, then settles. */
@@ -605,11 +606,21 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer.ready .timer-level, .timer.late .timer-level { display: none; }
 /* After the first drip it runs down both sides, beside the words and never behind
    them. It ends where the surface is, because that lies over it. */
-.timer-flow { position: absolute; z-index: -1; inset: calc(56px + env(safe-area-inset-top)) 6px 0; overflow: hidden; --drops: var(--crema); }
-.timer.inside .timer-flow { --drops: var(--go-deep); }
-.timer.late .timer-flow { --drops: color-mix(in srgb, var(--on-over) 45%, var(--over)); }
-.timer-flow::before, .timer-flow::after { content: ''; position: absolute; top: -48px; bottom: 0; left: 0; width: 5px; border-radius: 3px; background: repeating-linear-gradient(var(--drops) 0 30px, color-mix(in srgb, var(--drops) 35%, var(--fill)) 38px 40px, var(--drops) 48px); }
-.timer-flow::after { left: auto; right: 0; }
+.timer { --drops: var(--crema); --pale: #f0d5a2; }
+.timer.inside { --drops: var(--go-deep); --pale: var(--on-go); }
+.timer.late { --drops: color-mix(in srgb, var(--on-over) 45%, var(--over)); --pale: var(--on-over); }
+.spouts { position: absolute; z-index: -1; inset: calc(54px + env(safe-area-inset-top)) 0 0; overflow: hidden; --runs: color-mix(in srgb, var(--pale) calc(var(--gone) * 60%), var(--drops)); }
+.spouts > i { position: absolute; inset: 0 auto 0 4px; width: 10px; }
+.spouts > i + i { inset: 0 4px 0 auto; }
+.spouts > i::before { content: ''; position: absolute; z-index: 1; top: 0; left: -1px; width: 12px; height: 11px; border-radius: 2px 2px 6px 6px; background: var(--quiet); }
+.spouts > i::after, .spouts b { content: ''; position: absolute; top: 8px; left: 2px; width: 6px; height: 8px; border-radius: 60% 60% 50% 50% / 80% 80% 45% 45%; background: var(--runs); }
+.spouts.run > i::after { display: none; }
+.spouts b { opacity: 0; }
+.spouts s { position: absolute; inset: 9px 0 0; overflow: hidden; scale: calc(1 - 0.55 * var(--gone)) 1; }
+.spouts s::before { content: ''; position: absolute; inset: -60px 0 0; background: repeating-linear-gradient(var(--runs) 0 14px, color-mix(in srgb, var(--runs) 72%, var(--fill)) 30px, var(--runs) 44px 60px); mask: var(--thread) repeat-y 0 0 / 10px 60px; }
+/* Where it lands */
+.timer-level b { position: absolute; top: -5px; left: 7px; width: 4px; height: 4px; border-radius: 50%; background: var(--drops); opacity: 0; }
+.timer-level b:nth-of-type(n + 4) { left: auto; right: 7px; }
 /* One ring: from around the time when the window opens, and out of the lever at the
    start. It only gets wider, so it never crosses the digits. */
 .ring-out { position: absolute; z-index: -1; top: 50%; left: 50%; width: 60vmin; aspect-ratio: 1; margin: -30vmin; border: 5px solid var(--on); border-radius: 50%; opacity: 0; }

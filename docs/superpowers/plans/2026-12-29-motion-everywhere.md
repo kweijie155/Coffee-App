@@ -47,10 +47,10 @@
 
 **Files:** `src/screens/Timer.tsx`, `src/styles.css`, `src/motion.css`.
 
-- [ ] First drops, then the stream, with splashes where it lands. It gets thinner and lighter as the shot runs.
-- [ ] Crema along the surface.
-- [ ] The colour floods out from the time when the window opens and when it closes. The time can be read at every moment.
-- [ ] Stopped in the window: beans fly over the change of screen.
+- [x] First drops, then the stream, with splashes where it lands. It gets thinner and lighter as the shot runs.
+- [x] Crema along the surface.
+- [x] The colour floods out from the time when the window opens and when it closes. The time can be read at every moment.
+- [x] Stopped in the window: beans fly over the change of screen.
 
 ## Task 5: The taste cup
 
