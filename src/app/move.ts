@@ -37,3 +37,9 @@ export function takeBackTap(): boolean {
   tapped = false;
   return was;
 }
+
+// Is this a screen that K has just been on? Then it is as they left it, and nothing on it
+// is drawn all over again.
+let back = false;
+export const setCameBack = (is: boolean) => { back = is; };
+export const cameBack = () => back;

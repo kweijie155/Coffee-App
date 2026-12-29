@@ -48,6 +48,13 @@
 .rolling { position: relative; display: inline-block; font-kerning: none; }
 .rolling-copy { display: none; }
 
+/* What starts when K sees it (onSight in seen.ts) waits before its first moment. */
+[data-show='waits'], [data-show='waits'] *, [data-show='waits'] ::before, [data-show='waits'] ::after { animation-play-state: paused !important; }
+
+/* The stub of a ticket that K has torn off (Ticket.tsx) */
+.torn { z-index: 5; }
+.torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(20 26 24 / 0.5); }
+
 /* From one screen to the next. ScreenChange.tsx writes on <html> which way it goes,
    and lays a copy of the old screen over the new one. The new one comes in from the
    side it belongs to, and the old one goes out the other way in half the time. The
@@ -286,6 +293,43 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
     animation: roll-along 620ms calc(var(--when) + 160ms) var(--by-hand) backwards;
   }
   .sticker.is-new { animation: press-on 260ms 620ms var(--ease) backwards; }
+  /* On the window of each: the ring of cups fills up as far as the bag is full, the
+     sticker is pressed on, and frost grows from the edges. */
+  [data-show] .cups-left { animation: pop-in 380ms 160ms var(--spring) backwards; }
+  [data-show] .cups-way { animation: fills-ring 700ms 300ms var(--by-hand) backwards; }
+  [data-show] .sticker:not(.is-new) { animation: press-on 260ms 420ms var(--ease) backwards; }
+  [data-show] .frost > * { transform-box: view-box; transform-origin: 50% 50%; animation: freezes 900ms 200ms var(--ease) backwards; }
+  [data-show] .frost > :last-child { animation-delay: 380ms; }
+  /* The bags on the shelf rock on their feet when K goes past. */
+  .shelf .coffee { transform-origin: 50% 100%; }
+  .shelf li { --was: 1; }
+  .shelf li:nth-child(3n + 2) { --was: -0.75; }
+  .shelf li:nth-child(3n) { --was: 0.6; }
+  @supports not (animation-timeline: view()) { .shelf li[data-show] .coffee { animation: rocks 1200ms ease-out backwards; } }
+  /* Light runs over the foil, and what is behind the window moves a little less than the
+     bag. By how far K has scrolled, where the browser can do that. */
+  @supports (animation-timeline: view()) {
+    .bag-card { view-timeline: --passes block; }
+    .foil::before { opacity: 1; animation: glides-over linear both; animation-timeline: --passes; }
+    .bag-card .pane > :first-child:not(.develops) { scale: 1.12; animation: lags linear both; animation-timeline: --passes; }
+    .shelf li { view-timeline: --passes block; }
+    .shelf li .coffee { animation: rocks linear both; animation-timeline: --passes; }
+  }
+  /* The page of a coffee: its flavours pop up, the tickets are dealt, and beans are poured
+     into the jar, for as much as is left. */
+  [data-show].flavours > li { animation: pop-in 420ms calc(260ms + var(--nth) * 80ms) var(--spring) backwards; }
+  [data-show].tickets > .ticket { --x: -36px; --was: -3deg; animation: dealt 440ms 60ms var(--ease) backwards; }
+  [data-show].tickets > .ticket + .ticket { animation-delay: 150ms; }
+  .hill[data-show] .hill-best { transform-origin: 50% 100%; animation: grows-up 380ms 400ms var(--ease) backwards; }
+  .hill[data-show] .hill-day > span { animation: pop-in 360ms 760ms var(--spring) backwards; }
+  .hill[data-show] .hill-day::after { transform-origin: 50% 100%; animation: grows-up 220ms 680ms var(--ease) backwards; }
+  .jar-beans { transition: transform 900ms var(--by-hand); }
+  .jar { transform-origin: 50% 90%; }
+  .jar[data-show] .jar-beans { animation: fills-up 780ms 330ms cubic-bezier(0.3, 0.2, 0.4, 1) backwards; }
+  .jar[data-show] .jar-falls { opacity: 1; }
+  .jar[data-show] .jar-falls > * { animation: tumbles 420ms calc(180ms + var(--nth) * 85ms) ease-in both; }
+  .jar[data-show] .jar-cap { transform-box: fill-box; transform-origin: 100% 100%; animation: opens-up 1300ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .torn > .stub { transform-origin: 100% 0; animation: torn-off 760ms both !important; }
   /* A bag gives way where the finger is. */
   .bag-card { transition: transform 260ms var(--ease); }
   .bag-card:not(.open):active { transform: perspective(800px) rotateX(calc(var(--lean-y) * -2.5deg)) rotateY(calc(var(--lean-x) * 2.5deg)) scale(0.975); transition-duration: 110ms; }
@@ -549,6 +593,17 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes leaps { 0% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); } 55% { opacity: 1; translate: var(--x) var(--y); animation-timing-function: ease-in; } 100% { opacity: 0; translate: calc(var(--x) * 1.4) calc(var(--y) * 0.4); } }
 @keyframes plops { from { scale: 0; rotate: -50deg; } }
 @keyframes sinks { from { opacity: 1; } to { opacity: 0; scale: 0.5; } }
+@keyframes fills-ring { from { stroke-dashoffset: 1; } }
+@keyframes freezes { from { opacity: 0; scale: 1.5; } }
+@keyframes rocks { 0% { rotate: calc(var(--was) * -7deg); } 14% { rotate: calc(var(--was) * 6deg); } 28% { rotate: calc(var(--was) * -4.5deg); } 42% { rotate: calc(var(--was) * 3deg); } 56% { rotate: calc(var(--was) * -1.5deg); } 70%, 100% { rotate: 0deg; } }
+@keyframes glides-over { from { translate: -140% 0; } to { translate: 330% 0; } }
+@keyframes lags { from { translate: 0 -5%; } to { translate: 0 5%; } }
+@keyframes grows-up { from { opacity: 0; scale: 1 0; } }
+@keyframes dealt { from { opacity: 0; translate: var(--x) 8px; rotate: var(--was); } }
+@keyframes fills-up { from { transform: translateY(104px); } }
+@keyframes tumbles { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 96% { opacity: 1; } 100% { opacity: 0; translate: 0 calc(12px + var(--sunk) * 0.9); rotate: 8deg; } }
+@keyframes opens-up { 0% { transform: none; } 12%, 74% { transform: translateY(-5px) rotate(13deg); } 90% { transform: translateY(1.5px); } 100% { transform: none; } }
+@keyframes torn-off { 0% { opacity: 1; transform: none; animation-timing-function: ease-out; } 24% { opacity: 1; transform: translate(-7px, -5px) rotate(-7deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 100% { opacity: 0; transform: translate(-26px, 420px) rotate(-52deg); } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
 @keyframes swirl { 25% { rotate: 3deg; } 75% { rotate: -3deg; } }

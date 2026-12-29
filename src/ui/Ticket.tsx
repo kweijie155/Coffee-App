@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { isShot, type Line } from '../app/collection';
 import type { LogEntry } from '../app/log';
 import { clock, dial, feel, KIND, tasteLine } from '../app/words';
+import { haunt, leave } from './ghost';
 import { Icon } from './Icon';
 import { ShareButton } from './ShareButton';
 
@@ -29,4 +30,14 @@ export function Ticket({ line: { kind, entry: e, dialed }, tone, share, children
       </div>
     </article>
   );
+}
+
+// K uses it: the stub is torn off, and falls while Dial in comes up. button: the ticket's.
+export function tearOff(button: Element): void {
+  const ticket = button.closest<HTMLElement>('.ticket')!;
+  const stub = ticket.querySelector<HTMLElement>('.stub')!;
+  const torn = leave(stub, 'torn');
+  if (!torn) return;
+  torn.style.cssText = ticket.style.cssText;
+  haunt(document.body, torn);
 }

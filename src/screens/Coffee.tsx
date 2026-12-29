@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { deleteBag } from '../app/actions';
+import { beanLook } from '../app/beanLook';
 import { isUnsavedBrew, readBrewDraft } from '../app/brewDraft';
 import { collection, isShot, type Coffee as OneCoffee, type Line } from '../app/collection';
 import { useData, useNow, useUndo, type Data } from '../app/data';
@@ -27,8 +28,10 @@ import { Icon } from '../ui/Icon';
 import { Trail } from '../ui/LogList';
 import { ChoosePhoto, TakePhoto } from '../ui/PickPhoto';
 import { RecipeRow } from '../ui/RecipeRow';
+import { middleOf, throwBeans } from '../ui/scatter';
+import { onSight } from '../ui/seen';
 import { Sheet } from '../ui/Sheet';
-import { Ticket } from '../ui/Ticket';
+import { tearOff, Ticket } from '../ui/Ticket';
 import { WhatsLeft } from '../ui/WhatsLeft';
 import { Window } from '../ui/Window';
 
@@ -59,6 +62,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
   const glide = useGlide('.coffee-page > *, .ticket, .coffee-page .choice', bags.map((b) => b.status).join());
   const names = bagNames(bean, roaster ? [roaster] : []);
   const buyAgain = (answer: boolean | undefined) => void db.beans.update(bean.id, { buy_again: answer });
+  function heart({ currentTarget }: MouseEvent) {
+    buyAgain(bean.buy_again ? undefined : true);
+    if (!bean.buy_again) throwBeans(middleOf(currentTarget.querySelector('.icon')!), beanLook(bean));
+  }
   const both = (['espresso', 'filter'] as const).map((kind): Line => lines.find((l) => l.kind === kind) ?? { kind, entry: null, dialed: false, since: null });
 
   async function take(file: File) {
@@ -89,9 +96,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
 
   return (
     <Page back={true} className="coffee-page" action={(
-      <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={() => buyAgain(bean.buy_again ? undefined : true)}><Icon name="heart" />Buy again</button>
+      <button type="button" className="button small heart" aria-pressed={bean.buy_again === true} onClick={heart}><Icon name="heart" />Buy again</button>
     )}>
       <section className="bag-card open toned" data-card={bean.id} style={{ ...tone, ...nameStyle(names.coffee) }}>
+        <i className="foil" />
         <div className="around">
           <div className="pictures">
             <PhotoWindow bean={bean} frozen={state === 'frozen'} fly={`bag:${bag.id}`} onOpen={() => setLarge(true)} />
@@ -110,10 +118,10 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
       {failed && <Banner tone="warn"><strong>That photo couldn't be kept.</strong><span>Try it again, or pick another one.</span><Technical error={failed} /></Banner>}
       {!open && <button type="button" className="button primary wide" onClick={() => navigate('/bags/new', { state: { again: bean.id } })}>New bag of this coffee</button>}
 
-      <section className="tickets" aria-label="Espresso and filter">
+      <section className="tickets" aria-label="Espresso and filter" ref={onSight}>
         {both.filter((line) => open || line.entry).map((line) => (
           <Ticket key={line.kind} line={line} tone={tone} share={(e) => shareEntry(e, { bean, roasters: data.roasters })}>
-            {open && <button type="button" onClick={() => { if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
+            {open && <button type="button" onClick={(e) => { tearOff(e.currentTarget); if (line.dialed) putBack(line.entry!, bag, data); else putOnCounter(bag.id, line.kind); navigate('/'); }}>{line.dialed ? 'Use again' : 'Dial in'}<Icon name="next" /></button>}
           </Ticket>
         ))}
       </section>

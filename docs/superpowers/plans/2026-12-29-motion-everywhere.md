@@ -64,12 +64,12 @@
 
 **Files:** `src/screens/Beans.tsx`, `src/ui/BagCard.tsx`, `src/ui/Jar.tsx`, `src/ui/WhatsLeft.tsx`, `src/ui/Freshness.tsx`, `src/ui/Flavours.tsx`, `src/ui/Ticket.tsx`, `src/screens/Coffee.tsx`, `src/beans.css`, `src/motion.css`.
 
-- [ ] Light runs over the foil while K scrolls, and the picture in the window moves a little behind it (`animation-timeline`, only where the browser has it).
-- [ ] The rings of cups fill and stickers are pressed on when K sees them. The shelf sways while it is scrolled past.
-- [ ] The heart throws beans in the roast of the coffee.
-- [ ] The hill of the days is drawn, then the bean rolls over it. Flavours pop up one by one.
-- [ ] Beans pour into the jar when K sees it, and a tap shakes it.
-- [ ] A ticket that is used is torn off.
+- [x] Light runs over the foil while K scrolls, and the picture in the window moves a little behind it (`animation-timeline`, only where the browser has it).
+- [x] The rings of cups fill and stickers are pressed on when K sees them. The shelf sways while it is scrolled past.
+- [x] The heart throws beans in the roast of the coffee.
+- [x] The hill of the days is drawn, then the bean rolls over it. Flavours pop up one by one.
+- [x] Beans pour into the jar when K sees it, and a tap shakes it.
+- [x] A ticket that is used is torn off.
 
 ## Task 7: History, the month, the page of a shot
 

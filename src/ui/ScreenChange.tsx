@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 import { calm } from '../app/device';
-import { cameFrom, moveBetween, takeBackTap, type Move } from '../app/move';
+import { cameFrom, moveBetween, setCameBack, takeBackTap, type Move } from '../app/move';
 import { scrollArea } from '../app/scroll';
 import { ghost, haunt } from './ghost';
 
@@ -60,6 +60,7 @@ class Change extends Component<Visit> {
       return null;
     }
     const tapped = takeBackTap();
+    setCameBack(tapped || how === 'POP');
     const move = moveBetween(last.pathname, pathname, how === 'POP' && !tapped, tapped);
     const screen = scrollArea().querySelector<HTMLElement>(':scope > main');
     const old = move === 'none' || calm() || !screen ? { move, tapped, copy: null, pictures: [], cards: [] } : { move, tapped, ...this.copyOf(screen) };
