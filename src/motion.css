@@ -213,7 +213,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .cube + .cube { animation-delay: 60ms; }
   .served { --x: -72px; animation: slide 460ms 60ms var(--glide) backwards; }
   .served :is(.poured, .foam, .crema, .cube, .straw) { animation: none; }
-  .served .slosh { transform-origin: 22px 26px; animation: slosh 1150ms 60ms ease-in-out; }
+  .served .slosh { animation: slosh 1150ms 60ms ease-in-out; }
   .glass-away > * { --x: -44px; animation: leave 130ms ease-in both !important; }
   .straw { --y: -14px; animation: enter 260ms 520ms var(--ease) backwards; }
   /* The lever goes up, the kettle tips. */
@@ -439,13 +439,12 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   :is(.coffee.l, .coffee.m) .wave.near { --x: -32px; animation-duration: 2.2s, 3.8s; animation-delay: 500ms, 4900ms; }
   :is(.coffee.l, .coffee.m) .drop { animation: drops 2.4s 500ms ease-in 3; }
   :is(.coffee.l, .coffee.m) .drop + .drop { animation-delay: 1500ms; }
-  :is(.coffee.l, .coffee.m) .leaf { transform-origin: 33px 13px; animation: sway 2.6s 500ms ease-in-out 3; }
-  :is(.coffee.l, .coffee.m)[data-process='wet_hulled'] .leaf { transform-origin: 6px 60px; }
-  :is(.coffee.l, .coffee.m)[data-process='wet_hulled'] .leaf.right { transform-origin: 60px 60px; animation-delay: 700ms; }
-  :is(.coffee.l, .coffee.m) .syrup { transform-origin: 32px 0; animation: ooze 2.8s 500ms ease-in-out 3; }
+  :is(.coffee.l, .coffee.m) .leaf { animation: sway 2.6s 500ms ease-in-out 3; }
+  :is(.coffee.l, .coffee.m)[data-process='wet_hulled'] .leaf.right { animation-delay: 700ms; }
+  :is(.coffee.l, .coffee.m) .syrup { animation: ooze 2.8s 500ms ease-in-out 3; }
   :is(.coffee.l, .coffee.m) .bubble { animation: bob 2.2s 500ms ease-in-out 4; }
   :is(.coffee.l, .coffee.m) .bubble:nth-of-type(even) { animation-delay: 1200ms; }
-  :is(.coffee.l, .coffee.m) .badge.cold path { --was: -240deg; transform-origin: 9px 9px; animation: turn 1800ms 500ms var(--by-hand) backwards; }
+  :is(.coffee.l, .coffee.m) .badge.cold path { --was: -240deg; animation: turn 1800ms 500ms var(--by-hand) backwards; }
   .coffee[data-state='finished'] * { animation: none !important; } /* its days are over */
   /* The bag beside Save fills in along with the form. */
   .action-bar .coffee { transition: --label 320ms ease-out, --label-foot 320ms ease-out; }
@@ -722,12 +721,12 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   /* On its card a light runs out from home, and each place lights up when it gets there. */
   [data-show] .world-light { animation: runs-wide 1000ms 100ms linear backwards; }
   [data-show] .world-land .lit { animation: lights-up 760ms calc(100ms + var(--far) * 1000ms) ease-out backwards; }
-  [data-show] .glow { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 460ms calc(100ms + var(--far) * 1000ms) var(--spring) backwards; }
+  [data-show] .glow { animation: pop-in 460ms calc(100ms + var(--far) * 1000ms) var(--spring) backwards; }
   .region-beads i { animation: pop-in 340ms calc(200ms + var(--nth) * 30ms) var(--spring) backwards; }
   /* Close up the places come out one by one, and then the pin falls. */
   .world:not([data-still]) .world-names > [data-place] { --when: calc(280ms + var(--i) * 40ms); }
   .world:not([data-still]) .world-names :is(text, .home) { animation: shade 200ms calc(var(--when, 440ms) + 100ms) ease-out backwards; }
-  .world:not([data-still]) .world-names [data-place] > circle { transform-box: fill-box; transform-origin: 50% 50%; animation: pop-in 400ms var(--when) var(--spring) backwards; }
+  .world:not([data-still]) .world-names [data-place] > circle { animation: pop-in 400ms var(--when) var(--spring) backwards; }
   .world:not([data-still]) .world-names .lead { animation: write 260ms calc(var(--when) + 60ms) ease-out backwards; }
   .world:not([data-still]) .pin { animation: pin-falls 520ms 620ms backwards; }
   .pin { transition: translate 440ms var(--by-hand); }

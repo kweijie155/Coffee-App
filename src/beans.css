@@ -34,9 +34,11 @@
     linear-gradient(var(--bag-lit), transparent 38%) var(--bag);
   mask: linear-gradient(#000 0 0) 0 6px / 100% 100% no-repeat, conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 12px 6.5px repeat-x;
 }
-/* The light on its foil: a band across the bag, which K's scrolling moves (src/motion.css) */
+/* The light on its foil: a band across the bag, which K's scrolling moves (src/motion.css), and a
+   second one that comes by itself (src/ui/life.ts) */
 .foil { position: absolute; z-index: -1; inset: 7px 0 0; overflow: hidden; border-radius: 3px 3px 22px 22px; pointer-events: none; }
-.foil::before { content: ''; position: absolute; inset: -30% auto -30% 0; width: 46%; rotate: 14deg; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bag-lit) 65%, transparent) 36%, color-mix(in srgb, #fff var(--gleam, 11%), var(--bag-lit)) 50%, color-mix(in srgb, var(--bag-lit) 65%, transparent) 64%, transparent); opacity: 0; }
+.foil::before, .foil::after { content: ''; position: absolute; inset: -30% auto -30% 0; width: 46%; rotate: 14deg; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bag-lit) 65%, transparent) 36%, color-mix(in srgb, #fff var(--gleam, 11%), var(--bag-lit)) 50%, color-mix(in srgb, var(--bag-lit) 65%, transparent) 64%, transparent); opacity: 0; }
+.foil::after { opacity: 1; translate: -140% 0; }
 .bag-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
 .bag-says { display: grid; align-content: start; }
 .bag-says > p { color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
@@ -56,6 +58,7 @@
 .window.s .pane { border-radius: 9px; }
 /* The edge the paper is cut to: a shadow falls from it onto what is behind. */
 .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 12 6 / 0.22), inset 0 2px 5px rgb(20 12 6 / 0.35); }
+.pane::before { content: ''; position: absolute; z-index: 1; inset: -20% auto -20% 0; width: 55%; rotate: 14deg; translate: -160% 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.42) 50%, transparent); } /* light on the photo (src/ui/life.ts) */
 .pane > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pane > .label, .pane > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .pane > .label { aspect-ratio: auto; }

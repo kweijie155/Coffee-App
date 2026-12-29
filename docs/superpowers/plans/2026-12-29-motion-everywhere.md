@@ -100,16 +100,16 @@
 
 **Files:** `src/screens/BrewTimer.tsx`, `src/ui/SwitchDrawing.tsx`, `src/ui/PourPicture.tsx`, `src/pictures.css`, `src/motion.css`.
 
-- [ ] Water runs from the kettle in circles while K pours, with ripples where it lands.
-- [ ] The bloom: the bed of coffee rises and bubbles. Drops at the end of the drain.
-- [ ] Drained: beans fly when the time was right.
+- [x] Water runs from the kettle in circles while K pours, with ripples where it lands.
+- [x] The bloom: the bed of coffee rises and bubbles. Drops at the end of the drain.
+- [x] Drained: beans fly when the time was right.
 
 ## Task 11: Still life
 
 **Files:** create `src/app/life.ts`, `src/app/life.test.ts`, `src/ui/life.ts`; change `src/main.tsx`, `src/motion.css`.
 
-- [ ] Tests for `nextTurn()`: never the same picture twice in a row when there is another one, never within a moment of a touch, none after a minute of rest or in the background.
-- [ ] One picture at a time: foil glints, steam rises, beans settle, a leaf sways, a needle twitches.
+- [x] Tests for `nextTurn()`: never the same picture twice in a row when there is another one, never within a moment of a touch, none after a minute of rest or in the background.
+- [x] One picture at a time: foil glints, steam rises, beans settle, a leaf sways, a needle twitches.
 
 ## Task 12: Checks
 

@@ -11,7 +11,7 @@ const STEP_MS = 45; // then one shortly after the other, from the top down
 // One that moves already goes on, and one with a movement of its own keeps that.
 const moves = (icon: Element) => [icon, ...icon.children].some((el) => getComputedStyle(el).animationName !== 'none');
 
-function act(icon: SVGElement): void {
+export function act(icon: SVGElement): void {
   if (!icon.isConnected || moves(icon)) return;
   icon.dataset.acts = '';
   void Promise.allSettled(icon.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => delete icon.dataset.acts);

@@ -6,6 +6,7 @@ import { keepStorage } from './app/device';
 import { settleAfterKeyboard } from './app/scroll';
 import { actWhenPressed } from './ui/acts';
 import { smoothFolds } from './ui/folds';
+import { stillLife } from './ui/life';
 import { openWhenThere } from './ui/opening';
 import './styles.css';
 import './pictures.css';
@@ -23,6 +24,7 @@ keepStorage();
 settleAfterKeyboard();
 smoothFolds();
 actWhenPressed();
+stillLife();
 
 const root = document.getElementById('root')!;
 openWhenThere(root);

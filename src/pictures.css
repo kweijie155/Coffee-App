@@ -11,6 +11,8 @@
 .paper-side { fill: #1c0d05; opacity: 0.16; }
 .crimp { stroke: #fff; stroke-opacity: 0.45; stroke-width: 0.9; }
 .air-hole { fill: #1c0d05; fill-opacity: 0.35; stroke: #fff; stroke-opacity: 0.5; stroke-width: 0.8; }
+/* A band of light on its paper, off the edge until it is the bag's turn (src/ui/life.ts) */
+.coffee[data-process]::after { content: ''; position: absolute; inset: 0; clip-path: polygon(13% 7%, 87% 7%, 93% 95%, 88% 99%, 12% 99%, 7% 95%); background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.5) 50%, transparent 62%) 190% 0 / 220% 100% no-repeat; pointer-events: none; }
 .label { position: absolute; top: 30%; left: 14.5%; width: 71%; aspect-ratio: 1; border-radius: 15%; overflow: hidden; background: linear-gradient(var(--label), var(--label-foot)); }
 .label svg { display: block; width: 100%; height: 100%; }
 
@@ -47,6 +49,10 @@
 [data-process='experimental'] .wave.far { fill: #8f67d2; opacity: 0.5; }
 [data-process='experimental'] .wave.near { fill: #6d43b8; opacity: 0.5; }
 .bubble { fill: #fff; fill-opacity: 0.35; stroke: #fff; stroke-width: 1.5; }
+.leaf { transform-origin: 33px 13px; } /* what each part turns around, when it moves */
+[data-process='wet_hulled'] .leaf { transform-origin: 6px 60px; }
+[data-process='wet_hulled'] .leaf.right { transform-origin: 60px 60px; }
+.syrup { transform-origin: 32px 0; }
 .leaf .stalk { fill: none; stroke: #6d7a35; stroke-width: 2.6; stroke-linecap: round; }
 .leaf .green { fill: #7f9c45; }
 [data-process='wet_hulled'] .green { fill: #6f9f55; }
@@ -63,7 +69,7 @@
 .ice.thin { fill: #f2fbff; opacity: 0.62; }
 .badge { position: absolute; top: 5%; width: 38%; }
 .badge.cold { right: -9%; fill: #2f7fae; }
-.badge.cold path { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.badge.cold path { transform-origin: 9px 9px; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
 .badge.night { left: -9%; fill: #24324a; }
 .badge.night path { fill: #ffe9a8; }
 [data-state='finished'] :is(.paper, .label) { filter: grayscale(0.85); opacity: 0.55; }
@@ -130,14 +136,16 @@
 }
 
 /* The drink K picked (DrinkPicture.tsx) */
-.drink-picture { width: 48px; height: 48px; margin: -2px -4px -2px -2px; }
+.drink-picture { width: 48px; height: 48px; margin: -2px -4px -2px -2px; overflow: visible; }
 .glass-line { fill: none; stroke: var(--control); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .glass-line.straw { stroke: var(--accent); stroke-width: 2.2; }
+.slosh { transform-origin: 22px 26px; }
 .poured.coffee { fill: #5b3019; }
 .poured.milk { fill: #f1dcc0; }
 .poured.water { fill: #bfdbe2; }
 .crema { fill: #cf9048; }
 .foam { fill: #fffaf0; }
+.steam { fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
 .cube { fill: #fff; fill-opacity: 0.5; stroke: #fff; stroke-width: 1.2; }
 
 /* The larger drawings: K's bar, the shelf, the notebook, the jar, the three cups
