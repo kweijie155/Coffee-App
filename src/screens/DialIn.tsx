@@ -14,17 +14,14 @@ import { nextBrew, nextShot } from '../app/plan';
 import { recipeInUse } from '../app/recipes';
 import { differsNow, recipeAgain, repeating, withoutRepeat, type Repeats } from '../app/repeat';
 import { sessionState, type SessionState } from '../app/session';
-import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
 import { basis, expected } from '../app/whatIf';
 import { bagTitle, clock, daysAgo, dial, DRINK, FEED, flushBrief, PAPER, range, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
-import { backupReminder } from '../storage/backup';
 import { basketRating } from '../storage/bags';
 import { daysBetween, localDate } from '../lib/dates';
 import { db, logEvent } from '../storage/db';
 import type { Bag, Bean, FilterAnchor } from '../storage/types';
-import { EXPORT_FAILED, exportNow } from './exportNow';
 import { FirstBag } from '../ui/AddBag';
 import { Banner, Choice, Fact, Stat, UndoStrip } from '../ui/bits';
 import { DrinkServed } from '../ui/DrinkPicture';
@@ -36,8 +33,8 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
-import { UpkeepNote } from '../ui/UpkeepNote';
 import { CoffeeInUse } from '../ui/WhichCoffee';
+import { Reminders } from './Reminders';
 
 const MACHINE_OFF = 'Machine off.';
 
@@ -91,7 +88,7 @@ export function DialIn() {
   }
   const undoStrip = undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />;
   // Above the bar with the button, which lies over whatever comes after it.
-  const reminders = <><UpkeepNote data={data} now={now} onDone={setUndo} /><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
+  const reminders = <Reminders data={data} now={now} onUndo={setUndo} />;
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;
@@ -284,24 +281,6 @@ function Uncalibrated({ data, started }: { data: Data; started: boolean }) {
   );
 }
 
-// The reference cups were skipped, or it has been a few months (10).
-function TasteNote({ data, now }: { data: Data; now: Date }) {
-  const done = data.settings.taste_calibration;
-  const [hidden, setHidden] = useStored<string | null>('taste-note', null);
-  const months = done ? monthsSince(done.at, now) : null;
-  const key = done?.at ?? 'never';
-  if (hidden === key || (months !== null && months < defaultRules.tasting.reference_cups.repeat_every_months[1])) return null;
-  return (
-    <Banner>
-      <span>{months === null ? 'You haven\'t done the taste check yet.' : `Your last taste check was ${months} months ago.`} It takes {defaultRules.tasting.reference_cups.minutes} minutes, and shows how well you tell sour from bitter.</span>
-      <div className="buttons">
-        <Link className="button small" to="/settings/taste">Do it now</Link>
-        <button type="button" className="button small" onClick={() => setHidden(key)}>Not now</button>
-      </div>
-    </Banner>
-  );
-}
-
 const coffeeOf = (data: Data, bagId: string) => bagTitle(data.beans.get(data.bags.find((b) => b.id === bagId)!.bean_id), data.roasters);
 
 type Unfinished = { what: 'shot' | 'brew'; timing: boolean; coffee: string };
@@ -438,19 +417,6 @@ function UncalibratedFilter({ data, otherPaper, started }: { data: Data; otherPa
       {otherPaper
         ? <span><strong>Uncalibrated for this paper.</strong> {started ? 'The grind follows your brews of this bag. A new bag starts' : 'The grind starts'} from your anchor for {PAPER[otherPaper.filter_paper]}, so expect to adjust. Once a brew tastes balanced, you can save it as the anchor for this paper.</span>
         : <span><strong>Uncalibrated.</strong> {started ? 'The grind follows your brews of this bag, but a new bag still starts from the default setting.' : 'The grind is a starting point, not yet matched to your grinder.'} Once a brew tastes balanced, you can save it as your filter anchor.</span>}
-    </Banner>
-  );
-}
-
-function BackupNote({ data, now }: { data: Data; now: Date }) {
-  const [failed, setFailed] = useState(false);
-  const reminder = backupReminder(data.shots.length + data.brews.length, data.backup, now);
-  if (!reminder) return null;
-  return (
-    <Banner>
-      <span>{reminder}</span>
-      {failed && <span role="alert">{EXPORT_FAILED}</span>}
-      <button type="button" className="button small" onClick={() => void exportNow().then((r) => setFailed(r === 'failed'))}>Save backup</button>
     </Banner>
   );
 }

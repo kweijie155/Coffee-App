@@ -90,11 +90,11 @@
 
 ## Task 9: Upkeep, recipes, settings, set-up
 
-**Files:** `src/screens/Upkeep.tsx`, `src/ui/JobPicture.tsx`, `src/ui/RecipeCard.tsx`, `src/upkeep.css`, `src/motion.css`.
+**Files:** `src/screens/Upkeep.tsx`, `src/screens/Reminders.tsx` (new), `src/ui/JobPicture.tsx`, `src/ui/Sum.tsx` (new), `src/ui/LibraryRows.tsx`, `src/ui/bits.tsx`, `src/upkeep.css`, `src/motion.css`.
 
-- [ ] The rings fill up to where they are when the page opens.
-- [ ] Done: a brush goes over the drawing, crumbs fly, the ring runs back, the tick is written.
-- [ ] The rows of Settings and the facts of each page wake up one after another.
+- [x] The rings fill up to where they are when the page opens.
+- [x] Done: a brush goes over the drawing, crumbs fly, the ring runs back, the tick is written.
+- [x] The rows of Settings and the facts of each page wake up one after another.
 
 ## Task 10: Brew timer
 

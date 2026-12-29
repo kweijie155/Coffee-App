@@ -13,6 +13,7 @@ import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
 import { nudge } from './jump';
 import { Rolling } from './Rolling';
+import { onSight } from './seen';
 
 // To the screen before. Opened straight on this one, there is nothing to go back to.
 export function useBack(): () => void {
@@ -230,7 +231,9 @@ export function WhatYouUsed({ line, open, wrong, children }: { line: string; ope
 }
 
 // The heading of a section, with its icon.
-export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 className="heading"><Icon name={icon} />{children}</h2>;
+// A card with a heading wakes up row by row, once K sees it (motion.css).
+const wakes = (h2: HTMLElement | null) => onSight(h2?.closest<HTMLElement>('.card') ?? null);
+export const Heading = ({ icon, children }: { icon: IconName; children: ReactNode }) => <h2 ref={wakes} className="heading"><Icon name={icon} />{children}</h2>;
 
 // One row of a list of facts.
 export const Fact = ({ icon, name, children }: { icon: IconName; name: string; children: ReactNode }) => <div><dt><Icon name={icon} />{name}</dt><dd>{children}</dd></div>;

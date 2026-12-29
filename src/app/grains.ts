@@ -20,14 +20,16 @@ const ROUGH = 0.7; // of its way along the floor, and of its turning, is left to
 const RESTS = 40; // pixels a second. Slower than that on the floor, and it lies still
 
 // floor: how far down it can fall. It bounces there, lower each time, and lies still.
-export function flight({ x, y, vx, vy, turn, spin, ms }: Grain, { floor = Infinity, air = AIR }: { floor?: number; air?: number } = {}): Point[] {
+// weight: how hard it is pulled down. A bubble has less than none, so it rises.
+export interface Kind { floor?: number; air?: number; weight?: number }
+export function flight({ x, y, vx, vy, turn, spin, ms }: Grain, { floor = Infinity, air = AIR, weight = 1 }: Kind = {}): Point[] {
   const dt = FRAME_MS / FINE / 1000;
   const keeps = Math.exp(-air * dt);
   const way: Point[] = [{ x, y, turn }];
   let lies = false;
   while (way.length <= Math.round(ms / FRAME_MS)) {
     for (let i = 0; i < FINE; i++) {
-      if (!lies) vy += GRAVITY * dt;
+      if (!lies) vy += GRAVITY * weight * dt;
       vx *= keeps;
       vy *= keeps;
       x += vx * dt;

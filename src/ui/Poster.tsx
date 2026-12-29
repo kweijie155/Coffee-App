@@ -1,13 +1,12 @@
-import { useId, useLayoutEffect, useState, type CSSProperties, type Ref } from 'react';
-import { calm } from '../app/device';
-import { counted } from '../app/digits';
-import { cameBack } from '../app/move';
+import { useId, type CSSProperties, type Ref } from 'react';
 import { BARE, HEIGHT, WIDTH, type Mark } from '../app/poster';
 import { paintStyle, toneOf, toneStyle } from '../app/tone';
 import type { Bean } from '../storage/types';
+import { Sum } from './Sum';
 
 const OVER = 70; // above the sheet nothing of a bean shows, before it falls
-const COUNT = { delay: 260, ms: 760 }; // as long as the beans fall (src/motion.css)
+const COUNT = { wait: 260, ms: 760 }; // as long as the beans fall (src/motion.css). The picture K
+// shares has its own copy of the words (src/app/picture.ts), so it is never caught halfway.
 
 // The poster of a month on the screen (src/app/poster.ts). One element for each mark,
 // in the same order, because the picture K shares takes its colours from here. It has
@@ -25,7 +24,7 @@ export function Poster({ marks, bean, photo, words, ref }: { marks: Mark[]; bean
           style: m.day === undefined ? undefined : { '--day': m.day, '--fall': `${-OVER - (y ?? 0)}px` } as CSSProperties,
           transform: m.at && `translate(${x} ${y}) rotate(${turn}) scale(${mirrored ? -scale! : scale} ${scale})${m.look.startsWith('bean') ? ' translate(-256 -256)' : ''}`,
         };
-        if ('text' in m) return <text key={i} {...look} x={m.x} y={m.y} fontSize={m.size} textAnchor={m.anchor}>{m.sum ? <Sum of={m.text} /> : m.text}</text>;
+        if ('text' in m) return <text key={i} {...look} x={m.x} y={m.y} fontSize={m.size} textAnchor={m.anchor}>{m.sum ? <Sum of={m.text} {...COUNT} /> : m.text}</text>;
         if ('photo' in m) {
           return (
             <g key={i} {...look}>
@@ -38,22 +37,4 @@ export function Poster({ marks, bean, photo, words, ref }: { marks: Mark[]; bean
       })}
     </svg>
   );
-}
-
-// A sum that counts along with the falling beans. The picture K shares has its own copy of
-// the words (src/app/picture.ts), so it is never caught halfway.
-function Sum({ of }: { of: string }) {
-  const [part, setPart] = useState(1);
-  useLayoutEffect(() => {
-    if (calm() || cameBack()) return; // only known once the last screen has gone
-    setPart(0);
-    const from = performance.now() + COUNT.delay;
-    let frame = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, Math.max(0, (now - from) / COUNT.ms));
-      setPart(1 - (1 - t) ** 2);
-      if (t < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return counted(of, part);
 }

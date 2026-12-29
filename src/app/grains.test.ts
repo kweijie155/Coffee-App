@@ -32,6 +32,14 @@ describe('how a grain flies', () => {
     expect(last(thrown, 4).x).toBeLessThan(last(thrown, 1).x);
   });
 
+  it('rises when it is lighter than air, soon no faster than the air lets it', () => {
+    const way = flight({ ...still, ms: 1200 }, { weight: -0.2, air: 6 });
+    const steps = way.slice(1).map((p, i) => way[i].y - p.y);
+    expect(steps.every((s) => s > 0)).toBe(true);
+    expect(steps[10]).toBeGreaterThan(steps[1] * 2);
+    expect(steps.at(-1)! / steps[40]).toBeCloseTo(1, 1);
+  });
+
   it('bounces on a floor, lower each time, and never goes through it', () => {
     const way = flight({ ...still, ms: 1500 }, { floor: 120 });
     expect(Math.max(...way.map((p) => p.y))).toBeLessThanOrEqual(120);

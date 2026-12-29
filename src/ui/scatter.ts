@@ -1,6 +1,6 @@
 import { beanShape } from '../app/beanShape';
 import { calm } from '../app/device';
-import { flight, FRAME_MS, grit, handful, type Grain } from '../app/grains';
+import { flight, FRAME_MS, grit, handful, type Grain, type Kind } from '../app/grains';
 import type { RoastClass } from '../engine';
 import { haunt, leave } from './ghost';
 
@@ -19,7 +19,7 @@ export const middleOf = (el: Element): Point => {
   return { x: left + width / 2, y: top + height / 2 };
 };
 
-function fling(kind: 'ground' | 'whole-bean' | 'crumb', grains: Grain[], inside?: string, how: { floor?: number; roast?: RoastClass | null } = {}) {
+function fling(kind: 'ground' | 'whole-bean' | 'crumb' | 'suds' | 'splash', grains: Grain[], inside?: string, how: Kind & { roast?: RoastClass | null } = {}) {
   if (calm()) return;
   if (!layer) {
     layer = document.createElement('div');
@@ -83,6 +83,17 @@ export function grindUp(el: HTMLElement): void {
 // What flies off a bean that cracks: the one of the app's opening.
 export function crumble({ x, y }: Point): void {
   fling('crumb', handful({ n: 11, x, y, wide: 40, way: -90, spread: 250, speed: [140, 520], size: [3, 8], ms: [460, 760] }, seed()));
+}
+
+// What comes off when a job of Upkeep is done (JobPicture.tsx), out of a picture of this
+// size. Grounds fall from under the brush, or fly off a burr that spins. Suds rise.
+export type Off = 'brushed' | 'spun' | 'suds' | 'splash';
+export function comesOff(what: Off, { x, y }: Point, size: number): void {
+  const some = (n: number, more: Partial<Parameters<typeof handful>[0]>) => handful({ n, x, y, wide: size * 0.5, way: 90, spread: 180, speed: [20, 110], size: [size * 0.035, size * 0.075], ms: [420, 680], ...more }, seed());
+  if (what === 'brushed') for (const [i, side] of [-1, 1, -1, 1].entries()) setTimeout(() => fling('ground', some(5, { x: x + side * size * 0.12, way: 90 - side * 40 })), 110 + i * 130);
+  if (what === 'spun') for (const i of [0, 1, 2]) setTimeout(() => fling('ground', some(7, { wide: 0, way: 0, spread: 360, speed: [size * 2.4, size * 4.6] })), 120 + i * 130);
+  if (what === 'suds') fling('suds', some(9, { wide: size * 0.8, way: -90, spread: 120, speed: [30, 120], size: [size * 0.07, size * 0.17], ms: [800, 1400], spin: 0 }), undefined, { weight: -0.12, air: 3 });
+  if (what === 'splash') fling('splash', some(9, { way: -90, spread: 110, speed: [size * 1.6, size * 3.4], size: [size * 0.045, size * 0.08], ms: [420, 640] }));
 }
 
 const beans = [false, true].map((round) => {
