@@ -12,19 +12,20 @@ The app takes its colours from its own icon: espresso brown and gold.
 
 | Role | Light look | Used for |
 | --- | --- | --- |
-| Ground | warm paper, near white | the page |
-| Card | white | what K reads |
+| Ground | warm paper, near white, flat | the page |
+| Card | white on a soft shadow, in the dark a thin line around it | what K reads |
 | Ink | espresso, near black | text and figures |
-| Main button | brown to gold, gold only in the far corner | the one thing to tap on a screen |
+| Main button | brown that melts into gold in the far corner | the one thing to tap on a screen |
 | Main | plain espresso brown | the next move, a picked chip |
 | Accent | bronze | links, icons, focus, small marks |
 | Panel | dark espresso with a gold needle | the grinder ring, the two weeks, the map |
-| Good | moss green, small | a balanced cup, and the timer while the shot is in its window |
-| Bags | earth colours: sand, terracotta, honey, mauve, moss | a coffee's own card and drawing |
+| Timer | gold while the shot is in its window, brick red after it | the whole screen of the shot and the brew timer |
+| Good | moss green, small | a balanced cup |
+| Bags | earth colours: sand, terracotta, honey, plum, moss | a coffee's own card and drawing |
 
-Gold is light and brown is dark, so cream words can only be read on the brown part. The gold therefore starts after the words end. A test holds this.
+Gold is light and brown is dark, so cream words can only be read on the brown part. The gold therefore stays past the words: a wide button has more of it, a small one a corner. A test checks the browns, and the words were measured on the real screens. Press a button and the gold runs further in, as when polished metal is tilted. A main button that can't be used yet is plain beige.
 
-Green stays for one thing: "this is good". It is never a button. Turquoise is gone. Water in the drawings is a quiet slate blue, and only inside a drawing.
+Green stays for one thing: a balanced cup. It is never a button. Turquoise is gone. Water in the drawings is a quiet slate blue, and only inside a drawing.
 
 A bag photographed by K still gives its card its colour, but matte: strong colours are toned down, so five bags on one screen look like one shelf.
 
@@ -34,11 +35,13 @@ A bag photographed by K still gives its card its colour, but matte: strong colou
 2. Cool grey, black and copper: neat, but it could be any app.
 3. Cream with caramel brown everywhere: warm, but buttons, links and bags ran into each other.
 
+A page that is deeper at the top, or has a glow behind the first card, was tried too: sand-coloured bags sank into it, so the page is flat.
+
 Four versions of the ombré: from top to bottom, from left to right, from corner to corner (chosen: it looks like light on the button and stays clear of the words), and gold all over (the words were hard to read).
 
 ## Light and dark
 
-Light is the default. The dark look is redone in the same colours: near-black espresso, gold for what is picked. Settings has Light, Dark and Same as phone.
+Light is the default, also on a phone in dark mode. The dark look is redone in the same colours: near-black espresso, gold for links and icons. Dark yellow turns olive, so sand and honey bags move towards brown there. Settings has Light, Dark and Same as phone.
 
 ## What must stay true
 

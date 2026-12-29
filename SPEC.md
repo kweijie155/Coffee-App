@@ -139,7 +139,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | A coffee | The opened bag with photo, facts and how fresh it is; a ticket for espresso and one for filter; its shots and brews, bag by bag; its bags; its recipes; what the label says (section 4.9) | M2, new in Beans and Dial in |
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Other ways to brew it** offers three published recipes for this coffee, and **Find a recipe** looks through all of them or takes a pasted one (section 6.6) | Photos and recipes |
 | History | A card for the running month (section 4.10). Then the last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
-| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. | M2 to M5 |
+| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", the look (light, dark or the same as the phone, section 4.8), backup export and import, knowledge bank version. | M2 to M5 |
 | Upkeep | The jobs for the machine, the grinder and the water, how far each one is, how to do it, and **Done** (section 4.12) |
 | Onboarding | Section 7 | M5 |
 
@@ -202,7 +202,7 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 | What K entered | What the picture shows |
 |---|---|
 | Roast level | The colour of the bean on the label, from sand to nearly black. Dark beans shine, as oily ones do |
-| Process | The bag and its label: washed is blue with water, natural is red with the bean in its cherry, honey is amber and dripping, experimental is violet with bubbles, wet-hulled is green with leaves |
+| Process | The bag and its label: washed is sand with water on the label, natural is terracotta with the bean in its cherry, honey is amber and dripping, experimental is plum with bubbles, wet-hulled is moss with leaves |
 | Species | Robusta, liberica and excelsa have a rounder bean with a straight seam |
 | Decaf, in the freezer, finished | A moon, a snowflake, faded |
 
@@ -220,7 +220,28 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - **Your coffees, light to dark** puts all dishes in a row. Next to each other, two coffees can be compared better than any one of them can be named.
 - The recipe goes by the bag. Only where the bag says nothing does the level from the photo fill in the form, as a guess that K can change, and a label read later takes its place.
 
-**Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for light and dark mode. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
+**Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for the light and the dark look, and tones loud colours down, so that five bags look like one shelf. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
+
+### 4.8 The look
+
+The app has the colours of its own icon: espresso and gold. Before, green buttons and turquoise bags pulled every screen towards cold colours, which coffee has none of.
+
+| Role | Light look | Used for |
+|---|---|---|
+| Page and cards | Warm near-white, and white cards on a soft shadow | Everything K reads |
+| Main button | Brown that melts into gold in the far corner | The one thing to tap on a screen |
+| Accent | Bronze | Links, icons, focus |
+| Dark panels | Espresso with a gold needle | The grinder's ring, the last two weeks, the maps |
+| Timers | Gold in the window, brick red after it | The whole screen, so it can be seen from the machine |
+| Green | Small, and never a button | A balanced cup |
+
+- **Light is the default,** also on a phone in dark mode. **Settings > Look** has Light, Dark and Same as phone (`src/app/look.ts`). The dark look has the same roles in near-black espresso.
+- The styles ask `<html data-look="dark">` and never the phone. A few lines in `index.html` set it before anything is drawn, so the app doesn't open with a flash.
+- **The gold stays past the words,** because cream words on gold can't be read. A wide button has more of it than a small one. Under K's finger it runs in further.
+- Colour never says anything alone. The gold and the red of the timers also differ in how light they are, and the words change with them.
+- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar and the installed app start with the same colour.
+
+What was tried on the real screens before this was chosen: `docs/superpowers/specs/2026-12-29-espresso-and-gold-design.md`.
 
 ### 4.9 The collection of beans
 
@@ -727,6 +748,8 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
 - **A library of recipes, and the camera one tap away**: 48 published recipes in the app take the place of the search with Claude. A new bag starts with its photo, and where the bag gives no roast level, a photo of the loose beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else was planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
 - **Upkeep, a look back, and ahead**: the second half of that plan. The best functions of the three apps that this one missed (upkeep, two shots side by side, sharing, the month as a picture), and some that none of them has: what if, what's left, where they grew, what the log says, and a timer that hears the pump (sections 4.4, 4.9 to 4.13 and 6.1).
+- **Motion on every screen**: section 4.6 as it is now. Design: `docs/superpowers/specs/2026-12-29-motion-everywhere-design.md`.
+- **Espresso and gold**: new colours, light by default, a brown and gold main button, and a quieter dark look (section 4.8). The set-up for Claude is gone from Settings, because the phone reads the labels itself (section 5.3).
 
 ### M2. Bean entry, paste box, roasters, storage
 
