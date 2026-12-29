@@ -3,9 +3,9 @@
    src/app/palette.test.ts holds the contrast. */
 :root {
   color-scheme: light;
-  --bg: #f6f2eb;
+  --bg: #f6f3ee;
   --surface: #ffffff;
-  --sunken: #ede6db;
+  --sunken: #ede7de;
   --ink: #231610;
   --muted: #6a594c;
   --line: #e6ddd0;
@@ -34,10 +34,11 @@
   --a-bit-sour: #faf1c8;
   --a-bit-bitter: #eedfd1;
   --bitter: #d8b99b;
-  /* The timer fills the screen with these, the same in light and dark. One is
-     dark and one is light, so they differ without colour too. */
-  --go: #3f6228;
-  --go-deep: #2f4b1d;
+  /* The timer fills the screen with these, the same in light and dark: gold while the
+     shot is in its window, brick red after it. One is light and one is dark, so they
+     differ without colour too. */
+  --go: #ebb751;
+  --go-deep: #dc9f3b;
   --coffee: #ecdccb;
   --crema: #c98a3c;
   /* The drawing of the Switch */
@@ -46,9 +47,9 @@
   --water: #ccd5df;
   --grounds: #4a2d19;
   --speck: #4a2d19; /* grounds that fall over a card */
-  --on-go: #ffffff;
-  --over: #f8b654;
-  --on-over: #2b1800;
+  --on-go: #2b1800;
+  --over: #a63e1e;
+  --on-over: #fff6ee;
   /* The grinder's ring: dark in both looks, like the real one. */
   --ring: #25160e;
   --ring-ink: #fbf3e8;
@@ -56,7 +57,9 @@
   --ring-now: #ecb960;
   --ring-good: #abc98a;
   --shade: 58 34 16; /* shadows: rgb(var(--shade) / 0.2) */
-  --radius: 14px;
+  /* What holds a white card on the page: a soft shadow, and in the dark a thin line */
+  --lift: 0 1px 2px rgb(var(--shade) / 0.1), 0 8px 22px -10px rgb(var(--shade) / 0.2);
+  --radius: 18px;
   --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
   --thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='60'%3E%3Cpath d='M2.4 0C1 10 3.6 20 2.6 30S1.2 50 2.4 60H7.6C9 50 6.4 40 7.4 30S8.8 10 7.6 0Z'/%3E%3C/svg%3E");
@@ -115,6 +118,7 @@
   --speck: #a27a54;
   --ring: #0b0705;
   --shade: 0 0 0;
+  --lift: 0 0 0 1px var(--line);
 }
 
 /* iPhone only. Web text ignores the text size set in iOS unless the page starts
@@ -239,7 +243,7 @@ button, summary, select { cursor: pointer; }
 a { color: var(--accent); }
 
 /* Cards, banners and lists */
-.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--lift); }
 .banner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--sunken); }
 /* What the browser said went wrong: small, because most of the time K can skip it. */
 .technical { width: 100%; font-size: 0.875rem; font-weight: 400; overflow-wrap: anywhere; }
@@ -266,7 +270,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .days-ends { display: flex; justify-content: space-between; margin: 0 0.625rem 0 4.75rem; padding: 12px 0 7px; background: linear-gradient(90deg, transparent calc(50% - 0.75px), var(--ring-quiet) 0 calc(50% + 0.75px), transparent 0) 0 0 / calc(100% / var(--days)) 7px repeat-x; color: var(--ring-quiet); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; }
 .days-ends span:last-child { color: var(--ring-now); }
 
-.list { list-style: none; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.list { list-style: none; overflow: hidden; border-radius: var(--radius); background: var(--surface); box-shadow: var(--lift); }
 .list li + li { border-top: 1px solid var(--line); }
 .list a, .list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 8px 12px 14px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
 .list a > .icon, .list button > .icon { width: 20px; height: 20px; color: var(--muted); }
@@ -558,7 +562,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .anchor summary::after { margin-left: 0; }
 .anchor summary > strong { margin-left: auto; font-size: 1.25rem; white-space: nowrap; }
 .anchor + .anchor { padding-top: 6px; border-top: 1px solid var(--line); }
-.anchor-offer { border-color: var(--accent); }
+.anchor-offer { box-shadow: 0 0 0 1.5px var(--accent), var(--lift); }
 
 /* Suggestion */
 .suggestion h2 { font-size: min(1.75rem, 20vw); line-height: 1.15; text-wrap: balance; }
@@ -706,7 +710,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
   .valve { position: absolute; clip-path: inset(50%); } /* the picture says it, VoiceOver still reads it */
 }
 .switch-paper { fill: var(--paper); }
-/* On the green and the amber screen: light, but not as light as the glass's lines */
+/* On the gold and the red screen: light, but not as light as the glass's lines */
 .timer:is(.inside, .late) .switch-paper { fill: color-mix(in srgb, #fff 60%, var(--fill)); }
 .switch-water { fill: var(--brewed); }
 .switch-water.clear { fill: var(--water); }

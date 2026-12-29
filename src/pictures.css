@@ -20,7 +20,7 @@
 [data-process='washed'] { --label: #f8f2e7; --label-foot: #dfcdb0; --paper-bag: #b8986c; --wash: #e4d0ac; }
 [data-process='natural'] { --label: #fbe8dc; --label-foot: #e9b79f; --paper-bag: #b95f45; --wash: #ecb79d; }
 [data-process='honey'] { --label: #fdf1d5; --label-foot: #e9c06c; --paper-bag: #c1862a; --wash: #ecc87e; }
-[data-process='experimental'] { --label: #f2e9f3; --label-foot: #c9b0d0; --paper-bag: #7f5c89; --wash: #cdb6d4; }
+[data-process='experimental'] { --label: #f4e9ef; --label-foot: #d2b1c4; --paper-bag: #875d74; --wash: #d8bacb; }
 [data-process='wet_hulled'] { --label: #edf1df; --label-foot: #bccaa0; --paper-bag: #70824e; --wash: #c0cda5; }
 /* With a photo, the colours of K's own bag (src/app/tone.ts) */
 .own { --label: var(--label-light); --label-foot: var(--foot-light); --paper-bag: var(--bag-light); --wash: var(--wash-light); }
@@ -46,8 +46,8 @@
 .behind .drop { fill: #93a5bb; }
 .wave.far { fill: #b4c1d0; }
 .wave.near { fill: #6b7f99; opacity: 0.62; }
-[data-process='experimental'] .wave.far { fill: #a07cad; opacity: 0.5; }
-[data-process='experimental'] .wave.near { fill: #75507f; opacity: 0.5; }
+[data-process='experimental'] .wave.far { fill: #a87b95; opacity: 0.5; }
+[data-process='experimental'] .wave.near { fill: #7c5069; opacity: 0.5; }
 .bubble { fill: #fff; fill-opacity: 0.35; stroke: #fff; stroke-width: 1.5; }
 .leaf { transform-origin: 33px 13px; } /* what each part turns around, when it moves */
 [data-process='wet_hulled'] .leaf { transform-origin: 6px 60px; }
@@ -82,7 +82,7 @@
   [data-process='washed'] { --label: #e9dfcd; --label-foot: #c7b08a; }
   [data-process='natural'] { --label: #eed3c3; --label-foot: #cf9a80; }
   [data-process='honey'] { --label: #eeddb4; --label-foot: #cfa04a; }
-  [data-process='experimental'] { --label: #e0d3e3; --label-foot: #ab8fb4; }
+  [data-process='experimental'] { --label: #e5d4dd; --label-foot: #b58fa5; }
   [data-process='wet_hulled'] { --label: #dbe1c8; --label-foot: #9aab7b; }
   .own { --label: var(--label-dark); --label-foot: var(--foot-dark); --paper-bag: var(--bag-dark); --wash: var(--wash-dark); }
 }

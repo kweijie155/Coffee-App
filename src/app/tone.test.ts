@@ -33,6 +33,12 @@ describe('the shades of a card', () => {
     expect(light(dark.light.card)).toBeLessThan(light(pale.light.card) / 2);
     expect(light(dark.dark.card)).toBeLessThan(light(pale.dark.card));
   });
+  it('sand and honey stay brown in the dark, not olive', () => {
+    for (const process_normalised of ['washed', 'honey'] as const) {
+      const [, a, b] = toOklab(...([1, 3, 5].map((i) => parseInt(shades(toneOf(bean({ process_normalised }))).dark.card.slice(i, i + 2), 16)) as [number, number, number]));
+      expect((Math.atan2(b, a) * 180) / Math.PI, process_normalised).toBeLessThan(66);
+    }
+  });
   it('a vivid bag gives a card in its colour, but matte', () => {
     const strength = (chroma: number) => {
       const { card } = shades({ hue: 33, chroma, light: 0.63 }).light;
@@ -71,6 +77,8 @@ describe('the tone of a coffee', () => {
     expect(toneOf(bean({ photo: { at: '', colour: null } }))).toEqual(toneOf(bean()));
     const hues = (['washed', 'natural', 'honey', 'experimental', 'wet_hulled'] as const).map((process_normalised) => toneOf(bean({ process_normalised })).hue);
     expect(new Set(hues).size).toBe(5);
+    // Earth colours: K found the turquoise of a washed coffee distracting.
+    for (const hue of hues) expect(hue > 150 && hue < 300, `hue ${hue}`).toBe(false);
   });
   it('is handed to CSS as colours for light and dark mode', () => {
     expect(toneStyle(colour)).toMatchObject({ '--card-light': shades(colour).light.card, '--ink-dark': shades(colour).dark.ink });
