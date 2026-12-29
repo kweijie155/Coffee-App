@@ -3,10 +3,12 @@ import { defaultRules } from '../engine';
 import { pumpEar, type Heard } from './pump';
 
 // off: not wanted. asking: the phone asks K. waking: getting to know the room.
-export type Ears = 'off' | 'asking' | 'waking' | 'listening' | 'refused' | 'broken';
+// silent: the microphone is on, and nothing comes out of it.
+export type Ears = 'off' | 'asking' | 'waking' | 'listening' | 'silent' | 'refused' | 'broken';
 
 const LOOKS = 20; // in a second
 const WINDOW_S = 0.34; // how much sound it looks at each time
+const SILENT_MS = 4000;
 
 // The microphone, for the shot timer only. Every bit of sound is looked at once (pump.ts)
 // and forgotten: nothing is recorded, kept or sent.
@@ -28,12 +30,16 @@ export function usePump(wanted: boolean, onHeard: (what: Heard['what'], at: numb
       context.createMediaStreamSource(stream).connect(node);
       const ear = pumpEar(context.sampleRate, defaultRules.gear.machine.pump_sound.strokes_per_s);
       const samples = new Float32Array(node.fftSize);
+      const track = stream.getTracks()[0]!;
+      let fine = Date.now(); // the last moment it could hear
       const id = setInterval(() => {
-        if (context.state !== 'running') return;
+        const on = context.state === 'running' && !track.muted; // not in a phone call, for one
+        if (on && ear.ready) fine = Date.now();
+        setEars(on && ear.ready ? 'listening' : Date.now() - fine > SILENT_MS ? 'silent' : 'waking');
+        if (!on) return;
         node.getFloatTimeDomainData(samples);
         const end = context.currentTime;
         const news = ear.hear(samples, end);
-        setEars(ear.ready ? 'listening' : 'waking');
         show(ear.bars);
         if (news) heard(news.what, Date.now() - (end - news.at) * 1000);
       }, 1000 / LOOKS);
@@ -41,13 +47,13 @@ export function usePump(wanted: boolean, onHeard: (what: Heard['what'], at: numb
         clearInterval(id);
         document.removeEventListener('pointerdown', wake);
         document.removeEventListener('visibilitychange', wake);
-        for (const track of stream.getTracks()) track.stop();
+        track.stop();
         void context.close();
       };
       if (over) return stop();
       document.addEventListener('pointerdown', wake);
       document.addEventListener('visibilitychange', wake);
-      stream.getTracks()[0]!.addEventListener('ended', () => { stop(); setEars('broken'); });
+      track.addEventListener('ended', () => { stop(); setEars('broken'); });
       wake();
     }
     start().catch((e: unknown) => { if (!over) setEars(e instanceof DOMException && e.name === 'NotAllowedError' ? 'refused' : 'broken'); });

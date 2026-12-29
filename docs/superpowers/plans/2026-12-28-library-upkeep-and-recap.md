@@ -135,7 +135,7 @@ Files: new `src/app/recap.ts`, `src/app/insights.ts` + tests, `espresso_rules.js
 
 ## Task 12: where they grew
 
-Files: new `src/app/places.ts` + test, `src/ui/worldDots.ts` (made once from Natural Earth, public domain), `src/screens/Places.tsx`, `Beans.tsx`.
+Files: new `src/app/places.ts` + test, `src/app/worldDots.ts` (made once from Natural Earth, public domain), `src/screens/Places.tsx`, `Beans.tsx`.
 
 - [x] Tests: every country in the glossary has a place on the map; blends and unknown origins are counted apart; the names on the map don't cover each other.
 - [x] Commit.

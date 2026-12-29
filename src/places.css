@@ -35,6 +35,7 @@
 .place li + li { border-top: 1px solid var(--line); }
 .place li a { display: flex; align-items: center; gap: 12px; padding: 10px 8px; color: inherit; text-decoration: none; }
 .place li .icon { width: 20px; height: 20px; color: var(--muted); }
+.place li strong .icon { width: 0.95em; height: 0.95em; margin-left: 0.35em; vertical-align: -0.12em; color: inherit; }
 .place-fact { display: flex; gap: 8px; color: var(--muted); font-size: 0.9375rem; }
 .place-fact .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }
 /* On the narrowest phones the drawing is smaller, so its letters are larger in it. */

@@ -69,15 +69,17 @@ function Drawn({ picture: p }: { picture: FindingPicture }) {
     const [low, high] = [Math.min(...all) - 0.3, Math.max(...all) + 0.3];
     const at = (r: number) => `${((r - low) / (high - low)) * 100}%`;
     return (
-      <dl className="liked" aria-hidden={p.roasts.length === 1}>
-        {p.roasts.map((r) => (
-          <div key={r.roast}>
-            <dt>{ROAST[r.roast]}</dt>
-            <dd><span className="liked-line" aria-hidden="true"><i className="app" style={{ left: at(r.app) }} /><i className="you" style={{ left: at(r.ratio) }} /></span><b className="figure">1:{r.ratio.toFixed(1)}</b><span className="visually-hidden">, the app starts at 1:{r.app.toFixed(1)}</span></dd>
-          </div>
-        ))}
+      <div className="liked" aria-hidden={p.roasts.length === 1}>
+        <dl>
+          {p.roasts.map((r) => (
+            <div key={r.roast}>
+              <dt>{ROAST[r.roast]}</dt>
+              <dd><span className="liked-line" aria-hidden="true"><i className="app" style={{ left: at(r.app) }} /><i className="you" style={{ left: at(r.ratio) }} /></span><b className="figure">1:{r.ratio.toFixed(1)}</b><span className="visually-hidden">, the app starts at 1:{r.app.toFixed(1)}</span></dd>
+            </div>
+          ))}
+        </dl>
         <p className="liked-key" aria-hidden="true"><i className="you" />you<i className="app" />the app</p>
-      </dl>
+      </div>
     );
   }
   return p.what === 'step'

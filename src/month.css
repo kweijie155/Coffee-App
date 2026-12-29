@@ -54,8 +54,8 @@
 .time-bars span { color: var(--muted); font-size: 0.9375rem; }
 .time-bars i { width: calc(var(--part) * 100%); height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--control) calc(var(--same) * 100% - 1px), var(--accent) 0); }
 .time-bars b, .liked b { font-size: 1.1875rem; }
-.liked { display: grid; gap: 8px; }
-.liked > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 10px; }
+.liked, .liked dl { display: grid; gap: 8px; }
+.liked dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 10px; }
 .liked dt { color: var(--muted); font-size: 0.9375rem; }
 .liked dd { display: grid; grid-template-columns: minmax(0, 1fr) 3.25rem; align-items: center; gap: 10px; }
 .liked-line { position: relative; height: 2px; border-radius: 1px; background: var(--line); }
@@ -65,7 +65,7 @@
 .liked-key { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.875rem; }
 .liked-key .app { margin-left: 10px; }
 @container (width < 18rem) {
-  .time-bars p, .liked > div { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .time-bars p, .liked dl > div { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
   .time-bars span, .liked dt { grid-column: 1 / -1; }
   .liked dd { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; }
 }

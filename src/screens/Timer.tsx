@@ -66,7 +66,7 @@ export function Timer() {
   const wait = flush && Math.ceil(AFTER_FLUSH - secondsSince(flush.to, now));
   const say = {
     ready: wait !== null ? (wait > 0 ? `After a flush, wait ${wait}\u00a0s` : 'Ready. Lift the lever')
-      : { off: 'Tap as you lift the lever', asking: 'Allow the microphone', waking: 'Listening to the room', listening: 'Just lift the lever', refused: 'Tap as you lift the lever', broken: 'Tap as you lift the lever' }[ears],
+      : { off: 'Tap as you lift the lever', asking: 'Allow the microphone', waking: 'Listening to the room', listening: 'Just lift the lever', silent: 'Tap as you lift the lever', refused: 'Tap as you lift the lever', broken: 'Tap as you lift the lever' }[ears],
     early: `Window in ${Math.ceil(low - elapsed)}\u00a0s`,
     inside: 'In the window',
     late: `${Math.max(1, Math.floor(elapsed - high))}\u00a0s past the window`,
@@ -117,8 +117,8 @@ export function Timer() {
           ? <UndoStrip undo={undo} onDone={() => setUndo(null)} />
           : flush
           ? <div className="heard" role="status"><p>The pump ran {flush.ran_s.toFixed(1)} s: too short for a shot.</p><button type="button" className="link" onClick={() => toForm(stopShot(startShot(draft, flush.from), flush.to))}>It was a shot</button></div>
-          : ears === 'refused' || ears === 'broken'
-          ? <p className="heard" role="status">{ears === 'refused' ? 'The app may not use the microphone. It asks again when you next open the app.' : 'There is no microphone to listen with.'}</p>
+          : ears === 'refused' || ears === 'broken' || ears === 'silent'
+          ? <p className="heard" role="status">{{ refused: 'The app may not use the microphone. It asks again when you next open the app.', broken: 'There is no microphone to listen with.', silent: 'Nothing comes from the microphone yet, so use the button.' }[ears]}</p>
           : <button type="button" className="link" onClick={() => toForm(typeShot(draft, Date.now()))}>Type the time instead</button>)}
         {running && lost && <p className="heard" role="status">It got too loud to hear the pump. Tap when the lever is down.</p>}
         {running && !lost && (draft.first_drip_s === null

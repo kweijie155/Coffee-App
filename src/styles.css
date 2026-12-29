@@ -267,6 +267,9 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .facts dt { display: flex; gap: 8px; color: var(--muted); }
 .facts dt .icon { width: 1.25rem; height: 1.25rem; margin-top: 0.125rem; }
 .facts dd { overflow-wrap: anywhere; }
+/* A finger needs more room than one line of text. */
+.facts dd a { position: relative; }
+.facts dd a::after { content: ''; position: absolute; inset: -12px -8px; }
 .versions { text-align: center; }
 
 /* Dial in */

@@ -13,6 +13,7 @@ An installable iPhone web app for K's home espresso and filter coffee.
 3. K pulls a shot with the app's timer, logs the taste on two axes, and gets one suggested change for the next shot, with the reason.
 4. Over time the app learns K's grinder: an anchor setting, how many seconds each grind step moves a shot, and how bags drift as they age.
 5. Every coffee K has had is in a collection, with its photo, how fresh it is, all its shots and brews, and the settings that worked.
+6. The app looks back and ahead: what K's log says, each month as a picture, where the coffees grew, when to buy the next bag, and when the gear needs cleaning.
 
 All data stays on the phone, and the app works without the internet. Two things use it, and only when K asks: the text reader for photos is downloaded once (section 5.3), and Claude can read a photo that the phone can't (section 4.8).
 
@@ -317,9 +318,9 @@ A try-out, and off until K taps **Listen for the pump** on the shot timer, or ti
 - `src/app/pump.ts` looks at the last third of a second of sound, 20 times a second. At least five of those peaks have to stand out, with neighbours among them, for 0.4 s, and they have to be louder than the room was before. The clock is then set back to when it really started. It stops the same way, and the form opens without a tap.
 - A run too short for a shot to learn from (`guardrails.no_sensitivity_update_if_time_s_outside`) was a flush, or the boiler filling up. The timer goes back to 0 and counts the wait after a flush (`tca_mapping.rebound_wait_s`). **It was a shot** takes it after all.
 - When something louder hides the pump, such as the steam wand, the timer runs on. If the pump stopped meanwhile, the app says that it couldn't hear when, and asks for a tap.
-- The buttons work all the time, and a tap counts more than what the app hears.
+- The buttons work all the time, and a tap counts more than what the app hears. When the phone doesn't allow the microphone, or nothing comes from it, the app says so.
 - The sound is measured and forgotten at once: nothing is recorded, kept or sent. The microphone is only on while the shot timer is open. The bars beside the ear show what it hears.
-- Tested with made-up pumps, over 700 real recordings of rooms, water, dishes and voices: none of those alone started the timer. With the pump as loud as the noise it was right in 48 of 48 runs, within 0.3 s. When the noise was much louder it missed the start, and did not guess. It has not heard a real Appartamento yet.
+- Tested with made-up pumps, over 700 real recordings of rooms, water, dishes and voices: none of those alone started the timer. With the pump as loud as the noise it was right in 48 of 48 runs, within 0.3 s. When the noise was 10 dB louder it mostly missed the start, and once it stopped too early. It has not heard a real Appartamento yet.
 
 ## 5. Bean entry
 
@@ -737,8 +738,8 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **Then a picture for every coffee and motion in the whole app** (sections 4.6 and 4.7).
 - **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
 - **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
-
-- **A library of recipes, and the camera one tap away**: 48 published recipes in the app take the place of the search with Claude. A new bag starts with its photo, and where the bag gives no roast level, a photo of the loose beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else is planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
+- **A library of recipes, and the camera one tap away**: 48 published recipes in the app take the place of the search with Claude. A new bag starts with its photo, and where the bag gives no roast level, a photo of the loose beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else was planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
+- **Upkeep, a look back, and ahead**: the second half of that plan. The best functions of the three apps that this one missed (upkeep, two shots side by side, sharing, the month as a picture), and some that none of them has: what if, what's left, where they grew, what the log says, and a timer that hears the pump (sections 4.4, 4.9 to 4.13 and 6.1).
 
 ### M2. Bean entry, paste box, roasters, storage
 
