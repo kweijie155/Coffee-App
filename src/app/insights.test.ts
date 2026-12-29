@@ -44,7 +44,7 @@ describe('what the log says', () => {
       const f = only('first', sessions(3))!;
       expect(f.says).toBe('Your first shot of a session runs 3 s slower than the next one with the same settings.');
       expect(f.from).toBe('From 4 sessions');
-      expect(f.picture).toEqual({ what: 'first', gap: 3 });
+      expect(f.picture).toEqual({ what: 'first', next: 30, gap: 3 });
       expect(only('first', sessions(-2.5))!.says).toMatch(/runs 2\.5 s faster/);
     });
     it('takes out what more in the cup adds to the time', () => {
@@ -69,7 +69,7 @@ describe('what the log says', () => {
       const f = only('step', ladder([1, 2, 3, 4]))!;
       expect(f.says).toMatch(/^One step finer makes a shot run about [34](\.5)? s longer\.$/);
       expect(f.from).toBe('From 6 pairs of shots');
-      expect(f.picture.what).toBe('step');
+      expect(f.picture).toMatchObject({ what: 'step', time: Math.round(flow(3) * 10) / 10 });
     });
     it('needs three pairs', () => {
       expect(only('step', ladder([1, 2]))).toBeUndefined();

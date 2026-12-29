@@ -12,6 +12,7 @@ import './photo.css';
 import './recipes.css';
 import './claude.css';
 import './upkeep.css';
+import './month.css';
 import './motion.css';
 
 keepStorage();

@@ -112,7 +112,7 @@ From chapter 12, which already has the intervals. They move into `docs/knowledge
 
 ## 4. The month
 
-`History` gets a card on top for the running month, and each month has a page: cups, days, the longest run of days, coffee used, how many were balanced, the usual ratio, the hour K makes most of them, the coffee of the month, and a calendar with one bean for each day, darker with more cups. Below that, what K's log says.
+`History` gets a card on top for the running month, and each month has a page: cups, days, the longest run of days, coffee used, how many were balanced, the usual ratio, the hour K makes most of them, the coffee of the month, and a calendar with one bean for each day, larger with more cups and in the colour of that day's roast. Below that, what K's log says.
 
 **Share** draws the same page as a picture (1080 x 1350) and hands it to the phone's share sheet. Nothing is uploaded anywhere. The picture has no name on it.
 
@@ -149,6 +149,7 @@ A dotted map of the world on the Beans tab. Each country K had a coffee from is 
 
 Short findings, each with the number of shots behind it, and only when there are enough (`insights` in `espresso_rules.json`):
 
+- how many shots a new bag takes until one is balanced;
 - how much faster or slower the first shot of a session runs than the next one with the same settings;
 - how many seconds one step on the dial is worth;
 - on which days after roasting the balanced shots came;

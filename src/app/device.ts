@@ -46,8 +46,8 @@ export function holdScreenOn(): () => void {
 export type SaveResult = 'saved' | 'cancelled';
 
 // The share sheet on a phone (Save to Files, AirDrop...), or a download.
-export async function saveFile(name: string, text: string): Promise<SaveResult> {
-  const file = new File([text], name, { type: 'application/json' });
+export const saveFile = (name: string, text: string): Promise<SaveResult> => handOver(new File([text], name, { type: 'application/json' }));
+export async function handOver(file: File): Promise<SaveResult> {
   if (isPhone() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -60,7 +60,7 @@ export async function saveFile(name: string, text: string): Promise<SaveResult> 
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = name;
+  link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return 'saved';

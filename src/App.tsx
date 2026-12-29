@@ -14,6 +14,7 @@ import { BrewTimer } from './screens/BrewTimer';
 import { ClaudeSetup } from './screens/ClaudeSetup';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
+import { Month } from './screens/Month';
 import { Recipes } from './screens/Recipes';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
@@ -63,6 +64,7 @@ export function App() {
               <Route path="/shots/:id" element={<ShotDetails />} />
               <Route path="/brews/:id" element={<BrewDetails />} />
               <Route path="/history" element={<History />} />
+              <Route path="/history/:month" element={<Month />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />
               <Route path="/settings/taste" element={<TasteCheck />} />

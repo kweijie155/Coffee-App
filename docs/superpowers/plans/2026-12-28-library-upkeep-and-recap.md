@@ -130,8 +130,8 @@ Files: new `src/app/compareTwo.ts` + test, `src/ui/Compare.tsx`, `src/ui/ShareBu
 
 Files: new `src/app/recap.ts`, `src/app/insights.ts` + tests, `espresso_rules.json` (`insights`), `src/screens/Month.tsx`, `src/ui/Poster.tsx`, `src/app/picture.ts`, `History.tsx`.
 
-- [ ] Tests: cups, days, the longest run also across the night, grams, balanced share, the hour, the coffee of the month, an empty month, the first and last day; findings only with enough shots.
-- [ ] The poster is one SVG: on the screen and in the picture. Commit.
+- [x] Tests: cups, days, the longest run also across the night, grams, balanced share, the hour, the coffee of the month, an empty month, the first and last day; findings only with enough shots.
+- [x] The poster is one list of marks (`src/app/poster.ts`), drawn by the screen as SVG and by a canvas for the picture. An SVG can't be used as the picture itself: it can't load the app's font there. Commit.
 
 ## Task 12: where they grew
 

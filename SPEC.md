@@ -137,7 +137,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | Add or edit bag | Photo card with the text on the bag under it (section 5.3), roaster, bean fields (section 5). The roast level is picked from six beans and the process from five bags, and the picture beside **Save bag** builds itself | M2 |
 | A coffee | The opened bag with photo, facts and how fresh it is; a ticket for espresso and one for filter; its shots and brews, bag by bag; its bags; its recipes; what the label says (section 4.9) | M2, new in Beans and Dial in |
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Other ways to brew it** offers three published recipes for this coffee, and **Find a recipe** looks through all of them or takes a pasted one (section 6.6) | Photos and recipes |
-| History | The last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
+| History | A card for the running month (section 4.10). Then the last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. A card **Claude** leads to its set-up | M2 to M5 |
 | Claude | What one tap does and how the key stays safe, then three steps: the key, the helper on Cloudflare, its address. Once connected: a check that it works, its address and passcode, and **Forget this helper** (section 4.8) | Photos and recipes |
 | Onboarding | Section 7 | M5 |
@@ -266,6 +266,25 @@ On top of the **Beans** tab one line says the same for all open bags together, w
 - The table has only what is different, with by how much. What is the same is folded away. Small differences count as the same (`same_inputs` and `small_miss` in the rule files), because nobody can weigh or pour more exactly than that.
 
 **Share** (`src/app/share.ts`) hands a recipe to the phone's own share sheet as plain text: from a recipe card, from the ticket of a coffee that is dialed in, and from the page of a shot or a brew. Anybody can read it, and this app reads it back when it is pasted (section 6.6). It has the grinder and the machine in it, so the numbers can be converted. Nothing is uploaded, and there is no name on it. Where there is no share sheet, the text is copied.
+
+### 4.10 The month, and what the log says
+
+**The month.** On top of History is a card for the running month: a small calendar with a bean for each day with coffee, how many cups, and how many of them were balanced. It opens the month's own page (`/history/2026-12`), and the arrows there go to the months before and after.
+
+- The page starts with a poster in the colour of the coffee K drank most. A calendar has one bean for each day, larger for more cups, in the colour of that day's roast. Then the numbers: balanced cups, the most days in a row, grams of coffee, the usual ratio, the hour with the most cups, and how many coffees. The coffee of the month is at the foot, with K's photo of its bag when there is one.
+- **Share as a picture** makes the same poster as a file (1080 x 1350) on the phone and opens the share sheet. Nothing is uploaded, and K's name is not on it. Both come from one list of marks (`src/app/poster.ts`), so what K sees is what K sends.
+- Below it are the coffees of that month, each with its cups.
+- What counts as a cup: a shot or brew that was tasted. A choked shot is none, but its grams count.
+
+**What your log says** (`src/app/insights.ts`, on the page of the running month). Short findings from the whole log, each with a small drawing and with how much is behind it:
+
+- how many shots a new bag takes until one is balanced;
+- how many days after roasting the balanced shots came;
+- the ratio K likes for each roast level, next to where the app starts;
+- how many seconds one step on the dial is worth;
+- how much slower or faster the first shot of a session runs than the next one with the same settings.
+
+Each one shows only with enough behind it (`insights` in `espresso_rules.json`). They are only for K to know: no recipe changes because of them. The engine learns in its own way (section 6.5).
 
 ## 5. Bean entry
 

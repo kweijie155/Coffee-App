@@ -12,8 +12,8 @@ export type FindingPicture =
   | { what: 'bags'; bags: number[] } // shots until the first balanced one, the oldest bag first
   | { what: 'days'; last: number; shots: { day: number; feel: string }[] }
   | { what: 'ratio'; roasts: { roast: RoastClass; ratio: number; app: number; shots: number }[] }
-  | { what: 'step'; seconds: number }
-  | { what: 'first'; gap: number }; // seconds, above 0 when the first shot is slower
+  | { what: 'step'; time: number; seconds: number } // the last shot, and how much longer it runs a step finer
+  | { what: 'first'; next: number; gap: number }; // the usual time of the next one, and how much longer the first one runs
 export interface Finding { id: 'dialing' | 'days' | 'ratio' | 'step' | 'first'; says: string; from: string; picture: FindingPicture }
 
 type Log = Pick<Data, 'shots' | 'events' | 'beans' | 'bags' | 'settings'> & { log: LearningLog };
@@ -101,7 +101,7 @@ function step({ log }: Log, rules: Rules): Finding | null {
   }
   if (!last || pairs < rules.esp.insights.min_pairs) return null;
   const seconds = halves(timeAt(last, last.grind_setting - rules.gear.grinder.dial.step_unit, last.yield_g, sum / pairs, rules) - timeFromLeverUp(last, rules));
-  return { id: 'step', says: `One step finer makes a shot run about ${seconds} s longer.`, from: `From ${several(pairs, 'pair')} of shots`, picture: { what: 'step', seconds } };
+  return { id: 'step', says: `One step finer makes a shot run about ${seconds} s longer.`, from: `From ${several(pairs, 'pair')} of shots`, picture: { what: 'step', time: timeFromLeverUp(last, rules), seconds } };
 }
 
 // The first shot of a session beside the one right after it, pulled the same way. What
@@ -121,11 +121,12 @@ function first({ log, events }: Log, shots: Shot[], rules: Rules): Finding | nul
     const b = shots[i + 1];
     if (!b || a.session_shot_index !== 1 || b.session_shot_index !== 2 || a.bag_id !== b.bag_id || a.grind_setting !== b.grind_setting) return [];
     if (!onlyGrindChanged(a, b, rules) || !counts(a) || !counts(b)) return [];
-    return [timeFromLeverUp(a, rules) - timeAt(b, a.grind_setting, a.yield_g, 0, rules)];
+    const next = timeAt(b, a.grind_setting, a.yield_g, 0, rules);
+    return [{ next, gap: timeFromLeverUp(a, rules) - next }];
   });
   if (gaps.length < min_sessions) return null;
-  const sorted = [...gaps].sort((x, y) => x - y);
+  const sorted = gaps.map((g) => g.gap).sort((x, y) => x - y);
   const gap = halves((sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2);
   const runs = Math.abs(gap) < same_time_s ? 'takes as long as' : `runs ${Math.abs(gap)} s ${gap > 0 ? 'slower' : 'faster'} than`;
-  return { id: 'first', says: `Your first shot of a session ${runs} the next one with the same settings.`, from: `From ${several(gaps.length, 'session')}`, picture: { what: 'first', gap } };
+  return { id: 'first', says: `Your first shot of a session ${runs} the next one with the same settings.`, from: `From ${several(gaps.length, 'session')}`, picture: { what: 'first', next: halves(middle(gaps.map((g) => g.next))), gap } };
 }
