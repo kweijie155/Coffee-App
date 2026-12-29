@@ -113,10 +113,10 @@
 
 ## Task 12: Checks
 
-- [ ] Frame times with the processor four times slower, the old app and the new one, for each change of screen.
-- [ ] Reduce Motion: nothing travels. A tap in the middle of each movement works.
-- [ ] Accessibility, contrast, size of what can be tapped, 320 px, text at 200%, dark mode, offline, update from the live version.
-- [ ] Review with impeccable: motion that hinders comes out again.
+- [x] Frame times with the processor four times slower, the old app and the new one, for each change of screen.
+- [x] Reduce Motion: nothing travels. A tap in the middle of each movement works.
+- [x] Accessibility, contrast, size of what can be tapped, 320 px, text at 200%, dark mode, offline, update from the live version.
+- [x] Review with impeccable: motion that hinders comes out again.
 
 ## Task 13: Show K
 
