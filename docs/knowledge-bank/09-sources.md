@@ -111,6 +111,17 @@ Each recipe in `data/recipe_library.json` has the page it comes from under `url`
 - Filter, by others: James Hoffmann (https://www.hario-usa.com/blogs/recipes-and-more-from-friends/james-hoffmann-uitimate-v60-technique), Scott Rao (https://www.hario.co.uk/blogs/hario-ambassadors/hario-v60-recipe-interview-with-hario-ambassador-scott-rao), Coffee Chronicler (https://www.timer.coffee/recipes/hario-switch/the-coffee-chronicler-hario-switch-recipe/), La Cabra (https://lacabra.com/pages/hario-switch-brew-guide, https://lacabra.com/pages/v60-brew-guide), Kurasu (https://kurasu.kyoto/blogs/recipe/kurasu-coffee-basic-recipe), ONA per coffee, and from Singapore Common Man (https://commonmancoffeeroasters.com/blogs/grounds-of-wisdom/on-the-grind-the-people-behind-common-man-coffee-roasters), Apartment Coffee (https://apartmentcoffee.co/blogs/journal/v60-pour-over-brew-guide) and PPP Coffee (https://pppcoffee.com/blogs/at-home-with-ppp/at-home-with-leon)
 - Left out: recipes that are the app's own already (18 g to 36 g in 25-30 s, the light roast start), turbo shots (`07` only lets the time move by 5 s, so it wouldn't be one any more), Lance Hedrick's (only second-hand, and the pages disagree), Du Jianing's and Elysia Tan's (no steps found)
 
+## Added for upkeep, the map and the pump (December 2026)
+
+Read through a search engine on 28 December 2026, because most of these pages couldn't be opened from the research environment.
+
+- Rocket, Appartamento manual (no descaling, no distilled water, cleaning): https://manualshive.com/en/manual/rocket/appartamento/1472569?page=23. A summary of the TCA's: https://manuals.plus/asin/B0D15MF5VK
+- Clive Coffee, cleaning and backflushing an E61: https://support.clivecoffee.com/cleaning-e61-group-head-machines, https://support.clivecoffee.com/how-to-backflush-your-espresso-machine
+- Complete Home Barista, cleaning the chute and the knocker of the 064S: https://completehomebarista.com/comparisons/how-to-clean-the-timemore-sculptor-064s-chute-and-knocker/
+- How long a water filter lasts in Rocket's tank: https://anthonysespresso.com/products/rocket-water-softener, https://www.seattlecoffeegear.com/rocket-espresso-water-reservoir-filter
+- Kaffeemacher, how vibratory and rotary pumps sound (the stroke at the frequency of the mains, its overtones, how loud): https://kaffeemacher.ch/en/blogs/kaffeewissen/vibration-pump-rotary-pump
+- The outlines of the countries on the map: Natural Earth, public domain, https://www.naturalearthdata.com. Made into dots once, in `src/app/worldDots.ts`
+
 ## Gaps and caveats
 
 - Honest Coffee Guide's pages couldn't be opened from the research environment, so its settings were read from search results on 23 December 2026. The guide's pages disagree with each other by up to about 2 numbers on the 064S, which is why a converted filter grind counts for half (`07`).

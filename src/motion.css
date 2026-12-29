@@ -390,7 +390,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .button, .add-bag > *, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
   .button:active, .add-bag > :active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
-  .timer-button, .timer .button { transition: scale 260ms var(--ease); }
+  .timer-button, .timer .button, .hearing { transition: scale 260ms var(--ease); }
+  .hearing:active { scale: 0.96; transition-duration: 0ms; }
+  .hearing-bars i { transition: transform 90ms linear; }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
   :is(.photo-window, .in-use-photo) > .window, .shelf a, .which button, .to-coffee .coffee { transition: scale 260ms var(--ease); }
   :is(.photo-window, .in-use-photo):active > .window, .shelf a:active { scale: 0.96; transition-duration: 0ms; }
@@ -479,5 +481,6 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }
   .timer-level { display: none; }
+  .hearing-bars i { transform: none; opacity: calc(0.25 + 0.75 * var(--h, 0)); }
   .sheet { transition: none; animation: shade 200ms ease-out; }
 }

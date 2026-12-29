@@ -37,7 +37,7 @@ All data stays on the phone, and the app works without the internet. Two things 
 | Taste calibration | Exercise B (reference cups) only |
 | Anchor | The app asks to confirm before saving a balanced shot as the grinder anchor |
 | Feed method | Slow feed with the motor running (default; dump is still selectable) |
-| Extras in v1 | Milk and iced drink tag. Not in v1: maintenance log, fast-flow mode, refractometer |
+| Extras in v1 | Milk and iced drink tag. Not in v1: maintenance log (built later, section 4.12), fast-flow mode, refractometer |
 | Learning in v1 | Basics (anchor, per-bag dialed setting, grinder sensitivity, aging, guardrails), plus similar-coffee start and preferred ratio per roast level. Not in v1: modifier re-weighting |
 | Milestones | Five small ones (section 10) |
 
@@ -73,6 +73,7 @@ All data stays on the phone, and the app works without the internet. Two things 
 - Safari zooms in on a field whose text is under 16 px, and stays zoomed in afterwards. So fields are never smaller than 16 px, whatever text size K has set. Pinching still zooms; double tapping doesn't.
 - Safari draws a scroll bar beside any page that scrolls, and a page can't turn it off. It leaves the bar out for a scrolling area inside a page. So the page itself stays still and the app scrolls inside `#root` (`src/app/scroll.ts`), which also starts each screen at its top and finds a list where it was after going back.
 - iPhone photos are HEIC, which only the phone itself can open. The app draws every photo on a canvas before it is read or sent, at most 2,000 px on its long side. The copy it keeps is 1,000 px, about 100 kB, and without the place and time hidden in the original.
+- Opening the microphone can stop music from another app, and buttons can't be felt while it is on. In an app on the Home Screen the phone asks for it again each time the app is opened. The sound has to come unprocessed (`echoCancellation`, `noiseSuppression` and `autoGainControl` off), because what a phone does for calls takes the hum of the pump for noise.
 - A button can open the camera straight away (`capture="environment"`), but then the phone doesn't offer the photos it already has. So there are always two buttons, **Take a photo** and **Choose a photo**.
 - A phone unpacks a photo of that size to about 3 MB. So photos are on the cards, on a coffee's page and on Dial in, and never in a long list.
 - The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other ways: copy the text from the photo, or ask Claude.
@@ -93,7 +94,7 @@ Back leads to the screen K came from, whichever that was, and the list is where 
 2. Optional: tap **Machine on**. The button then counts down, "warm in 18 min", until `warmup_warning_below_min` is reached, and after that says how long the machine has been on. **Machine off** offers Undo for 10 s, and tapping **Machine on** in that time does the same, so a mis-tap doesn't restart the count.
 3. Read the recipe card: grind, dose, yield, time window, preset and a one-line flush, all big enough to read from about 70 cm and all above **Pull shot**. To use another grind, slide the dial (section 6.1).
 4. Pick the drink: Straight, Flat white, Latte, Cappuccino, Iced latte or Iced americano. For milk and iced drinks the card adds the preset's yield range for this dose, plus milk or ice grams and milk temperature, from `drink_presets`.
-5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). It counts down to the time window ("Window in 9 s"). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s.
+5. Tap **Pull shot**. Timer screen: the big button starts at lever up and stops at lever down. It says at which weight to lower the lever, 2 g before the yield, because the last drips still land in the cup (`stop_early_g`). It counts down to the time window ("Window in 9 s"). First drip is a separate, optional button, so missing it never costs the shot time. **Cancel** and **Start again** offer Undo for 10 s. With **Listen for the pump** on, the sound of the pump does both taps (section 4.13).
 6. The shot form opens, pre-filled with the recipe. K gives the yield from the scale (one tap if it went as planned, - and + for 1 g steps, or typed), and rates the taste. What was used stands in one line, "Grind 1.60, 18 g in, preset 3, standard flush", and opens when something was done differently. Answers are saved as they are given.
 7. The suggestion screen shows the one change, the new number in large type and why, the puck prep checklist, or "Dialed in".
 8. **See the next recipe** goes to **Dial in**, where the recipe card now shows the next shot, and the map has a new bead (section 6.1).
@@ -126,7 +127,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 |---|---|---|
 | Dial in | The coffee in use on its own colour; Espresso/Filter and Machine on in one row; recipe card with the map of the shots over the grinder's ring (section 6.1); banners (section 6.3); Pull shot or Start brew; backup reminder. Every number of the recipe is above the button, also with a two-line name | M3, filter M4, new in Beans and Dial in |
 | Recipe details | "How this was worked out": every rule in `rule_trace` with its effect and confidence tag, the anchor in use, effective bag age, confidence | M3 |
-| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, how long until the window, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. "Type the time instead" link | M3 |
+| Shot timer | Full screen. One big button: Lever up, then Lever down. A second button for First drip. Live seconds, how long until the window, target window, the weight to lower the lever at and the yield. The whole background changes in the time window and again past it. **Listen for the pump** (section 4.13). "Type the time instead" link | M3 |
 | Shot or brew | One that was saved: the coffee and its bag on top, which lead to the coffee's page, then what was used, how it tasted and what came next. Edit, use again, delete | M3, M4 |
 | Shot form | Dose, grind, preset, flush level, feed method, drink, yield, time, first drip; two-axis taste; flags; cues; "How did you taste it?"; notes. No tab bar here, so a stray tap can't leave the form | M3 |
 | Suggestion | One change with its reason, the new number in large type with the old one beside it, and for the grind the dial, turning from the old setting to the new one. Or the prep checklist, or Dialed in. In M5, the anchor confirm prompt | M3, M5 |
@@ -140,6 +141,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Other ways to brew it** offers three published recipes for this coffee, and **Find a recipe** looks through all of them or takes a pasted one (section 6.6) | Photos and recipes |
 | History | A card for the running month (section 4.10). Then the last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. A card **Claude** leads to its set-up | M2 to M5 |
+| Upkeep | The jobs for the machine, the grinder and the water, how far each one is, how to do it, and **Done** (section 4.12) |
 | Claude | What one tap does and how the key stays safe, then three steps: the key, the helper on Cloudflare, its address. Once connected: a check that it works, its address and passcode, and **Forget this helper** (section 4.8) | Photos and recipes |
 | Onboarding | Section 7 | M5 |
 
@@ -184,7 +186,7 @@ The app moves the way coffee and the equipment do. Each movement answers a tap o
 - With Reduce Motion on in the iPhone's settings, things still fade and change colour, but nothing travels, rolls or loops, and the timer doesn't fill.
 - After a swipe back, the phone has already moved the screen, so the app doesn't move it again.
 - **A tap K can feel:** one for each mark of the dial, and one on the timers' big buttons (`src/app/feel.ts`, `src/ui/Felt.tsx`). An Android phone vibrates when a page asks. An iPhone doesn't let a page do that. The only tap it gives is the one of its own on/off switch under a real finger, so a see-through switch lies over the dial and those buttons. It depends on how Safari works today. If that changes, the taps stop and nothing else does.
-- **Sound:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
+- **Sound the app makes:** only in the brew timer, and only when K turns it on. Without a finger on the screen an iPhone can't be felt, so a step can only be heard. The chime plays over music and stays quiet when the phone is on silent. After the page was loaded again the button shows muted, because an iPhone only allows sound after a tap.
 
 ![Animations: the collection, a coffee, another coffee on Dial in, a shot, and the map after it](docs/screenshots/motion.gif)
 
@@ -297,6 +299,27 @@ At the end of the Beans tab is a map of the world in dots. A place K had a coffe
 - The origin on a coffee's page leads here too.
 
 The origins are the ones K can pick in the form. Sumatra, Java and Sulawesi are places of their own, and Vietnam is one place for both of its species. The outlines come from Natural Earth (public domain), made once into dots in `src/app/worldDots.ts`, so the map works offline and asks no server. No recipe uses any of this.
+
+### 4.12 Upkeep
+
+A card in Settings shows the job that comes first and opens all of them (`src/screens/Upkeep.tsx`, `src/app/upkeep.ts`). The jobs, their steps, their reasons and how often they are due are in `maintenance.json`, from chapter `12`.
+
+- Most jobs count days of use, not days: a day with a shot for the machine, a day with a shot or a brew for the grinder. So a week away from home doesn't make a job due. The water filter counts months, and has no reminder until K sets one.
+- Each job has a drawing that gets dirtier as the job comes closer, what it is good for, the steps, and **Done**, with Undo. K can record a day in the past, change the number, or have no reminder.
+- One job that is due shows as a banner on Dial in, never more than one. **Later** means tomorrow.
+- **Done** also does what learning needs: the first shots after a detergent backflush don't count, and new or cleaned burrs start calibration again after a question.
+
+### 4.13 The timer hears the pump
+
+A try-out, and off until K taps **Listen for the pump** on the shot timer, or ticks it in Settings.
+
+- The pump of the Appartamento TCA is a vibratory one. It strikes once in every cycle of the mains (`machine.pump_sound` in `gear.json`: 50 times a second in Singapore). So its sound has peaks at 100, 150, 200 Hz and so on, as steady as the mains, with next to nothing between them. The lever switches it, so the pump's start is lever up and its end is lever down.
+- `src/app/pump.ts` looks at the last third of a second of sound, 20 times a second. At least five of those peaks have to stand out, with neighbours among them, for 0.4 s, and they have to be louder than the room was before. The clock is then set back to when it really started. It stops the same way, and the form opens without a tap.
+- A run too short for a shot to learn from (`guardrails.no_sensitivity_update_if_time_s_outside`) was a flush, or the boiler filling up. The timer goes back to 0 and counts the wait after a flush (`tca_mapping.rebound_wait_s`). **It was a shot** takes it after all.
+- When something louder hides the pump, such as the steam wand, the timer runs on. If the pump stopped meanwhile, the app says that it couldn't hear when, and asks for a tap.
+- The buttons work all the time, and a tap counts more than what the app hears.
+- The sound is measured and forgotten at once: nothing is recorded, kept or sent. The microphone is only on while the shot timer is open. The bars beside the ear show what it hears.
+- Tested with made-up pumps, over 700 real recordings of rooms, water, dishes and voices: none of those alone started the timer. With the pump as loud as the noise it was right in 48 of 48 runs, within 0.3 s. When the noise was much louder it missed the start, and did not guess. It has not heard a real Appartamento yet.
 
 ## 5. Bean entry
 
@@ -681,6 +704,9 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | Beans and Dial in | `espresso_rules.json` | `peak_days`: the first and last of the best days for espresso, per roast level. Only shown, as how fresh a coffee is. No recipe uses it, so no golden output changes | consensus (`04`), heuristic for medium-light and medium-dark |
 | M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
 | Library | `recipe_library.json`, `schemas.json` | New: 48 published recipes with their page, their steps, and what coffee each suits. No numbers of the app's own change | sourced (numbers), heuristic (what they suit) |
+| Upkeep and recap | new `data/maintenance.json` | The jobs from chapter `12`: how often, how, why, and what each does to learning. The numbers for this that were in `gear.json` moved here | as noted on each job |
+| Upkeep and recap | `espresso_rules.json` | `supply` (how long the beans last) and `insights` (how much has to be in the log before the app says something about it). Only shown: no recipe uses them, so no golden output changes | heuristic |
+| Upkeep and recap | `gear.json` | `machine.pump_sound`: how often the pump strikes in a second | sourced |
 
 Every combination of drawdown and taste now has a filter rule. The two gaps noted earlier (bitter without a slow drawdown, balanced but too strong) were closed in M4.
 
@@ -793,7 +819,6 @@ Before merging each milestone, run prompt 6 in `docs/PROMPTS.md` (the review). P
 - **Collections.** Folders to fill by hand, and a wish list. The chips in Beans fill themselves.
 - **Other amounts.** A recipe for a smaller or larger cup. With its valve closed the Switch 02 holds 250 g, which is what the app's own recipe uses, and for less the knowledge bank has no rule yet for grind, steep and time. Espresso follows the basket.
 - **Outside the app.** Widgets, a watch app: a web app can't have them on an iPhone.
-- **Maintenance.** The maintenance log and reminders: backflush, shower screen, detergent schedule. v1 only has buttons to record burr work, a machine clean and new water, because the learning guardrails need them.
 - **Recipe modes.** Fast-flow mode and allongé.
 - **Instruments.** Refractometer TDS and extraction yield, and logging a group thermometer reading.
 - **Taste exercises.** Scoring exercises A (three-shot ladder) and C (strength ladder). They are written guides in Settings.
@@ -834,6 +859,7 @@ For every milestone (from `CLAUDE.md`):
 - There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
 - The Switch's total time (3:15-4:15) is the recipe's 2:15 plus the 1-2 minutes that brew guides give for the drawdown. Some people see 30-60 s, so a quick brew that tastes balanced counts as dialed in.
 - Photo reading was measured on 16 photos of 8 made-up bags, in Chromium. Real bags, and an iPhone's memory, are K's first tries. When it doesn't work, pasted text and Claude are there.
+- The ear for the pump was built from what is known about the sound of vibratory pumps. No recording of a real one could be opened from here, and no iPhone was at hand. K's first shots will show whether it works.
 - Finding beans and paper was tried on real photos, but none came with a known roast level. So where one level ends and the next begins is a starting value from published colour measurements. K's own printed bags will show whether it fits.
 - A filter grind from another grinder is an estimate, about 2 numbers either way, so it counts for half until K has brewed it.
 - The recipes in the library were read through a search engine, because the pages couldn't be opened from here. Each has a link to its page, and what was unclear is under its `tag`.

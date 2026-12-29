@@ -602,6 +602,11 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer > header { display: flex; justify-content: space-between; min-height: 44px; }
 .timer.inside .link, .timer.late .link { color: inherit; }
 .timer :focus-visible { outline-color: currentColor; }
+.hearing { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -2px 0; padding: 0 14px 0 10px; border: 1.5px solid color-mix(in srgb, currentColor 38%, transparent); border-radius: 23px; background: none; color: inherit; font-size: min(1rem, 5vw); font-weight: 600; }
+.hearing[aria-pressed='true'] { border-color: transparent; background: color-mix(in srgb, currentColor 16%, transparent); }
+.hearing .icon { flex: none; width: 24px; height: 24px; }
+.hearing-bars { display: flex; gap: 2px; height: 22px; }
+.hearing-bars i { width: 3px; border-radius: 2px; background: currentColor; transform: scaleY(calc(0.14 + 0.86 * var(--h, 0))); }
 .timer-face { position: relative; align-self: center; text-align: center; }
 .timer-time { font-size: min(11rem, 34vw); line-height: 1; }
 .timer-time small { font-size: 0.35em; margin-left: 0.1em; }
@@ -632,6 +637,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .brew-check { margin-top: 4px; color: var(--quiet); font-size: min(1.0625rem, 5vw); text-wrap: balance; }
 .timer.brew .timer-second { min-height: 48px; }
 .timer-second, .timer-second .link { text-align: center; }
+.heard { max-width: 24rem; font-size: min(1rem, 5.4vw); line-height: 1.3; text-wrap: balance; }
 .timer-second span { display: inline-block; margin: 0 0.3em; }
 .timer-second strong { font-size: 1.5em; white-space: nowrap; }
 .timer > header .icon-button { color: inherit; }

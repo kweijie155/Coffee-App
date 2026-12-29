@@ -119,6 +119,9 @@ describe('the ear for the pump', () => {
     // Running when the screen opened, so when it started is unknown.
     const heard = play(mix(room(12), pump(12, 0, 4), pump(12, 7, 10)));
     expectRun(heard, 7, 10);
+    // The microphone gives nothing until it is awake. That isn't a quiet room.
+    const waking = mix(quiet(13), pump(13, 1, 12));
+    expect(play(waking).filter((h) => h.what === 'on')).toEqual([]);
     // Hidden by the tap until that is closed: it didn't start then.
     expect(play(mix(room(9), tap(9, -18, 0, 4), pump(9, 1, 8))).filter((h) => h.what === 'on')).toEqual([]);
   });
@@ -143,6 +146,11 @@ describe('the ear for the pump', () => {
     expect(on?.what).toBe('on');
     expect(Math.abs(on!.at - 2.2), `starts at ${on!.at}`).toBeLessThan(0.3);
   });
+  it('waits when the phone takes the microphone away for a moment', () => {
+    const cut = (sound: Sound, from: number, to: number) => sound.map((x, i) => (i > from * RATE && i < to * RATE ? 0 : x));
+    expectRun(play(cut(mix(room(12), pump(12, 1.9, 9.1)), 4, 6)), 1.9, 9.1);
+    expect(play(cut(mix(room(12), pump(12, 1.9, 5)), 4, 9)).map((h) => h.what)).toEqual(['on', 'lost']);
+  });
   it('shows what it hears', () => {
     const ear = pumpEar(RATE, BEAT);
     play(room(2), RATE, ear);
@@ -150,8 +158,18 @@ describe('the ear for the pump', () => {
     play(mix(room(3), pump(3, 0, 3)), RATE, ear);
     expect(ear.bars.reduce((a, b) => a + b, 0)).toBeGreaterThan(still + 4);
     for (const bar of ear.bars) expect(bar >= 0 && bar <= 1).toBe(true);
+    play(quiet(1), RATE, ear);
+    expect(ear.bars.every((bar) => bar === 0)).toBe(true);
+  });
+  it('says when it knows the room', () => {
+    const ear = pumpEar(RATE, BEAT);
+    expect(ear.ready).toBe(false);
+    play(room(3), RATE, ear);
+    expect(ear.ready).toBe(true);
   });
   it('is fine without any sound', () => {
-    expect(play(quiet(3))).toEqual([]);
+    const ear = pumpEar(RATE, BEAT);
+    expect(play(quiet(3), RATE, ear)).toEqual([]);
+    expect(ear.ready).toBe(false);
   });
 });

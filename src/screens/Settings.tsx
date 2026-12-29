@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useData, useNow, type Data } from '../app/data';
+import { useData, useNow, useStored, type Data } from '../app/data';
 import { activeFilterAnchor, filterAnchorCandidate } from '../app/filterLearning';
 import { activeAnchor, anchorCandidate } from '../app/learning';
 import { monthsSince } from '../app/setup';
@@ -26,6 +26,7 @@ export function Settings() {
   const data = useData();
   const { settings } = data;
   const [screenChanged, setScreenChanged] = useState(false);
+  const [byEar, setByEar] = useStored('pump-timer', false);
   // Before anything is logged there is nothing to start again.
   const sure = (question: string, logged: unknown[]) => logged.length === 0 || window.confirm(`${question} ${RESTART}`);
 
@@ -45,6 +46,8 @@ export function Settings() {
         <SavedNumber key={`espresso_rpm ${settings.espresso_rpm}`} label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void changeSettings({ espresso_rpm })} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
         <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={changeScreen} />
         {screenChanged && <Banner tone="warn"><strong>Test your basket again.</strong><span>The space above the coffee has changed, so the largest dose may have too.</span><Link className="button small" to="/settings/basket">Do the coin test</Link></Banner>}
+        <Tick label="The sound of the pump starts and stops the shot timer" checked={byEar} onChange={setByEar} />
+        <p className="hint">A try-out: it knows how such a pump sounds, but it hasn't met yours yet. The buttons keep working. The phone listens only while the shot timer is open, and nothing is recorded or sent. Music from another app can stop for it.</p>
         <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= turns.min && n <= turns.max} problem={`Enter a dial setting from ${turns.min} to ${turns.max}.`} onSave={(chirp_point) => void changeSettings({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
         <details className="help">
           <summary>How to find it</summary>

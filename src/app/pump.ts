@@ -19,6 +19,7 @@ export interface PumpEar {
   // The last third of a second or so of sound, and when it ended. Best called 20 times a second.
   hear: (samples: Float32Array, end: number) => Heard | null;
   bars: number[]; // for every peak: how far it stands out just now, from 0 to 1
+  readonly ready: boolean; // it knows the room, so it can tell when the pump starts
 }
 
 const PEAKS = Array.from({ length: 15 }, (_, i) => i + 2); // from 100 to 800 Hz. A phone hears little below
@@ -34,6 +35,7 @@ const BACK_S = 1.5; // the beat can be hard to make out at first, for this long
 const KNOCK = 3; // so many times as loud as the pump is something else
 const GUESS_S = 3; // hidden for longer than this, the moment it stopped can't be told
 const MEMORY_S = 4;
+const WAKE_S = 0.3; // a microphone comes up for a moment after its first sound
 
 // One look at the sound. at: the middle of it.
 interface Look { at: number; power: number[]; clear: boolean[]; beat: boolean }
@@ -71,6 +73,7 @@ function powerAt(sound: Float64Array, turn: number): number {
 export function pumpEar(sampleRate: number, strokes: number): PumpEar {
   const by = Math.max(1, Math.floor(sampleRate / 4000));
   const bars = PEAKS.map(() => 0);
+  let awake: number | null = null;
   let looks: Look[] = [];
   // While it runs: how strong each of its peaks usually is, and when it was last heard.
   let run: { usual: Map<number, number>; last: number; stopped: number | null; quietSince: number | null } | null = null;
@@ -98,13 +101,16 @@ export function pumpEar(sampleRate: number, strokes: number): PumpEar {
     return from.at + (a === b ? 0 : Math.min(1, Math.max(0, (half - a) / (b - a)))) * (to.at - from.at);
   }
 
+  // How many looks it has of the room, from before what is going on now.
+  const known = () => (looks.length ? looks.findLastIndex((l) => l.at <= looks.at(-1)!.at - BEFORE_S) + 1 : 0);
+
   function starts(now: Look): Heard | null {
     const since = looks.findLastIndex((l) => !l.beat) + 1;
     if (!now.beat || now.at - looks[since]!.at < SURE_S) return null;
     const peaks = PEAKS.map((_, i) => i).filter((i) => now.clear[i]);
     const loud = looks.map((l) => loudness(l, peaks));
-    const before = looks.findLastIndex((l) => l.at <= now.at - BEFORE_S) + 1;
-    if (before < BLOCK) return null; // it doesn't know the room yet
+    const before = known();
+    if (before < BLOCK) return null;
     // The quietest it was in the last seconds. A pump that was there all along was never quieter.
     const was = Math.min(...Array.from({ length: before - BLOCK + 1 }, (_, i) => middle(loud.slice(i, i + BLOCK))));
     const is = middle(loud.slice(-4));
@@ -137,7 +143,7 @@ export function pumpEar(sampleRate: number, strokes: number): PumpEar {
       const half = middle(loud.slice(Math.max(0, end - 3 * BLOCK), Math.max(1, end - BLOCK))) / 2;
       let i = end;
       while (i > 0 && loud[i]! < half) i--;
-      r.stopped = Math.min(r.last, crossing(peaks, i, half));
+      r.stopped = end < 0 ? r.last : Math.min(r.last, crossing(peaks, i, half));
     }
     if (hidden) {
       r.quietSince = null; // not hearing it says nothing now
@@ -151,7 +157,15 @@ export function pumpEar(sampleRate: number, strokes: number): PumpEar {
 
   return {
     bars,
+    get ready() { return known() >= BLOCK; },
     hear(samples, end) {
+      // Nothing at all isn't silence. The microphone is still waking up, or the phone took it away.
+      if (samples.subarray(0, 32).every((x) => x === 0) || samples.subarray(-32).every((x) => x === 0)) {
+        bars.fill(0);
+        return null;
+      }
+      awake ??= end;
+      if (end - awake < WAKE_S) return null;
       const now = look(samples, end);
       if (looks.length && now.at - looks.at(-1)!.at > SURE_S) looks = []; // the phone was busy, or the app was away
       looks = [...looks.filter((l) => l.at > now.at - MEMORY_S), now];

@@ -129,7 +129,8 @@ The pump of the Appartamento TCA is a vibratory one. It strokes at the frequency
 
 - On the timer screen: **Listen for the pump**. The phone asks for the microphone. The sound is only measured: nothing is recorded, kept or sent.
 - It first learns how loud the room is, then waits for those peaks together. A voice, music or the grinder has its peaks elsewhere.
-- Heard: the clock starts, set back by the time it took to be sure. Gone: it stops the same way. A short burst is the boiler filling up and is dropped.
+- Heard: the clock starts, set back by the time it took to be sure. Gone: it stops the same way, and the form opens. A run too short for a shot is a flush or the boiler filling up: the timer goes back to 0 and counts the wait after a flush.
+- When something louder hides the pump, the clock runs on. The app never guesses when it stopped.
 - The two buttons keep working all the time. If the app hears nothing, K taps as before.
 - It is off until K tries it, and marked as a try-out: here it can only be tested with made-up sound.
 

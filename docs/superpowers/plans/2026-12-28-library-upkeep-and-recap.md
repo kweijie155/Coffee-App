@@ -142,14 +142,16 @@ Files: new `src/app/places.ts` + test, `src/ui/worldDots.ts` (made once from Nat
 
 ## Task 13: the timer hears the pump
 
-Files: new `src/app/pump.ts` + test, `src/app/listen.ts`, `gear.json` (`machine.pump_strokes_per_s`), `src/screens/Timer.tsx`, `src/ui/Hearing.tsx`.
+Files: new `src/app/pump.ts` + test, `src/app/listen.ts`, `gear.json` (`machine.pump_sound`), `src/screens/Timer.tsx`, `src/ui/Hearing.tsx`.
 
 ```ts
-export function pumpEar(sampleRate: number, strokes: number): { hear(samples: Float32Array, at_s: number): 'on' | 'off' | null; level: number };
+export interface Heard { what: 'on' | 'off' | 'lost'; at: number }
+export function pumpEar(sampleRate: number, strokes: number): { hear(samples: Float32Array, end: number): Heard | null; bars: number[]; ready: boolean };
 ```
 
-- [ ] Tests with made-up sound: on and off within 0.3 s; quiet and loud rooms; a voice, a grinder, music and running water don't start it; a short burst is dropped; a pump that was already running.
-- [ ] In the browser with a sound file as the microphone. Commit.
+- [x] Tests with made-up sound: on and off within 0.3 s; quiet and loud rooms; a voice, a grinder, music and running water don't start it; a short burst is dropped; a pump that was already running.
+- [x] Real recordings of rooms, water, dishes and voices: nothing but a pump may start it.
+- [x] In the browser with a sound file as the microphone. Commit.
 
 ## Task 14: checks, documents, publish
 

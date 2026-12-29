@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNDO_MS } from '../config';
-import type { DrinkType, FeedMethod, FlushLevel, Recommendation, ShotPlan } from '../engine';
+import { defaultRules, type DrinkType, type FeedMethod, type FlushLevel, type Recommendation, type ShotPlan } from '../engine';
 import type { Bag } from '../storage/types';
-import { answersFromDraft, dropDraft, droppedDraft, isTiming, isUnsaved, keepTiming, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, type ShotAnswers, type ShotDraft } from './shotDraft';
+import { answersFromDraft, dropDraft, droppedDraft, hearPump, isTiming, isUnsaved, keepTiming, markDrip, readDraft, resetTimer, saveDraft, startShot, stopShot, type ShotAnswers, type ShotDraft } from './shotDraft';
 
 const draft: ShotDraft = {
   bag_id: 'bag', drink: 'flat_white',
@@ -50,6 +50,26 @@ describe('the timer', () => {
     expect(after('6')).toEqual([6, '6']);
     expect(after('7.5')).toEqual([7.5, '7.5']);
     expect(after('')).toEqual([null, '']);
+  });
+  describe('with the sound of the pump', () => {
+    const heard = hearPump(draft, 'on', T0)!;
+    it('starts and stops by it', () => {
+      expect(heard).toMatchObject({ next: 'timing', draft: { lever_up_at: T0 } });
+      expect(hearPump(markDrip(heard.draft, T0 + 7_000), 'off', T0 + 28_500)).toMatchObject({ next: 'form', draft: { time_s: 28.5, first_drip_s: 7 } });
+    });
+    it('starts again after a run too short for a shot: a flush, or the boiler filling up', () => {
+      expect(hearPump(heard.draft, 'off', T0 + 6_200)).toMatchObject({ next: 'ready', ran_s: 6.2, draft: { lever_up_at: null, time_s: null } });
+      const [shortest] = defaultRules.esp.guardrails.no_sensitivity_update_if_time_s_outside;
+      expect(hearPump(heard.draft, 'off', T0 + shortest * 1000)).toMatchObject({ next: 'form' });
+    });
+    it('believes a tap over its ears', () => {
+      const tapped = startShot(draft, T0);
+      expect(hearPump(tapped, 'on', T0 + 400)).toBeNull(); // already running
+      expect(hearPump(tapped, 'off', T0 + 8_000)).toMatchObject({ next: 'form', draft: { time_s: 8 } }); // a gusher
+      expect(hearPump(tapped, 'off', T0 + 500)).toBeNull(); // that was the flush before it
+      expect(hearPump(draft, 'off', T0)).toBeNull();
+      expect(startShot(resetTimer(heard.draft), T0).by_ear).toBeUndefined();
+    });
   });
   it('takes a first drip tapped after a stop by mistake', () => {
     const stopped = stopShot(startShot(draft, T0), T0 + 4_000);
