@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flight, FRAME_MS, grit, handful, type Grain } from './grains';
+import { flight, FRAME_MS, grit, handful, lob, type Grain } from './grains';
 
 const still: Grain = { x: 0, y: 0, vx: 0, vy: 0, spin: 0, turn: 0, size: 10, ms: 600 };
 const top = (g: Grain, floor?: number) => Math.min(...flight(g, { floor }).map((p) => p.y));
@@ -106,5 +106,29 @@ describe('grit', () => {
     }
     expect(grit(-3, dial)).toEqual(grit(0, dial));
     expect(grit(40, dial)).toEqual(grit(16, dial));
+  });
+});
+
+describe('something thrown so that it lands on a spot', () => {
+  const steps = 40;
+  const highest = (way: { y: number }[]) => Math.min(...way.map((p) => p.y));
+
+  it('starts where it is and ends on the spot', () => {
+    const way = lob(120, -200, 30, steps);
+    expect(way).toHaveLength(steps + 1);
+    expect(way[0]).toEqual({ x: 0, y: 0 });
+    expect(way.at(-1)!.x).toBeCloseTo(120);
+    expect(way.at(-1)!.y).toBeCloseTo(-200);
+  });
+
+  it('goes over a top that is a bit above the higher of the two', () => {
+    expect(highest(lob(120, -200, 30, steps))).toBeCloseTo(-230, 0);
+    expect(highest(lob(-50, 90, 30, steps))).toBeCloseTo(-30, 0);
+    expect(highest(lob(80, 0, 30, steps))).toBeCloseTo(-30, 0);
+  });
+
+  it('falls onto the spot from above', () => {
+    const way = lob(120, -200, 30, steps);
+    expect(way.at(-1)!.y).toBeGreaterThan(way.at(-3)!.y);
   });
 });

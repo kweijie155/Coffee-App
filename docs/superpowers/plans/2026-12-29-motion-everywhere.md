@@ -56,9 +56,9 @@
 
 **Files:** create `src/ui/TasteCup.tsx`, `src/app/tasteLook.ts`, `src/app/tasteLook.test.ts`; change `src/ui/TasteQuestions.tsx`, `src/ui/TasteScale.tsx`, `src/pictures.css`, `src/motion.css`.
 
-- [ ] Test for `tasteLook()`: what lies in the cup and how dark it is, for each answer of both scales and for none.
-- [ ] The cup beside the heading. What K picks jumps from its button into the cup, and the surface ripples and changes.
-- [ ] The same for a brew.
+- [x] Test for `tasteLook()`: what lies in the cup and how dark it is, for each answer of both scales and for none.
+- [x] The cup beside the heading. What K picks jumps from its button into the cup, and the surface ripples and changes.
+- [x] The same for a brew.
 
 ## Task 6: Beans and the page of a coffee
 

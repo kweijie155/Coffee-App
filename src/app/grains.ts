@@ -100,3 +100,14 @@ export function grit(setting: number, [finest, coarsest]: readonly [number, numb
   const at = (a: number, b: number) => a + (b - a) * coarse;
   return { size: at(DUST.size, GRAVEL.size), n: Math.round(at(DUST.n, GRAVEL.n)) };
 }
+
+// Thrown so that it lands on a spot dx to the right and dy down from here. high: how far
+// its top is above the higher of the two.
+export function lob(dx: number, dy: number, high: number, steps: number): { x: number; y: number }[] {
+  const top = Math.max(0, -dy) + high;
+  const up = -2 * (top + Math.sqrt(top * (top + dy)));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    return { x: dx * t, y: (dy - up) * t * t + up * t };
+  });
+}

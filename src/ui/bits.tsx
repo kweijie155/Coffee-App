@@ -11,6 +11,7 @@ import { UNDO_MS } from '../config';
 import { pyRound } from '../engine';
 import { useGhost } from './ghost';
 import { Icon, type IconName } from './Icon';
+import { nudge } from './jump';
 import { Rolling } from './Rolling';
 
 // To the screen before. Opened straight on this one, there is nothing to go back to.
@@ -128,14 +129,18 @@ export function NumberField({ label, unit, value, onChange, hint, error, mark }:
 // A number read off the scale. The big buttons are for wet hands: one tap when it
 // went as planned, or a few to count up or down from the plan.
 export function WeightField({ label, planned, value, onChange, hint, error }: { label: string; planned: number; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: string }) {
-  const by = (step: number) => () => onChange(String(Math.max(0, pyRound((readNumber(value) ?? planned) + step, 1))));
+  const box = useRef<HTMLDivElement>(null);
+  const by = (step: number) => () => {
+    onChange(String(Math.max(0, pyRound((readNumber(value) ?? planned) + step, 1))));
+    nudge(box.current, step * 5);
+  };
   return (
     <div className="weight">
       <Field label={label} hint={hint} error={error}>
         {(p) => (
           <div className="stepper">
             <button type="button" className="button" aria-label="1 g less" onClick={by(-1)}><Icon name="less" /></button>
-            <div className="with-unit">
+            <div ref={box} className="with-unit">
               <input {...p} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
               <span aria-hidden="true">g</span>
             </div>
@@ -143,7 +148,7 @@ export function WeightField({ label, planned, value, onChange, hint, error }: { 
           </div>
         )}
       </Field>
-      <button type="button" className="button" aria-pressed={readNumber(value) === planned} onClick={() => onChange(String(planned))}>{planned} g, as planned</button>
+      <button type="button" className="button" aria-pressed={readNumber(value) === planned} onClick={() => { onChange(String(planned)); nudge(box.current, 0, -6); }}>{planned} g, as planned</button>
     </div>
   );
 }

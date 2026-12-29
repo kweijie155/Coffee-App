@@ -429,6 +429,16 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .picker.roast input:checked + .pick .bean { animation: roll 560ms var(--ease); }
   .picker.process input:checked + .pick .coffee { animation: hop 460ms 60ms ease-in-out; }
   .scale-row input:checked + span > .taste-mark { animation: hop 520ms ease-in-out; }
+  /* What K picked jumps into the cup (jump.ts), and all of this waits until it is there. */
+  .taste-cup { --lands: 410ms; }
+  .cup-coffee.spreading { transform-origin: 50% 50%; animation: fills-out 520ms var(--lands) var(--ease) backwards; }
+  .cup-waves circle { transform-origin: 50% 50%; animation: ripples 900ms var(--lands) ease-out; }
+  .cup-waves circle + circle { animation-delay: calc(var(--lands) + 170ms); }
+  .cup-drops circle { animation: leaps 480ms var(--lands); }
+  .floating { transform-box: fill-box; transform-origin: 50% 50%; }
+  .floating.lands-in { animation: plops 620ms var(--lands) var(--spring) backwards; }
+  .floating.cup-heart { transform-origin: 50% 90%; }
+  .floating.sinks { animation: sinks 200ms calc(var(--lands) - 60ms) ease-in both; }
   .tick input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
   .tick input:checked { animation: springs-back 460ms var(--spring); }
   .tick svg { transition: opacity 100ms ease-out; }
@@ -449,6 +459,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .action-bar .button.primary:active::before { opacity: 0; transition-duration: 0ms; }
   /* Down at once, back up softly. */
   .button, .add-bag > *, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
+  /* The words change colour when the frame is there, or they couldn't be read for a moment. */
+  .choice-row span { transition: scale 260ms var(--ease), color 120ms 90ms ease-out; }
   .button:active, .add-bag > :active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
   .timer-button, .timer .button, .hearing { transition: scale 260ms var(--ease); }
@@ -532,6 +544,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes pour-in { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes dashes { to { stroke-dashoffset: var(--dash); } }
 @keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
+@keyframes fills-out { from { scale: 0; } }
+@keyframes ripples { from { opacity: 0.9; scale: 0.25; } to { opacity: 0; scale: 1.06; } }
+@keyframes leaps { 0% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); } 55% { opacity: 1; translate: var(--x) var(--y); animation-timing-function: ease-in; } 100% { opacity: 0; translate: calc(var(--x) * 1.4) calc(var(--y) * 0.4); } }
+@keyframes plops { from { scale: 0; rotate: -50deg; } }
+@keyframes sinks { from { opacity: 1; } to { opacity: 0; scale: 0.5; } }
 @keyframes hop { 30% { translate: 0 -5px; scale: 0.94 1.06; } 62% { translate: 0 0; scale: 1.1 0.88; } }
 @keyframes run-back { to { rotate: -360deg; } }
 @keyframes swirl { 25% { rotate: 3deg; } 75% { rotate: -3deg; } }

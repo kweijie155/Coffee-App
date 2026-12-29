@@ -16,7 +16,7 @@ export function TasteScale({ kind, label, options, ends, value, onChange, error 
       <div className="scale-row">
         {options.map((o, i) => (
           <label key={o.value} className={o.value === 0 ? 'goal' : undefined}>
-            <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
             <span>{kind === 'strength' ? <Bars filled={i + 1} of={options.length} /> : <Tastes like={o.value} />}{o.label}</span>
           </label>
         ))}

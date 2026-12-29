@@ -213,3 +213,25 @@
 .icon-body { fill: currentColor; fill-opacity: 0.18; stroke: none; }
 [data-icon='settings'] .icon-part { stroke-width: 6; } /* the two knobs */
 [data-icon='lever'] .icon-part + .icon-part { stroke-width: 5; } /* and the lever's */
+
+/* The cup beside the taste questions, from above (src/ui/TasteCup.tsx). --dark: from the
+   weakest answer, 0, to the strongest, 1. */
+.with-cup { display: flex; align-items: center; gap: 10px; }
+.taste-cup { flex: none; width: 60px; height: 60px; margin: -8px 0 -8px -6px; --china: #fffefa; --china-edge: #d9d3c6; --weak: #b06d3c; --strong: #1d0e07; }
+.taste-cup svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cup-shade { fill: rgb(40 26 14 / 0.13); }
+.cup-saucer, .cup-rim { fill: var(--china); stroke: var(--china-edge); stroke-width: 1; }
+.cup-saucer-ring { fill: rgb(40 26 14 / 0.07); }
+:is(.cup-coffee, .cup-drops circle, .coffee-drop) { --brew: color-mix(in oklab, var(--strong, #1d0e07) calc(var(--dark) * 100%), var(--weak, #b06d3c)); }
+.cup-coffee, .cup-drops circle { fill: var(--brew); }
+.taste-cup[data-drink='coffee'] { --weak: #c98a4e; --strong: #351508; }
+.cup-crema { fill: none; stroke: #d79c58; stroke-width: 2.6; opacity: 0.85; }
+.taste-cup[data-drink='coffee'] .cup-crema { stroke-width: 1; opacity: 0.5; }
+.cup-light { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; opacity: 0.45; }
+.cup-heart { fill: #e9bd84; }
+.cup-waves circle { fill: none; stroke: #e6b67b; stroke-width: 1.6; opacity: 0; }
+.cup-drops circle, .floating.sinks { opacity: 0; }
+.coffee-drop { border-radius: 50%; background: radial-gradient(circle at 34% 30%, #e6b67b 0 14%, transparent 16%), var(--brew); box-shadow: 0 0 0 1.5px #d79c58; }
+@media (prefers-color-scheme: dark) {
+  .taste-cup { --china: #d9d1c4; --china-edge: #a89f90; }
+}
