@@ -52,6 +52,7 @@ const AGAIN: { value: 'yes' | 'no' | 'unsure'; label: string }[] = [{ value: 'ye
 
 function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, lines, fresh, left }, now, lost }: { data: Data; coffee: OneCoffee; now: Date; lost?: string }) {
   const navigate = useNavigate();
+  const { id } = useParams(); // any bag of this coffee
   const { pick } = usePicks(bag.id);
   const [large, setLarge] = useState(false); // the photo of the bag
   const [beansOpen, setBeansOpen] = useState(false); // and the one of the beans
@@ -87,7 +88,7 @@ function Opened({ data, coffee: { bean, roaster, bag, bags, state, entries, line
     const other = bags.find((o) => o !== b);
     if (!window.confirm(`Delete ${other ? `the bag of ${shortDate(b.roast_date)}` : names.coffee}? This can't be undone.`)) return;
     grindUp(card);
-    if (other) navigate(`/bags/${other.id}`, { replace: true });
+    if (other && b.id === id) navigate(`/bags/${other.id}`, { replace: true });
     glide();
     await deleteBag(b);
     if (!other) navigate('/bags', { replace: true });

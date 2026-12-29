@@ -12,7 +12,10 @@ describe('which picture does something small', () => {
     for (let chance = 0; chance < 1; chance += 0.05) expect(nextTurn(pictures, 'cup', quiet, chance)).not.toBe('cup');
     expect([0, 0.5, 0.99].map((chance) => nextTurn(pictures, 'cup', quiet, chance))).toEqual(['bag', 'jar', 'jar']);
   });
-  it('can be the only one again', () => expect(nextTurn(['bag'], 'bag', quiet, 0.5)).toBe('bag'));
+  it('is the only one every other time, or it would look like a tic', () => {
+    expect(nextTurn(['bag'], 'bag', quiet, 0.5)).toBeNull();
+    expect(nextTurn(['bag'], null, quiet, 0.5)).toBe('bag');
+  });
   it('is none when there is no picture', () => expect(nextTurn([], 'bag', quiet, 0.5)).toBeNull());
   it('is none just after a touch, or while the page still scrolls', () => {
     const at = (since_touch_ms: number) => nextTurn(pictures, null, { ...quiet, since_touch_ms }, 0);

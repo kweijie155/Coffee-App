@@ -92,8 +92,8 @@ export function stillLife(): void {
   const turn = () => {
     const quiet = { since_touch_ms: performance.now() - touched, hidden: document.hidden };
     waits = rests(quiet) ? 0 : window.setTimeout(turn, pause(Math.random()));
-    const it = nextTurn(waits ? there() : [], last, quiet, Math.random());
-    if (it) live((last = it));
+    last = nextTurn(waits ? there() : [], last, quiet, Math.random()); // none after one that is alone, so it can be that one again
+    if (last) live(last);
   };
   const touch = () => {
     touched = performance.now();
