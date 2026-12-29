@@ -50,8 +50,10 @@ describe.each(Object.entries(looks))('the %s look', (_, look) => {
     }
   });
 
-  it('has fields whose edge can be seen', () => {
-    for (const ground of ['bg', 'surface']) expect(contrast(channels(look.control), channels(look[ground])), ground).toBeGreaterThanOrEqual(3);
+  it('has fields whose edge can be seen, and picked chips that stand out', () => {
+    for (const mark of ['control', 'main']) for (const ground of ['bg', 'surface']) {
+      expect(contrast(channels(look[mark]), channels(look[ground])), `${mark} on ${ground}`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   // Between two of its colours it only gets lighter, so the ends are the worst places.

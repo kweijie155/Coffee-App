@@ -94,7 +94,7 @@
   --accent: #e6b25f;
   --on-accent: #2a1708;
   --accent-soft: #3a2b18;
-  --main: #523018;
+  --main: #985c2a;
   --ombre-from: #5c351a;
   --ombre-mid: #774722;
   --ombre-late: #8f5b2b;
@@ -499,6 +499,9 @@ legend { padding: 0; margin-bottom: 8px; }
 .taste-mark { display: grid; place-items: center; width: 36px; height: 36px; }
 .taste-mark > * { display: block; width: 100%; max-width: none; }
 .taste-mark.small > * { width: 24px; }
+/* Milk chocolate on a dark ground and dark chocolate on copper, or it couldn't be seen */
+.extraction label:nth-child(n + 4) input:checked + span img, [data-look='dark'] .extraction label:nth-child(n + 4) img { filter: brightness(1.5); }
+[data-look='dark'] .extraction label:nth-child(n + 4) input:checked + span img { filter: brightness(0.55); }
 .scale-ends { display: flex; justify-content: space-between; gap: 20px; margin-top: 8px; color: var(--muted); font-size: 0.9375rem; line-height: 1.35; }
 .scale-ends strong { color: var(--ink); }
 .scale-ends span { flex: 0 1 auto; min-width: 0; max-width: 11rem; overflow-wrap: anywhere; }
