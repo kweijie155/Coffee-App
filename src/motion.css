@@ -52,7 +52,7 @@
 
 /* What starts when K sees it (onSight in seen.ts) waits before its first moment. A card is
    there at once: only what is on it waits. */
-[data-show='waits']:not(.card), [data-show='waits'] *, [data-show='waits'] ::before, [data-show='waits'] ::after { animation-play-state: paused !important; }
+[data-show='waits']:not(.card), [data-show='waits']::before, [data-show='waits']::after, [data-show='waits'] *, [data-show='waits'] ::before, [data-show='waits'] ::after { animation-play-state: paused !important; }
 
 /* What K deletes is ground up (scatter.ts). */
 .ground-up { animation: wiped 330ms linear both; }
@@ -425,7 +425,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .findings [data-show] .time-bars p + p i { animation-delay: 220ms; }
   /* A shot K has just saved is printed like a receipt, line by line. */
   .prints { position: relative; }
-  .prints::before { content: ''; position: absolute; z-index: 1; inset: -6px 10px auto; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 72%, var(--bg)); animation: gapes 1100ms 140ms ease-in-out both; }
+  .prints::before { content: ''; position: absolute; z-index: 1; inset: -6px 10px auto; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 72%, var(--bg)); opacity: 0; animation: gapes 1100ms 140ms ease-in-out both; }
   .prints > .card { animation: prints 760ms 220ms linear(0, 0.16 13%, 0.17 18%, 0.35 34%, 0.36 39%, 0.56 56%, 0.57 61%, 0.8 79%, 0.81 84%, 1) backwards; }
   /* The two that K compares come apart. */
   .compare:not(.seen) .sides > [role='row'] > :nth-child(2) { translate: 45% 0; opacity: 0; }
@@ -461,7 +461,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .finder:active i { translate: calc(var(--x) * -0.7) calc(var(--y) * -0.7); transition-duration: 60ms; }
   .finder:active .button { scale: 0.95; transition-duration: 0ms; }
   .finder.busy .coffee { animation: hop 700ms ease-in-out infinite; }
-  .shot::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: fade 420ms ease-out both; }
+  .shot::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: fade 420ms ease-out both; }
   .shot-in { transition: transform 800ms var(--by-hand); }
   .scan { animation: scan 1500ms ease-in-out infinite alternate; }
   .shot polygon { transition: fill 200ms ease-out, stroke 200ms ease-out; animation: shade 260ms calc(var(--nth) * 28ms) ease-out backwards; }
