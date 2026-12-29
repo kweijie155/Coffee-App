@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { bean } from '../storage/testData';
 import type { BagColour } from '../storage/types';
+import { toOklab } from '../lib/oklab';
 import { paint, shades, toneOf, toneStyle } from './tone';
 
 const light = (hex: string) => {
@@ -32,10 +33,14 @@ describe('the shades of a card', () => {
     expect(light(dark.light.card)).toBeLessThan(light(pale.light.card) / 2);
     expect(light(dark.dark.card)).toBeLessThan(light(pale.dark.card));
   });
-  it('a vivid bag gives a vivid card, not a pale one', () => {
-    const { card } = shades({ hue: 33, chroma: 0.19, light: 0.63 }).light;
-    const [r, , b] = [1, 3, 5].map((i) => parseInt(card.slice(i, i + 2), 16));
-    expect(r - b).toBeGreaterThan(130);
+  it('a vivid bag gives a card in its colour, but matte', () => {
+    const strength = (chroma: number) => {
+      const { card } = shades({ hue: 33, chroma, light: 0.63 }).light;
+      const [, a, b] = toOklab(...([1, 3, 5].map((i) => parseInt(card.slice(i, i + 2), 16)) as [number, number, number]));
+      return Math.hypot(a, b);
+    };
+    expect(strength(0.25)).toBeCloseTo(0.1, 2);
+    expect(strength(0.07)).toBeCloseTo(0.07, 2);
   });
 });
 

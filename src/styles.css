@@ -1,50 +1,61 @@
-/* Colours, sizes and spacing in one place. The dark look only swaps the colours
-   (src/app/look.ts). */
+/* Colours, sizes and spacing in one place. They come from the app's icon: espresso
+   brown and gold (SPEC 4.8). The dark look only swaps the colours (src/app/look.ts).
+   src/app/palette.test.ts holds the contrast. */
 :root {
   color-scheme: light;
-  --bg: #f4f6f5;
+  --bg: #f6f2eb;
   --surface: #ffffff;
-  --sunken: #e9eeec;
-  --ink: #17211e;
-  --muted: #51605a;
-  --line: #d5dcd9;
-  --control: #84918c;
-  --accent: #0b6b57;
+  --sunken: #ede6db;
+  --ink: #231610;
+  --muted: #6a594c;
+  --line: #e6ddd0;
+  --control: #8f8073;
+  /* Bronze: links, icons, the focus, small marks */
+  --accent: #85520f;
   --on-accent: #ffffff;
-  --accent-soft: #dff0eb;
-  --warn-soft: #fbeccb;
-  --warn-ink: #6b4400;
+  --accent-soft: #f7ead3;
+  /* Espresso: the next move, what is picked */
+  --main: #3a2114;
+  --on-main: #fff8ec;
+  /* The main button runs from brown to gold (.button.primary) */
+  --ombre-from: #351c10;
+  --ombre-mid: #5a331a;
+  --ombre-late: #7f4d23;
+  --ombre-gold: #dba651;
+  /* Green says one thing: this is good. It is never a button. */
+  --good: #4a6b2c;
+  --good-soft: #e7eed9;
+  --warn-soft: #fbe9c2;
+  --warn-ink: #6b4300;
   --error: #b3261e;
-  --error-soft: #fbe5e3;
+  --error-soft: #fbe5e1;
   /* The taste row: lemon at the sour end, dark cocoa at the bitter end */
-  --sour: #f8e98a;
-  --a-bit-sour: #fbf4c9;
-  --a-bit-bitter: #ecdfd3;
-  --bitter: #d9bfa8;
+  --sour: #f5df7c;
+  --a-bit-sour: #faf1c8;
+  --a-bit-bitter: #eedfd1;
+  --bitter: #d8b99b;
   /* The timer fills the screen with these, the same in light and dark. One is
      dark and one is light, so they differ without colour too. */
-  --go: #0b6b57;
-  --go-deep: #07503f;
-  --coffee: #ecdfd3;
+  --go: #3f6228;
+  --go-deep: #2f4b1d;
+  --coffee: #ecdccb;
   --crema: #c98a3c;
-  /* The big button. In the dark it is deeper than the other buttons, so that the
-     time is the brightest thing on the screen. */
-  --lever: var(--accent);
-  --on-lever: var(--on-accent);
   /* The drawing of the Switch */
   --paper: #fffdf8;
   --brewed: #b06f33;
-  --water: #cfdfe2;
+  --water: #ccd5df;
   --grounds: #4a2d19;
   --speck: #4a2d19; /* grounds that fall over a card */
   --on-go: #ffffff;
-  --over: #ffbe5c;
+  --over: #f8b654;
   --on-over: #2b1800;
-  /* The grinder's ring: dark in both themes, like the real one. */
-  --ring: #1b2421;
-  --ring-ink: #f3f7f5;
-  --ring-quiet: #a7b5af;
-  --ring-now: #62cdb1;
+  /* The grinder's ring: dark in both looks, like the real one. */
+  --ring: #25160e;
+  --ring-ink: #fbf3e8;
+  --ring-quiet: #bba896;
+  --ring-now: #ecb960;
+  --ring-good: #abc98a;
+  --shade: 58 34 16; /* shadows: rgb(var(--shade) / 0.2) */
   --radius: 14px;
   --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
@@ -70,34 +81,40 @@
 }
 :root[data-look='dark'] {
   color-scheme: dark;
-  --bg: #101614;
-  --surface: #1a2320;
-  --sunken: #0c110f;
-  --ink: #e8eeeb;
-  --muted: #a5b2ad;
-  --line: #2f3b37;
-  --control: #74827d;
-  --accent: #62cdb1;
-  --on-accent: #05231b;
-  --accent-soft: #17372f;
-  --warn-soft: #3a2d10;
-  --warn-ink: #f5d596;
+  --bg: #15100c;
+  --surface: #221a14;
+  --sunken: #0f0b08;
+  --ink: #f4ece2;
+  --muted: #b9a999;
+  --line: #3a2e25;
+  --control: #8a7868;
+  --accent: #e6b25f;
+  --on-accent: #2a1708;
+  --accent-soft: #3a2b18;
+  --main: #523018;
+  --ombre-from: #5c351a;
+  --ombre-mid: #774722;
+  --ombre-late: #8f5b2b;
+  --ombre-gold: #ecb960;
+  --good: #abc98a;
+  --good-soft: #2b3620;
+  --warn-soft: #45330f;
+  --warn-ink: #f7d897;
   --error: #ffb4ab;
-  --error-soft: #41201d;
-  --sour: #575012;
-  --a-bit-sour: #37341a;
-  --a-bit-bitter: #3a2c22;
-  --bitter: #5a402c;
-  --coffee: #3a2c22;
+  --error-soft: #48221d;
+  --sour: #5d5113;
+  --a-bit-sour: #3e381b;
+  --a-bit-bitter: #3f2e23;
+  --bitter: #61442e;
+  --coffee: #3c2b20;
   --crema: #8a5c28;
-  --lever: #10806a;
-  --on-lever: #ffffff;
   --paper: #665140;
   --brewed: #b9793b;
-  --water: #7f979b;
+  --water: #8b96a3;
   --grounds: #23150b;
   --speck: #a27a54;
-  --ring: #070b0a;
+  --ring: #0b0705;
+  --shade: 0 0 0;
 }
 
 /* iPhone only. Web text ignores the text size set in iOS unless the page starts
@@ -185,7 +202,7 @@ button, summary, select { cursor: pointer; }
   clip-path: inset(0 calc(87.5% - 29px - var(--far-end) * 25%) 0 calc(12.5% - 29px + var(--near) * 25%) round 15px);
 }
 .tabs a { position: relative; display: grid; place-content: center; justify-items: center; gap: 1px; font-size: var(--tab-text); font-weight: 600; color: var(--muted); text-decoration: none; }
-.tabs a.active { color: var(--accent); }
+.tabs a.active { color: var(--ink); }
 /* It has a floor of its own, down to the edge of the screen (the tab bar lies over
    that), so no half lines show under the button. */
 .action-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px; margin: 0 -16px calc(-10px - var(--tabs)); padding: 8px 16px calc(10px + var(--tabs)); background: linear-gradient(transparent, var(--bg) 10px); }
@@ -202,7 +219,10 @@ button, summary, select { cursor: pointer; }
   font-weight: 600; text-decoration: none; text-align: center;
 }
 .button:has(> .icon) { gap: 8px; }
-.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* The main button: brown that runs into gold, like light on a polished handle. The gold
+   stays in the far corner, past the words: --gold is how far it comes in. */
+.button.primary, .add-bag > .add-bag-photo, .sticker { --gold: 1.25rem; border-color: transparent; background: var(--ombre-mid) linear-gradient(62deg, var(--ombre-from), var(--ombre-mid) 42%, var(--ombre-late) calc(100% - var(--gold)), var(--ombre-gold)) border-box; color: var(--on-main); }
+.button.primary.wide, .action-bar .button.primary { --gold: 4.5rem; padding-inline: 3.25rem; }
 .button.small { min-height: 44px; padding: 6px 14px; white-space: nowrap; }
 .button.wide { width: 100%; }
 .button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
@@ -211,7 +231,7 @@ button, summary, select { cursor: pointer; }
 .button:disabled { opacity: 0.5; cursor: default; }
 .action-bar .button { flex: 1 1 auto; gap: 9px; min-height: 54px; font-size: 1.125rem; }
 .action-bar .button.primary { isolation: isolate; }
-.action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(20 26 24 / 0.2), 0 6px 14px -2px rgb(20 26 24 / 0.26); }
+.action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(var(--shade) / 0.2), 0 6px 14px -2px rgb(var(--shade) / 0.26); }
 .action-bar > .banner { flex-basis: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
@@ -241,7 +261,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .days .bead { background: var(--ring-ink); box-shadow: 0 0 0 2px var(--ring); }
 .days .bead.sour { background: #f3dd5e; }
 .days .bead.bitter { background: #cf9468; }
-.days .bead.balanced { background: var(--ring-now); }
+.days .bead.balanced { background: var(--ring-good); }
 .day-choked { background: linear-gradient(45deg, transparent 42%, currentColor 0 58%, transparent 0), linear-gradient(-45deg, transparent 42%, currentColor 0 58%, transparent 0); color: var(--ring-ink); scale: 0.8; }
 .days-ends { display: flex; justify-content: space-between; margin: 0 0.625rem 0 4.75rem; padding: 12px 0 7px; background: linear-gradient(90deg, transparent calc(50% - 0.75px), var(--ring-quiet) 0 calc(50% + 0.75px), transparent 0) 0 0 / calc(100% / var(--days)) 7px repeat-x; color: var(--ring-quiet); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; }
 .days-ends span:last-child { color: var(--ring-now); }
@@ -268,7 +288,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .row-taste .bead { position: static; flex: none; width: 12px; height: 12px; margin: 0; border-width: 2px; }
 .bead.sour { background: #f3dd5e; }
 .bead.bitter { background: #a5714a; }
-.bead.balanced { border-color: var(--accent); background: var(--accent); }
+.bead.balanced { border-color: var(--good); background: var(--good); }
 .row-main { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .row-main > strong { font-size: 1.25rem; line-height: 1.2; }
 .row-note { color: var(--muted); font-size: 0.9375rem; }
@@ -291,7 +311,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 }
 .field select, .drink select {
   appearance: none; padding-right: 36px; text-overflow: ellipsis;
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%2384918c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E") no-repeat right 14px center;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%238f8073' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E") no-repeat right 14px center;
 }
 .dial-in-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .dial-in-bar .choice-row span { padding-inline: 0; font-size: min(0.875rem, 9vw); } /* "Espresso" just fits on the smallest phone */
@@ -314,7 +334,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .machine.warm :is(.machine-lamp, .machine-picture) { color: var(--accent); }
 .machine.warm .machine-lamp { fill: currentColor; }
 .machine.warm .machine-heat { display: none; }
-.next-move { display: grid; gap: 0; margin: -16px -16px 0; padding: 8px 16px; border-radius: var(--radius) var(--radius) 0 0; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.next-move { display: grid; gap: 0; margin: -16px -16px 0; padding: 8px 16px; border-radius: var(--radius) var(--radius) 0 0; background: linear-gradient(100deg, var(--ombre-from), var(--ombre-mid)); color: var(--on-main); text-decoration: none; }
 .next-move { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
 .next-move > * { grid-column: 1; }
 .next-move .icon { grid-area: 1 / 2 / 3 / 3; align-self: center; }
@@ -335,10 +355,10 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .away { visibility: hidden; }
 /* How long the shot would take there: a mark that moves over the time of the recipe */
 .grind-words > .expect { grid-area: 2 / 1; display: flex; align-items: center; gap: 0 8px; color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
-.expect.right { color: var(--accent); }
+.expect.right { color: var(--good); }
 .expect-scale { position: relative; flex: 0 1 7rem; min-width: 0; height: 14px; }
 .expect-scale::before { content: ''; position: absolute; inset: 5px 0; border-radius: 2px; background: var(--line); }
-.expect-scale i { position: absolute; inset-block: 1px; left: calc(var(--from) * 100%); width: calc((var(--to) - var(--from)) * 100%); min-width: 8px; border-radius: 4px; background: var(--accent); }
+.expect-scale i { position: absolute; inset-block: 1px; left: calc(var(--from) * 100%); width: calc((var(--to) - var(--from)) * 100%); min-width: 8px; border-radius: 4px; background: var(--good); }
 .expect-scale b { position: absolute; inset: 0; translate: calc(var(--at) * 100%); }
 .expect-scale b::before { content: ''; position: absolute; left: -1.5px; width: 3px; height: 100%; border-radius: 1.5px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface); }
 .grind-hint { color: var(--muted); font-size: 0.9375rem; line-height: 1.3; }
@@ -370,10 +390,10 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 /* The map over it: what K tried with this bag */
 .ring.mapped { height: 8.75rem; }
 .map-ground { position: absolute; inset: 0 0 auto; height: 5.25rem; }
-.map-ground::before { content: ''; position: absolute; inset: 2.125rem 0 auto; height: 1rem; background: var(--ring-now); opacity: 0.17; }
+.map-ground::before { content: ''; position: absolute; inset: 2.125rem 0 auto; height: 1rem; background: var(--ring-good); opacity: 0.2; }
 .map-ground > span { position: absolute; left: 4px; z-index: 2; padding: 2px 6px 2px 8px; color: var(--ring-quiet); font-size: 0.8125rem; font-weight: 600; line-height: 1.1; }
 .map-ground > span:nth-of-type(1) { top: 0.3125rem; }
-.map-ground > span:nth-of-type(2) { top: 2.125rem; color: var(--ring-now); }
+.map-ground > span:nth-of-type(2) { top: 2.125rem; color: var(--ring-good); }
 .map-ground > span:nth-of-type(3) { bottom: 0.3125rem; }
 .map-needle { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; margin-left: -0.75px; background: var(--ring-now); opacity: 0.5; }
 .ring-scale .map-way { fill: none; stroke: var(--ring-quiet); stroke-width: 2; stroke-linejoin: round; }
@@ -383,7 +403,7 @@ div.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-c
 .map-bead:is(.sour, .bitter, .balanced) { stroke: var(--ring); }
 .map-bead.sour { fill: #f3dd5e; }
 .map-bead.bitter { fill: #cf9468; }
-.map-bead.balanced { fill: var(--ring-now); }
+.map-bead.balanced { fill: var(--ring-good); }
 .ring-scale .map-choked { stroke: var(--ring-ink); stroke-width: 3; stroke-linecap: round; }
 .ring:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -3px; }
 .grind-label, .stat dt { display: block; color: var(--muted); font-size: 0.9375rem; }
@@ -438,11 +458,11 @@ legend { padding: 0; margin-bottom: 8px; }
 .choice-row label { position: relative; display: grid; }
 .choice-row span { display: grid; place-items: center; min-height: 48px; padding: 4px; border-radius: 9px; font-size: 0.875rem; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .choice-row input, .chip-row input, .scale-row input, .picker input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-.choice-row input:checked + span { color: var(--on-accent); }
-/* The green behind the picked answer slides to the next one. */
+.choice-row input:checked + span { color: var(--on-main); }
+/* The brown behind the picked answer slides to the next one. */
 .choice-row .thumb {
   --near: var(--at); --far-end: var(--at); --one: (100% + 4px) / var(--of);
-  position: absolute; inset: 4px; background: var(--accent);
+  position: absolute; inset: 4px; background: linear-gradient(var(--ombre-late), var(--ombre-mid) 45%, var(--ombre-from));
   clip-path: inset(0 calc(100% - (var(--far-end) + 1) * var(--one) + 4px) 0 calc(var(--near) * var(--one)) round 9px);
 }
 :is(.choice-row, .chip-row, .scale-row, .picker) input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -459,8 +479,8 @@ legend { padding: 0; margin-bottom: 8px; }
 .extraction label:nth-child(4) { --step: var(--a-bit-bitter); }
 .extraction label:nth-child(5) { --step: var(--bitter); }
 .scale-row .goal { --step: var(--surface); }
-.scale-row .goal span { border-color: var(--accent); }
-.scale-row input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.scale-row .goal span { border-color: var(--main); }
+.scale-row input:checked + span { background: var(--main); border-color: var(--main); color: var(--on-main); }
 .bars { width: 28px; height: 14px; fill: currentColor; }
 .taste-mark { display: grid; place-items: center; width: 36px; height: 36px; }
 .taste-mark > * { display: block; width: 100%; max-width: none; }
@@ -479,7 +499,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-row label { position: relative; }
 .chip-row span { display: grid; place-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 22px; font-weight: 500; }
-.chip-row input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip-row input:checked + span { background: var(--main); border-color: var(--main); color: var(--on-main); }
 .tick { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .tick input { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border: 2px solid var(--control); border-radius: 8px; background: var(--surface); }
 .tick input:checked { border-color: var(--accent); background: var(--accent); }
@@ -586,7 +606,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 /* Shot timer: read at arm's length, tapped without looking. The whole screen
    changes when the shot enters the window, and again when it passes. */
 .timer {
-  --fill: var(--bg); --on: var(--ink); --quiet: var(--muted); --key: var(--lever); --on-key: var(--on-lever);
+  --fill: var(--bg); --on: var(--ink); --quiet: var(--muted); --key: var(--ombre-mid); --on-key: var(--on-main);
   min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 12px;
   padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   position: relative; isolation: isolate; overflow: hidden;
@@ -652,6 +672,7 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer-second { display: grid; align-items: center; justify-items: center; min-height: 64px; font-size: min(1.125rem, 8vw); }
 .timer .drip { width: 100%; min-height: 64px; border: 2px solid currentColor; background: transparent; color: inherit; font-size: min(1.25rem, 8vw); line-height: 1.2; }
 .timer-button { display: grid; place-content: center; min-height: 26dvh; border: 0; border-radius: 24px; background: var(--key); color: var(--on-key); font-size: min(2.25rem, 10vw); font-weight: 700; line-height: 1.2; }
+.timer:not(.inside, .late) .timer-button { --gold: 7rem; background: linear-gradient(62deg, var(--ombre-from), var(--ombre-mid) 42%, var(--ombre-late) calc(100% - var(--gold)), var(--ombre-gold)); }
 .timer-button small { font-size: min(1.0625rem, 6vw); font-weight: 600; }
 .timer-button:active { opacity: 0.9; }
 /* On an iPhone only: a label over the button, see src/ui/Felt.tsx */

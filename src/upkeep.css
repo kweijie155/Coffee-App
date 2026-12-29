@@ -37,15 +37,15 @@
 .job summary { margin-block: -6px; }
 .job details[open] > summary { margin-bottom: 0; }
 
-.job-picture .soap { fill: #fff; stroke: #9fc4cf; stroke-width: 1.1; }
+.job-picture .soap { fill: #fff; stroke: #b3bfcd; stroke-width: 1.1; }
 .job-picture .bristles { fill: #ecd9b4; stroke: #b99a68; stroke-width: 0.9; }
 .job-picture .hole { fill: var(--dark); }
 .job-picture .teeth { fill: none; stroke: var(--steel-dim); stroke-width: 2.2; stroke-linecap: round; }
-.job-picture .cartridge { fill: #e2f1f5; stroke: #6fa3b0; stroke-width: 1.6; }
-.job-picture .cartridge-cap { fill: #6fa3b0; }
-.job-picture .cartridge-line { fill: none; stroke: #a9cdd7; stroke-width: 1.6; }
-.job-picture .tank { fill: #a9d6e0; }
-.job-picture .blue-drop { fill: #2f8da3; }
+.job-picture .cartridge { fill: #eaeef4; stroke: #7f90a6; stroke-width: 1.6; }
+.job-picture .cartridge-cap { fill: #7f90a6; }
+.job-picture .cartridge-line { fill: none; stroke: #b9c5d3; stroke-width: 1.6; }
+.job-picture .tank { fill: #bcc8d7; }
+.job-picture .blue-drop { fill: #5f748f; }
 .job-picture .dirt { fill: #5a3318; }
 .job-picture .dirt circle:not([data-on]) { opacity: 0; }
 .job-picture .job-soak { opacity: 0.86; translate: 0 66px; } /* the water to soak in is down there until it is needed */

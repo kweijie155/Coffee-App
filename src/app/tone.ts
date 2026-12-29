@@ -7,11 +7,11 @@ import { oklchHex } from '../lib/oklab';
 import type { BagColour, Bean } from '../storage/types';
 
 const OF_PROCESS: Record<Process, BagColour> = {
-  washed: { hue: 217, chroma: 0.072, light: 0.82 },
-  natural: { hue: 33, chroma: 0.14, light: 0.77 },
-  honey: { hue: 80, chroma: 0.14, light: 0.84 },
-  experimental: { hue: 300, chroma: 0.12, light: 0.78 },
-  wet_hulled: { hue: 134, chroma: 0.12, light: 0.81 },
+  washed: { hue: 80, chroma: 0.045, light: 0.88 }, // sand
+  natural: { hue: 42, chroma: 0.085, light: 0.8 }, // terracotta
+  honey: { hue: 82, chroma: 0.105, light: 0.85 },
+  experimental: { hue: 318, chroma: 0.05, light: 0.8 }, // mauve
+  wet_hulled: { hue: 120, chroma: 0.06, light: 0.83 }, // moss
 };
 export const toneOf = (bean: Pick<Bean, 'photo' | 'process_normalised'>): BagColour => bean.photo?.colour ?? OF_PROCESS[bean.process_normalised];
 
@@ -28,7 +28,7 @@ function inMode({ hue, chroma, light }: BagColour, night: boolean): Shades {
   const bag = dark ? between(0.28, light, 0.37) : between(0.75, light, 0.88);
   const card = !night ? bag : dark ? between(0.25, bag * 0.9, 0.32) : 0.36 + (bag - 0.75) * 0.25;
   const onDark = dark || night;
-  const strength = dark ? chroma * 1.7 : Math.max(chroma, 0.045); // else navy looks black, and a pastel bag white
+  const strength = dark ? Math.min(chroma * 1.7, 0.075) : between(0.045, chroma, 0.1); // else navy looks black, and a pastel bag white
   const shade = (l: number, share: number) => oklchHex(l, strength * share, hue);
   return {
     card: shade(card, 1), lit: shade(card + (onDark ? 0.04 : 0.035), 0.9), fold: shade(card - 0.08, 0.95),

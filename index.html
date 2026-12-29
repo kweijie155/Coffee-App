@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#f4f6f5" />
+    <meta name="theme-color" content="#f6f2eb" />
     <!-- Light, unless K chose another look in Settings (src/app/look.ts). It is here so
          nothing flashes in the wrong colours before the app is there. -->
     <script>
@@ -13,7 +13,7 @@
         if (look === 'dark' || (look === 'phone' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.dataset.look = 'dark';
           document.querySelector('meta[name=color-scheme]').content = 'dark';
-          document.querySelector('meta[name=theme-color]').content = '#101614';
+          document.querySelector('meta[name=theme-color]').content = '#15100c';
         }
       } catch { /* no store here, so nothing was chosen */ }
     </script>
