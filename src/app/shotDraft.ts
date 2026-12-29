@@ -1,5 +1,6 @@
 // The shot being pulled, from Pull shot until it is saved.
-import type { DrinkType, FeedMethod, FlushLevel, Recommendation, ShotPlan, Taste, TasteFlag } from '../engine';
+import { TIMER_STOP_GUARD_MS } from '../config';
+import { defaultRules, type DrinkType, type FeedMethod, type FlushLevel, type Recommendation, type ShotPlan, type Taste, type TasteFlag } from '../engine';
 import { basketRating, beanState } from '../storage/bags';
 import type { Bag, Settings, Shot } from '../storage/types';
 import { draftStore, isEdited, secondsSince } from './draft';
@@ -44,6 +45,7 @@ export interface ShotDraft {
   time_window_s: [number, number];
   recommendation: Recommendation;
   lever_up_at: number | null; // when the timer started, in milliseconds
+  by_ear?: true; // and the sound of the pump started it, not a tap
   time_s: number | null;
   first_drip_s: number | null;
   answers?: ShotAnswers; // once the form has been opened
@@ -66,7 +68,7 @@ const text = (n: number | null | undefined) => (n == null ? '' : String(n));
 // The timer. It writes into answers K has already given only when it measures
 // something, so a time K cleared in the form stays cleared.
 const measured = (d: ShotDraft, times: Partial<Pick<ShotAnswers, 'time_s' | 'first_drip_s'>>) => d.answers && { ...d.answers, ...times };
-export const startShot = (d: ShotDraft, now: number): ShotDraft => ({ ...d, lever_up_at: now, first_drip_s: null, time_s: null, answers: undefined });
+export const startShot = (d: ShotDraft, now: number, by_ear?: true): ShotDraft => ({ ...d, lever_up_at: now, by_ear, first_drip_s: null, time_s: null, answers: undefined });
 export function markDrip(d: ShotDraft, now: number): ShotDraft {
   const first_drip_s = secondsSince(d.lever_up_at!, now);
   return { ...d, first_drip_s, answers: measured(d, { first_drip_s: text(first_drip_s) }) };
@@ -75,7 +77,17 @@ export function stopShot(d: ShotDraft, now: number): ShotDraft {
   const time_s = secondsSince(d.lever_up_at!, now);
   return { ...d, time_s, answers: measured(d, { time_s: text(time_s) }) };
 }
-export const resetTimer = (d: ShotDraft): ShotDraft => ({ ...d, lever_up_at: null, first_drip_s: null, time_s: null, answers: undefined });
+export const resetTimer = (d: ShotDraft): ShotDraft => ({ ...d, lever_up_at: null, by_ear: undefined, first_drip_s: null, time_s: null, answers: undefined });
+// The pump started or stopped (src/app/pump.ts). It also runs for a flush, and when the
+// boiler fills up. So a run that is too short for a shot to learn from doesn't count,
+// unless K tapped for it.
+export function hearPump(d: ShotDraft, what: 'on' | 'off', at: number): { next: 'timing' | 'form' | 'ready'; draft: ShotDraft; ran_s: number } | null {
+  if (what === 'on') return d.lever_up_at === null ? { next: 'timing', draft: startShot(d, at, true), ran_s: 0 } : null;
+  if (d.lever_up_at === null) return null;
+  const ran_s = secondsSince(d.lever_up_at, at);
+  if (d.by_ear && ran_s < defaultRules.esp.guardrails.no_sensitivity_update_if_time_s_outside[0]) return { next: 'ready', draft: resetTimer(d), ran_s };
+  return ran_s * 1000 < TIMER_STOP_GUARD_MS ? null : { next: 'form', draft: stopShot(d, at), ran_s };
+}
 // No timer: K types the time of a shot just pulled. The timer screen may have been
 // open since yesterday, so the shot is dated from now.
 export const typeShot = (d: ShotDraft, now: number): ShotDraft => ({ ...resetTimer(d), typed_at: now });

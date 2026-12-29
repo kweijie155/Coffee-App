@@ -7,8 +7,10 @@ import { beanInput } from '../storage/bags';
 import type { Bag, Bean } from '../storage/types';
 import type { IconName } from '../ui/Icon';
 import { brewSteps, type BrewStep } from './brewSteps';
+import { isShot } from './collection';
 import type { FilterLearning } from './filterLearning';
 import { logUsing, recipeFor, type LearningLog } from './learning';
+import type { LogEntry } from './log';
 import { usingRecipe } from './recipes';
 import { dial, FLUSH } from './words';
 
@@ -65,6 +67,10 @@ export function cupOf(ratio: number | null, rules: Rules = defaultRules): Made {
   const longest = Math.max(...Object.values(rules.esp.roast_baselines).map((b) => b.ratio_range[1]));
   return { what: 'espresso', full: ratio === null ? null : pyRound(Math.min(1, ratio / longest), 2) };
 }
+
+// What a shot or a brew was made in.
+export const madeIn = (e: LogEntry, rules: Rules = defaultRules): Made =>
+  isShot(e) ? cupOf(e.yield_g / e.dose_g, rules) : { what: 'switch', open: !rules.fil.recipes.find((r) => r.id === e.recipe_id)?.steps?.some((s) => s.valve) };
 
 function espressoView(recipe: FoundRecipe | null, e: EspressoCard, rules: Rules): RecipeView {
   const rows: Side[] = [

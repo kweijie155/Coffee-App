@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { beanLook } from '../app/beanLook';
 import { chips, collection, pick, type Coffee, type Order } from '../app/collection';
 import { useData, useNow } from '../app/data';
+import { shelfSupply } from '../app/supply';
 import { toneOf, toneStyle } from '../app/tone';
 import { bagNames } from '../app/words';
 import { AddBag, FirstBag } from '../ui/AddBag';
@@ -11,7 +12,9 @@ import { Choice, Page, SearchField } from '../ui/bits';
 import { CoffeePicture } from '../ui/CoffeePicture';
 import { useGlide } from '../ui/glide';
 import { Icon } from '../ui/Icon';
+import { PlacesCard } from '../ui/PlacesCard';
 import { Shelf } from '../ui/Scenes';
+import { ShelfLeft } from '../ui/WhatsLeft';
 
 // What K looks for. Kept while the app is open, so it is still there on the way back
 // from a coffee, and gone the next day.
@@ -33,6 +36,7 @@ export function Beans() {
   const [{ open, chip, text, order }, set] = useFind();
   const all = useMemo(() => collection(data, now), [data, now]);
   const groups = useMemo(() => chips(all), [all]);
+  const shelf = useMemo(() => shelfSupply(data, now), [data, now]);
   const found = useMemo(() => pick(all, { chip, text, order }), [all, chip, text, order]);
   const of = (state: Coffee['state']) => found.filter((c) => c.state === state);
   const [active, frozen, finished] = [of('active'), of('frozen'), of('finished')];
@@ -69,9 +73,11 @@ export function Beans() {
         </div>
       )}
       {all.length > 0 && found.length === 0 && <p role="status">No coffee like that. <button type="button" className="link" onClick={() => look({ chip: null, text: '' })}>Show all</button></p>}
-      {active.length > 0 && <section className="cards"><h2 className="visually-hidden">Open</h2>{active.map((c) => <BagCard key={c.bean.id} coffee={c} now={now} />)}</section>}
-      {frozen.length > 0 && <section className="cards"><h2>In the freezer</h2>{frozen.map((c) => <BagCard key={c.bean.id} coffee={c} now={now} />)}</section>}
+      {shelf && !chosen && !text.trim() && <ShelfLeft shelf={shelf} />}
+      {active.length > 0 && <section className="cards"><h2 className="visually-hidden">Open</h2>{active.map((c) => <BagCard key={c.bean.id} coffee={c} />)}</section>}
+      {frozen.length > 0 && <section className="cards"><h2>In the freezer</h2>{frozen.map((c) => <BagCard key={c.bean.id} coffee={c} />)}</section>}
       {finished.length > 0 && <section><h2>Finished</h2><FinishedShelf coffees={finished} /></section>}
+      {!chosen && !text.trim() && <PlacesCard coffees={all} />}
     </Page>
   );
 }

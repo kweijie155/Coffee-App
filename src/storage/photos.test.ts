@@ -110,11 +110,11 @@ describe('photos in the backup', () => {
   });
   it('are missing in a file from before photos (version 4), which still imports', async () => {
     const read = await edit((b) => { b.schema_version = 4; delete (b.stores as any).photos; delete b.stores.beans[0].photo; delete b.stores.beans[0].beans_photo; });
-    expect(read).toMatchObject({ ok: true, backup: { schema_version: 6, stores: { photos: [], beans: [{ id: 'b1' }] } } });
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 7, stores: { photos: [], beans: [{ id: 'b1' }] } } });
   });
   it('are read from a file of before the beans had one (version 5)', async () => {
     const read = await edit((b) => { b.schema_version = 5; b.stores.photos.pop(); delete b.stores.beans[0].beans_photo; });
-    expect(read).toMatchObject({ ok: true, backup: { schema_version: 6, stores: { photos: [{ id: 'b1' }], beans: [{ id: 'b1', photo: { colour: kept.colour } }] } } });
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 7, stores: { photos: [{ id: 'b1' }], beans: [{ id: 'b1', photo: { colour: kept.colour } }] } } });
   });
   it('must belong to a coffee', async () => {
     for (const id of ['nobody', 'nobody beans', 'beans', 'b1 bag']) {

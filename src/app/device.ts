@@ -46,8 +46,8 @@ export function holdScreenOn(): () => void {
 export type SaveResult = 'saved' | 'cancelled';
 
 // The share sheet on a phone (Save to Files, AirDrop...), or a download.
-export async function saveFile(name: string, text: string): Promise<SaveResult> {
-  const file = new File([text], name, { type: 'application/json' });
+export const saveFile = (name: string, text: string): Promise<SaveResult> => handOver(new File([text], name, { type: 'application/json' }));
+export async function handOver(file: File): Promise<SaveResult> {
   if (isPhone() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -60,8 +60,27 @@ export async function saveFile(name: string, text: string): Promise<SaveResult> 
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = name;
+  link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return 'saved';
+}
+
+// The share sheet with a text (Messages, WhatsApp, Notes...). Where there is none, the
+// text is copied.
+export async function shareText(text: string): Promise<'shared' | 'cancelled' | 'copied' | 'failed'> {
+  if (isPhone() && navigator.canShare?.({ text })) {
+    try {
+      await navigator.share({ text });
+      return 'shared';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
 }

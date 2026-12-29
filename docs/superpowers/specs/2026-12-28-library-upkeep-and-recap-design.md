@@ -112,13 +112,13 @@ From chapter 12, which already has the intervals. They move into `docs/knowledge
 
 ## 4. The month
 
-`History` gets a card on top for the running month, and each month has a page: cups, days, the longest run of days, coffee used, how many were balanced, the usual ratio, the hour K makes most of them, the coffee of the month, and a calendar with one bean for each day, darker with more cups. Below that, what K's log says.
+`History` gets a card on top for the running month, and each month has a page: cups, days, the longest run of days, coffee used, how many were balanced, the usual ratio, the hour K makes most of them, the coffee of the month, and a calendar with one bean for each day, larger with more cups and in the colour of that day's roast. Below that, what K's log says.
 
 **Share** draws the same page as a picture (1080 x 1350) and hands it to the phone's share sheet. Nothing is uploaded anywhere. The picture has no name on it.
 
 ## 5. Comparing, sharing, repeating
 
-- **Compare** on a shot or a brew: beside it the last balanced one of that bag, or any other K picks. Every number of both, with a mark on what differs and by how much. When more than one thing changed, it says that the taste can't be put down to one of them.
+- **Compare** on a shot or a brew: beside it the last balanced one of that bag, or any other of the same coffee. What differs and by how much, and what is the same folded away. When more than one thing changed, it says that the taste can't be put down to one of them. It is a card on the page, not a panel, so it is there without a tap.
 - **Share** on a recipe card and on the ticket of a balanced shot: the recipe as plain text, in the form this app reads back. A friend with the app can paste it, and anybody else can just read it.
 
 ## 6. What none of them has
@@ -129,7 +129,8 @@ The pump of the Appartamento TCA is a vibratory one. It strokes at the frequency
 
 - On the timer screen: **Listen for the pump**. The phone asks for the microphone. The sound is only measured: nothing is recorded, kept or sent.
 - It first learns how loud the room is, then waits for those peaks together. A voice, music or the grinder has its peaks elsewhere.
-- Heard: the clock starts, set back by the time it took to be sure. Gone: it stops the same way. A short burst is the boiler filling up and is dropped.
+- Heard: the clock starts, set back by the time it took to be sure. Gone: it stops the same way, and the form opens. A run too short for a shot is a flush or the boiler filling up: the timer goes back to 0 and counts the wait after a flush.
+- When something louder hides the pump, the clock runs on. The app never guesses when it stopped.
 - The two buttons keep working all the time. If the app hears nothing, K taps as before.
 - It is off until K tries it, and marked as a try-out: here it can only be tested with made-up sound.
 
@@ -143,12 +144,13 @@ From the weight of the bag, what was used, and how much K uses a day (last 14 da
 
 ### Where they grew
 
-A dotted map of the world on the Beans tab. Each country K had a coffee from is lit, larger with more coffees. A tap shows the coffees from there, and which countries that grow coffee are still open.
+A dotted map of the world on the Beans tab. Each origin K had a coffee from is lit, larger with more coffees. It opens a page: a tap flies to one of four parts of the world, where the names stand beside the places, and shows the coffees from there. For a place K had nothing from yet it says which regions can stand on a bag and how high it is grown, from the glossary.
 
 ### What your log says
 
 Short findings, each with the number of shots behind it, and only when there are enough (`insights` in `espresso_rules.json`):
 
+- how many shots a new bag takes until one is balanced;
 - how much faster or slower the first shot of a session runs than the next one with the same settings;
 - how many seconds one step on the dial is worth;
 - on which days after roasting the balanced shots came;

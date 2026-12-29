@@ -27,7 +27,7 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `08-photo-parsing.md` | How the app reads a photo, label fields, matching rules, dates, non-English roast words, what Claude is asked, image limits |
 | `10-tasting-and-feedback.md` | Two-axis taste input, help text, calibration exercises, refractometer |
 | `11-milk-and-iced.md` | Milk drinks and steaming on the TCA, iced pour-over, AeroPress, cold brew, iced espresso |
-| `12-maintenance.md` | Backflushing, cleaning, no descaling, and which events reset learning |
+| `12-maintenance.md` | Backflushing, cleaning, no descaling, days of use, and which events reset learning |
 | `09-sources.md` | Sources, the review, and known gaps |
 | `data/gear.json` | Machine, grinder, basket, water and storage profiles |
 | `data/espresso_rules.json` | Baselines, modifiers, anchor context, aging, time window, TCA states, feedback rules, guardrails, learning, drink presets |
@@ -35,6 +35,7 @@ Version 1.1, 21 Dec 2026. v1 was reviewed by an independent coffee-expert review
 | `data/conversion.json` | How a recipe for another grinder, machine or brewer is carried over: 30 grinders, grind words, brewers, limits |
 | `data/recipe_library.json` | 48 recipes that roasters, baristas and champions published, each with its page, and what coffee it suits |
 | `data/bean_glossary.json` | Label vocabulary, matching rules and stoplist, date rules, tasting-note priors, origin altitude defaults, growing regions, the words of a printed recipe |
+| `data/maintenance.json` | Upkeep of the machine, the grinder and the water: how often, how, why, and what it does to learning |
 | `data/tasting.json` | Taste labels, help table, reference cups, the two practice exercises, taste reliability check |
 | `data/schemas.json` | JSON Schemas for BeanProfile, Taste, Recommendation, ShotLog, BrewLog, LibraryRecipe |
 | `reference/reference_engine.py` | Executable reference of `07` |

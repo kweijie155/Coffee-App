@@ -1,0 +1,65 @@
+/* Upkeep: what the gear has done, and its jobs. How the rings move is in motion.css. */
+
+/* What the gear has done, under each piece of it */
+.gear-total { display: grid; gap: 10px; }
+.gear-total .scene { max-height: none; }
+.gear-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 25rem; margin-inline: auto; text-align: center; }
+.gear-sums > div { display: flex; flex-direction: column-reverse; }
+.gear-sums dd { font: 600 min(1.875rem, 8.4vw)/1.05 var(--figure); }
+.gear-sums dt { color: var(--muted); font-size: 0.9375rem; }
+.gear-total > .hint { text-align: center; }
+
+/* A job: a drawing that gets dirtier, inside a ring that fills up */
+.job-picture { position: relative; flex: none; display: grid; place-items: center; width: 72px; aspect-ratio: 1; }
+.job-picture > * { grid-area: 1 / 1; }
+.job-disc { width: 77.8%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--sunken); }
+.job-disc svg { display: block; width: 100%; height: 100%; }
+.job-ring { width: 100%; height: 100%; rotate: -90deg; }
+.job-ring circle { fill: none; stroke: var(--line); stroke-width: 5; }
+.job-ring .job-way { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--share)); }
+.job-picture[data-share='0'] .job-way { opacity: 0; }
+.job-picture[data-due] .job-way { stroke: var(--crema); }
+.job-picture.small { width: 52px; }
+
+.job-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.job-words { flex: 1 1 8.5rem; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.job-words h2 { font-size: 1.125rem; line-height: 1.2; }
+.job-words p { font-size: 1rem; }
+.job-words small { color: var(--muted); font-size: 0.9375rem; }
+.job-head > .button { flex: none; }
+.job-due { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 7px; background: var(--warn-soft); color: var(--warn-ink); font-size: 0.9375rem; font-weight: 600; }
+.job-done { display: inline-flex; align-items: center; gap: 3px; margin-left: -3px; color: var(--accent); font-size: 0.9375rem; font-weight: 600; }
+.job-done .icon { width: 1.25rem; height: 1.25rem; }
+.job details > :not(summary) + :not(summary) { margin-top: 12px; }
+.job ol { display: grid; gap: 8px; padding-left: 1.4em; }
+.job summary { margin-block: -6px; }
+.job details[open] > summary { margin-bottom: 0; }
+
+.job-picture .soap { fill: #fff; stroke: #9fc4cf; stroke-width: 1.1; }
+.job-picture .bristles { fill: #ecd9b4; stroke: #b99a68; stroke-width: 0.9; }
+.job-picture .hole { fill: var(--dark); }
+.job-picture .teeth { fill: none; stroke: var(--steel-dim); stroke-width: 2.2; stroke-linecap: round; }
+.job-picture .cartridge { fill: #e2f1f5; stroke: #6fa3b0; stroke-width: 1.6; }
+.job-picture .cartridge-cap { fill: #6fa3b0; }
+.job-picture .cartridge-line { fill: none; stroke: #a9cdd7; stroke-width: 1.6; }
+.job-picture .tank { fill: #a9d6e0; }
+.job-picture .blue-drop { fill: #2f8da3; }
+.job-picture .dirt { fill: #5a3318; }
+.job-picture .dirt.lime { fill: #a39a83; }
+
+/* What isn't a job with a number of days */
+.care { display: grid; gap: 14px; padding: 0; list-style: none; }
+.care li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; }
+.care .icon { grid-row: 1 / 3; width: 1.625rem; height: 1.625rem; margin-top: 1px; color: var(--accent); }
+.care p { grid-column: 2; }
+
+/* On Dial in */
+.banner.with-picture { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.banner.with-picture > .buttons { grid-column: 1 / -1; }
+
+@container (width < 20rem) {
+  .job-head > .button { flex: 1 0 100%; }
+}
+@container (width < 14rem) {
+  .job-picture { width: 60px; }
+}

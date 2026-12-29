@@ -7,6 +7,7 @@ import { Icon, type IconName } from './Icon';
 import { RecipePicture } from './RecipePicture';
 import { Scales } from './Scales';
 import { useSeen } from './seen';
+import { ShareButton } from './ShareButton';
 
 const FIT: Record<NonNullable<FoundRecipe['fit']>, string> = { this_coffee: 'For this coffee', this_roaster: 'For this roaster\'s coffees', similar_coffee: 'For a similar coffee', method: 'For any coffee' };
 const POURS = { theirs: 'Their pours on your Switch', own: 'The app\'s own pours' };
@@ -19,8 +20,9 @@ const Fold = ({ icon, title, children }: { icon: IconName; title: string; childr
 
 // One recipe for a coffee. The app's own (recipe is null) with its numbers, one
 // from elsewhere with theirs beside what they become on K's gear. notes: beside the
-// app's own grind. children: beside the button of the one in use.
-export function RecipeCard({ recipe, view, used, isNew = false, notes, onUse, onRemove, children }: { recipe: FoundRecipe | null; view: RecipeView; used: boolean; isNew?: boolean; notes?: ReactNode; onUse: () => void; onRemove?: () => void; children?: ReactNode }) {
+// app's own grind. share: its text, for somebody else. children: beside the button of
+// the one in use.
+export function RecipeCard({ recipe, view, used, isNew = false, notes, share, onUse, onRemove, children }: { recipe: FoundRecipe | null; view: RecipeView; used: boolean; isNew?: boolean; notes?: ReactNode; share: () => string; onUse: () => void; onRemove?: () => void; children?: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   const seen = useSeen(box);
   const id = cardId(recipe);
@@ -61,6 +63,7 @@ export function RecipeCard({ recipe, view, used, isNew = false, notes, onUse, on
           <span id={`${id}-use`}><svg viewBox="0 0 26 26" aria-hidden="true"><path d="m7 13.5 4.2 4.2L19 9" pathLength="1" /></svg>{used ? 'In use' : 'Use this recipe'}</span>
         </label>
         {used && children}
+        <ShareButton small text={share} what={title} />
         {onRemove && <button type="button" className="icon-button" aria-label={`Remove ${title}`} onClick={onRemove}><Icon name="remove" /></button>}
       </div>
     </article>

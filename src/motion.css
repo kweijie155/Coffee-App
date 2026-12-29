@@ -92,6 +92,7 @@
    is taken away goes to the left while the ones under it close up (glide.ts). */
 .found-list { --x: 28px; animation: settle 280ms var(--ease); }
 .found-list[data-kind='espresso'] { --x: -28px; }
+.compare .sides { --x: -20px; animation: settle 280ms var(--ease); }
 .found.is-new { --y: 48px; animation: enter 480ms 140ms var(--glide) backwards; }
 .card-away { --x: -56px; animation: leave 160ms ease-out both; }
 
@@ -248,8 +249,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .heart .icon-body { transform-box: fill-box; transform-origin: 50% 50%; transition: scale 300ms var(--spring), fill-opacity 120ms ease-out; }
   .heart[aria-pressed='false'] .icon-body { scale: 0.4; transition: scale 160ms ease-out, fill-opacity 120ms ease-out; }
   /* A ticket is about to be torn. */
-  .stub { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
-  .ticket:has(button):active .stub { rotate: -2deg; transition-duration: 80ms; }
+  .stub, .ticket::before { transform-origin: 100% 100%; transition: rotate 260ms var(--ease); }
+  .ticket:has(button):active .stub, .ticket:has(button):active::before { rotate: -2deg; transition-duration: 80ms; }
   /* The map of shots: the line goes on from the last one K saw, each new bead comes out
      when it gets there, and the open ring says three times where to go next. */
   .map.fresh { --start: 420ms; --draw: calc(160ms + min(var(--new), 5) * 110ms); }
@@ -332,6 +333,10 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .scene[data-busy] .relay-way { --dash: -9.1; animation: dashes 420ms linear infinite; }
   .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
   .found.seen[data-used] .poured { animation-name: pour-again; }
+  /* The expected time goes along with the ring. */
+  .expect-scale b { transition: translate 180ms var(--glide); }
+  /* A job is done: its ring runs back, and the dirt goes. */
+  .job-way { transition: stroke-dashoffset 700ms var(--glide), stroke 300ms ease-out, opacity 200ms 500ms ease-out; }
   /* The larger drawings: what stands on the counter is put there, one after another. */
   .piece { transform-box: fill-box; transform-origin: 50% 100%; animation: put-down 500ms calc(140ms + var(--nth, 0) * 110ms) ease-out backwards; }
   .scene > :nth-of-type(2) { --nth: 1; }
@@ -385,7 +390,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .button, .add-bag > *, .icon-button, .list a, .list button, .chip-row button, .choice-row span, .chip-row span, .scale-row span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
   .button:active, .add-bag > :active, .icon-button:active, .chip-row button:active, .choice-row label:active span, .chip-row label:active span, .scale-row label:active span { scale: 0.95; transition-duration: 0ms; }
   /* The timer's colours change at once. Halfway, the time couldn't be read. */
-  .timer-button, .timer .button { transition: scale 260ms var(--ease); }
+  .timer-button, .timer .button, .hearing { transition: scale 260ms var(--ease); }
+  .hearing:active { scale: 0.96; transition-duration: 0ms; }
+  .hearing-bars i { transition: transform 90ms linear; }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
   :is(.photo-window, .in-use-photo) > .window, .shelf a, .which button, .to-coffee .coffee { transition: scale 260ms var(--ease); }
   :is(.photo-window, .in-use-photo):active > .window, .shelf a:active { scale: 0.96; transition-duration: 0ms; }
@@ -441,6 +448,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes lift { 35%, 60% { rotate: -62deg; } }
 @keyframes tilt { 35%, 60% { rotate: -22deg; } }
 @keyframes swell { to { translate: 60px 0; } }
+/* The map of the places: K flies to a part of the world, and its names come out there. */
+@media (prefers-reduced-motion: no-preference) {
+  .world-land { transition: transform 620ms var(--glide); }
+  .world-names { animation: shade 240ms 400ms ease-out backwards; }
+}
 @keyframes rise { 0% { opacity: 0; } 25% { opacity: 0.75; } 85% { opacity: 0.75; } 100% { opacity: 0; translate: 0 calc(-1 * var(--deep)); } }
 @keyframes pour-in { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes dashes { to { stroke-dashoffset: var(--dash); } }
@@ -469,5 +481,6 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; --x: 0px !important; --y: 0px !important; }
   .timer-level { display: none; }
+  .hearing-bars i { transform: none; opacity: calc(0.25 + 0.75 * var(--h, 0)); }
   .sheet { transition: none; animation: shade 200ms ease-out; }
 }

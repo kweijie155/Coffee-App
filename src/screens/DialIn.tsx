@@ -16,6 +16,7 @@ import { differsNow, recipeAgain, repeating, withoutRepeat, type Repeats } from 
 import { sessionState, type SessionState } from '../app/session';
 import { monthsSince } from '../app/setup';
 import { droppedDraft, isTiming, isUnsaved, newShotDraft, readDraft, saveDraft, type ShotDraft } from '../app/shotDraft';
+import { basis, expected } from '../app/whatIf';
 import { bagTitle, clock, daysAgo, dial, DRINK, FEED, flushBrief, PAPER, range, sentence } from '../app/words';
 import { brewMoves, DRINK_TYPES, defaultRules, flushPlan, nextMoves, totalTimeRange, type DrinkType, type Recommendation } from '../engine';
 import { backupReminder } from '../storage/backup';
@@ -35,6 +36,7 @@ import { RecipeDetails } from '../ui/RecipeDetails';
 import { RecipeRow } from '../ui/RecipeRow';
 import { Bar } from '../ui/Scenes';
 import { Sheet } from '../ui/Sheet';
+import { UpkeepNote } from '../ui/UpkeepNote';
 import { CoffeeInUse } from '../ui/WhichCoffee';
 
 const MACHINE_OFF = 'Machine off.';
@@ -89,7 +91,7 @@ export function DialIn() {
   }
   const undoStrip = undo && <UndoStrip undo={undo} onDone={() => setUndo(null)} />;
   // Above the bar with the button, which lies over whatever comes after it.
-  const reminders = <><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
+  const reminders = <><UpkeepNote data={data} now={now} onDone={setUndo} /><TasteNote data={data} now={now} /><BackupNote data={data} now={now} /></>;
 
   async function switchMachine() {
     const on = session.warmupMinutes !== null;
@@ -170,6 +172,7 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
   const { grind, setGrind } = useGrind(`${bag.id} espresso`, plan.grind_setting, last?.id ?? null);
   const { anchor, learned } = learning;
   const first = after ? null : comparedWithLast(data.log, 'espresso', rec, learned, bag, bean, now);
+  const known = basis(data.log, bag, bean, learning, plan, now);
   const { feed_method, grind_rpm } = rec.espresso;
   const anchorRpm = anchor?.context.rpm ?? null;
 
@@ -184,7 +187,7 @@ function Espresso({ data, bag, bean, rec, own, learning, now, session, picked, o
     <>
       <article className="card recipe" aria-label="Espresso recipe">
         <NextMove after={after} headline={first?.title ?? next.headline} why={first?.why ?? next.drift} to={`/shots/${last?.id}`} own={own && { ...own, goOn: () => { setGrind(plan.grind_setting); own.goOn(); } }} />
-        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} tried={currentLog(logUsing(data.log, bean), bag.id).shots} limits={grindLimits(data.settings.chirp_point)} onChange={setGrind}>
+        <GrindDial value={grind} recipe={plan.grind_setting} stands={lastGround(data.log)} before={last ?? newestFirst(data.shots, [])[0]} tried={currentLog(logUsing(data.log, bean), bag.id).shots} limits={grindLimits(data.settings.chirp_point)} run={known && expected(known, grind, plan.yield_g, next.time_window_s)} onChange={setGrind}>
           <Notes tags={[rec.espresso.uncalibrated && 'uncalibrated']} />
         </GrindDial>
         <dl className="stats four">

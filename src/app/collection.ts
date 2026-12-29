@@ -4,9 +4,10 @@ import type { Bag, Bean, Brew, Roaster, Shot } from '../storage/types';
 import type { Data } from './data';
 import { isBalancedBrew } from './filterLearning';
 import { flavours, type FlavourName } from './flavours';
-import { freshness } from './freshness';
+import { freshness, type Freshness } from './freshness';
 import { isBalancedShot, isSince } from './learning';
 import { ms, newestFirst, type LogEntry } from './log';
+import { isLow, supplyOf, type Supply } from './supply';
 import { PROCESS, ROAST } from './words';
 
 export interface Line {
@@ -23,7 +24,8 @@ export interface Coffee {
   state: Bag['status'];
   entries: LogEntry[]; // newest first
   lines: Line[]; // at least one
-  day: number; // how old the beans are
+  fresh: Freshness; // how old the beans of that bag are
+  left: Supply | null; // how many of them are left. null: finished, or its weight isn't known
   last: number; // when it was used last, in milliseconds. A new bag counts
 }
 
@@ -50,7 +52,8 @@ export function collection({ beans, roasters, bags, shots, brews, log }: Pick<Da
       bean, bag, bags: mine, state: bag.status, entries,
       roaster: roasters.find((r) => r.id === bean.roaster_id) ?? null,
       lines: lines.length ? lines : [line(bean.intended_use === 'filter' ? 'filter' : 'espresso', [])],
-      day: freshness(bean, bag, now).day,
+      fresh: freshness(bean, bag, now),
+      left: supplyOf(bag, bean, all, now),
       last: Math.max(ms(bag.created_at), entries.length ? ms(entries[0].timestamp) : 0),
     }];
   });
@@ -69,8 +72,11 @@ const IN_GROUP = 2; // coffees that share a country or a flavour, before it is w
 
 // What each chip keeps. The coffees decide which chips there are, so there is
 // nothing for K to fill in.
-const groupsOf = ({ bean, lines, entries }: Coffee): Record<string, string> => ({
+const groupsOf = ({ bean, lines, entries, state, fresh, left }: Coffee): Record<string, string> => ({
   ...(bean.buy_again && { again: 'Buy again' }),
+  ...(state === 'active' && fresh.state === 'best' && { best: 'At its best' }),
+  ...(state === 'active' && fresh.state === 'resting' && { resting: 'Resting' }),
+  ...(state === 'active' && left && isLow(left) && { low: 'Nearly empty' }),
   ...(lines.some((l) => l.dialed) && { dialed: 'Dialed in' }),
   ...(entries.some(isShot) && { espresso: 'Espresso' }),
   ...(entries.some((e) => !isShot(e)) && { filter: 'Filter' }),
@@ -78,7 +84,7 @@ const groupsOf = ({ bean, lines, entries }: Coffee): Record<string, string> => (
   ...(bean.origin_country && { [`country ${bean.origin_country}`]: bean.origin_country }),
   ...Object.fromEntries(flavours(bean.tasting_notes).flatMap(({ picture }) => (picture ? [[`flavour ${picture}`, FLAVOUR[picture]]] : []))),
 });
-const RANK = ['again', 'dialed', 'espresso', 'filter', 'process', 'country', 'flavour'];
+const RANK = ['again', 'best', 'resting', 'low', 'dialed', 'espresso', 'filter', 'process', 'country', 'flavour'];
 const rank = (id: string) => RANK.indexOf(id.split(' ')[0]);
 
 export function chips(coffees: Coffee[]): Chip[] {
@@ -96,7 +102,7 @@ const said = ({ bean, roaster }: Coffee) => plain([
 
 const ORDER: Record<Order, (a: Coffee, b: Coffee) => number> = {
   last: (a, b) => b.last - a.last,
-  fresh: (a, b) => a.day - b.day || b.last - a.last,
+  fresh: (a, b) => a.fresh.day - b.fresh.day || b.last - a.last,
   name: (a, b) => a.bean.coffee_name.localeCompare(b.bean.coffee_name),
 };
 

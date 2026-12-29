@@ -1,0 +1,112 @@
+{
+  "version": "1.0.0",
+  "_note": "Upkeep of the machine, the grinder and the water (chapter 12). every counts days_of_use, because the sources say 'with daily use': for the machine a day with a shot, for the grinder a day with a shot or a brew. months are calendar months. every null means no reminder until the user sets one. after names what a finished job does to learning: maintenance (guardrails.post_maintenance_shots_excluded), burrs (learning.re_anchor_on) or water_profile (guardrails.no_learning_after_change_of) in espresso_rules.json. includes: jobs that are done along with it.",
+  "jobs": [
+    {
+      "id": "brush_grinder",
+      "name": "Brush the grinder",
+      "on": "grinder",
+      "every": 7,
+      "unit": "days_of_use",
+      "steps": [
+        "Unplug the grinder.",
+        "Brush out the chute and the opening behind it. A few puffs with an air blower help.",
+        "Keep water away from the burrs, the chute and the body."
+      ],
+      "why": "Old grounds go stale, and they change how the coffee flows.",
+      "after": null,
+      "includes": [],
+      "tag": "consensus",
+      "source": "common advice, every week with daily use"
+    },
+    {
+      "id": "backflush_detergent",
+      "name": "Backflush with detergent",
+      "on": "machine",
+      "every": 28,
+      "unit": "days_of_use",
+      "steps": [
+        "Put the blind basket in the portafilter, with half a teaspoon (3 g) of espresso machine detergent at most.",
+        "About 10 times: lever up for 10 s, then down for 10 s.",
+        "Rinse the basket. Then do it 5 or 6 times more with plain water.",
+        "Every third time, put a little food-safe grease on the cam of the lever. The detergent washes it off."
+      ],
+      "why": "Old coffee oil turns rancid and gives every shot a bitter, ashy edge.",
+      "after": "maintenance",
+      "includes": [],
+      "tag": "heuristic",
+      "source": "Clive Coffee says every 1-2 months on an E61, Seattle Coffee Gear every week. This lies between them"
+    },
+    {
+      "id": "shower_screen",
+      "name": "Soak the shower screen",
+      "on": "machine",
+      "every": 30,
+      "unit": "days_of_use",
+      "steps": [
+        "Switch the machine off and let it cool down.",
+        "Take the shower screen and the plate behind it out of the group.",
+        "Soak both for 15-20 minutes in hot water with detergent, then rinse them well.",
+        "Put them back, and let some water run through."
+      ],
+      "why": "When it clogs, the water comes down unevenly, and one side of the coffee gives more than the other.",
+      "after": "maintenance",
+      "includes": [],
+      "tag": "sourced",
+      "source": "Clive Coffee, every month"
+    },
+    {
+      "id": "clean_burrs",
+      "name": "Clean the burrs",
+      "on": "grinder",
+      "every": 75,
+      "unit": "days_of_use",
+      "steps": [
+        "Unplug the grinder.",
+        "Open it as its leaflet shows, and take a photo at every step. That makes it easy to put back.",
+        "Brush the burrs and the chamber. Use no water, and no rice: it can damage the burrs.",
+        "Put everything back the way it was."
+      ],
+      "why": "Oil and fines build up. Then the same number on the dial no longer gives the same grind. Do it sooner after oily or flavoured beans.",
+      "after": "burrs",
+      "includes": ["brush_grinder"],
+      "tag": "consensus",
+      "source": "common advice, every 2-3 months with daily use"
+    },
+    {
+      "id": "water_filter",
+      "name": "Change the water filter",
+      "on": "water",
+      "every": null,
+      "suggested": 6,
+      "unit": "months",
+      "steps": [
+        "Take the old filter out of the tank.",
+        "Prepare the new one as its box says. Most are soaked or rinsed first.",
+        "Put it in, and let a cup of water run through the group."
+      ],
+      "why": "A used-up filter lets the hardness through again. That makes scale in the boiler and changes the taste.",
+      "after": "water_profile",
+      "includes": [],
+      "tag": "consensus",
+      "source": "shops give the softener for Rocket's tank 6-12 months, or 100 litres. Yours depends on the filter and on your water"
+    }
+  ],
+  "after_every_session": {
+    "text": "After every session, backflush with plain water 2 or 3 times, 10 s each. It clears oil and grounds from the group.",
+    "tag": "sourced",
+    "source": "Clive Coffee"
+  },
+  "as_needed": [
+    {
+      "text": "Change the group gasket when it leaks, or when the portafilter has to turn much further than before.",
+      "tag": "consensus",
+      "source": "common practice"
+    }
+  ],
+  "never": {
+    "text": "Don't descale the machine. Rocket advises against it: many descalers corrode the metal inside and are hard to rinse out. Filtered water keeps the scale away.",
+    "tag": "sourced",
+    "source": "Rocket's manual"
+  }
+}

@@ -1,0 +1,34 @@
+import { useId, type CSSProperties, type Ref } from 'react';
+import { BARE, HEIGHT, WIDTH, type Mark } from '../app/poster';
+import { paintStyle, toneOf, toneStyle } from '../app/tone';
+import type { Bean } from '../storage/types';
+
+// The poster of a month on the screen (src/app/poster.ts). One element for each mark,
+// in the same order, because the picture K shares takes its colours from here. It has
+// the colour of the coffee of the month (bean, null in a month without). words: all of it, for VoiceOver.
+export function Poster({ marks, bean, photo, words, ref }: { marks: Mark[]; bean: Bean | null; photo: string | null; words: string; ref: Ref<SVGSVGElement> }) {
+  const clip = useId();
+  const own = bean?.photo?.colour;
+  const style = bean ? { ...toneStyle(toneOf(bean)), ...(own && paintStyle(own)) } : undefined;
+  return (
+    <svg ref={ref} className={['poster', bean && 'toned', own && 'own'].filter(Boolean).join(' ')} viewBox={`0 0 ${WIDTH} ${bean ? HEIGHT : BARE}`} role="img" aria-label={words} style={style} data-process={bean?.process_normalised ?? 'none'}>
+      {marks.map((m, i) => {
+        const [x, y, scale, turn, mirrored] = m.at ?? [];
+        const look = {
+          className: m.look, 'data-roast': m.roast, style: m.day === undefined ? undefined : { '--day': m.day } as CSSProperties,
+          transform: m.at && `translate(${x} ${y}) rotate(${turn}) scale(${mirrored ? -scale! : scale} ${scale})${m.look.startsWith('bean') ? ' translate(-256 -256)' : ''}`,
+        };
+        if ('text' in m) return <text key={i} {...look} x={m.x} y={m.y} fontSize={m.size} textAnchor={m.anchor}>{m.text}</text>;
+        if ('photo' in m) {
+          return (
+            <g key={i} {...look}>
+              <clipPath id={clip}><rect x={m.x} y={m.y} width={m.width} height={m.height} rx={m.round} /></clipPath>
+              {photo && <image href={photo} x={m.x} y={m.y} width={m.width} height={m.height} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />}
+            </g>
+          );
+        }
+        return <path key={i} {...look} d={m.d} strokeWidth={m.line} />;
+      })}
+    </svg>
+  );
+}

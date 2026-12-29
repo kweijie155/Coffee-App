@@ -83,6 +83,7 @@ App behaviour:
 - Below the minimum, warn and suggest waiting or brewing filter instead. `[heuristic]`
 - Show how fresh a coffee is: resting, ready, at its best, past its peak. The best days are the typical peak in the table (`peak_days` in `espresso_rules.json`); medium-light and medium-dark lie between their neighbours. Only shown, no recipe uses them. `[consensus; heuristic between]`
 - If the bag gives its own rest advice, use it. `[heuristic]`
+- Say how long the beans last at the pace of the last two weeks, and by which day the next bag must be roasted so that it has its minimum rest when this one is empty (`supply` in `espresso_rules.json`). `[heuristic]`
 - Older beans flow faster. The aging model in `07` pre-adjusts grind, counting freezer days as zero and scaling for storage temperature. `[sourced: Clive; heuristic model]`
 
 ## Opened bags

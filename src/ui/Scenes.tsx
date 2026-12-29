@@ -85,6 +85,18 @@ export function Bar({ gap = false }: { gap?: boolean }) {
   );
 }
 
+// The three pieces side by side, each over its own column (Upkeep).
+export function Gear() {
+  return (
+    <Scene height={124}>
+      <Counter y={114} />
+      <On x={58} y={114}>{MACHINE}</On>
+      <On x={170} y={114}>{GRINDER}</On>
+      <On x={283} y={114}>{SWITCH}</On>
+    </Scene>
+  );
+}
+
 export function Shelf() {
   return (
     <Scene height={126}>

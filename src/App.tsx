@@ -14,6 +14,8 @@ import { BrewTimer } from './screens/BrewTimer';
 import { ClaudeSetup } from './screens/ClaudeSetup';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
+import { Month } from './screens/Month';
+import { Places } from './screens/Places';
 import { Recipes } from './screens/Recipes';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
@@ -21,6 +23,7 @@ import { ShotDetails } from './screens/ShotDetails';
 import { ShotForm } from './screens/ShotForm';
 import { TasteCheck } from './screens/TasteCheck';
 import { Timer } from './screens/Timer';
+import { Upkeep } from './screens/Upkeep';
 import { Banner, Technical } from './ui/bits';
 import { Icon, type IconName } from './ui/Icon';
 import { ScreenChange } from './ui/ScreenChange';
@@ -56,15 +59,18 @@ export function App() {
               <Route index element={<DialIn />} />
               <Route path="/bags" element={<Beans />} />
               <Route path="/bags/new" element={<BagForm />} />
+              <Route path="/bags/places" element={<Places />} />
               <Route path="/bags/:id" element={<Coffee />} />
               <Route path="/bags/:id/edit" element={<BagForm />} />
               <Route path="/bags/:id/recipes" element={<Recipes />} />
               <Route path="/shots/:id" element={<ShotDetails />} />
               <Route path="/brews/:id" element={<BrewDetails />} />
               <Route path="/history" element={<History />} />
+              <Route path="/history/:month" element={<Month />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/basket" element={<Basket />} />
               <Route path="/settings/taste" element={<TasteCheck />} />
+              <Route path="/settings/upkeep" element={<Upkeep />} />
               <Route path="/settings/claude" element={<ClaudeSetup />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

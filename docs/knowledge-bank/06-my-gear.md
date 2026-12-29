@@ -9,7 +9,7 @@
 | Type | Heat exchanger (brew and steam at once) | Seattle Coffee Gear |
 | Boiler | 1.8 L copper | Seattle Coffee Gear, Homegrounds |
 | Group | E61, lever activated, Rocket "dual pre-infusion" (static chamber plus mechanical piston) | Clive, Whole Latte Love |
-| Pump | Vibratory, tank-fed | Clive |
+| Pump | Vibratory, tank-fed. It strikes once in every cycle of the mains, 50 times a second in Singapore, which the shot timer can hear | Clive, Kaffeemacher |
 | Brew pressure | 9 bar recommended; adjustable internally, no external OPV | Clive, Whole Latte Love |
 | Portafilter | 58 mm; single and double baskets, blind basket, tamper included | Seattle Coffee Gear, Barista Magazine |
 | Shot timer, brew pressure gauge | None | Seattle Coffee Gear, Homegrounds |
@@ -78,7 +78,7 @@ Rocket doesn't publish the stock basket sizes. One buyer says the Appartamento's
 
 ### Maintenance
 
-See `12-maintenance.md`. Short version: water backflush after each session, detergent backflush every 4 weeks by default, no descaling (Rocket advises against it), no distilled or RO water.
+See `12-maintenance.md`, and `data/maintenance.json` for the numbers. Short version: water backflush after each session, detergent backflush after 28 days of use by default, no descaling (Rocket advises against it), no distilled or RO water.
 
 ## Timemore Sculptor 064S
 

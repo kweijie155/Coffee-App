@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BeanLook } from '../app/beanLook';
+import { beanShape, HOW_IT_LIES } from '../app/beanShape';
 import { paintStyle } from '../app/tone';
 import type { Process, RoastClass } from '../engine';
 
@@ -62,26 +63,18 @@ const SCENES: Record<Process, { back: ReactNode; front?: ReactNode }> = {
   },
 };
 
-// The bean is drawn upright on the app icon's own grid of 512, around its middle.
-const HOW_IT_LIES = 38; // degrees, as on the app icon
-const SHAPES = {
-  long: { rx: 128, ry: 178, seam: 'M256 78c-60 72 60 122 0 178s-60 106 0 178' },
-  round: { rx: 150, ry: 168, seam: 'M256 88c-16 57 16 111 0 168s-16 111 0 168' },
-};
-
 export function Bean({ look, y, scale, shadow }: { look: Pick<BeanLook, 'round' | 'tilt' | 'flip'>; y: number; scale: number; shadow: boolean }) {
-  const { rx, ry, seam } = SHAPES[look.round ? 'round' : 'long'];
+  const { rx, ry, seam, lit, dim, shine } = beanShape(look.round);
   const turn = HOW_IT_LIES + look.tilt;
-  const half = (sweep: 0 | 1) => `${seam}A${rx} ${ry} 0 0 ${sweep} 256 ${256 - ry}Z`;
   return (
     <g className="bean" style={{ transformOrigin: `32px ${y}px` }}>
       {shadow && <ellipse className="bean-shadow" cx={33.5} cy={y + 2.6} rx={rx * scale} ry={ry * scale * 0.95} transform={`rotate(${turn} 33.5 ${y + 2.6})`} />}
       <g transform={`translate(32 ${y}) rotate(${turn}) scale(${look.flip ? -scale : scale} ${scale}) translate(-256 -256)`}>
-        <path className="bean-lit" d={half(1)} />
-        <path className="bean-dim" d={half(0)} />
+        <path className="bean-lit" d={lit} />
+        <path className="bean-dim" d={dim} />
         <ellipse className="bean-edge" cx="256" cy="256" rx={rx - 4} ry={ry - 4} />
         <path className="bean-line" d={seam} transform="translate(256 256) scale(.93) translate(-256 -256)" />
-        <path className="bean-shine" d={`M${256 - rx * 0.62} ${256 - ry * 0.52}q${-rx * 0.24} ${ry * 0.42} ${-rx * 0.06} ${ry * 0.86}`} />
+        <path className="bean-shine" d={shine} />
       </g>
     </g>
   );

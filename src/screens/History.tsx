@@ -9,6 +9,7 @@ import { dayName, localDate } from '../lib/dates';
 import { Page } from '../ui/bits';
 import { LastDays } from '../ui/LastDays';
 import { LogList } from '../ui/LogList';
+import { MonthCard } from '../ui/MonthCard';
 import { Notebook } from '../ui/Scenes';
 
 // Years of shots take a moment to draw, so the older ones follow while K scrolls
@@ -20,7 +21,8 @@ let last = PART;
 
 export function History() {
   const { key } = useLocation();
-  const { shots, brews, beans, roasters } = useData();
+  const data = useData();
+  const { shots, brews, beans, roasters } = data;
   const [rows, setRows] = useState(() => shown.get(key) ?? (isBackTap() ? last : PART));
   const end = useRef<HTMLDivElement>(null);
   const more = rows < shots.length + brews.length;
@@ -41,6 +43,7 @@ export function History() {
   return (
     <Page title="History">
       {days.size === 0 && <section className="empty"><Notebook /><h2>Nothing logged yet</h2><p>Every shot and brew you log shows up here, newest first.</p><Link className="button primary" to="/">Go to Dial in</Link></section>}
+      {days.size > 0 && <MonthCard data={data} now={now} />}
       {recent && <LastDays days={recent} />}
       {[...days].map(([day, list]) => (
         <section key={day}>

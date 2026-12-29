@@ -14,12 +14,18 @@ A phone app for dialing in coffee at home, for espresso and filter. It runs in t
 - **Use a recipe from elsewhere.** 48 published ones come with the app, each with its source. One from the bag or a website can be pasted. All are carried over to that gear.
 - **Time the shot or brew, say how it tasted,** and get one change for the next one, with the reason.
 - **See where the shots are going.** A small map over the grinder dial shows each one by its grind and its taste.
-- **Go back to what worked.** Every shot is linked to its coffee, and "Use again" puts its recipe back on Dial in.
-- It learns the grinder from what is logged.
+- **Go back to what worked.** Every shot is linked to its coffee, and "Use again" puts its recipe back on Dial in. Two shots can be put side by side.
+- **Ask "what if?"** While the dial is turned, the card says how long the shot would take there. It learns the grinder from what is logged.
+- **Keep both hands on the machine.** The shot timer can start and stop by the sound of the pump. This is a try-out.
+- **Know when to buy the next bag.** The app counts what is left and says from which day a new bag should be roasted, so it has rested in time.
+- **Look back.** Each month becomes a picture to share. A map shows where the coffees grew, and "What your log says" lists what the app finds in the shots.
+- **Look after the gear.** Reminders for cleaning count the days the machine was used.
 
 ![The Beans tab, a coffee's page, Dial in with the map of the shots, and a shot](docs/screenshots/beans-and-dial-in.jpg)
 
 ![A photo of a bag fills in its details, the collection with the photos of the bags, recipes from roasters and baristas, and one of them carried over to this gear](docs/screenshots/photo-and-recipes.jpg)
+
+![A month as a picture, where the coffees grew, what if on the dial, and upkeep](docs/screenshots/month-map-and-upkeep.jpg)
 
 ## Work on it
 

@@ -9,6 +9,7 @@
 }
 @media (prefers-color-scheme: dark) {
   .toned { --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
+  .ticket::before { --card-light: var(--card-dark); }
 }
 .toned :focus-visible { outline-color: var(--ink); }
 
@@ -57,6 +58,44 @@
 .pane > .label { aspect-ratio: auto; }
 /* It stays in the space between the words and the window, however long they are. */
 .sticker { position: absolute; left: -14px; bottom: -7px; display: grid; place-items: center; width: 52px; height: 52px; rotate: -9deg; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 14px/0.95 var(--figure); text-align: center; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+
+/* How many cups are left: a badge on the other corner, with a ring that empties */
+.cups-left { position: absolute; right: -11px; top: -13px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--bag-lit); color: var(--ink); box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+.cups-left > * { grid-area: 1 / 1; }
+.cups-left svg { width: 100%; height: 100%; rotate: -90deg; }
+.cups-left circle { fill: none; stroke: var(--line); stroke-width: 4; }
+.cups-left .cups-way { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--share)); }
+.cups-left[style*='--share: 0;'] .cups-way { opacity: 0; }
+.cups-left span { display: grid; font: 600 12px/1 var(--figure); text-align: center; }
+.cups-left b { font-size: 19px; line-height: 0.95; }
+.cups-left.low { background: #8a3d12; color: #fff; --line: rgb(255 255 255 / 0.3); --ink: #fff; }
+
+/* All open bags together, over the cards */
+.shelf-left { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 4px; padding: 10px 14px; border-radius: 16px; background: var(--accent-soft); }
+.shelf-left .jar { width: 42px; }
+.beans .shelf-left h2 { margin: 0; font-size: 1.125rem; line-height: 1.2; }
+.shelf-left p { font-size: 0.9375rem; line-height: 1.35; }
+.shelf-left.soon { background: var(--warn-soft); color: var(--warn-ink); }
+
+/* What's left, on the page of a coffee: a jar whose beans sink */
+.left-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.left-cups { font: 600 1.25rem/1.1 var(--figure); }
+.left-cups .figure { font-size: 3.25rem; line-height: 0.9; }
+.jar { display: block; width: 104px; overflow: visible; }
+.jar-back { fill: var(--sunken); }
+.jar-beans { transform: translateY(var(--sunk)); }
+.jar-lit { fill: var(--lit); }
+.jar-dim { fill: var(--dim); }
+.jar-seams { fill: none; stroke: var(--seam); stroke-width: 1.3; stroke-linecap: round; }
+.jar-glass { fill: none; stroke: var(--control); stroke-width: 2.4; }
+.jar-shine { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; opacity: 0.4; }
+.jar-lid { fill: #d6a868; stroke: #a97c43; stroke-width: 1.2; }
+.jar-grain { fill: none; stroke: #a97c43; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.left-facts { list-style: none; display: grid; gap: 10px; }
+.left-facts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.left-facts .icon { width: 1.375rem; height: 1.375rem; margin-top: 1px; color: var(--accent); }
+.whats-left summary { margin-block: -6px; }
+.whats-left details[open] > summary { margin-bottom: 4px; }
 
 /* The coffee in use on Dial in: the top of its bag, so its numbers stay in view. The
    name can take two lines, and the roaster is there when it takes one. */
@@ -128,13 +167,21 @@
 /* What worked: a ticket, with the grind on the part to tear off */
 .tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ticket { --bite: 8px; position: relative; display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); filter: drop-shadow(0 1px 1.5px rgb(20 26 24 / 0.28)); }
-.ticket > * { padding: 12px; mask: radial-gradient(circle var(--bite) at var(--hole) 0, #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at var(--hole) 100%, #0000 97%, #000); }
-.stub { --hole: 100%; display: grid; align-content: space-between; gap: 6px; border-radius: 12px 0 0 12px; background: var(--bag); }
+/* The paper is two pictures under the words, with a bite out of each corner at the tear.
+   A mask on the parts themselves would cut off the button, which reaches over all of it. */
+.ticket::before, .ticket::after { content: ''; min-width: 0; mask: radial-gradient(circle var(--bite) at var(--hole) 0, #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at var(--hole) 100%, #0000 97%, #000); }
+.ticket::before { --hole: 100%; grid-area: 1 / 1; border-radius: 12px 0 0 12px; background: var(--card-light); }
+.ticket::after { --hole: 0%; grid-area: 1 / 2; border-radius: 0 12px 12px 0; background: linear-gradient(var(--control) 50%, transparent 0) 0 6px / 1.5px 8px repeat-y, var(--surface); }
+.ticket > * { z-index: 1; padding: 12px; }
+.stub { grid-area: 1 / 1; display: grid; align-content: space-between; gap: 6px; }
 .stub h2 { display: flex; align-items: center; gap: 6px; margin: 0; font: 600 0.9375rem/1.4 system-ui, -apple-system, sans-serif; }
 .stub h2 .icon { width: 20px; height: 20px; }
 .stub p { color: var(--muted); font-size: 0.875rem; line-height: 1; }
+.ticket .stub { position: relative; z-index: 2; pointer-events: none; } /* over the button's area, for Share. A tap beside that is for the button. */
+.stub .share-small { position: absolute; right: 2px; bottom: 0; margin: 0; pointer-events: auto; color: var(--ink); }
+.stub .share-small .icon { width: 22px; height: 22px; }
 .stub b { display: block; margin-bottom: 3px; color: var(--ink); font-size: 2.125rem; line-height: 0.95; }
-.ticket-rest { --hole: 0%; display: grid; align-content: space-between; gap: 10px; padding-left: 16px; border-radius: 0 12px 12px 0; background: linear-gradient(var(--control) 50%, transparent 0) 0 6px / 1.5px 8px repeat-y, var(--surface); }
+.ticket-rest { grid-area: 1 / 2; display: grid; align-content: space-between; gap: 10px; padding-left: 16px; }
 .ticket dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
 .ticket dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .ticket dt { color: var(--muted); font-size: 0.875rem; line-height: 1.2; }
@@ -166,6 +213,7 @@
 .line-taste .bead { position: static; flex: none; width: 13px; height: 13px; margin: 0; border-width: 2px; }
 
 /* Finding one */
+.find .choice-row span { font-size: min(0.875rem, 5.6vw); } /* "Freshest" stays one word with large text */
 .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .chip-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 22px; background: none; font-weight: 500; }
 .chip-row button small { color: var(--muted); font-size: 0.875rem; }
@@ -195,12 +243,14 @@
   .bag-card.open { --pane: 116px; }
   .take > span { display: none; }
   .sticker { left: -10px; }
+  .cups-left { right: -9px; }
   .line-amounts { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Large text: the window stands above the name. */
 @container (width < 15rem) {
   .bag-card { --pane: 116px; --beside: 0px; }
   .bag-top { grid-template-columns: minmax(0, 1fr); }
+  .bag-lines a { flex-wrap: wrap; gap: 0 10px; padding-block: 8px; }
   .bag-top .window { order: -1; margin-bottom: 12px; }
   .pictures { float: none; width: var(--pane); margin: 0 0 20px 12px; }
   .take { right: auto; left: calc(100% - 30px); white-space: nowrap; }
@@ -208,7 +258,8 @@
   .hill-word { display: none; }
   /* The ticket has its tear line across. */
   .ticket { grid-template-columns: minmax(0, 1fr); }
-  .ticket > * { mask: radial-gradient(circle var(--bite) at 0 var(--hole), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--hole), #0000 97%, #000); }
-  .stub { border-radius: 12px 12px 0 0; }
-  .ticket-rest { padding-left: 12px; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, var(--control) 50%, transparent 0) 6px 0 / 8px 1.5px repeat-x, var(--surface); }
+  .ticket::before, .ticket::after { mask: radial-gradient(circle var(--bite) at 0 var(--hole), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--hole), #0000 97%, #000); }
+  .ticket::before { border-radius: 12px 12px 0 0; }
+  .ticket::after { grid-area: 2 / 1; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, var(--control) 50%, transparent 0) 6px 0 / 8px 1.5px repeat-x, var(--surface); }
+  .ticket-rest { grid-area: 2 / 1; padding-left: 12px; }
 }

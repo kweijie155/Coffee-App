@@ -32,6 +32,13 @@ it('moves to the side of the tab', () => {
   expect(moveBetween('/', '/history', false)).toBe('right');
   expect(moveBetween('/settings', '/bags', false)).toBe('left');
 });
+it('goes to the side from one month to another', () => {
+  expect(moveBetween('/history/2026-12', '/history/2026-11', false)).toBe('left');
+  expect(moveBetween('/history/2026-12', '/history/2027-01', false)).toBe('right');
+  expect(moveBetween('/history', '/history/2026-12', false)).toBe('forward');
+  expect(moveBetween('/history/2026-12', '/history', false, true)).toBe('back');
+});
+
 it('goes back when K taps Back, also between two screens that are as deep', () => {
   expect(moveBetween('/shots/s1', '/bags/b1', false)).toBe('forward');
   expect(moveBetween('/bags/b1', '/shots/s1', false, true)).toBe('back');

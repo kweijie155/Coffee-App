@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useData, useNow, type Data } from '../app/data';
+import { useData, useNow, useStored, type Data } from '../app/data';
 import { activeFilterAnchor, filterAnchorCandidate } from '../app/filterLearning';
 import { activeAnchor, anchorCandidate } from '../app/learning';
 import { monthsSince } from '../app/setup';
+import { howFar, nextUp, upkeep } from '../app/upkeep';
 import { basketWords, dial, FEED, PAPER, range } from '../app/words';
 import { useHelper } from '../claude/useHelper';
 import { APP_VERSION } from '../config';
@@ -13,17 +14,19 @@ import { changeSettings, logEvent, PAPERS } from '../storage/db';
 import type { Anchor, AppEvent, FilterAnchor } from '../storage/types';
 import { AnchorCard, AnchorFacts, anchorSource, FilterAnchorCard, FilterAnchorFacts } from '../ui/AnchorCard';
 import { Banner, Choice, Field, Heading, Page, Tick } from '../ui/bits';
+import { AFTER, RESTART } from '../ui/jobDone';
+import { JobPicture } from '../ui/JobPicture';
 import { RoomTemp } from '../ui/RoomTemp';
 import { SavedNumber } from '../ui/SavedNumber';
 import { BackupSection } from './BackupSection';
 
 const { grinder: { rpm, dial: turns }, filter_brewer: brewer } = defaultRules.gear;
-const RESTART = 'The app then starts learning your grinder again. Your log stays in History.';
 
 export function Settings() {
   const data = useData();
   const { settings } = data;
   const [screenChanged, setScreenChanged] = useState(false);
+  const [byEar, setByEar] = useStored('pump-timer', false);
   // Before anything is logged there is nothing to start again.
   const sure = (question: string, logged: unknown[]) => logged.length === 0 || window.confirm(`${question} ${RESTART}`);
 
@@ -43,6 +46,8 @@ export function Settings() {
         <SavedNumber key={`espresso_rpm ${settings.espresso_rpm}`} label="Grinder RPM for espresso" unit="RPM" saved={settings.espresso_rpm} valid={(n) => n >= rpm.min && n <= rpm.max} problem={`Your grinder runs from ${rpm.min} to ${rpm.max} RPM.`} onSave={(espresso_rpm) => void changeSettings({ espresso_rpm })} hint={`${range([rpm.min, rpm.max], 'RPM')}. Keep it the same from shot to shot.`} />
         <Tick label="I use a puck screen" checked={settings.puck_screen} onChange={changeScreen} />
         {screenChanged && <Banner tone="warn"><strong>Test your basket again.</strong><span>The space above the coffee has changed, so the largest dose may have too.</span><Link className="button small" to="/settings/basket">Do the coin test</Link></Banner>}
+        <Tick label="The sound of the pump starts and stops the shot timer" checked={byEar} onChange={setByEar} />
+        <p className="hint">A try-out: it knows how such a pump sounds, but it hasn't met yours yet. The buttons keep working. The phone listens only while the shot timer is open, and nothing is recorded or sent. Music from another app can stop for it.</p>
         <SavedNumber key={`chirp_point ${settings.chirp_point}`} label="Chirp point (optional)" saved={settings.chirp_point} valid={(n) => n >= turns.min && n <= turns.max} problem={`Enter a dial setting from ${turns.min} to ${turns.max}.`} onSave={(chirp_point) => void changeSettings({ chirp_point })} hint="The setting where the burrs just start to touch. If you enter it, the app never suggests grinding close to it." />
         <details className="help">
           <summary>How to find it</summary>
@@ -57,6 +62,7 @@ export function Settings() {
         </Field>
       </section>
       <Anchors data={data} />
+      <UpkeepRow data={data} />
       <Changes data={data} sure={(question) => sure(question, [...data.shots, ...data.brews])} />
       <TasteCheckRow data={data} />
       <section className="card">
@@ -116,17 +122,31 @@ function Anchors({ data }: { data: Data }) {
   );
 }
 
-// What the app can't see for itself. Each of these changes what shots can teach
-// (guardrails and learning.re_anchor_on in espresso_rules.json).
+// The job that comes first, and the way to all of them.
+function UpkeepRow({ data }: { data: Data }) {
+  const next = nextUp(upkeep(data, useNow(3_600_000)));
+  return (
+    <section className="card">
+      <Heading icon="brush">Upkeep</Heading>
+      <div className="job-head">
+        {next && <JobPicture {...next} small />}
+        <div className="job-words"><strong>{next ? next.job.name : 'No reminders'}</strong><small>{next ? `${next.due ? 'Due. ' : ''}${howFar(next)}.` : 'You switched them all off.'}</small></div>
+        <Link className="button small" to="/settings/upkeep">Open</Link>
+      </div>
+    </section>
+  );
+}
+
+// What the app can't see for itself, and what isn't upkeep. Each of these changes what
+// shots can teach (guardrails and learning.re_anchor_on in espresso_rules.json).
 function Changes({ data, sure }: { data: Data; sure: (question: string) => boolean }) {
-  const { post_maintenance_shots_excluded: skipped } = defaultRules.esp.guardrails;
   const last = (is: (e: AppEvent) => boolean) => data.events.filter(is).map((e) => e.at).sort().at(-1);
   const field = (name: string) => (e: AppEvent) => e.type === 'gear_changed' && e.detail?.field === name;
   const rows = [
     {
-      name: 'Burrs cleaned, swapped or put back, or the dial reset', note: 'Starts calibration again.', at: last(field('burrs')),
+      name: 'Burrs swapped or put back, or the dial reset', note: 'Starts calibration again.', at: last(field('burrs')),
       record: async () => {
-        const question = 'Did you clean, swap or put back the burrs, or reset the dial?';
+        const question = 'Did you swap or put back the burrs, or reset the dial?';
         // The chirp point was measured from the old zero, so it could be unsafe now.
         const chirp = data.settings.chirp_point !== null;
         if (chirp ? !window.confirm(`${question} ${RESTART} Your chirp point is cleared too, because the dial's zero may have moved.`) : !sure(question)) return;
@@ -135,18 +155,14 @@ function Changes({ data, sure }: { data: Data; sure: (question: string) => boole
       },
     },
     {
-      name: 'Machine backflushed with detergent, or shower screen soaked', note: `The next ${skipped} shots don't teach the app anything.`, at: last((e) => e.type === 'maintenance'),
-      record: () => window.confirm(`Record that you cleaned the machine just now? The app won't learn from the next ${skipped} shots.`) && logEvent('maintenance'),
-    },
-    {
-      name: 'New water, or a new water filter', note: 'The next shot doesn\'t teach the app anything.', at: last(field('water_profile')),
-      record: () => window.confirm('Record that you changed your water just now? The app won\'t learn from the next shot.') && logEvent('gear_changed', { field: 'water_profile' }),
+      name: 'Different water', note: AFTER.water_profile, at: last(field('water_profile')),
+      record: () => window.confirm('Record that you changed your water just now? The app won\'t learn from the next shot.') && logEvent('gear_changed', { field: 'water_profile', job: null }),
     },
   ];
   return (
     <section className="card">
       <Heading icon="wrench">Did something change?</Heading>
-      <p>Record it before your next shot, so the app doesn't blame the coffee.</p>
+      <p>Record it before your next shot, so the app doesn't blame the coffee. Cleaning and a new water filter are under Upkeep.</p>
       {rows.map((r) => (
         <div key={r.name} className="setting-row">
           <div><strong>{r.name}</strong><span>{r.note}{r.at && ` Last recorded ${longDate(localDate(new Date(r.at)))}.`}</span></div>

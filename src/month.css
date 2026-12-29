@@ -1,0 +1,71 @@
+/* The month: its card on History (MonthCard.tsx), its poster (Poster.tsx), and what the
+   log says (Findings.tsx). */
+
+/* The poster is a drawing of 1080 by 1350, so its letters are given in its own units.
+   src/app/picture.ts reads these colours for the picture K can share. */
+.month-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.poster { display: block; width: 100%; border-radius: var(--radius); font-family: var(--figure); font-weight: 600; box-shadow: 0 1px 2px rgb(20 26 24 / 0.2), 0 8px 24px rgb(20 26 24 / 0.12); }
+.poster:not(.toned) { --bag: var(--surface); --bag-fold: var(--line); }
+.poster path { fill: none; }
+.poster .poster-sheet { fill: var(--bag); }
+.poster .poster-ring { stroke: var(--bag-fold); opacity: 0.45; }
+.poster .ink { fill: var(--ink); }
+.poster .soft { fill: var(--muted); }
+.poster .small { font-family: system-ui, -apple-system, sans-serif; font-weight: 400; }
+.poster .tear { stroke: var(--ink); opacity: 0.3; }
+.poster .to-come { fill: var(--muted); opacity: 0.6; }
+.poster .bean-rim { stroke: transparent; }
+.poster .bean-lit { fill: var(--lit); }
+.poster .bean-dim { fill: var(--dim); }
+.poster .paper-front { fill: var(--paper-bag); }
+.poster .paper-side { fill: #1c0d05; }
+.poster .bag-label { fill: var(--label); }
+@media (prefers-color-scheme: dark) {
+  .poster .bean-rim { stroke: rgb(255 255 255 / 0.32); }
+  .month-card ellipse { stroke: rgb(255 255 255 / 0.32); stroke-width: 1.2; }
+}
+.month-steps { display: flex; margin-left: auto; }
+.month-steps .icon-button { margin: 0; }
+.month-steps .icon-button:disabled { opacity: 0.35; }
+.list li > div { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+
+.month-card { display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; line-height: 1.35; box-shadow: 0 1px 1.5px rgb(20 26 24 / 0.24); }
+.month-card.toned { background: var(--bag); }
+.month-card svg:not(.icon) { flex: none; width: 104px; fill: var(--ink); }
+.month-card ellipse { fill: var(--lit); }
+.month-card g path { fill: none; stroke: var(--seam); stroke-width: 1.5; stroke-linecap: round; }
+.month-card circle { opacity: 0.35; }
+.month-card .to-come { opacity: 0.18; }
+.month-card > .icon { width: 20px; height: 20px; }
+
+.findings ul { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); }
+.findings li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.findings li:last-child { padding-bottom: 0; }
+.findings li > p:first-child { font-weight: 600; }
+.finding-picture svg { display: block; width: 100%; overflow: visible; }
+.finding-picture .tried { fill: var(--surface); stroke: var(--muted); stroke-width: 1.6; }
+.finding-picture .sour { fill: #f3dd5e; stroke: var(--ink); stroke-width: 1.2; }
+.finding-picture .bitter { fill: #a5714a; }
+.finding-picture .balanced { fill: var(--accent); }
+.finding-picture .span { fill: var(--accent-soft); }
+.finding-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; color: var(--muted); font-size: 0.875rem; }
+.time-bars { display: grid; gap: 6px; }
+.time-bars p { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3.25rem; align-items: center; gap: 10px; }
+.time-bars span { color: var(--muted); font-size: 0.9375rem; }
+.time-bars i { width: calc(var(--part) * 100%); height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--control) calc(var(--same) * 100% - 1px), var(--accent) 0); }
+.time-bars b, .liked b { font-size: 1.1875rem; }
+.liked, .liked dl { display: grid; gap: 8px; }
+.liked dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 10px; }
+.liked dt { color: var(--muted); font-size: 0.9375rem; }
+.liked dd { display: grid; grid-template-columns: minmax(0, 1fr) 3.25rem; align-items: center; gap: 10px; }
+.liked-line { position: relative; height: 2px; border-radius: 1px; background: var(--line); }
+.liked i { box-sizing: border-box; width: 14px; height: 14px; border: 2.5px solid var(--muted); border-radius: 50%; background: var(--surface); }
+.liked .you { border-color: var(--accent); background: var(--accent); }
+.liked-line i { position: absolute; top: 50%; margin: -7px; }
+.liked-key { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.875rem; }
+.liked-key .app { margin-left: 10px; }
+@container (width < 18rem) {
+  .time-bars p, .liked dl > div { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .time-bars span, .liked dt { grid-column: 1 / -1; }
+  .liked dd { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; }
+}

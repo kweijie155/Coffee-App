@@ -6,6 +6,7 @@ import espressoJson from '../../docs/knowledge-bank/data/espresso_rules.json';
 import filterJson from '../../docs/knowledge-bank/data/filter_rules.json';
 import gearJson from '../../docs/knowledge-bank/data/gear.json';
 import libraryJson from '../../docs/knowledge-bank/data/recipe_library.json';
+import maintenanceJson from '../../docs/knowledge-bank/data/maintenance.json';
 import tastingJson from '../../docs/knowledge-bank/data/tasting.json';
 import type { AnchorContext, AltitudeBand, FlushLevel, FoundRecipe, Process, RoastClass } from './types';
 
@@ -57,6 +58,8 @@ export interface EspressoRules {
   altitude_bands_masl: Record<AltitudeBand, number[]>;
   min_rest_days: Record<RoastClass, number> & { tag: string };
   peak_days: Record<RoastClass, number[]> & { tag: string }; // the first and the last
+  supply: { pace_days: number; min_days_used: number; low_cups: number; tag: string };
+  insights: { min_bags: number; min_sessions: number; same_time_s: number; min_pairs: number; min_shots: number; tag: string };
   tca_mapping: {
     preset_temps_c_nominal: Record<string, number>;
     auto_select_presets: number[];
@@ -300,7 +303,7 @@ export interface GearRules {
     brewer_offsets_steps_from_filter_anchor: Record<string, number | string>;
   };
   filter_brewer: { id: string; name: string; size: string; material: string; paper: string };
-  machine: { name: string; brew_pressure_bar: { value: number }; baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
+  machine: { name: string; pump_sound: { strokes_per_s: number; tag: string }; brew_pressure_bar: { value: number }; baskets: { coin_test: { doses_g: number[]; step_g: number; coin_mm: number; tag: string } } };
   storage: { default_if_unknown: number; aircon_default: number; valid_range_c: number[] };
 }
 
@@ -353,6 +356,28 @@ export interface LibraryRules {
   recipes: LibraryRecipe[];
 }
 
+// maintenance.json: what the machine, the grinder and the water need, and how often.
+export interface UpkeepJob {
+  id: string;
+  name: string;
+  on: 'machine' | 'grinder' | 'water';
+  every: number | null; // null: no reminder until K sets one
+  suggested?: number; // where K's own number starts, for a job without one
+  unit: 'days_of_use' | 'months';
+  steps: string[];
+  why: string;
+  after: 'maintenance' | 'burrs' | 'water_profile' | null; // what it does to learning
+  includes: string[]; // jobs that are done along with it
+  tag: string;
+  source: string;
+}
+export interface UpkeepRules {
+  jobs: UpkeepJob[];
+  after_every_session: { text: string; tag: string; source: string };
+  as_needed: { text: string; tag: string; source: string }[];
+  never: { text: string; tag: string; source: string };
+}
+
 export interface Rules {
   esp: EspressoRules;
   fil: FilterRules;
@@ -360,6 +385,7 @@ export interface Rules {
   tasting: TastingRules;
   conv: ConversionRules;
   lib: LibraryRules;
+  upkeep: UpkeepRules;
 }
 
 // A plain "as" (not "as unknown as") makes TypeScript compare each JSON file
@@ -377,4 +403,5 @@ export const defaultRules: Rules = {
   tasting: tastingJson as TastingRules,
   conv: conversionJson as ConversionRules,
   lib: libraryJson as LibraryRules,
+  upkeep: maintenanceJson as UpkeepRules,
 };

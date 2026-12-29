@@ -98,8 +98,8 @@ export function totals(data: LogData): { shots: number; brews: number; ground_g:
 export function dueNow(states: JobState[], laterUntil: string | null, today: string): JobState | null;
 ```
 
-- [ ] Tests: days of use, not days; machine days are days with a shot, grinder days with anything; counts from `since` when never done; the old `maintenance` event counts for both machine jobs it stood for; K's own interval and switched off; only the most overdue one is offered; "Later" holds until tomorrow.
-- [ ] Screen, reminder, the questions before burrs and detergent as in Settings. Commit.
+- [x] Tests: days of use, not days; machine days are days with a shot, grinder days with anything; counts from `since` when never done; the old `maintenance` event counts for both machine jobs it stood for; K's own interval and switched off; only the most overdue one is offered; "Later" holds until tomorrow.
+- [x] Screen, reminder, the questions before burrs and detergent as in Settings. Commit.
 
 ## Task 8: what if
 
@@ -109,47 +109,49 @@ Files: `src/engine/learn.ts` (`timeAt`) + test, `src/ui/GrindDial.tsx`, `DialIn.
 export function timeAt(shot: TimedShot, setting: number, yield_g: number, b: number, rules?: Rules): number; // seconds from lever up
 ```
 
-- [ ] Tests: the same setting gives the same time; finer is slower by the factor the grinder has; more in the cup takes longer the way the time window does; it undoes `stepsToTarget`.
-- [ ] The line beside the ring. Commit.
+- [x] Tests: the same setting gives the same time; finer is slower by the factor the grinder has; more in the cup takes longer the way the time window does; it undoes `stepsToTarget`.
+- [x] The line beside the ring. Commit.
 
 ## Task 9: how much is left, and when to buy
 
 Files: `espresso_rules.json` (`supply`), new `src/app/supply.ts` + test, `BagCard.tsx`, `Coffee.tsx`, `Beans.tsx`, `collection.ts` (chips "At its best", "Resting", "Nearly empty").
 
-- [ ] Tests: grams left from shots and brews of that bag; cups by K's usual dose; the last day at the pace of two weeks; the day the next bag has to be roasted; frozen bags don't run out; no weight, no answer; used more than the bag held.
-- [ ] Commit.
+- [x] Tests: grams left from shots and brews of that bag; cups by K's usual dose; the last day at the pace of two weeks; the day the next bag has to be roasted; frozen bags don't run out; no weight, no answer; used more than the bag held.
+- [x] Commit.
 
 ## Task 10: compare and share
 
-Files: new `src/app/sideBySide.ts` + test, `src/ui/CompareSheet.tsx`, `src/app/share.ts` + test, `ShotDetails.tsx`, `BrewDetails.tsx`, `RecipeCard.tsx`, `Ticket.tsx`.
+Files: new `src/app/compareTwo.ts` + test, `src/ui/Compare.tsx`, `src/ui/ShareButton.tsx`, `src/app/share.ts` + test, `ShotDetails.tsx`, `BrewDetails.tsx`, `RecipeCard.tsx`, `Ticket.tsx`.
 
-- [ ] Tests: rows, differences and their words; more than one change says so; the balanced one is the first choice, else the one before; a shot as text reads back with `parseRecipes`.
-- [ ] Commit.
+- [x] Tests: rows, differences and their words; more than one change says so; the balanced one is the first choice, else the one before; a shot as text reads back with `parseRecipes`.
+- [x] Commit.
 
 ## Task 11: the month and what the log says
 
 Files: new `src/app/recap.ts`, `src/app/insights.ts` + tests, `espresso_rules.json` (`insights`), `src/screens/Month.tsx`, `src/ui/Poster.tsx`, `src/app/picture.ts`, `History.tsx`.
 
-- [ ] Tests: cups, days, the longest run also across the night, grams, balanced share, the hour, the coffee of the month, an empty month, the first and last day; findings only with enough shots.
-- [ ] The poster is one SVG: on the screen and in the picture. Commit.
+- [x] Tests: cups, days, the longest run also across the night, grams, balanced share, the hour, the coffee of the month, an empty month, the first and last day; findings only with enough shots.
+- [x] The poster is one list of marks (`src/app/poster.ts`), drawn by the screen as SVG and by a canvas for the picture. An SVG can't be used as the picture itself: it can't load the app's font there. Commit.
 
 ## Task 12: where they grew
 
-Files: new `src/app/places.ts` + test, `src/ui/worldDots.ts` (made once from Natural Earth, public domain), `src/screens/Places.tsx`, `Beans.tsx`.
+Files: new `src/app/places.ts` + test, `src/app/worldDots.ts` (made once from Natural Earth, public domain), `src/screens/Places.tsx`, `Beans.tsx`.
 
-- [ ] Tests: every country in the glossary has a place on the map; blends and unknown origins are counted apart.
-- [ ] Commit.
+- [x] Tests: every country in the glossary has a place on the map; blends and unknown origins are counted apart; the names on the map don't cover each other.
+- [x] Commit.
 
 ## Task 13: the timer hears the pump
 
-Files: new `src/app/pump.ts` + test, `src/app/listen.ts`, `gear.json` (`machine.pump_strokes_per_s`), `src/screens/Timer.tsx`, `src/ui/Hearing.tsx`.
+Files: new `src/app/pump.ts` + test, `src/app/listen.ts`, `gear.json` (`machine.pump_sound`), `src/screens/Timer.tsx`, `src/ui/Hearing.tsx`.
 
 ```ts
-export function pumpEar(sampleRate: number, strokes: number): { hear(samples: Float32Array, at_s: number): 'on' | 'off' | null; level: number };
+export interface Heard { what: 'on' | 'off' | 'lost'; at: number }
+export function pumpEar(sampleRate: number, strokes: number): { hear(samples: Float32Array, end: number): Heard | null; bars: number[]; ready: boolean };
 ```
 
-- [ ] Tests with made-up sound: on and off within 0.3 s; quiet and loud rooms; a voice, a grinder, music and running water don't start it; a short burst is dropped; a pump that was already running.
-- [ ] In the browser with a sound file as the microphone. Commit.
+- [x] Tests with made-up sound: on and off within 0.3 s; quiet and loud rooms; a voice, a grinder, music and running water don't start it; a short burst is dropped; a pump that was already running.
+- [x] Real recordings of rooms, water, dishes and voices: nothing but a pump may start it.
+- [x] In the browser with a sound file as the microphone. Commit.
 
 ## Task 14: checks, documents, publish
 

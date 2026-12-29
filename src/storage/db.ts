@@ -33,6 +33,12 @@ export class CoffeeDb extends Dexie {
       events: 'id, type, at',
     });
     this.version(2).stores({ photos: 'id' });
+    // An app that was here before upkeep counts from now on, so nothing is overdue on
+    // the first morning.
+    this.version(3).stores({}).upgrade(async (t) => {
+      const row = (await t.table('settings').get('main')) as Settings | undefined;
+      if (row) await t.table('settings').put({ ...row, upkeep: { since: new Date().toISOString(), every: {} } });
+    });
   }
 }
 
@@ -55,6 +61,7 @@ export const defaultSettings: Settings = {
   filter_paper: defaultRules.gear.filter_brewer.paper,
   taste_calibration: null,
   setup_done: [],
+  upkeep: { since: null, every: {} },
 };
 
 export async function getSettings(d: CoffeeDb = db): Promise<Settings> {

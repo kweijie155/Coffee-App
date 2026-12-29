@@ -256,6 +256,7 @@ Vegetal and stale add a note instead of a change (`flag_notes` in `tasting.json`
 | What to learn | How | Starting value |
 |---|---|---|
 | Grinder sensitivity | Model `ln(time_s - first_drip_s) = a - b * setting_steps` per bag, feed method and RPM. Fit `b` as the median of pairwise slopes where only grind changed, shrunk toward the prior with weight n / (n + 3). `steps = round((ln(t_actual) - ln(t_target)) / b)` | b = 0.13 per step (about 3 s per step around a 21 s flow phase) `[heuristic]` |
+| Expected time | The same model the other way round: `time = first_drip + (last_time - first_drip) * exp(-b * steps) + (yield - last_yield) / late_flow_g_per_s`, where `steps` leaves out what the beans' age asks for since then. From the last shot of the bag with this dose and RPM that counts for the sensitivity. Shown beside the dial and never used for a suggestion; no number under 12 s or over 60 s | `[heuristic]` |
 | Per-bag dialed offset | dialed setting minus predicted setting, averaged over the bag's balanced shots | 0 |
 | Modifier weights | Once ≥ 8 dialed bags, ridge regression of dialed offset on bean features, blended with priors | Tables above |
 | Similar-coffee lookup | Must match roast class, process, decaf, bean state and species group. Then the same coffee, the same roaster, the same altitude band and the most recent win, in that order. Start from its dialed offset (`learning.similar_coffee`) | home-barista advice `[sourced]` |

@@ -1,0 +1,43 @@
+/* Where K's coffees grew: the map (WorldMap.tsx), its page (Places.tsx) and its card on
+   the Beans tab (PlacesCard.tsx). The panel is dark in both modes, like the other
+   instruments, and a place K had a coffee from is lit in the colour of a light roast. */
+.world-panel { --glows: #f0b869; position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: var(--ring); color: var(--ring-ink); text-decoration: none; }
+.world { display: block; width: 100%; font-family: var(--figure); font-weight: 600; font-size: 14px; }
+.world path { fill: none; stroke-linecap: round; stroke: #43554e; }
+.world-land .lit { stroke: var(--glows); }
+.world-land .beyond { stroke-opacity: 0.3; }
+.world-land .chosen { stroke: var(--ring-now); }
+.world .glow { fill: var(--glows); opacity: 0.28; }
+.world-names text { fill: var(--ring-quiet); stroke: var(--ring); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
+.world-names circle { fill: var(--ring); stroke: var(--ring-quiet); stroke-width: 1.8; }
+.world-names .lead { stroke: var(--ring-quiet); stroke-width: 1; }
+.world-names .lit text { fill: var(--ring-ink); }
+.world-names .lit circle { fill: var(--glows); stroke: var(--ring); }
+.world-names .chosen text { fill: var(--ring-ink); }
+.world-names .chosen circle { fill: var(--ring-now); stroke: var(--ring); }
+.world-names .lit .count { fill: #1b2421; stroke: none; font-size: 13px; }
+.world-sum { position: absolute; left: 14px; bottom: 8px; margin: 0; color: var(--ring-quiet); }
+.world-sum b { font: 600 2rem/1 var(--figure); color: var(--ring-ink); }
+.world-out { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 0; border-radius: 22px; background: rgb(243 247 245 / 0.14); color: var(--ring-ink); font-weight: 600; }
+.world-out .icon { width: 20px; height: 20px; }
+
+.regions { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.regions button { display: grid; align-content: space-between; gap: 6px; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: inherit; text-align: left; }
+.regions strong { font: 600 1.1875rem/1.2 var(--figure); }
+.regions span { color: var(--muted); font-size: 0.9375rem; }
+.region-beads { display: flex; flex-wrap: wrap; gap: 4px; }
+.region-beads i { width: 11px; height: 11px; border: 1.6px solid var(--control); border-radius: 50%; }
+.region-beads .lit { border-color: #9a6523; background: #e0a24e; }
+
+.places .none-yet:not([aria-pressed='true']) { color: var(--muted); }
+.places .chip-row b { font: 600 1.0625rem/1 var(--figure); margin-left: 6px; }
+.place ul { list-style: none; margin: 0 -8px; }
+.place li + li { border-top: 1px solid var(--line); }
+.place li a { display: flex; align-items: center; gap: 12px; padding: 10px 8px; color: inherit; text-decoration: none; }
+.place li .icon { width: 20px; height: 20px; color: var(--muted); }
+.place li strong .icon { width: 0.95em; height: 0.95em; margin-left: 0.35em; vertical-align: -0.12em; color: inherit; }
+.place-fact { display: flex; gap: 8px; color: var(--muted); font-size: 0.9375rem; }
+.place-fact .icon { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+/* On the narrowest phones the drawing is smaller, so its letters are larger in it. */
+@container (width < 19rem) { .world { font-size: 16px; } }
+@container (width < 18rem) { .regions { grid-template-columns: minmax(0, 1fr); } }

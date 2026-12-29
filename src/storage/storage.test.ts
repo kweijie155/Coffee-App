@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recommend } from '../engine';
 import { espressoFound, v60Found } from '../engine/testRecipes';
@@ -92,7 +93,7 @@ describe('a backup from before calibration (version 1)', () => {
     await d.settings.put(old as never);
     expect(await readBackup(await exported())).toMatchObject({ ok: true, backup: { stores: { settings: [{ setup_done: [], taste_calibration: null }] } } });
   });
-  const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done', 'filter_paper'];
+  const NEW = ['basket_id', 'max_dose_passing_coin_test_g', 'taste_calibration', 'setup_done', 'filter_paper', 'upkeep'];
   it('still imports, with every shot, and asks the setup questions', async () => {
     const read = await edit((b) => {
       b.schema_version = 1;
@@ -103,9 +104,9 @@ describe('a backup from before calibration (version 1)', () => {
     });
     expect(read).toMatchObject({ ok: true });
     if (!read.ok) return;
-    expect(read.backup.schema_version).toBe(6);
+    expect(read.backup.schema_version).toBe(7);
     expect(read.backup.stores.shots).toHaveLength(2);
-    expect(read.backup.stores.settings[0]).toEqual({ ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000 });
+    expect(read.backup.stores.settings[0]).toEqual({ ...defaultSettings, basket_rated_g: 18, espresso_rpm: 1000, upkeep: { since: now.toISOString(), every: {} } });
   });
   it('does not fill gaps in a file of today\'s version', async () => {
     expect((await edit((b) => { delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
@@ -121,10 +122,62 @@ describe('a backup from before brews could be logged (version 2)', () => {
   };
   it('still imports, with the paper K uses', async () => {
     const read = await edit(old);
-    expect(read).toMatchObject({ ok: true, backup: { schema_version: 6, stores: { settings: [{ filter_paper: 'hario_tabbed', basket_rated_g: 18 }], anchors: [{ id: 'a1' }] } } });
+    expect(read).toMatchObject({ ok: true, backup: { schema_version: 7, stores: { settings: [{ filter_paper: 'hario_tabbed', basket_rated_g: 18 }], anchors: [{ id: 'a1' }] } } });
   });
   it('does not fill any other gap', async () => {
     expect((await edit((b) => { old(b); delete (b.stores.settings[0] as any).setup_done; })).ok).toBe(false);
+  });
+});
+
+describe('beans that K weighed', () => {
+  const weigh = (weighed: unknown) => edit((b) => { (b.stores.bags[0] as any).weighed = weighed; });
+  it('are in the file', async () => {
+    const weighed = { g: 0, at: now.toISOString() };
+    expect(await weigh(weighed)).toMatchObject({ ok: true, backup: { stores: { bags: [{ weighed }] } } });
+  });
+  it.each<[string, unknown, RegExp]>([
+    ['less than nothing', { g: -1, at: now.toISOString() }, /weighed/],
+    ['no time', { g: 100 }, /weighed/],
+    ['a time that is none', { g: 100, at: 'yesterday' }, /bags.*weighed/],
+  ])('are refused with %s', async (_name, weighed, problem) => {
+    const read = await weigh(weighed);
+    expect(read.ok ? '' : read.problems.join(' ')).toMatch(problem);
+  });
+});
+
+describe('upkeep', () => {
+  it('is in the file: what K did and K\'s own intervals', async () => {
+    await d.events.add({ id: 'e4', type: 'upkeep', at: now.toISOString(), detail: { job: 'brush_grinder' } });
+    await changeSettings({ upkeep: { since: now.toISOString(), every: { water_filter: 6, brush_grinder: null } } }, {}, d);
+    expect(await readBackup(await exported())).toMatchObject({ ok: true, backup: { stores: { settings: [{ upkeep: { every: { water_filter: 6, brush_grinder: null } } }] } } });
+  });
+  it('counts from the day a file of before it was saved (version 6)', async () => {
+    const read = await edit((b) => { b.schema_version = 6; delete (b.stores.settings[0] as any).upkeep; });
+    expect(read).toMatchObject({ ok: true, backup: { stores: { settings: [{ basket_rated_g: 18, upkeep: { since: now.toISOString(), every: {} } }] } } });
+  });
+  it.each<[string, unknown, RegExp]>([
+    ['an interval of no days', { since: null, every: { brush_grinder: 0 } }, /every/],
+    ['a start that is no time', { since: 'last week', every: {} }, /upkeep/],
+  ])('refuses %s', async (_name, upkeep, problem) => {
+    const read = await edit((b) => { (b.stores.settings[0] as any).upkeep = upkeep; });
+    expect(read.ok ? '' : read.problems.join(' ')).toMatch(problem);
+  });
+  it('starts on the day the app is updated, so nothing is overdue on the first morning', async () => {
+    const old = new Dexie('before-upkeep');
+    old.version(2).stores({ settings: 'id', roasters: 'id, name', beans: 'id, roaster_id', bags: 'id, bean_id, status', shots: 'id, bag_id, timestamp', brews: 'id', recommendations: 'id, bag_id', anchors: 'id', events: 'id, type, at', photos: 'id' });
+    const { upkeep: _u, ...row } = { ...defaultSettings, puck_screen: true };
+    await old.table('settings').put(row);
+    await old.table('shots').put(shot());
+    old.close();
+    const before = Date.now();
+    const updated = new CoffeeDb('before-upkeep');
+    const { puck_screen, upkeep } = await getSettings(updated);
+    expect(puck_screen).toBe(true);
+    expect(Date.parse(upkeep.since!)).toBeGreaterThanOrEqual(before);
+    expect(await updated.shots.count()).toBe(1);
+  });
+  it('counts everything in an app that is new on this phone', async () => {
+    expect((await getSettings(new CoffeeDb('brand-new'))).upkeep).toEqual({ since: null, every: {} });
   });
 });
 
@@ -140,7 +193,8 @@ describe('recipes from elsewhere', () => {
   });
   it('are not needed: a file from before them (version 3) still imports as it is', async () => {
     const before = JSON.parse(await exported()).stores;
-    expect(await edit((b) => { b.schema_version = 3; })).toMatchObject({ ok: true, backup: { schema_version: 6, stores: before } });
+    before.settings[0].upkeep.since = now.toISOString();
+    expect(await edit((b) => { b.schema_version = 3; })).toMatchObject({ ok: true, backup: { schema_version: 7, stores: before } });
   });
   it.each<[string, (b: any) => void, RegExp]>([
     ['a shot of a recipe its coffee does not have', (b) => { b.stores.shots[1].recipe_id = 'gone'; }, /1 shots were pulled with a recipe that is not in the file/],
