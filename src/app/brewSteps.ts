@@ -70,6 +70,8 @@ export interface BrewMoment {
   water: number; // how much of the brew's water is in the brewer
   line: number; // how high it comes with this pour
   served: number; // how much has run through, into the server
+  wet: number; // how high the water has stood until now
+  blooms: boolean; // the coffee swells: the first water is in, and it waits for the next
   waited: number; // how much of the wait for the next step is over, 0 to 1
   hand: 'stir' | 'swirl' | null; // what K does now, besides pouring
 }
@@ -77,26 +79,26 @@ export interface BrewMoment {
 // Behind the closed valve the water stays. With the valve open it has run through
 // by the next pour, and after the last one by the time the brew should be done.
 // pours: how long the water of one pour takes to go in, when the valve is open.
-function levels(steps: BrewStep[], done: number, elapsed: number, pours: number): Pick<BrewMoment, 'water' | 'line' | 'served'> {
+function levels(steps: BrewStep[], done: number, elapsed: number, pours: number): Pick<BrewMoment, 'water' | 'line' | 'served' | 'wet'> {
   const flows = steps.filter((s, i) => i === 0 || s.g || s.valve !== steps[i - 1].valve);
-  let [poured, held] = [0, 0]; // before the pour
+  let [poured, held, wet] = [0, 0, 0]; // before the pour
   for (const [i, { at_s, water: after, valve }] of flows.entries()) {
     const full = held + after - poured;
     const ends = flows[i + 1]?.at_s ?? done;
+    const lasts = Math.max(1, ends - at_s);
+    const rise = valve === 'open' && after > poured ? Math.min(pours, lasts / 2) : 0;
+    const left = (s: number) => (valve === 'closed' ? full : full * Math.max(0, 1 - s / lasts));
+    const line = left(rise);
     if (elapsed >= ends && i < flows.length - 1) {
-      [poured, held] = [after, valve === 'open' ? 0 : full];
+      [poured, held, wet] = [after, valve === 'open' ? 0 : full, Math.max(wet, line)];
       continue;
     }
-    if (valve === 'closed') return { water: full, line: full, served: after - full };
-    const lasts = Math.max(1, ends - at_s);
-    const rise = after > poured ? Math.min(pours, lasts / 2) : 0;
-    const left = (s: number) => full * Math.max(0, 1 - s / lasts);
-    const [since, line] = [elapsed - at_s, left(rise)];
-    if (since >= rise) return { water: left(since), line, served: after - left(since) };
+    const since = elapsed - at_s;
+    if (since >= rise) return { water: left(since), line, served: after - left(since), wet: Math.max(wet, line) };
     const water = held + ((line - held) * since) / rise;
-    return { water, line, served: poured + ((after - poured) * since) / rise - water };
+    return { water, line, served: poured + ((after - poured) * since) / rise - water, wet: Math.max(wet, water) };
   }
-  return { water: 0, line: 0, served: 0 };
+  return { water: 0, line: 0, served: 0, wet: 0 };
 }
 
 export function brewMoment(steps: BrewStep[], target: [number, number], elapsed: number, pours = 0): BrewMoment {
@@ -106,6 +108,7 @@ export function brewMoment(steps: BrewStep[], target: [number, number], elapsed:
   const since = elapsed - step.at_s;
   const [, hand = null] = step.say.toLowerCase().match(/\b(stir|swirl)/) ?? [];
   const by_hand = since - (step.g ? pours : 0); // first the water goes in
+  const [first, second] = steps.filter((s) => s.g);
   return {
     step,
     next,
@@ -113,6 +116,7 @@ export function brewMoment(steps: BrewStep[], target: [number, number], elapsed:
     phase: next ? 'steep' : elapsed < target[0] ? 'drain' : elapsed <= target[1] ? 'inside' : 'late',
     ...levels(steps, target[1], elapsed, pours),
     waited: Math.min(1, since / ((next?.at_s ?? target[0]) - step.at_s)),
+    blooms: second !== undefined && elapsed >= first.at_s + pours && elapsed < second.at_s,
     hand: by_hand >= 0 && by_hand < HAND_S ? (hand as BrewMoment['hand']) : null,
   };
 }
