@@ -8,6 +8,7 @@ import { db, getSettings } from '../storage/db';
 import type { Anchor, BackupState, FilterAnchor } from '../storage/types';
 import { buildLog, type LearningLog } from './learning';
 import { byTime, type LogData } from './log';
+import { watchOpening } from './opens';
 
 // roasters by name, bags newest first, shots and brews oldest first.
 export interface Data extends LogData {
@@ -18,8 +19,9 @@ export interface Data extends LogData {
 
 const DataContext = createContext<Data | null>(null);
 
-// after: the first screen waits for this too.
-export function DataProvider({ after, children }: { after: Promise<unknown> | null; children: ReactNode }) {
+// after: the first screen waits for this too. stuck: what K sees while the phone doesn't
+// open what the app saved. If the data comes after all, the app goes on by itself.
+export function DataProvider({ after, stuck, children }: { after: Promise<unknown> | null; stuck: (why: Error) => ReactNode; children: ReactNode }) {
   const data = useLiveQuery(async (): Promise<Data> => {
     const [settings, backup, roasters, beans, bags, shots, brews, events, anchors] = await Promise.all([
       getSettings(), db.settings.get('backup'), db.roasters.toArray(), db.beans.toArray(), db.bags.toArray(), db.shots.toArray(), db.brews.toArray(), db.events.toArray(), db.anchors.toArray(),
@@ -38,9 +40,13 @@ export function DataProvider({ after, children }: { after: Promise<unknown> | nu
     const log = buildLog(rows);
     return { ...rows, backup: backup as BackupState | undefined, log, rules: log.rules };
   }, []);
+  const missing = !data;
+  const [why, setWhy] = useState<Error | null>(null);
+  useEffect(() => (missing ? watchOpening(db, setWhy) : undefined), [missing]);
   const [waits, setWaits] = useState(after !== null);
   useEffect(() => void after?.then(() => setWaits(false)), [after]);
-  if (!data || waits) return null;
+  if (waits) return null;
+  if (!data) return why && stuck(why);
   return <DataContext.Provider value={data}>{children}</DataContext.Provider>;
 }
 

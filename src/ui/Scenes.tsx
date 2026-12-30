@@ -109,6 +109,15 @@ export function Shelf() {
   );
 }
 
+const CUP = (
+  <On x={262} y={132}>
+    <path className="scene-steam" d="M-10-58c-5-7 5-10 0-17" /><path className="scene-steam" d="M4-60c-5-7 5-10 0-17" />
+    <path className="china edge" d="M-28-50h50v20a20 20 0 0 1-20 20h-10a20 20 0 0 1-20-20Z" />
+    <path className="wire china-wire" d="M22-42h6a9 9 0 0 1 0 18h-7" />
+    <rect className="china edge" x="-38" y="-8" width="70" height="7" rx="3.5" />
+  </On>
+);
+
 const scribble = (x: number, y: number, waves: number) => `M${x} ${y}q4-7 8 0${'t8 0'.repeat(waves)}`;
 export function Notebook() {
   return (
@@ -124,12 +133,28 @@ export function Notebook() {
         <path className="written" pathLength="1" d={scribble(72, 79, 5)} />
         <g className="pencil"><path className="pencil-wood" d="M121 78l4-11 7 7Z" /><path className="pencil-body" d="M125 67l33-33 7 7-33 33Z" /><path className="pencil-end" d="M158 34l5-5a3 3 0 0 1 4 0l3 3a3 3 0 0 1 0 4l-5 5Z" /><path className="dark" d="M121 78l1.5-4 2.5 2.5Z" /></g>
       </g>
-      <On x={262} y={132}>
-        <path className="scene-steam" d="M-10-58c-5-7 5-10 0-17" /><path className="scene-steam" d="M4-60c-5-7 5-10 0-17" />
-        <path className="china edge" d="M-28-50h50v20a20 20 0 0 1-20 20h-10a20 20 0 0 1-20-20Z" />
-        <path className="wire china-wire" d="M22-42h6a9 9 0 0 1 0 18h-7" />
-        <rect className="china edge" x="-38" y="-8" width="70" height="7" rx="3.5" />
-      </On>
+      {CUP}
+    </Scene>
+  );
+}
+
+// The same notebook, shut. Its cover only lifts a little and falls back.
+export function ShutBook() {
+  return (
+    <Scene>
+      <Counter y={132} />
+      <g transform="rotate(-5 128 78)">
+        <rect className="leather-back" x="58" y="24" width="140" height="104" rx="6" />
+        <rect className="page-paper" x="56" y="22" width="140" height="104" rx="5" />
+        <g className="cover">
+          <rect className="leather" x="54" y="20" width="140" height="104" rx="6" />
+          <path className="leather-fold" d="M60 20h9v104h-9a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6Z" />
+          <rect className="page-paper" x="88" y="44" width="64" height="46" rx="4" />
+          <g transform="translate(120 67) rotate(38)"><ellipse className="jar-bean" rx="8.5" ry="12" /><path className="jar-seam" d="M0-12c-4 4.8 4 8.2 0 12s-4 7.2 0 12" /></g>
+        </g>
+        <path className="strap" d="M173 19v110" />
+      </g>
+      {CUP}
     </Scene>
   );
 }

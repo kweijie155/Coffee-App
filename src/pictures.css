@@ -183,6 +183,10 @@
 .pencil-wood { fill: #f0d3a5; }
 .pencil-body { fill: #e8b23c; }
 .pencil-end { fill: #d9736a; }
+.leather { fill: var(--bean); }
+.leather-back { fill: var(--bean-line); }
+.leather-fold { fill: var(--bean-line); opacity: 0.6; }
+.strap { fill: none; stroke: var(--bean-line); stroke-width: 7; }
 .scene-steam { fill: none; stroke: var(--control); stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
 .grounds { fill: var(--bean); }
 .holes { fill: none; stroke: var(--steel-lit); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 0.1 8.4; }

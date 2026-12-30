@@ -27,6 +27,11 @@ export const MAP_SHOTS = 8;
 // How many days the picture on top of History looks back, with today.
 export const LAST_DAYS = 14;
 
+// How long the phone may take to open what the app saved, before K is told. That takes
+// a fraction of a second. It is shorter than the 5 s after which the opening of the app
+// leaves by itself (index.html), so the opening still parts for the message.
+export const SLOW_OPEN_MS = 4000;
+
 // The shape of the export file. Raise it, and add a step to migrate() in
 // src/storage/backup.ts, whenever a store changes shape.
 export const SCHEMA_VERSION = 7;
