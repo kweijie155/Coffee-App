@@ -1,5 +1,6 @@
 // The colours of a coffee's card. Whatever K's bag looks like, the text on it can
 // be read, in light and dark mode.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bean } from '../storage/testData';
 import type { BagColour } from '../storage/types';
@@ -51,13 +52,15 @@ describe('the shades of a card', () => {
 });
 
 describe('the drawn bag of a coffee with a photo', () => {
+  // The cards it lies on, as they are in the stylesheet now
+  const [card, nightCard] = [...readFileSync('src/styles.css', 'utf8').matchAll(/^\s*--surface:\s*(#\w{6});/gm)].map((m) => m[1]);
   it('stands out from the page and from its own label, whatever its colour', () => {
     for (let hue = 0; hue < 360; hue += 12) for (const chroma of [0, 0.08, 0.2]) for (let n = 0; n <= 10; n++) {
       const colour: BagColour = { hue, chroma, light: n / 10 };
       const p = paint(colour);
       const at = JSON.stringify(colour);
-      expect(contrast(p.light.bag, '#ffffff'), `on white ${at}`).toBeGreaterThan(2);
-      expect(contrast(p.dark.bag, '#1a2320'), `at night ${at}`).toBeGreaterThan(2);
+      expect(contrast(p.light.bag, card), `by day ${at}`).toBeGreaterThan(2);
+      expect(contrast(p.dark.bag, nightCard), `at night ${at}`).toBeGreaterThan(2);
       for (const s of Object.values(p)) expect(contrast(s.bag, s.label), `label ${at}`).toBeGreaterThan(1.8);
     }
   });

@@ -86,6 +86,25 @@ describe('the ground colour', () => {
 });
 
 describe('the style files', () => {
+  // A variable that is registered with @property takes only one kind of value. The browser
+  // drops any other without a word: once no card had a shadow, because the shadows' colour
+  // had the name of a number.
+  it('give every registered variable a value of its own kind', () => {
+    const all = readdirSync('src').filter((f) => f.endsWith('.css')).map((f) => read(`src/${f}`)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const taken = '^(?:var|calc|min|max|clamp|color-mix|inherit|initial)\\b|';
+    const kinds: Record<string, RegExp> = {
+      '<number>': new RegExp(`${taken}^-?[\\d.]+$`),
+      '<length>': new RegExp(`${taken}^-?[\\d.]+[a-z]+$|^0$`),
+      '<length-percentage>': new RegExp(`${taken}^-?[\\d.]+(?:[a-z]+|%)$|^0$`),
+      '<color>': new RegExp(`${taken}^#|^(?:rgb|hsl|oklch|oklab)\\(|^transparent$`),
+    };
+    const registered = [...all.matchAll(/@property (--[\w-]+) \{ syntax: '([^']+)'/g)];
+    expect(registered.length).toBeGreaterThan(5);
+    for (const [, name, kind] of registered) {
+      expect(kinds, `${name} is a ${kind}`).toHaveProperty([kind]);
+      for (const [, value] of all.matchAll(new RegExp(`[\\s;{]${name}:\\s*([^;}]+)`, 'g'))) expect(value.replace('!important', '').trim(), `${name}, a ${kind}`).toMatch(kinds[kind]);
+    }
+  });
   // K: "The turquoise background is throwing me off." Water is a quiet slate blue now.
   it('have no turquoise and no greenish grey', () => {
     for (const file of readdirSync('src').filter((f) => f.endsWith('.css'))) {

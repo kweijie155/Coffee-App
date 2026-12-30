@@ -4,7 +4,7 @@
 /* The poster is a drawing of 1080 by 1350, so its letters are given in its own units.
    src/app/picture.ts reads these colours for the picture K can share. */
 .month-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: var(--radius); }
-.poster { display: block; width: 100%; border-radius: var(--radius); font-family: var(--figure); font-weight: 600; box-shadow: 0 1px 2px rgb(var(--shade) / 0.2), 0 8px 24px rgb(var(--shade) / 0.12); }
+.poster { display: block; width: 100%; border-radius: var(--radius); font-family: var(--figure); font-weight: 600; box-shadow: 0 1px 2px rgb(var(--shadow) / 0.2), 0 8px 24px rgb(var(--shadow) / 0.12); }
 .poster:not(.toned) { --bag: var(--surface); --bag-fold: var(--line); }
 .poster path { fill: none; }
 .poster .poster-sheet { fill: var(--bag); }
@@ -31,7 +31,7 @@
 
 /* Its paper lies behind it, so the poster can fold up into it (ScreenChange.tsx). */
 .month-card { position: relative; isolation: isolate; display: flex; align-items: center; gap: 16px; padding: 14px 10px 14px 16px; border-radius: var(--radius); color: var(--ink); text-decoration: none; line-height: 1.35; }
-.month-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 1.5px rgb(var(--shade) / 0.24); }
+.month-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); box-shadow: 0 1px 1.5px rgb(var(--shadow) / 0.24); }
 .month-card.toned::after { background: var(--bag); }
 .month-card svg:not(.icon) { flex: none; width: 104px; fill: var(--ink); }
 .month-card ellipse { fill: var(--lit); }

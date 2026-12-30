@@ -233,7 +233,7 @@ The app has the colours of its own icon: espresso and gold. Before, green button
 | Accent | Bronze | Links, icons, focus |
 | Dark panels | Espresso with a gold needle | The grinder's ring, the last two weeks, the maps |
 | Timers | Gold in the window, brick red after it | The whole screen, so it can be seen from the machine |
-| Green | Small, and never a button | A balanced cup |
+| Green | Small, and never a button | A balanced cup, and a time that fits the recipe |
 
 - **Light is the default,** also on a phone in dark mode. **Settings > Look** has Light, Dark and Same as phone (`src/app/look.ts`). The dark look has the same roles in near-black espresso.
 - The styles ask `<html data-look="dark">` and never the phone. A few lines in `index.html` set it before anything is drawn, so the app doesn't open with a flash.

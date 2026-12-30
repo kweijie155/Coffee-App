@@ -56,9 +56,9 @@
   --ring-quiet: #bba896;
   --ring-now: #ecb960;
   --ring-good: #abc98a;
-  --shade: 58 34 16; /* shadows: rgb(var(--shade) / 0.2) */
+  --shadow: 58 34 16; /* shadows: rgb(var(--shadow) / 0.2) */
   /* What holds a white card on the page: a soft shadow, and in the dark a thin line */
-  --lift: 0 1px 2px rgb(var(--shade) / 0.1), 0 8px 22px -10px rgb(var(--shade) / 0.2);
+  --lift: 0 1px 2px rgb(var(--shadow) / 0.1), 0 8px 22px -10px rgb(var(--shadow) / 0.2);
   --radius: 18px;
   --bag-lit: var(--sunken); /* a coffee's own colours: src/beans.css */
   --tabs: calc(58px + env(safe-area-inset-bottom));
@@ -117,7 +117,7 @@
   --grounds: #23150b;
   --speck: #a27a54;
   --ring: #0b0705;
-  --shade: 0 0 0;
+  --shadow: 0 0 0;
   --lift: 0 0 0 1px var(--line);
 }
 
@@ -245,7 +245,7 @@ button, summary, select { cursor: pointer; }
 .button.primary:disabled { opacity: 1; background: var(--sunken); color: var(--muted); }
 .action-bar .button { flex: 1 1 auto; gap: 9px; min-height: 54px; font-size: 1.125rem; }
 .action-bar .button.primary { isolation: isolate; }
-.action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(var(--shade) / 0.2), 0 6px 14px -2px rgb(var(--shade) / 0.26); }
+.action-bar .button.primary::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 1px 3px rgb(var(--shadow) / 0.2), 0 6px 14px -2px rgb(var(--shadow) / 0.26); }
 .action-bar > .banner { flex-basis: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .icon-button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 12px; background: none; }
@@ -638,8 +638,8 @@ details.card > :not(summary) + :not(summary) { margin-top: 14px; }
 .timer-level i { position: absolute; inset: -13px 0 auto -160px; height: 14px; background: var(--coffee); mask: var(--waves) repeat-x 0 0 / 160px 14px; }
 .timer-level .far { top: -20px; height: 21px; background: color-mix(in srgb, var(--coffee) 45%, var(--fill)); mask-size: 160px 21px; }
 /* Crema only at the sides, like a rim: across the middle it ran through the numbers. */
-.timer-level span { position: absolute; inset: -24px 0 auto; height: 24px; overflow: hidden; mask: linear-gradient(90deg, #000 8%, transparent 8% 92%, #000 92%); }
-.timer-level span i { top: 5px; height: 19px; background: var(--crema); mask-size: 160px 14px; }
+.timer-level span { position: absolute; inset: -24px 0 auto; height: 25px; overflow: hidden; mask: linear-gradient(90deg, #000 2%, transparent 20% 80%, #000 98%); }
+.timer-level span i { top: 5px; height: 20px; background: var(--crema); mask: var(--waves) repeat-x 0 0 / 160px 14px, linear-gradient(#000 0 0) no-repeat 0 14px; } /* solid below its waves, down to the coffee */
 .timer.inside .timer-level span { display: none; }
 .timer.inside .timer-level { --coffee: var(--go-deep); }
 .timer.ready .timer-level, .timer.late .timer-level { display: none; }

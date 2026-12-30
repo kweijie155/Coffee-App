@@ -60,7 +60,7 @@
 
 /* The stub of a ticket that K has torn off (Ticket.tsx) */
 .torn { z-index: 5; }
-.torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(var(--shade) / 0.5); }
+.torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(var(--shadow) / 0.5); }
 
 /* From one screen to the next. ScreenChange.tsx writes on <html> which way it goes,
    and lays a copy of the old screen over the new one. The new one comes in from the

@@ -20,12 +20,12 @@ The app takes its colours from its own icon: espresso brown and gold.
 | Accent | bronze | links, icons, focus, small marks |
 | Panel | dark espresso with a gold needle | the grinder ring, the two weeks, the map |
 | Timer | gold while the shot is in its window, brick red after it | the whole screen of the shot and the brew timer |
-| Good | moss green, small | a balanced cup |
+| Good | moss green, small | a balanced cup, a time that fits the recipe |
 | Bags | earth colours: sand, terracotta, honey, plum, moss | a coffee's own card and drawing |
 
 Gold is light and brown is dark, so cream words can only be read on the brown part. The gold therefore stays past the words: a wide button has more of it, a small one a corner. A test checks the browns, and the words were measured on the real screens. Press a button and the gold runs further in, as when polished metal is tilted. A main button that can't be used yet is plain beige.
 
-Green stays for one thing: a balanced cup. It is never a button. Turquoise is gone. Water in the drawings is a quiet slate blue, and only inside a drawing.
+Green stays for one thing: this is right (a balanced cup, or a time that fits the recipe). It is never a button. Turquoise is gone. Water in the drawings is a quiet slate blue, and only inside a drawing.
 
 A bag photographed by K still gives its card its colour, but matte: strong colours are toned down, so five bags on one screen look like one shelf.
 
