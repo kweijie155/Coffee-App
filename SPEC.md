@@ -239,7 +239,7 @@ The app has the colours of its own icon: espresso and gold. Before, green button
 - The styles ask `<html data-look="dark">` and never the phone. A few lines in `index.html` set it before anything is drawn, so the app doesn't open with a flash.
 - **The gold stays past the words,** because cream words on gold can't be read. A wide button has more of it than a small one. Under K's finger it runs in further.
 - Colour never says anything alone. The gold and the red of the timers also differ in how light they are, and the words change with them.
-- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar and the installed app start with the same colour.
+- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar and the installed app start with the same colour, and that no two variables share a name: once that took the shadow off every card without an error.
 
 What was tried on the real screens before this was chosen: `docs/superpowers/specs/2026-12-29-espresso-and-gold-design.md`.
 
