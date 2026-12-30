@@ -33,7 +33,7 @@ K sees a film and pictures of it first. Nothing goes live before K says so.
 | C | **Springs** of three weights, as CSS curves worked out from the physics. | `src/styles.css` |
 | D | **Still life**: every few seconds one picture on the screen does something small, such as a glint over the foil. Not while K touches or scrolls, and it rests after a minute without a touch. | `src/app/life.ts` (tested), `src/ui/life.ts` |
 | E | **Icons act**: each icon does what it stands for, once, when its button is pressed or its part of the page comes into view. | `src/ui/acts.ts`, `src/acts.css` |
-| F | **The opening**: the bean of the app's icon waits while the app loads, cracks along its seam, and the first screen is inside. | `index.html`, `src/ui/opening.ts` |
+| F | **The opening**: the bean of the app's icon waits while the app loads, cracks along its seam, and the first screen is inside. Drawn on the page's own colour, like the strip behind the phone's clock. | `index.html`, `src/ui/opening.ts` |
 
 ## Screen by screen
 

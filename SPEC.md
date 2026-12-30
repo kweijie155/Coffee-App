@@ -163,7 +163,7 @@ Nothing waits for a movement to finish. A button works from the first moment, al
 
 | Where | What moves |
 |---|---|
-| Opening the app | The bean of the icon drops and cracks open along its seam, and the first screen comes in behind it |
+| Opening the app | The bean of the icon drops and cracks open along its seam. The page breaks with it like two pieces of paper, and the first screen is behind them. All of it has the page's own colour, up to the strip behind the phone's clock (section 4.8) |
 | From screen to screen | The old screen leaves while the new one arrives, from the side it belongs to. A coffee that is on both goes along: its small picture flies, and its card comes up and unfolds into the page. The pill under the tabs stretches to the next tab |
 | Icons | Each of the 64 does what it stands for, when it is tapped or first seen: the kettle tips, the stopwatch runs round, the trash can opens its lid |
 | Dial in | Another coffee: its bag is put down where the last one was lifted away, and the digits that differ roll over. Another drink is served along the counter and sloshes. **Machine on** steams, and its bar fills while the machine warms up |
@@ -237,9 +237,10 @@ The app has the colours of its own icon: espresso and gold. Before, green button
 
 - **Light is the default,** also on a phone in dark mode. **Settings > Look** has Light, Dark and Same as phone (`src/app/look.ts`). The dark look has the same roles in near-black espresso.
 - The styles ask `<html data-look="dark">` and never the phone. A few lines in `index.html` set it before anything is drawn, so the app doesn't open with a flash.
+- **The strip behind the clock belongs to the phone.** On K's iPhone it has the page's colour from the first moment, and what is written about iOS 26 says that it doesn't follow every later change. So the opening is drawn on the page's colour too, in both looks. It was dark espresso before, and showed a step under the clock.
 - **The gold stays past the words,** because cream words on gold can't be read. A wide button has more of it than a small one. Under K's finger it runs in further.
 - Colour never says anything alone. The gold and the red of the timers also differ in how light they are, and the words change with them.
-- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar and the installed app start with the same colour, and that no two variables share a name: once that took the shadow off every card without an error.
+- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar, the opening and the installed app have the same colour, and that no two variables share a name: once that took the shadow off every card without an error.
 
 What was tried on the real screens before this was chosen: `docs/superpowers/specs/2026-12-29-espresso-and-gold-design.md`.
 

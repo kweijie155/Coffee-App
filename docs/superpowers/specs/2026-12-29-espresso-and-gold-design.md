@@ -48,5 +48,5 @@ Light is the default, also on a phone in dark mode. The dark look is redone in t
 - Text at least 4.5 to 1 on its ground, lines of fields and icons at least 3 to 1, in both looks and along the ombré. A test reads the colours from the style sheet and checks them.
 - The timer's two signals still differ without colour: one is dark, one is light.
 - Sour, balanced and bitter keep their words and places. Colour is never the only sign.
-- The colours behind the phone's clock and at the start of the app are the same as the page. A test holds this too.
+- The colours behind the phone's clock and at the start of the app are the same as the page. A test holds this too. (The opening with the bean was missed at first: it was espresso under a light strip. K saw it, and since 30 December it has the page's colour and is in the test.)
 - No new library, no change to any recipe number.

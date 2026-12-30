@@ -24,17 +24,25 @@
     <!-- The app opens: the bean of its icon drops, cracks along its seam, and the first
          screen is behind it (src/ui/opening.ts). It is written here so it is there
          before the app is. If the app can't start, it goes away by itself.
+         It is drawn on the page's own colour. An iPhone paints the strip behind its clock
+         in that colour from the first moment, and doesn't follow every later change.
          --u: a screen of 390 by 844 of them, or a smaller one, is covered. -->
     <style>
+      #opening { --ground: #f6f3ee; --edge: #e9dfd0; --cast: rgb(51 26 0 / 0.0392); }
+      [data-look='dark'] #opening { --ground: #15100c; --edge: #5a3d28; --cast: rgb(0 0 0 / 0.14); }
       #opening { --u: max(100vw / 390, 100vh / 844); position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: opening-gone 1ms 5s forwards; }
       #opening svg { position: absolute; left: 50%; top: 50%; }
-      #opening .door { width: calc(474 * var(--u)); height: calc(682 * var(--u)); fill: #2a150c; stroke: #2a150c; stroke-width: 9; }
+      /* No edge shows below the strip, so the bean fades in there instead of being cut off */
+      #opening:not([data-opens])::after { content: ''; position: absolute; inset: 0 0 auto; height: 110px; background: linear-gradient(var(--ground), transparent); }
+      #opening .door { width: calc(474 * var(--u)); height: calc(682 * var(--u)); fill: var(--ground); stroke: var(--ground); stroke-width: 9; }
+      #opening .cast { fill: none; stroke: none; }
       #opening .door.a { margin: calc(-422 * var(--u)) 0 0 calc(-195 * var(--u)); }
       #opening .door.b { margin: calc(-260 * var(--u)) 0 0 calc(-279 * var(--u)); }
       #opening .half { width: calc(150 * var(--u)); height: calc(150 * var(--u)); margin: calc(-75 * var(--u)); animation: opening-lands 370ms both; }
       #opening .a { --way: -1; }
       #opening .b { --way: 1; }
-      #opening[data-opens] .door { stroke: #7a4524; } /* the broken edge */
+      #opening[data-opens] .door { stroke: var(--edge); } /* where it is broken */
+      #opening[data-opens] .cast { stroke: var(--cast); } /* its shadow: a few lines, each narrower than the last. That thin, most browns get rounded to pink; this one doesn't */
       #opening[data-opens] svg { animation: opening-parts 480ms both; }
       @keyframes opening-gone { to { visibility: hidden; } }
       @keyframes opening-lands {
@@ -55,10 +63,10 @@
   <body>
     <div id="root"></div>
     <div id="opening" aria-hidden="true">
-      <svg class="door a" viewBox="-195 -422 474 682"><path transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H-1500V-1500Z" /></svg>
-      <svg class="door b" viewBox="-279 -260 474 682"><path transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H2200V-1500Z" /></svg>
-      <svg class="half a" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><path fill="#e3a455" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 1 256 78Z" /><clipPath id="opening-a"><path d="M256 60V78c-60 72 60 122 0 178s-60 106 0 178V460H60V60Z" /></clipPath><path clip-path="url(#opening-a)" fill="none" stroke="#2a150c" stroke-width="26" d="M256 70v8c-60 72 60 122 0 178s-60 106 0 178v8" /></g></svg>
-      <svg class="half b" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><path fill="#b8722f" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 0 256 78Z" /><clipPath id="opening-b"><path d="M256 60V78c-60 72 60 122 0 178s-60 106 0 178V460H460V60Z" /></clipPath><path clip-path="url(#opening-b)" fill="none" stroke="#2a150c" stroke-width="26" d="M256 70v8c-60 72 60 122 0 178s-60 106 0 178v8" /></g></svg>
+      <svg class="door a" viewBox="-195 -422 474 682"><g class="cast"><use href="#opening-a" stroke-width="76" /><use href="#opening-a" stroke-width="60" /><use href="#opening-a" stroke-width="45" /><use href="#opening-a" stroke-width="31" /><use href="#opening-a" stroke-width="19" /></g><path id="opening-a" transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H-1500V-1500Z" /></svg>
+      <svg class="door b" viewBox="-279 -260 474 682"><g class="cast"><use href="#opening-b" stroke-width="76" /><use href="#opening-b" stroke-width="60" /><use href="#opening-b" stroke-width="45" /><use href="#opening-b" stroke-width="31" /><use href="#opening-b" stroke-width="19" /></g><path id="opening-b" transform="rotate(38) scale(.36) translate(-256 -256)" d="M256-1500V78c-60 72 60 122 0 178s-60 106 0 178V2200H2200V-1500Z" /></svg>
+      <svg class="half a" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><mask id="opening-seam" maskUnits="userSpaceOnUse" x="100" y="60" width="312" height="392"><path fill="#fff" d="M100 60h312v392H100Z" /><path fill="none" stroke="#000" stroke-width="26" d="M262 71l-6 7c-60 72 60 122 0 178s-60 106 0 178l6 7" /></mask><path mask="url(#opening-seam)" fill="#e3a455" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 1 256 78Z" /></g></svg>
+      <svg class="half b" viewBox="-75 -75 150 150"><g transform="rotate(38) scale(.36) translate(-256 -256)"><path mask="url(#opening-seam)" fill="#b8722f" d="M256 78c-60 72 60 122 0 178s-60 106 0 178A128 178 0 0 0 256 78Z" /></g></svg>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
