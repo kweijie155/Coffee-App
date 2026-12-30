@@ -83,6 +83,15 @@ describe('the ground colour', () => {
     const manifest = read('vite.config.ts');
     for (const name of ['background_color', 'theme_color']) expect(manifest).toContain(`${name}: '${looks.light.bg}'`);
   });
+  // K: "When starting the app, the top part doesn't match the color of the below." The phone
+  // paints the strip behind its clock in the page's colour, so the opening has that colour too.
+  it('is what the opening of the app is drawn on, in both looks', () => {
+    const page = read('index.html');
+    const ground = (opening: string) => page.match(new RegExp(`\\n\\s*${opening} \\{ --ground: (#[0-9a-f]{6});`))?.[1];
+    expect(ground('#opening')).toBe(looks.light.bg);
+    expect(ground("\\[data-look='dark'\\] #opening")).toBe(looks.dark.bg);
+    expect(page).toMatch(/#opening \.door \{[^}]*fill: var\(--ground\); stroke: var\(--ground\);/);
+  });
 });
 
 describe('the style files', () => {
