@@ -546,6 +546,8 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .written:nth-of-type(3) { animation-duration: 390ms; animation-delay: 1160ms; }
   .written:nth-of-type(4) { animation-duration: 360ms; animation-delay: 1640ms; }
   .pencil { animation: pencil 1500ms 500ms linear backwards; }
+  /* The notebook that stays shut: its cover lifts, and falls back. */
+  .cover { transform-box: fill-box; transform-origin: 0 50%; animation: stays-shut 900ms 420ms; }
   /* The basket is filled, the beans fall into their jar, the thermometer follows. */
   .scene-fills { --y: 92px; animation: slide 1000ms 200ms var(--by-hand) backwards; }
   .stamp { transform-origin: 50% 50%; animation: pop-in 420ms 1000ms var(--spring) backwards; }
@@ -653,6 +655,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes bob { 50% { translate: 0 -5px; } }
 @keyframes waft { 50% { opacity: 0.2; translate: 0 -5px; } }
 @keyframes write { from { stroke-dashoffset: 1; } }
+@keyframes stays-shut { 0%, 42%, 74% { scale: 1; animation-timing-function: ease-out; } 22% { scale: 0.86 1.02; animation-timing-function: ease-in; } 60% { scale: 0.95 1.01; animation-timing-function: ease-in; } }
 @keyframes pencil { 0% { translate: -49px -35px; } 38% { translate: 31px -35px; } 44% { translate: -49px -17px; } 70% { translate: 15px -17px; } 76% { translate: -49px 0; } }
 @keyframes fall-in { 0% { opacity: 0; translate: var(--x) var(--y); animation-timing-function: ease-in; } 20% { opacity: 1; } 72% { translate: 0 0; } 86% { translate: 0 -6px; } }
 /* Three cups change places: 1 and 2, then 2 and 3, then 1 and 2. 104px from one to the next */

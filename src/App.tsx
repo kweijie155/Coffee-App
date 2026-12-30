@@ -14,6 +14,7 @@ import { BrewTimer } from './screens/BrewTimer';
 import { EXPORT_FAILED, exportNow } from './screens/exportNow';
 import { History } from './screens/History';
 import { Month } from './screens/Month';
+import { NotOpened } from './screens/NotOpened';
 import { Places } from './screens/Places';
 import { Recipes } from './screens/Recipes';
 import { Settings } from './screens/Settings';
@@ -43,7 +44,7 @@ export function App() {
   );
   return (
     <ErrorBoundary>
-      <DataProvider after={landed}>
+      <DataProvider after={landed} stuck={(why) => <>{update}<NotOpened error={why} /></>}>
         <HashRouter>
           <ScreenChange />
           <Routes>
