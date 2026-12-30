@@ -184,6 +184,7 @@
 .pencil-body { fill: #e8b23c; }
 .pencil-end { fill: #d9736a; }
 .leather { fill: var(--bean); }
+.leather-back { fill: var(--bean-line); }
 .leather-fold { fill: var(--bean-line); opacity: 0.6; }
 .strap { fill: none; stroke: var(--bean-line); stroke-width: 7; }
 .scene-steam { fill: none; stroke: var(--control); stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }

@@ -142,6 +142,7 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", the look (light, dark or the same as the phone, section 4.8), backup export and import, knowledge bank version. | M2 to M5 |
 | Upkeep | The jobs for the machine, the grinder and the water, how far each one is, how to do it, and **Done** (section 4.12) |
 | Onboarding | Section 7 | M5 |
+| Your saved coffees didn't open | In place of everything else when the phone doesn't open the app's data (section 8): **Try again**, what else can help, and not to delete the app |
 
 ### 4.5 The shot form in detail
 
@@ -658,6 +659,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
 - **Photos are in the backup**, about 130 kB each. Files from before there were photos (`schema_version` 4 and older), and from before photos of the beans (5), are read as ever.
+- **When the phone doesn't open the data.** A phone can refuse, or not answer at all. The screens never hear of it, because Dexie's live queries keep this one error to themselves, so K would look at an empty page. `src/app/opens.ts` therefore watches the opening itself. A refusal shows at once, silence after 4 s (`SLOW_OPEN_MS` in `src/config.ts`; opening takes a fraction of a second). If the data comes after all, the app goes on by itself. The message warns against deleting the app, because that deletes the data too (section 3).
 - **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address).
 
 ## 9. Changes to the knowledge bank JSON

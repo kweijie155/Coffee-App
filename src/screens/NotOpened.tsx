@@ -19,7 +19,7 @@ export function NotOpened({ error }: { error: Error }) {
           <li>If your phone is almost full, make some room.</li>
         </ol>
       </section>
-      <Banner tone="warn"><span>Don't delete the app from your phone. That would delete your coffees too.</span></Banner>
+      <Banner tone="warn"><span>Don't delete the app from your phone. You would lose everything since your last backup.</span></Banner>
       <Technical error={error} />
     </main>
   );

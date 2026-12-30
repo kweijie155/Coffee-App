@@ -144,15 +144,15 @@ export function ShutBook() {
     <Scene>
       <Counter y={132} />
       <g transform="rotate(-5 128 78)">
-        <rect className="page-under" x="58" y="24" width="140" height="104" rx="6" />
-        <rect className="page-paper" x="54" y="20" width="140" height="104" rx="6" />
+        <rect className="leather-back" x="58" y="24" width="140" height="104" rx="6" />
+        <rect className="page-paper" x="56" y="22" width="140" height="104" rx="5" />
         <g className="cover">
           <rect className="leather" x="54" y="20" width="140" height="104" rx="6" />
           <path className="leather-fold" d="M60 20h9v104h-9a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6Z" />
           <rect className="page-paper" x="88" y="44" width="64" height="46" rx="4" />
           <g transform="translate(120 67) rotate(38)"><ellipse className="jar-bean" rx="8.5" ry="12" /><path className="jar-seam" d="M0-12c-4 4.8 4 8.2 0 12s-4 7.2 0 12" /></g>
         </g>
-        <path className="strap" d="M173 19v106" />
+        <path className="strap" d="M173 19v110" />
       </g>
       {CUP}
     </Scene>
