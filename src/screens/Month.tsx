@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { beanLook } from '../app/beanLook';
 import { useData, useNow } from '../app/data';
 import { handOver } from '../app/device';
+import { useDark } from '../app/look';
 import { usePhoto } from '../app/photo';
 import { pictureOf } from '../app/picture';
 import { poster } from '../app/poster';
@@ -75,6 +76,7 @@ function Shared({ month, marks, bean, photo, waiting, words, file: name, title, 
   const svg = useRef<SVGSVGElement>(null);
   const made = useRef<Promise<File>>(undefined);
   const [failed, setFailed] = useState<Error | null>(null);
+  const dark = useDark();
   useEffect(() => {
     if (empty || waiting) return;
     const make = () => {
@@ -82,10 +84,7 @@ function Shared({ month, marks, bean, photo, waiting, words, file: name, title, 
       made.current.catch(() => {}); // told when K taps Share
     };
     make();
-    const night = matchMedia('(prefers-color-scheme: dark)');
-    night.addEventListener('change', make); // it has other colours then
-    return () => night.removeEventListener('change', make);
-  }, [marks, photo, waiting, name, empty]);
+  }, [marks, photo, waiting, name, empty, dark]); // it has other colours in the dark
   async function share() {
     setFailed(null);
     try {

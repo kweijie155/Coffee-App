@@ -66,9 +66,6 @@ function asText(jpeg: Blob | null): Promise<string> {
   });
 }
 
-// The photo as Claude gets it: a JPEG in base64.
-export const photoForClaude = async (file: Blob, turn: Turn): Promise<string> => (await asText((await draw(file, turn)).jpeg)).split(',')[1];
-
 // The photo as K keeps it: small, and without the place and the time the camera
 // wrote into it. With the colour of the bag on it.
 export async function keepPhoto(file: Blob): Promise<KeptPhoto> {

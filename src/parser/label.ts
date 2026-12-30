@@ -70,7 +70,7 @@ const outOfRow = (row: string) => row.replace(/\|/g, (_, at: number) => (at === 
 
 type Options = { today: string; market?: Market };
 
-// "Process: Washed (?)": the photo reader or Claude wasn't sure of that line.
+// "Process: Washed (?)": the photo reader, or a chat app, wasn't sure of that line.
 const UNSURE = /\s*\(\?\)/g;
 
 export function parseLabel(input: string, opts: Options, g: Glossary = glossary): ParsedLabel {

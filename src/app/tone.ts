@@ -7,11 +7,11 @@ import { oklchHex } from '../lib/oklab';
 import type { BagColour, Bean } from '../storage/types';
 
 const OF_PROCESS: Record<Process, BagColour> = {
-  washed: { hue: 217, chroma: 0.072, light: 0.82 },
-  natural: { hue: 33, chroma: 0.14, light: 0.77 },
-  honey: { hue: 80, chroma: 0.14, light: 0.84 },
-  experimental: { hue: 300, chroma: 0.12, light: 0.78 },
-  wet_hulled: { hue: 134, chroma: 0.12, light: 0.81 },
+  washed: { hue: 80, chroma: 0.045, light: 0.88 }, // sand
+  natural: { hue: 42, chroma: 0.085, light: 0.8 }, // terracotta
+  honey: { hue: 82, chroma: 0.105, light: 0.85 },
+  experimental: { hue: 348, chroma: 0.05, light: 0.8 }, // plum
+  wet_hulled: { hue: 120, chroma: 0.06, light: 0.83 }, // moss
 };
 export const toneOf = (bean: Pick<Bean, 'photo' | 'process_normalised'>): BagColour => bean.photo?.colour ?? OF_PROCESS[bean.process_normalised];
 
@@ -23,13 +23,16 @@ const between = (low: number, n: number, high: number) => Math.min(high, Math.ma
 
 // The card is as light as the bag, except in the middle: there neither black nor
 // white text can be read well, so it goes to the nearer side. At night all are dimmed.
+// Matte: a loud bag is toned down, so that five of them look like one shelf.
 function inMode({ hue, chroma, light }: BagColour, night: boolean): Shades {
   const dark = light < 0.52;
   const bag = dark ? between(0.28, light, 0.37) : between(0.75, light, 0.88);
   const card = !night ? bag : dark ? between(0.25, bag * 0.9, 0.32) : 0.36 + (bag - 0.75) * 0.25;
   const onDark = dark || night;
-  const strength = dark ? chroma * 1.7 : Math.max(chroma, 0.045); // else navy looks black, and a pastel bag white
-  const shade = (l: number, share: number) => oklchHex(l, strength * share, hue);
+  const strength = dark ? Math.min(chroma * 1.7, 0.075) : between(0.045, chroma, 0.1); // else navy looks black, and a pastel bag white
+  // Dark yellow is olive. Sand and honey stay brown in the dark, as they do in a dim room.
+  const warm = onDark ? hue - 24 * Math.exp(-(((hue - 88) / 24) ** 2)) : hue;
+  const shade = (l: number, share: number) => oklchHex(l, strength * share, warm);
   return {
     card: shade(card, 1), lit: shade(card + (onDark ? 0.04 : 0.035), 0.9), fold: shade(card - 0.08, 0.95),
     ink: shade(onDark ? 0.98 : 0.23, onDark ? 0.1 : 0.45), soft: shade(onDark ? 0.88 : 0.355, onDark ? 0.3 : 0.6),
@@ -37,7 +40,7 @@ function inMode({ hue, chroma, light }: BagColour, night: boolean): Shades {
 }
 export const shades = (c: BagColour): Record<'light' | 'dark', Shades> => ({ light: inMode(c, false), dark: inMode(c, true) });
 
-// src/beans.css picks the ones for the mode the phone is in.
+// src/beans.css picks the ones for the look the app is in.
 const styleOf = (modes: Record<'light' | 'dark', object>): CSSProperties =>
   Object.fromEntries(Object.entries(modes).flatMap(([mode, s]) => Object.entries(s).map(([name, hex]) => [`--${name}-${mode}`, hex])));
 export const toneStyle = (c: BagColour): CSSProperties => styleOf(shades(c));
@@ -51,5 +54,5 @@ export function paint({ hue, chroma, light }: BagColour): Record<'light' | 'dark
   });
   return { light: inMode(between(0.32, light, 0.74), 0.95, 0.84), dark: inMode(between(0.46, light, 0.68), 0.9, 0.74) };
 }
-// src/pictures.css picks the ones for the mode the phone is in.
+// src/pictures.css picks the ones for the look the app is in.
 export const paintStyle = (c: BagColour): CSSProperties => styleOf(paint(c));

@@ -7,7 +7,7 @@
   --ink: var(--ink-light); --muted: var(--soft-light); --line: color-mix(in srgb, var(--ink) 20%, transparent);
   color: var(--ink);
 }
-@media (prefers-color-scheme: dark) {
+:where([data-look='dark']) {
   .toned { --gleam: 6%; --bag: var(--card-dark); --bag-lit: var(--lit-dark); --bag-fold: var(--fold-dark); --ink: var(--ink-dark); --muted: var(--soft-dark); }
   .ticket::before { --card-light: var(--card-dark); }
 }
@@ -24,7 +24,7 @@
    shadow lies behind both: a filter on something this large would cost a moment. */
 .bag-card { --side: 18px; --pane: 116px; --beside: calc(var(--pane) + 16px); --large: 1.875rem; position: relative; isolation: isolate; padding: 42px var(--side) 6px; border-radius: 3px 3px 22px 22px; }
 .bag-card::before, .bag-card::after { content: ''; position: absolute; z-index: -2; border-radius: inherit; pointer-events: none; }
-.bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(20 26 24 / 0.22), 0 12px 22px -8px rgb(20 26 24 / 0.3); }
+.bag-card::before { inset: 10px 1px 0; box-shadow: 0 1px 2px rgb(var(--shadow) / 0.22), 0 12px 22px -8px rgb(var(--shadow) / 0.3); }
 .bag-card::after {
   inset: 0;
   background:
@@ -63,7 +63,7 @@
 .pane > .label, .pane > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .pane > .label { aspect-ratio: auto; }
 /* It stays in the space between the words and the window, however long they are. */
-.sticker { position: absolute; left: -14px; bottom: -7px; display: grid; place-items: center; width: 52px; height: 52px; rotate: -9deg; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 14px/0.95 var(--figure); text-align: center; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
+.sticker { --gold: 0.75rem; position: absolute; left: -14px; bottom: -7px; display: grid; place-items: center; width: 52px; height: 52px; rotate: -9deg; border-radius: 50%; font: 600 14px/0.95 var(--figure); text-align: center; box-shadow: 0 1px 3px rgb(20 12 6 / 0.35), inset 0 0 0 2.5px var(--ombre-mid), inset 0 0 0 3.5px var(--ombre-gold); }
 
 /* How many cups are left: a badge on the other corner, with a ring that empties */
 .cups-left { position: absolute; right: -11px; top: -13px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--bag-lit); color: var(--ink); box-shadow: 0 1px 3px rgb(20 12 6 / 0.35); }
@@ -173,12 +173,12 @@
 
 /* What worked: a ticket, with the grind on the part to tear off */
 .tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.ticket { --bite: 8px; position: relative; display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); filter: drop-shadow(0 1px 1.5px rgb(20 26 24 / 0.28)); }
+.ticket { --bite: 8px; position: relative; display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); filter: drop-shadow(0 1px 1.5px rgb(var(--shadow) / 0.28)); }
 /* The paper is two pictures under the words, with a bite out of each corner at the tear.
    A mask on the parts themselves would cut off the button, which reaches over all of it. */
-.ticket::before, .ticket::after { content: ''; min-width: 0; mask: radial-gradient(circle var(--bite) at var(--hole) 0, #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at var(--hole) 100%, #0000 97%, #000); }
-.ticket::before { --hole: 100%; grid-area: 1 / 1; border-radius: 12px 0 0 12px; background: var(--card-light); }
-.ticket::after { --hole: 0%; grid-area: 1 / 2; border-radius: 0 12px 12px 0; background: linear-gradient(var(--control) 50%, transparent 0) 0 6px / 1.5px 8px repeat-y, var(--surface); }
+.ticket::before, .ticket::after { content: ''; min-width: 0; mask: radial-gradient(circle var(--bite) at var(--notch) 0, #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at var(--notch) 100%, #0000 97%, #000); }
+.ticket::before { --notch: 100%; grid-area: 1 / 1; border-radius: 12px 0 0 12px; background: var(--card-light); }
+.ticket::after { --notch: 0%; grid-area: 1 / 2; border-radius: 0 12px 12px 0; background: linear-gradient(var(--control) 50%, transparent 0) 0 6px / 1.5px 8px repeat-y, var(--surface); }
 .ticket > * { z-index: 1; padding: 12px; }
 .stub { grid-area: 1 / 1; display: grid; align-content: space-between; gap: 6px; }
 .stub h2 { display: flex; align-items: center; gap: 6px; margin: 0; font: 600 0.9375rem/1.4 system-ui, -apple-system, sans-serif; }
@@ -224,7 +224,7 @@
 .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .chip-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 22px; background: none; font-weight: 500; }
 .chip-row button small { color: var(--muted); font-size: 0.875rem; }
-.chip-row button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip-row button[aria-pressed='true'] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 .chip-row button[aria-pressed='true'] small { color: inherit; }
 .chip-row .more-chips { border-color: transparent; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .chip-row button .icon { width: 18px; height: 18px; margin-right: -4px; }
@@ -238,7 +238,7 @@
 .shelf-name::before { content: ''; position: absolute; inset: 0 -100vw auto; height: 9px; border-bottom: 3px solid var(--wood-edge); background: var(--wood); }
 .shelf-name .icon { width: 16px; height: 16px; margin: 0 0 -2px 4px; color: var(--accent); }
 [data-icon='heart'] .icon-body { fill-opacity: 1; }
-@media (prefers-color-scheme: dark) {
+:where([data-look='dark']) {
   .shelf { --wood: #7a5a38; --wood-edge: #4f3720; }
 }
 /* A drawn bag takes the colour of the real one. */
@@ -265,7 +265,7 @@
   .hill-word { display: none; }
   /* The ticket has its tear line across. */
   .ticket { grid-template-columns: minmax(0, 1fr); }
-  .ticket::before, .ticket::after { mask: radial-gradient(circle var(--bite) at 0 var(--hole), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--hole), #0000 97%, #000); }
+  .ticket::before, .ticket::after { mask: radial-gradient(circle var(--bite) at 0 var(--notch), #0000 97%, #000) intersect, radial-gradient(circle var(--bite) at 100% var(--notch), #0000 97%, #000); }
   .ticket::before { border-radius: 12px 12px 0 0; }
   .ticket::after { grid-area: 2 / 1; border-radius: 0 0 12px 12px; background: linear-gradient(90deg, var(--control) 50%, transparent 0) 6px 0 / 8px 1.5px repeat-x, var(--surface); }
   .ticket-rest { grid-area: 2 / 1; padding-left: 12px; }

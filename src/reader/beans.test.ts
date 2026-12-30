@@ -1,5 +1,5 @@
 // How dark coffee beans are, from a photo of a few of them on white paper.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { BEANS_PIXELS, beansIn, roastFromBeans, type BeansSeen } from './beans';
 
 const W = BEANS_PIXELS, H = Math.round(W * 0.75);
@@ -90,12 +90,13 @@ describe('beansIn', () => {
     all.slice(1).forEach((l, i) => expect(l).toBeLessThan(all[i] - 4));
   });
 
-  it('gives the same answer under white, yellow, blue and dim light', () => {
-    for (const light of [40, 30, 20]) {
-      const day = lightOf({ light });
-      const lamps: Rgb[] = [[0.95, 0.95, 0.95], [0.8, 0.66, 0.46], [0.62, 0.7, 0.82], [0.3, 0.3, 0.3], [0.32, 0.27, 0.19]];
-      for (const lamp of lamps) expect(Math.abs(lightOf({ light, lamp }) - day)).toBeLessThan(1.5);
-    }
+  // One test for each light: a photo takes a tenth of a second here, and there are many.
+  const inDaylight = new Map([40, 30, 20].map((light) => [light, 0]));
+  beforeAll(() => { for (const light of inDaylight.keys()) inDaylight.set(light, lightOf({ light })); });
+  it.each<[string, Rgb]>([
+    ['white', [0.95, 0.95, 0.95]], ['yellow', [0.8, 0.66, 0.46]], ['blue', [0.62, 0.7, 0.82]], ['dim', [0.3, 0.3, 0.3]], ['dim and yellow', [0.32, 0.27, 0.19]],
+  ])('gives the same answer under %s light', (_, lamp) => {
+    for (const [light, day] of inDaylight) expect(Math.abs(lightOf({ light, lamp }) - day)).toBeLessThan(1.5);
   });
 
   it('allows for a corner that is further from the window', () => {

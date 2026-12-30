@@ -15,7 +15,7 @@ An installable iPhone web app for K's home espresso and filter coffee.
 5. Every coffee K has had is in a collection, with its photo, how fresh it is, all its shots and brews, and the settings that worked.
 6. The app looks back and ahead: what K's log says, each month as a picture, where the coffees grew, when to buy the next bag, and when the gear needs cleaning.
 
-All data stays on the phone, and the app works without the internet. Two things use it, and only when K asks: the text reader for photos is downloaded once (section 5.3), and Claude can read a photo that the phone can't (section 4.8).
+All data stays on the phone, and the app works without the internet. One thing needs it, once: the text reader for photos is downloaded with the first photo (section 5.3).
 
 ## 2. Decisions from the interview
 
@@ -23,7 +23,7 @@ All data stays on the phone, and the app works without the internet. Two things 
 |---|---|
 | Phone | iPhone only (Safari, installed to the Home Screen) |
 | UI framework | React, TypeScript, Vite |
-| Hosting | GitHub Pages from the public repo `kweijie155/coffee-app`. Shot data never goes in the repo. The app holds no secrets: the key for Claude is in a helper on K's own Cloudflare account (section 4.8) |
+| Hosting | GitHub Pages from the public repo `kweijie155/coffee-app`. Shot data never goes in the repo. The app holds no secrets, and there is no server behind it |
 | Home screen | Active bag plus the next shot to pull |
 | Open bags | Usually two or three at once; switching between them must be quick |
 | Shot timing | The app's own timer: tap at lever up, at first drip, at lever down |
@@ -53,7 +53,6 @@ All data stays on the phone, and the app works without the internet. Two things 
 | Local storage | IndexedDB through Dexie | Raw IndexedDB is awkward to use; Dexie is the best-known wrapper and handles schema upgrades |
 | Offline and install | `vite-plugin-pwa` | Generates the manifest and service worker from config |
 | Photo reading | PaddleOCR v6 tiny on ONNX Runtime Web, in a worker | Free, needs no account, works offline, and the photo never leaves the phone. Of the readers tried it got the most right for its size (`docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`) |
-| Claude (optional) | A Cloudflare Worker in `helper/` with the official SDK | A web page can't hold a key, because anyone can read its code. Cloudflare's free plan should be enough: a question takes little computing (2 to 24 ms here, in Cloudflare's local tool) |
 | Validation | Ajv against `docs/knowledge-bank/data/schemas.json` | Checks imports and engine outputs against the existing schemas |
 | Tests | Vitest, `fake-indexeddb` for storage tests, Playwright for screenshots | Vitest shares Vite's config; Playwright is already installed in Claude Code sessions |
 | Deploy | GitHub Actions: test, build, publish to Pages on every merge to `main` | Free, and a failing test blocks the deploy |
@@ -77,8 +76,7 @@ All data stays on the phone, and the app works without the internet. Two things 
 - Opening the microphone can stop music from another app, and buttons can't be felt while it is on. In an app on the Home Screen the phone asks for it again each time the app is opened. The sound has to come unprocessed (`echoCancellation`, `noiseSuppression` and `autoGainControl` off), because what a phone does for calls takes the hum of the pump for noise.
 - A button can open the camera straight away (`capture="environment"`), but then the phone doesn't offer the photos it already has. So there are always two buttons, **Take a photo** and **Choose a photo**.
 - A phone unpacks a photo of that size to about 3 MB. So photos are on the cards, on a coffee's page and on Dial in, and never in a long list.
-- The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other ways: copy the text from the photo, or ask Claude.
-- An iPhone drops a connection when the screen goes off or the app is left. While Claude reads a photo the screen stays on, and a lost connection says so and can be tried again.
+- The text reader's runtime asks for up to 4 GB of address space, which iPhones often refuse. `src/reader/worker.ts` asks for 256 MB, then 128 MB. If the phone still says no, the app says so and offers the other way: let the phone copy the text from the photo, and paste it.
 - Screenshots in Claude Code sessions come from Chromium at an iPhone-sized viewport, not real Safari. K checks each milestone on the phone after deploy.
 
 ## 4. Screens and user flow
@@ -141,9 +139,8 @@ As with a shot, an unsaved brew waits on **Dial in** if K leaves or the phone cl
 | A coffee | The opened bag with photo, facts and how fresh it is; a ticket for espresso and one for filter; its shots and brews, bag by bag; its bags; its recipes; what the label says (section 4.9) | M2, new in Beans and Dial in |
 | Recipes | For one coffee, espresso and filter apart: the app's own recipe, the one on the bag and the ones added. Each shows its numbers beside K's, the two grinder scales, why the numbers differ, its page and its steps. One is in use. **Other ways to brew it** offers three published recipes for this coffee, and **Find a recipe** looks through all of them or takes a pasted one (section 6.6) | Photos and recipes |
 | History | A card for the running month (section 4.10). Then the last two weeks as a picture: a bead for each cup, higher when it was bitter and lower when it was sour. A tap opens it. Then all shots and brews by day, newest first: the coffee, how it tasted, what was used and the grind. Tap one to view or edit it. It opens with the newest 30, and the older ones follow while K scrolls, so a long log opens as fast as a short one | M3 |
-| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", backup export and import, knowledge bank version. A card **Claude** leads to its set-up | M2 to M5 |
+| Settings | Gear (basket, feed method, espresso RPM, puck screen, optional chirp point), filter gear (brewer, paper), storage temperature, anchors and re-anchor, taste calibration, "burrs cleaned, reassembled or swapped", the look (light, dark or the same as the phone, section 4.8), backup export and import, knowledge bank version. | M2 to M5 |
 | Upkeep | The jobs for the machine, the grinder and the water, how far each one is, how to do it, and **Done** (section 4.12) |
-| Claude | What one tap does and how the key stays safe, then three steps: the key, the helper on Cloudflare, its address. Once connected: a check that it works, its address and passcode, and **Forget this helper** (section 4.8) | Photos and recipes |
 | Onboarding | Section 7 | M5 |
 
 ### 4.5 The shot form in detail
@@ -205,7 +202,7 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 | What K entered | What the picture shows |
 |---|---|
 | Roast level | The colour of the bean on the label, from sand to nearly black. Dark beans shine, as oily ones do |
-| Process | The bag and its label: washed is blue with water, natural is red with the bean in its cherry, honey is amber and dripping, experimental is violet with bubbles, wet-hulled is green with leaves |
+| Process | The bag and its label: washed is sand with water on the label, natural is terracotta with the bean in its cherry, honey is amber and dripping, experimental is plum with bubbles, wet-hulled is moss with leaves |
 | Species | Robusta, liberica and excelsa have a rounder bean with a straight seam |
 | Decaf, in the freezer, finished | A moon, a snowflake, faded |
 
@@ -223,22 +220,28 @@ Each coffee has its own bag, so K can find it without reading. The picture is wo
 - **Your coffees, light to dark** puts all dishes in a row. Next to each other, two coffees can be compared better than any one of them can be named.
 - The recipe goes by the bag. Only where the bag says nothing does the level from the photo fill in the form, as a guess that K can change, and a label read later takes its place.
 
-**Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for light and dark mode. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
+**Its colour.** From a photo the app works out once which colour covers most of the bag, leaving out what is also at the edges of the photo (`src/reader/colour.ts`). Then the bag has that colour, wherever the coffee is shown. A white or grey bag has none to give, and then it keeps the colour of its process. `src/app/tone.ts` makes the shades of a card from it, for the light and the dark look, and tones loud colours down, so that five bags look like one shelf. A test goes through all colours and checks that names have a contrast of 7:1 or better, and the quieter text 4.5:1.
 
-### 4.8 Claude
+### 4.8 The look
 
-Claude is the second opinion on a photo of a bag, for a label that the phone reads wrong. It doesn't search for recipes: the app has a library for that (section 6.6). K chooses the way:
+The app has the colours of its own icon: espresso and gold. Before, green buttons and turquoise bags pulled every screen towards cold colours, which coffee has none of.
 
-| Way | What K does | What it costs |
+| Role | Light look | Used for |
 |---|---|---|
-| By hand, works from day one | The app writes the question. One tap copies it and opens Claude. K copies the answer back into the app | Nothing extra, it is part of K's own Claude plan |
-| One tap | K sets up the helper once: **Settings > Claude**, with every step in `helper/README.md` | The Claude API, billed to K. The guide has a table of what a photo costs with each model |
+| Page and cards | Warm near-white, and white cards on a soft shadow | Everything K reads |
+| Main button | Brown that melts into gold in the far corner | The one thing to tap on a screen |
+| Accent | Bronze | Links, icons, focus |
+| Dark panels | Espresso with a gold needle | The grinder's ring, the last two weeks, the maps |
+| Timers | Gold in the window, brick red after it | The whole screen, so it can be seen from the machine |
+| Green | Small, and never a button | A balanced cup, and a time that fits the recipe |
 
-- **What is sent.** The photos K asks about, and a question that is the same for everyone. Not the log, not the settings, nothing about K. **See the question** shows all of it. Both ways send the same question (`src/app/questions.ts`), and both answers are read by the same code.
-- **The helper** (`helper/`) is a small program on K's own Cloudflare account. It holds the key, so the app never sees it. It only answers the app's own address with K's passcode, and it limits what one question can cost: 4 photos and one answer. It gives Claude no tools, so nothing can start a search. It passes the answer on as it comes in and keeps nothing.
-- Its address and the passcode stay on this phone. They are not in the backup and not in the repo.
-- **While Claude works**, the app shows the lines it writes. **Stop** really ends it, and so does leaving the form.
-- **When it fails**, the app says in plain words what happened and what to do: offline, wrong address or passcode, a key that doesn't work, credit used up, too busy, a lost connection, an answer that broke off (`src/claude/problem.ts`). The way by hand is always there as well.
+- **Light is the default,** also on a phone in dark mode. **Settings > Look** has Light, Dark and Same as phone (`src/app/look.ts`). The dark look has the same roles in near-black espresso.
+- The styles ask `<html data-look="dark">` and never the phone. A few lines in `index.html` set it before anything is drawn, so the app doesn't open with a flash.
+- **The gold stays past the words,** because cream words on gold can't be read. A wide button has more of it than a small one. Under K's finger it runs in further.
+- Colour never says anything alone. The gold and the red of the timers also differ in how light they are, and the words change with them.
+- All colours are variables at the top of `src/styles.css`. A test reads them from there (`src/app/palette.test.ts`): text has a contrast of 4.5:1 or better, the lines of fields 3:1, in both looks, and there is no turquoise in any style file. It also checks that the page, the phone's clock bar and the installed app start with the same colour, and that no two variables share a name: once that took the shadow off every card without an error.
+
+What was tried on the real screens before this was chosen: `docs/superpowers/specs/2026-12-29-espresso-and-gold-design.md`.
 
 ### 4.9 The collection of beans
 
@@ -372,8 +375,7 @@ The card at the top of the form. `08` has the details of how a photo is read.
 1. **Take a photo** opens the camera, and **Choose a photo** the photos on the phone. Several can be chosen at once, and **Other side** adds one later.
 2. The phone reads the text itself (`src/reader/`). The first time, it downloads about 10 MB for that; after that it works offline. The photo isn't sent anywhere. The first one, of the front of the bag, is kept with the coffee (section 4.7).
 3. The form fills in, and the card says what was read and what a recipe still needs. Fields the app isn't sure of are marked **Check this**.
-4. **Text on the bag**, folded under the photo, holds what was read. K can correct it and read it again. Without a photo, the same box takes pasted text: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste it here.
-5. **Something wrong? Ask Claude to read it** sends the same photos to Claude, or goes by way of the Claude app (section 4.8). Its answer takes the place of what the phone read.
+4. **Something read wrong?**, folded under the photo, holds the text that was read. K can correct it and read it again, or put in the text that the phone itself copies: in Camera or Photos, press and hold the label text (Live Text), tap Copy All, then paste it here. Live Text also knows writing that the app's reader doesn't, such as Japanese kana and Thai. Without a photo, the same box is called **Or paste the text**.
 
 When the roaster and the coffee turn out to be one K has bought before, the card offers a new bag of it (section 5.4).
 
@@ -655,8 +657,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
   4. It saves a safety export of the current data first, then replaces everything. An unsaved shot or brew is not in that export, so the app warns about it. It is dropped only after the import has worked.
   5. Older `schema_version` files are migrated on import.
 - **Photos are in the backup**, about 130 kB each. Files from before there were photos (`schema_version` 4 and older), and from before photos of the beans (5), are read as ever.
-- **Not in the backup:** the helper's address and passcode.
-- **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address) or asks Claude (section 4.8).
+- **Privacy:** no analytics and no accounts. Beyond loading the app itself, it goes online only when K takes a first photo (the text reader, from the app's own address).
 
 ## 9. Changes to the knowledge bank JSON
 
@@ -707,7 +708,7 @@ Runs on first launch. Existing data from M2 to M4 is kept; anything already ente
 | Photos and recipes | new `data/conversion.json` | How a recipe for other gear is carried over: 30 grinders on one size chart, grind words, kinds of brewers, limits, and what counts as a number of a recipe | sourced (Honest Coffee Guide) for the grinders, heuristic for the rest |
 | Photos and recipes | `bean_glossary.json` | For photos: labels for roaster, coffee, origin, region, producer and intended use; `names`, `origin_also_written`, `origin_regions`, `no_value`, `roast_alone`, and `paste_confidence` for what stands alone, isn't sure or has to be checked. More Japanese and Chinese words for process and roast. `recipe_labels` for a printed recipe | heuristic |
 | Photos and recipes | `filter_rules.json` | `hoffmann_1cup_v60`: times and words for each step, for the timer. The technique "water first" needs a closed valve | as the recipe |
-| Photos and recipes | `gear.json` | The brewer's name, for the question to Claude | none (K's gear) |
+| Photos and recipes | `gear.json` | The brewer's name, for the question to a chat app | none (K's gear) |
 | Photos and recipes | `reference/reference_engine.py`, `tests/golden_cases.json` | New `conversions`: 8 grinder settings, and for two beans two espresso recipes and a filter recipe from elsewhere. Existing outputs don't change | none (generated) |
 | Beans and Dial in | `espresso_rules.json` | `peak_days`: the first and last of the best days for espresso, per roast level. Only shown, as how fresh a coffee is. No recipe uses it, so no golden output changes | consensus (`04`), heuristic for medium-light and medium-dark |
 | M5 | new `data/tasting.json` | Taste scale labels, flags, help table, reference cup recipes (exercise B), the A and C guides, and the taste reliability check from `10` | as in `10` |
@@ -743,10 +744,12 @@ Each milestone is one branch and one PR. K reviews and merges it on GitHub, then
 - **M4 is done**: brew timer, brew form, filter feedback, brews in History, and an anchor for each paper. With it, every milestone of v1 is built.
 - **Then three reviews** went over the whole app: an espresso expert, a filter expert and a UI/UX expert. Their reports are `docs/review/2026-12-filter.md`, `docs/review/2026-12-espresso.md` and `docs/review/2026-12-uiux.md`. What was changed, what was left out and why is in `docs/superpowers/plans/2026-12-23-expert-review-fixes.md`.
 - **Then a picture for every coffee and motion in the whole app** (sections 4.6 and 4.7).
-- **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 4.8, 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
+- **Photos and recipes**: a photo fills in the bag, and recipes from elsewhere are carried over to K's gear (sections 5.3 and 6.6). The options that were tried and what was measured are in `docs/superpowers/specs/2026-12-23-photo-and-recipes-design.md`.
 - **Beans and Dial in**: a collection of coffees with K's own photos and the shots that belong to each, how fresh they are, a map of the shots, and "Use again" (sections 4.7, 4.9 and 6.1). The tab Today became Dial in, and Bags became Beans. The milestones below still use the old names. Design, review and scores: `docs/superpowers/specs/2026-12-28-beans-and-dial-in-design.md`.
 - **A library of recipes, and the camera one tap away**: 48 published recipes in the app take the place of the search with Claude. A new bag starts with its photo, and where the bag gives no roast level, a photo of the loose beans says about how dark they are (sections 4.7, 5.3 and 6.6). The three apps this came from, and what else was planned: `docs/superpowers/specs/2026-12-28-library-upkeep-and-recap-design.md`.
 - **Upkeep, a look back, and ahead**: the second half of that plan. The best functions of the three apps that this one missed (upkeep, two shots side by side, sharing, the month as a picture), and some that none of them has: what if, what's left, where they grew, what the log says, and a timer that hears the pump (sections 4.4, 4.9 to 4.13 and 6.1).
+- **Motion on every screen**: section 4.6 as it is now. Design: `docs/superpowers/specs/2026-12-29-motion-everywhere-design.md`.
+- **Espresso and gold**: new colours, light by default, a brown and gold main button, and a quieter dark look (section 4.8). The set-up for Claude is gone from Settings, because the phone reads the labels itself (section 5.3).
 
 ### M2. Bean entry, paste box, roasters, storage
 
@@ -866,7 +869,7 @@ For every milestone (from `CLAUDE.md`):
 - The TCA flush magnitudes are unverified on this machine (`06`). Learning by taste corrects for them.
 - There is no sourced espresso RPM default; K's own RPM is recorded with every shot and anchor.
 - The Switch's total time (3:15-4:15) is the recipe's 2:15 plus the 1-2 minutes that brew guides give for the drawdown. Some people see 30-60 s, so a quick brew that tastes balanced counts as dialed in.
-- Photo reading was measured on 16 photos of 8 made-up bags, in Chromium. Real bags, and an iPhone's memory, are K's first tries. When it doesn't work, pasted text and Claude are there.
+- Photo reading was measured on 16 photos of 8 made-up bags, in Chromium. Real bags, and an iPhone's memory, are K's first tries. When it doesn't work, there is the text that the phone itself can copy.
 - The ear for the pump was built from what is known about the sound of vibratory pumps. No recording of a real one could be opened from here, and no iPhone was at hand. K's first shots will show whether it works.
 - Finding beans and paper was tried on real photos, but none came with a known roast level. So where one level ends and the next begins is a starting value from published colour measurements. K's own printed bags will show whether it fits.
 - A filter grind from another grinder is an estimate, about 2 numbers either way, so it counts for half until K has brewed it.

@@ -41,8 +41,8 @@
 .crumb { height: calc(var(--size) * 0.72); border-radius: 45% 60% 40% 55%; background: #b8722f; } /* of the app's icon */
 .crumb:nth-child(3n) { background: #e3a455; }
 .ground:nth-child(3n) { border-radius: 30% 60% 45% 50%; background: color-mix(in srgb, var(--speck) 76%, var(--crema)); }
-.suds { border: 1px solid rgb(120 170 184 / 0.75); border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 16%, rgb(236 248 251 / 0.62) 42%, rgb(196 226 234 / 0.5)); }
-.splash { border-radius: 50% 50% 50% 50% / 60% 60% 45% 45%; background: #7fc0cf; }
+.suds { border: 1px solid rgb(128 144 166 / 0.75); border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 16%, rgb(243 246 250 / 0.62) 42%, rgb(208 217 230 / 0.5)); }
+.splash { border-radius: 50% 50% 50% 50% / 60% 60% 45% 45%; background: #a9b7c9; }
 .whole-bean svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgb(28 13 5 / 0.22)); }
 
 /* A number that rolls on (Rolling.tsx): the copy that rolls lies over the real one, which
@@ -60,7 +60,7 @@
 
 /* The stub of a ticket that K has torn off (Ticket.tsx) */
 .torn { z-index: 5; }
-.torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(20 26 24 / 0.5); }
+.torn > .stub { border-radius: 12px 0 0 12px; background: var(--bag); box-shadow: 0 8px 18px -6px rgb(var(--shadow) / 0.5); }
 
 /* From one screen to the next. ScreenChange.tsx writes on <html> which way it goes,
    and lays a copy of the old screen over the new one. The new one comes in from the
@@ -145,11 +145,6 @@
 .scales .is-theirs { --when: 620ms; }
 .scales .is-own { --when: 740ms; }
 .scales .start { --when: 960ms; }
-
-/* Asking Claude: the number of a finished step gives way to a tick that is written,
-   and the line runs on to the next number. */
-.ask > li::before { transition: background-color 240ms ease-out, color 240ms ease-out; }
-.ask-tick path { animation: write 300ms 120ms ease-out backwards; }
 
 /* A panel comes up from below, follows a swipe, and goes down again (Sheet.tsx).
    --shade: how dark it is around it. */
@@ -490,19 +485,6 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .use span { transition: scale 260ms var(--ease), background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
   .use:active span { scale: 0.97; transition-duration: 0ms; }
   .use input:checked + span { animation: pop 340ms var(--ease); }
-  /* The steps to ask Claude come in one by one. Back from Claude, the button that K
-     needs next hops. */
-  .ask > li { --y: 14px; animation: enter 320ms calc(90ms + var(--nth, 0) * 60ms) var(--ease) backwards; }
-  .ask > li:nth-child(2) { --nth: 1; }
-  .ask > li:nth-child(3) { --nth: 2; }
-  .ask > li::after { transition: background-size 420ms 160ms var(--ease); }
-  .ask > [data-step='now']:not(:first-child)::before { animation: pop 340ms 420ms var(--ease) backwards; }
-  .ask > [data-step='now'] .paste { animation: hop 460ms 620ms ease-in-out; }
-  /* What Claude has read so far comes in line by line. */
-  .said { animation: shade 240ms ease-out; }
-  .said li { --y: 10px; animation: enter 300ms var(--ease); }
-  /* A question on its way to Claude */
-  .scene[data-busy] .relay-way { --dash: -9.1; animation: dashes 420ms linear infinite; }
   .use input:checked + span path { animation: write 260ms 100ms ease-out backwards; }
   .found.seen[data-used] .poured { animation-name: pour-again; }
   /* The expected time goes along with the ring. It gives a jump when it gets there. */
@@ -631,6 +613,9 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .hearing:active { scale: 0.96; transition-duration: 0ms; }
   .hearing-bars i { transition: transform 90ms linear; }
   .timer-button:active, .felt:active > button, .list a:active, .list button:active { scale: 0.98; transition-duration: 0ms; }
+  /* The gold runs further in under a finger, as when polished metal is tilted. */
+  .button.primary, .timer-button { transition: scale 260ms var(--ease), --flow 520ms var(--ease); }
+  .button.primary:active, .timer-button:active, .felt:active > .timer-button { --flow: 1.7; opacity: 1; transition-duration: 0ms, 140ms; }
   :is(.photo-window, .in-use-photo) > .window, .shelf a, .which button, .to-coffee .coffee { transition: scale 260ms var(--ease); }
   :is(.photo-window, .in-use-photo):active > .window, .shelf a:active { scale: 0.96; transition-duration: 0ms; }
   .which button:active { scale: 0.98; transition-duration: 0ms; }
@@ -735,7 +720,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .place [data-show] .coffee { transform-origin: 50% 100%; animation: put-down 420ms calc(60ms + var(--nth) * 45ms) ease-out backwards; }
 }
 @keyframes runs-wide { from { opacity: 1; scale: 0; } to { opacity: 0.25; } }
-@keyframes lights-up { from { stroke: #43554e; } 28% { stroke: #fff3dc; } }
+@keyframes lights-up { from { stroke: #57463a; } 28% { stroke: #fff3dc; } }
 @keyframes pin-falls { 0% { opacity: 0; transform: translateY(-64px); animation-timing-function: ease-in; } 20% { opacity: 1; } 58% { transform: none; } 74% { transform: translateY(-5px); } 100% { transform: none; } }
 @keyframes lifts-over { 0% { translate: 0 0; animation-timing-function: ease-out; } 48% { translate: 0 -22px; animation-timing-function: ease-in; } 86% { translate: 0 0; } 93% { translate: 0 -2px; } }
 @keyframes rise { 0% { opacity: 0; } 25% { opacity: 0.75; } 85% { opacity: 0.75; } 100% { opacity: 0; translate: 0 calc(-1 * var(--deep)); } }
@@ -752,7 +737,7 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
 @keyframes runs-off { from { transform: scaleX(1); } }
 @keyframes wipes-on { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px); } }
 @keyframes dashes { to { stroke-dashoffset: var(--dash); } }
-@keyframes beat { 50% { background: color-mix(in srgb, var(--on) 26%, transparent); } }
+@keyframes beat { 50% { background: color-mix(in srgb, var(--crema) 80%, transparent); } }
 @keyframes fills-out { from { scale: 0; } }
 @keyframes ripples { from { opacity: 0.9; scale: 0.25; } to { opacity: 0; scale: 1.06; } }
 @keyframes leaps { 0% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); } 55% { opacity: 1; translate: var(--x) var(--y); animation-timing-function: ease-in; } 100% { opacity: 0; translate: calc(var(--x) * 1.4) calc(var(--y) * 0.4); } }
@@ -803,4 +788,11 @@ details[open]:not([data-closing]) > :not(summary) { --y: -6px; animation: enter 
   .timer-level { display: none; }
   .hearing-bars i { transform: none; opacity: calc(0.25 + 0.75 * var(--h, 0)); }
   .sheet { transition: none; animation: shade 200ms ease-out; }
+}
+
+/* Another look opens in a circle (src/app/look.ts). Its colours are there at once, or
+   words would fade in on a ground of their own colour. */
+.look-changes * { transition-property: transform, translate, scale, rotate, opacity !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .look-changes::view-transition-old(root), .look-changes::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 }

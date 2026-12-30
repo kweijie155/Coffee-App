@@ -392,7 +392,7 @@ describe('names and places', () => {
   });
 });
 
-describe('what a photo or Claude leaves unsure', () => {
+describe('what a photo or a chat app leaves unsure', () => {
   it('takes (?) for a value the writer was not sure of', () => {
     expect(parse('Process: Washed (?)\nVariety: SL28').fields).toMatchObject({ process: { value: 'washed', confidence: 0.4 }, variety: { value: 'SL28', confidence: 0.9 } });
     expect(parse('Coffee: Kochere (?)').fields.coffee_name).toMatchObject({ value: 'Kochere', confidence: 0.4 });
@@ -417,7 +417,7 @@ describe('what a photo or Claude leaves unsure', () => {
   });
 });
 
-describe('an answer from Claude', () => {
+describe('an answer from a chat app', () => {
   const ANSWER = `Roaster: Paper Boat Roasters
 Coffee: Kochere
 Country: Ethiopia

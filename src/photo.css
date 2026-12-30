@@ -20,7 +20,7 @@
 .shot :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The edge shows on a dark bag, and the shade inside it on a white one. */
 .shot polygon { fill: rgb(0 0 0 / 0.14); stroke: #fff; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.shot polygon.read { fill: rgb(98 205 177 / 0.3); stroke: #62cdb1; }
+.shot polygon.read { fill: rgb(236 185 96 / 0.3); stroke: #ecb960; }
 .scan { position: absolute; inset: 0 0 auto; height: 45%; background: linear-gradient(transparent, rgb(255 255 255 / 0.32) 92%, #fff 98%, transparent); }
 
 .reading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
@@ -82,6 +82,6 @@
 /* A new bag: the camera, or the form. Two ways in one button. */
 .add-bag { display: flex; flex: none; }
 .add-bag > * { display: grid; place-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--control); border-radius: 0 12px 12px 0; background: var(--surface); color: var(--ink); font-weight: 600; line-height: 1.25; text-decoration: none; white-space: nowrap; }
-.add-bag > .add-bag-photo { width: 52px; padding: 0; border-color: var(--accent); border-radius: 12px 0 0 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.add-bag > .add-bag-photo { width: 52px; padding: 0; border-radius: 12px 0 0 12px; cursor: pointer; }
 .add-bag > .add-bag-photo:has(input:focus-visible) { z-index: 1; outline: 3px solid var(--accent); outline-offset: 2px; }
 .empty > .link { margin-top: -4px; }

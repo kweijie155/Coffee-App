@@ -12,18 +12,17 @@ The bag label carries most of the useful signal. A photo of the beans adds a rou
 
 Ask for two shots of the bag (front and back), since roast dates and altitude are often on the back or a sticker.
 
-Image handling for the Claude API: JPEG, PNG, GIF and WebP are accepted, up to 8000×8000 px and 10 MB each. Large images are downscaled (long edge 1,568 px on standard models, 2,576 px on high-resolution models), and heavy compression or downscaling can make small text unreadable. Resize to about 1,500-2,000 px on the long edge, crop to the label, and keep JPEG quality high. An iPhone's own format (HEIC) isn't accepted, so the app draws every photo on a canvas first and sends a JPEG of at most 2,000 px. Claude may misread low-quality, rotated or very small images, so always show a confirm screen. `[sourced: Claude vision docs]`
+An iPhone's own format (HEIC) can only be opened by the phone itself, so the app draws every photo on a canvas first, at most 2,000 px on the long edge. Heavy compression or downscaling makes small print unreadable, and a dim, tilted or very small photo is misread more often, so always show a confirm screen.
 
 ## How the app reads a photo
 
-There are two readers, one after the other. Both give plain text, which goes into the box **Text on the bag**, and one parser (`src/parser/label.ts`) makes fields of it. So a photo, pasted text and an answer from Claude all follow the matching rules below, and the user can correct what was read and read it again.
+A small model on the phone reads it, and gives plain text. The text goes into the box **Text on the bag**, and one parser (`src/parser/label.ts`) makes fields of it. So a photo and pasted text follow the same matching rules below, and the user can correct what was read and read it again.
 
-| Reader | When | Costs | Measured on 8 made-up bags |
-|---|---|---|---|
-| A small model on the phone: PaddleOCR v6 tiny (`src/reader/`) | Always first | Nothing. 10 MB the first time, offline after that. The photo stays on the phone | 53 of 55 facts right and none wrong, on good photos and also on tilted, dim and blurry ones |
-| Claude: one tap with the helper (`helper/`), or by hand in the Claude app | When the user asks, for a label the phone gets wrong | A few US cents with the helper. By hand it is part of the user's own Claude plan | Not measured |
+| Reader | Costs | Measured on 8 made-up bags |
+|---|---|---|
+| PaddleOCR v6 tiny (`src/reader/`) | Nothing. 10 MB the first time, offline after that. The photo stays on the phone | 53 of 55 facts right and none wrong, on good photos and also on tilted, dim and blurry ones |
 
-- The model on the phone knows Latin letters and Chinese characters. It has no letters for Thai or for Japanese kana, and only a few of the Vietnamese ones. For those labels, ask Claude.
+- The model on the phone knows Latin letters and Chinese characters. It has no letters for Thai or for Japanese kana, and only a few of the Vietnamese ones. For those labels, let the phone copy the text (Live Text on an iPhone knows them), and paste it.
 - `src/reader/lines.ts` puts the pieces of text in the order a person reads them: a table row by row, two columns one after the other. The biggest letters that can be a name are taken as the coffee's name, marked `(?)`.
 - A photo that lies on its side or upside down is turned and read again. When the letters are small, the part with the text is read once more at a larger size.
 - The app keeps the first photo with the coffee, at 1,000 px (`src/reader/photo.ts`), and takes the colour of the bag from it (`src/reader/colour.ts`). Both are for the eye only. No recipe uses them.
@@ -83,7 +82,7 @@ Rules (in `data/bean_glossary.json`, `matching_rules`):
 - "Sun dried" (`drying_not_process`) means natural only when the label names no other process. `[heuristic]`
 - A roast level that is the only word on its line, or stands only beside the weight ("250 g - light"), counts at `paste_confidence.alone`. Not after a line that asks about something else, such as "Acidity" or "Body" (`roast_alone`). `[heuristic]`
 - When no roast date is labelled, a single full date that can be one counts at `alone` too. Two such dates, or one beside "best before", count for nothing (`date_alone_note`). `[heuristic]`
-- `(?)` behind a line means that the photo reader or Claude wasn't sure of it. It counts at `paste_confidence.unsure`, unless another line says the same. `[heuristic]`
+- `(?)` behind a line means that the photo reader, or a chat app, wasn't sure of it. It counts at `paste_confidence.unsure`, unless another line says the same. `[heuristic]`
 - "Not printed", "unknown", "n/a" and a place left open in a form ("Roaster: <as printed>") are no value (`no_value`). The marks a chat puts around text (bold, links, tables) are taken away first.
 - **Names.** A label comes first ("Roasted by", "Farm", "产地"). Without one, a line with "Roasters", "Coffee Co" and the like is the roaster (`names`), when its other words can be a name. A region is known from its label, or from a short list of well-known ones (`origin_regions`), which also name the country when none is printed.
 - **Recipes** in the text are read by `src/parser/recipe.ts` before anything else, because "Coffee: 15 g" is no name and 250 g of water is no bag. What counts as a dose, a ratio or a time is in `conversion.json` (`plausible`). `07` says what happens with them.
@@ -101,26 +100,11 @@ A field at or below `paste_confidence.check_at_or_below` is marked **Check this*
 - Japanese roasters often use an 8-level katakana scale but map it to 浅煎り / 中煎り / 深煎り differently: at one roaster ミディアム (Medium) is 浅煎り (light); at another シティ (City) counts as 深煎り. Read katakana names at confidence 0.4 and prefer kanji terms when both are printed. 中浅煎り (light-medium) and 極深煎り (very dark) are included. `[sourced: emgoto Japanese roast levels]`
 - Chinese, Vietnamese, Thai and Bahasa terms are in the glossary at heuristic confidence.
 
-## What Claude is asked
+## A recipe from a chat app
 
-`src/app/questions.ts` writes two questions. The one to read the photos of a bag goes through the helper, or is copied for the Claude app. The one for recipes is only copied, for any chat app that can search the web. They hold what is on the bag and the gear, and nothing else about the user, who can read them first.
+`src/app/questions.ts` writes a question that the user can copy to any chat app that can search the web. It holds what is on the bag and the gear, and nothing else about the user, who can read it first. The app itself sends nothing.
 
-Claude answers in plain lines, not in JSON. The user can read and correct them, an answer that was copied only half still works, and the same parser reads a bag, a website and Claude. The answer to a photo:
-
-```
-Roaster: Paper Boat Roasters
-Coffee: Kochere
-Country: Ethiopia
-Region: Yirgacheffe
-Process: Washed
-Roast: Light (?)
-Altitude: 1950-2200 m
-Roast date: 2026-12-12
-Weight: 250 g
-Tasting notes: Jasmine, bergamot, peach
-```
-
-A recipe, printed on the bag or found:
+The answer comes in plain lines, not in JSON. The user can read and correct them, an answer that was copied only half still works, and the same parser reads a bag, a website and a chat app:
 
 ```
 Recipe: Filter
@@ -139,12 +123,6 @@ Time: 2:45-3:15
 0:45 Pour to 150 g
 1:20 Pour to 250 g
 ```
-
-Rules in the question about a photo:
-
-- Only what the bag says. A line without a value is left out, never guessed, and `(?)` marks a value that is hard to read.
-- A date whose day and month could be either way round is written as printed, so the app can ask.
-- Country, process, roast level and tasting notes in English, whatever the label's language.
 
 Rules in the question about recipes:
 
