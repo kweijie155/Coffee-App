@@ -32,8 +32,8 @@
       [data-look='dark'] #opening { --ground: #15100c; --edge: #5a3d28; --cast: rgb(0 0 0 / 0.14); }
       #opening { --u: max(100vw / 390, 100vh / 844); position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: opening-gone 1ms 5s forwards; }
       #opening svg { position: absolute; left: 50%; top: 50%; }
-      /* No edge shows below the strip, so the bean fades in there instead of being cut off */
-      #opening:not([data-opens])::after { content: ''; position: absolute; inset: 0 0 auto; height: 110px; background: linear-gradient(var(--ground), transparent); }
+      /* No edge shows below the strip, so the bean fades in there instead of being cut off. Once it is past, this goes. */
+      #opening::after { content: ''; position: absolute; inset: 0 0 auto; height: 110px; background: linear-gradient(var(--ground), transparent); animation: opening-gone 1ms 210ms forwards; }
       #opening .door { width: calc(474 * var(--u)); height: calc(682 * var(--u)); fill: var(--ground); stroke: var(--ground); stroke-width: 9; }
       #opening .cast { fill: none; stroke: none; }
       #opening .door.a { margin: calc(-422 * var(--u)) 0 0 calc(-195 * var(--u)); }
